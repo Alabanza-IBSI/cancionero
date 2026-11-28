@@ -52,6 +52,65 @@ const repLabel_ = l => { const m = /[x×]\s*(\d+)\s*$/i.exec(l || ''); return m 
 /** Arreglo por defecto (igual que defArr de js/songs.js). */
 function arrBase_(song) { return bloques_(song.lineas).map(b => ({ src: b.has ? b.id : b.ref, label: b.label, rep: repLabel_(b.label) })); }
 
+// ---------- Partes de una reunión al día con la canción de hoy (28-11-2026) ----------
+// Una reunión guarda sus partes por posición (src) en la canción. Si después la canción se reconvierte (Word
+// corregido, conversor nuevo), esas posiciones apuntan a otras partes: "Clamo a Cristo" en Bautismo mostraba
+// "[] x2" y partes vacías. Al leer, cada parte cuyo nombre ya no coincide con el de su posición se vuelve a
+// ubicar por nombre. No se escribe nada: la reunión guardada queda igual hasta que alguien la edite.
+const nombreParte_ = l => baseLabel_(l).toLowerCase();
+function distancia_(a, b) {
+  const d = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = d[0]; d[0] = i;
+    for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; }
+  }
+  return d[b.length];
+}
+// "PUETE 3" = "PUENTE 3" (una letra de diferencia, mismo número), pero "PUENTE 2a" ≠ "PUENTE 2b" e "INTRO" ≠ "OUTRO".
+const partesNombre_ = l => { const m = /^(.*?)\s*(\d+[a-z]?)?$/.exec(nombreParte_(l)); return [m[1], m[2] || '']; };
+function mismoNombre_(a, b) {
+  const [pa, na] = partesNombre_(a), [pb, nb] = partesNombre_(b);
+  return na === nb && (pa === pb || (pa.length > 3 && pb.length > 3 && distancia_(pa, pb) <= 1));
+}
+function arrAlDia_(song, arr) {
+  if (!song || !arr || !arr.length) return arr;
+  const B = bloques_(song.lineas);
+  const vale = p => !!p.nueva || (p.src != null && !!B[p.src] && B[p.src].base === nombreParte_(p.label));
+  if (arr.every(vale)) return arr;
+  // 1) Repetición suelta: "[Puente 2a] [x2]" se convertía antes como dos títulos ("PUENTE 2a" y "x2"); va a la parte anterior.
+  const A = [];
+  arr.forEach(p => {
+    if (!p.nueva && /^\s*[x×]\s*\d+\s*$/i.test(p.label || '') && A.length && !A[A.length - 1].nueva) A[A.length - 1] = Object.assign({}, A[A.length - 1], { rep: repLabel_(p.label) });
+    else A.push(p);
+  });
+  const D = arrBase_(song);
+  const ubicar = (p, d) => { const o = Object.assign({}, p, { src: d.src, label: d.label }); delete o.variante; return o; };
+  // 2) Las mismas partes que la canción de hoy, en el mismo orden (la reunión no cambió el orden): las de hoy.
+  if (A.length === D.length && A.every((p, j) => !p.nueva && mismoNombre_(p.label, D[j].label) && (p.rep || 1) === D[j].rep))
+    return A.map((p, j) => vale(p) ? p : ubicar(p, D[j]));
+  // 3) Orden propio de la reunión: cada parte que no coincide toma la de hoy con su nombre (la 1.ª, 2.ª… de ese nombre).
+  const vistas = {};
+  return A.map(p => {
+    if (p.nueva) return p;
+    const C = D.filter(d => mismoNombre_(p.label, d.label));
+    const k = C.length ? nombreParte_(C[0].label) : nombreParte_(p.label), n = vistas[k] = (vistas[k] || 0) + 1;
+    if (vale(p)) return p;
+    return C.length ? ubicar(p, C[Math.min(n, C.length) - 1]) : p;
+  });
+}
+/** Ítem de reunión (canción o medley) con sus partes al día. songs: id → canción. Devuelve una copia si cambia. */
+function itemAlDia_(item, songs) {
+  if (!item || !(item.arr || []).length) return item;
+  let arr;
+  if (item.tipo === 'medley') {
+    // Por tramos seguidos de una misma canción.
+    arr = []; let i = 0;
+    while (i < item.arr.length) { let j = i; while (j < item.arr.length && item.arr[j].cancion === item.arr[i].cancion) j++;
+      arr = arr.concat(arrAlDia_(songs[item.arr[i].cancion], item.arr.slice(i, j))); i = j; }
+  } else arr = arrAlDia_(songs[item.id], item.arr);
+  return arr.length === item.arr.length && arr.every((p, j) => p === item.arr[j]) ? item : Object.assign({}, item, { arr });
+}
+
 // ---------- Acordes ----------
 const ACORDE_RE_ = /^\(?([A-G])([#b]?)((?:maj|min|m|sus|add|dim|aug|M|º|°)?)[^/()]*?(?:\/[A-G][#b]?)?\)?[,.]?$/;
 const textoAcordes_ = l => l.t === 'pair' ? l.segs.map(s => s[0]).filter(Boolean).join(' ') : (l.t === 'ch' || l.t === 'mix') ? String(l.v) : '';

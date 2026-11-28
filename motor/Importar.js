@@ -49,7 +49,7 @@ function nombreArchivo_(n, conocidos) {
 const TANDA_MS = 4.5 * 60 * 1000;
 // Subir cuando cambia Convertir.js o Tonos.js. Los Word sin cambios se reconvierten desde la copia de sus
 // párrafos (Datos/import-parrafos.json, sin volver a bajarlos) y solo se reescriben las canciones cuyo resultado cambia.
-const CONV_V = 13; // 13: título escrito como en la planilla; "Anástasis" queda en el título. 12: "[Parte] [x2]" es un solo título. 11: "Coro en Eb" en el título fija el tono de la parte; sin caracteres invisibles
+const CONV_V = 14; // 14: título con acordes seguido de otro título son dos partes; títulos con espacios adelante ("  [Estrofa 1]"). 13: título escrito como en la planilla; "Anástasis" queda en el título. 12: "[Parte] [x2]" es un solo título. 11: "Coro en Eb" en el título fija el tono de la parte; sin caracteres invisibles
 // Subir cuando cambia leerDocx_ (lo que se guarda de cada Word): descarta la copia de los párrafos.
 const LECTOR_V = 1;
 
@@ -157,7 +157,8 @@ function importarCanciones_(ig, desdeCero) {
     res.reescritas = reescritas.length;
     res.dudas = dudas;
     registrarIglesia_(ig.rootId, { importado: fecha });
-    cacheDel_(ck_(ig, 'cancionero')); cacheDel_(ck_(ig, 'registro'));
+    // Las reuniones se devuelven con sus partes al día con las canciones (itemAlDia_): se recalculan.
+    cacheDel_(ck_(ig, 'cancionero')); cacheDel_(ck_(ig, 'registro')); cacheDel_(ck_(ig, 'reuniones'));
   }
   return res;
 }

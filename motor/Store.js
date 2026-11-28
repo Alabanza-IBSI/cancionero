@@ -22,7 +22,7 @@ function cachePut_(key, val) {
   c.putAll(m, CACHE_TTL); c.put(key, 'chunks:' + n, CACHE_TTL);
 }
 function cacheDel_(key) { CacheService.getScriptCache().remove(key); }
-const ck_ = (ig, what) => 'v4:' + ig.rootId + ':' + what;
+const ck_ = (ig, what) => 'v5:' + ig.rootId + ':' + what; // v5: reuniones con las partes al día (28-11-2026)
 
 // ---------- Datos/ ----------
 function datos_(ig) {
@@ -138,7 +138,10 @@ const publica_ = r => ({ id: r.id, nombre: r.nombre, fecha: r.fecha, director: r
 
 function reuniones_(ig) {
   const k = ck_(ig, 'reuniones'); const c = cacheGet_(k); if (c) return c;
-  const out = reunionesTodas_(ig).filter(r => !r.borrada).map(publica_);
+  // Partes al día con la canción de hoy (itemAlDia_ en Tonos.js): solo en lo que se devuelve, la reunión guardada no cambia.
+  const songs = {}; try { cancionero_(ig).forEach(s => { songs[s.id] = s; }); } catch (e) {}
+  const out = reunionesTodas_(ig).filter(r => !r.borrada).map(publica_)
+    .map(r => Object.assign({}, r, { canciones: (r.canciones || []).map(x => itemAlDia_(x, songs)) }));
   cachePut_(k, out); return out;
 }
 
@@ -346,7 +349,7 @@ function itemsPlanos_(ig, r) {
   const out = [];
   (r.canciones || []).forEach(x => {
     let tt;
-    try { tt = tonosTocados_(x, songs); }
+    try { tt = tonosTocados_(itemAlDia_(x, songs), songs); }
     catch (e) { tt = (x.tipo === 'medley' ? x.canciones : [x]).map(c => ({ id: c.id, quien: c.quien || x.quien, tonos: [x.tono] })); }
     tt.forEach(t => out.push({ id: t.id, quien: t.quien, tono: t.tonos.filter(Boolean).join('→'), ref: 'reunión ' + r.id + '#' + (x.pid || '') }));
   });

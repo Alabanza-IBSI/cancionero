@@ -199,7 +199,8 @@ function convertirParrafos_(ps) {
     if (!s) { L.push({ t: 'blank' }); i++; continue; }
     if (FLECHA_RE.test(s.replace(/\s+/g, ''))) { i++; continue; }
     const m = LAB_RE.exec(t), lab = m ? m[1] : '';
-    const rest = m ? t.slice(lab.length) : t;
+    // m[0]: el título con los espacios de adelante ("  [Estrofa 1]"); lab no los tiene (CONV 14).
+    const rest = m ? t.slice(m[0].length) : t;
     if (m && !rest.trim()) { secs(lab); i++; continue; }
     if (!m) {
       const tl = tituloLibre_(s) || tituloSuelto_(s, ultima_(L));
@@ -211,15 +212,17 @@ function convertirParrafos_(ps) {
     if (chordy_(rest) || conNota) {
       const nxt = i + 1 < ps.length ? ps[i + 1] : null;
       const nt = nxt ? texto_(nxt).replace(/\s+$/, '') : '';
-      const nm = LAB_RE.exec(nt), nlab = nm ? nm[1] : '';
-      if (nxt && nt.trim() && !chordyNota_(nt.slice(nlab.length)) && nt.slice(nlab.length).trim() && !(!nlab && (tituloLibre_(nt) || tituloSuelto_(nt, null)))) {
+      const nm = LAB_RE.exec(nt), nlab = nm ? nm[1] : '', nlen = nm ? nm[0].length : 0;
+      // "[Intro 1] C – G/B – …" seguido de "[Intro 2] Coro": título con acordes y otro título abajo. Son dos partes;
+      // los acordes no van sobre el texto del título siguiente (CONV 14, 28-11-2026).
+      if (nxt && nt.trim() && !(lab && nlab) && !chordyNota_(nt.slice(nlen)) && nt.slice(nlen).trim() && !(!nlab && (tituloLibre_(nt) || tituloSuelto_(nt, null)))) {
         if (lab) secs(lab);
         if (nlab) secs(nlab);
         const cx = xs_(p), lx = xs_(nxt);
-        let lyr = nt.slice(nlab.length);
-        const off = Array.from(nlab).length + (Array.from(lyr).length - Array.from(lyr.replace(/^\s+/, '')).length);
+        let lyr = nt.slice(nlen);
+        const off = Array.from(nt.slice(0, nlen)).length + (Array.from(lyr).length - Array.from(lyr.replace(/^\s+/, '')).length);
         lyr = lyr.trim();
-        const lyrC = Array.from(lyr), pos = [], tc = Array.from(t), labLen = Array.from(lab).length;
+        const lyrC = Array.from(lyr), pos = [], tc = Array.from(t), labLen = Array.from(t.slice(0, m ? m[0].length : 0)).length;
         // tokens \S+ con su índice de carácter; cada nota entre paréntesis es un solo token
         const notas = [];
         if (!chordy_(rest)) for (const mn of t.matchAll(NOTA_RE)) if (esNota_(mn[0])) { const a = Array.from(t.slice(0, mn.index)).length; notas.push([a, a + Array.from(mn[0]).length]); }

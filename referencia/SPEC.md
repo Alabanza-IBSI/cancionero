@@ -29,6 +29,9 @@ Una línea por decisión. Lo que está acá ya se decidió: no volver a pregunta
 - 2026-11-27 · La app abre siempre en Canciones; solo al recargar dentro de la app se queda donde estaba. (§8)
 - 2026-11-28 · Colores: todos en variables del tema (`css/app.css`, claro y oscuro); ningún color escrito a mano en CSS ni JS. Excepciones: las etiquetas `theme-color` de `index.html` y el `manifest` (el navegador las lee antes del CSS). (§10)
 - 2026-11-28 · Los Word de una misma canción que difieren (no solo transporte) y no tienen intérprete se revisan a mano: lista en `referencia/tareas-drive.md` §5.
+- 2026-11-28 · **Partes de una reunión al día con la canción:** la reunión guarda sus partes por posición en la canción; si la canción se reconvierte (Word corregido, conversor nuevo), el motor, al leer, vuelve a ubicar por nombre cada parte que ya no coincide ("[Puente 2a] [x2]" guardado como dos partes, "PUETE 3" corregido en el Word). No escribe la reunión: queda igual hasta que alguien la edite. Caso: "Clamo a Cristo" en la reunión Bautismo. (§5)
+- 2026-11-28 · Conversor 14: un título con acordes en su renglón seguido de otro título son dos partes (los acordes no pasan al título de abajo), y los títulos con espacios adelante ("  [Estrofa 1]") se leen enteros. Hace falta reimportar. (§6)
+- 2026-11-28 · Historial: los Word ocultos con el mismo título que la canción que se muestra suman sus usos (Última vez, Tono por persona, Tono habitual). Caso: "Infinito Dios" cuenta los usos anotados como "Infinito Dios" y como "El infinito Dios". (§5, §7)
 - 2026-11-28 · Impresión: si el Word entra en una hoja, la app también (compacta como el Word; mínimo 7,5 pt). Un renglón de aire después del título si entra. El nombre de la reunión en cada hoja, chico y en el margen ("Bautismo - fecha" si el nombre no trae fecha), sin cambiar la cantidad de hojas; desde la lista no va. (§7)
 
 ### 0.1 Forma de trabajo
@@ -177,6 +180,11 @@ Es multi-iglesia: cada iglesia conecta su propio Google Drive. Es gratis y sin f
   - `lineas`: acordes editados de esa parte para esta reunión (mismo formato que la canción); también la **letra**, si la editó alguien en esa reunión (sin clave, igual que los acordes). Si falta, se usan los de la base.
   - `cambios`: historial de ediciones de acordes, `[{ quien, fecha, lineas }]`, con la versión anterior a cada cambio.
   - "+ Agregar sección" crea una entrada más de `arr`, copia de otra parte, con su propio `tono`.
+- **Partes al día con la canción** (28-11-2026; `itemAlDia_` en `motor/Tonos.js`): al devolver las reuniones (y al armar el Registro), si el nombre de una parte ya no coincide con el del bloque de su `src` (la canción se reconvirtió después de armar la reunión), se vuelve a ubicar:
+  1. una parte guardada solo como "x2" (el conversor viejo partía "[Puente 2a] [x2]" en dos) pasa a ser las repeticiones de la parte anterior;
+  2. si quedan las mismas partes que la canción de hoy, en el mismo orden (con nombres iguales o con una letra de diferencia y el mismo número: "PUETE 3" = "PUENTE 3"; "PUENTE 2a" ≠ "PUENTE 2b"; "INTRO" ≠ "OUTRO"), se toman las de hoy;
+  3. si la reunión tiene su propio orden, cada parte que no coincide toma la de hoy con su nombre (la 1.ª, 2.ª… de ese nombre); si no hay ninguna, queda como estaba.
+  - Las partes que coinciden, las nuevas y las ediciones de acordes (`lineas`) no se tocan. No se escribe la reunión: lo guardado cambia solo cuando alguien la edita.
 - Se pueden borrar. El borrado es lógico, con papelera.
 
 ## 6. Conversión Word → canción (reglas probadas en el prototipo; ver `referencia/convert.py`)
@@ -193,6 +201,8 @@ Es multi-iglesia: cada iglesia conecta su propio Google Drive. Es gratis y sin f
   - Título con acordes y las veces al final, con o sin corchetes: `[Intro F# - C# - D#m-B – F#-C#  x2]` → "Intro x2" con sus acordes. Hacen falta 2 acordes o más (`[Parte D x2]` sigue siendo el título "Parte D x2").
   - Las mayúsculas se muestran como "Coro". Una línea de letra que empieza con esas palabras ("Solo hay uno digno", "Coro de ángeles…") sigue siendo letra.
   - Una línea de acordes nunca se empareja con un título como si fuera letra.
+  - Un título con acordes en su renglón (`[Intro 1] C – G/B – C/A`) seguido de otro título con texto (`[Intro 2] Coro`, `[Verso] (Sube a A)`) son dos partes: los acordes quedan en la primera (conversor 14, 28-11-2026).
+  - Un título con espacios adelante (`  [Estrofa 1]`, ` [Coro 2] x2`) se lee entero: antes quedaba "1]" o "2" suelto como letra (conversor 14).
 - Una línea solo con acordes, seguida de una línea de letra, forma un par: cada acorde se ancla a una sílaba.
   - La posición se calcula con las métricas de la fuente del Word (Times New Roman ≈ Liberation Serif) y factor 0,94 para los espacios.
   - Después se ajusta al inicio de la sílaba más cercana.
