@@ -26,6 +26,20 @@ const ancho_ = (ch, bold) => ((bold ? W_BOLD : W_REG)[ch] ?? 500) * (ch === ' ' 
 // Acordes (28-11-2026): además de lo de antes, "7M" (A7M/C#, C7M), "7dim" (G7dim), "7aug5" (Eb7aug5/C#) y alteraciones
 // entre paréntesis (E7(#9)). Un bajo con calidad ("E/C#m", "D/Bm7") o dos acordes pegados no son acordes: quedan como texto.
 const CH_RE = /^\(?[A-G][#b]?(m|maj|min|sus|add|dim|aug|M)?\d*(sus\d*|add\d*|maj\d*|dim\d*|aug\d*|M\d*|b\d+|#\d+|\((?:[#b]?\d+,?)+\))*(\/[A-G][#b]?)?\)?[,.]?$/;
+// Paréntesis (regla cerrada, 28-11-2026, SPEC §6): un acorde entre ( ) es opcional ("a veces se hace"). Cada ( ) encierra
+// un solo acorde, va solo y no agrupa a los vecinos: "(Gm   F)" = "(Gm)" opcional y "F" común; "D(F#m)" = "D (F#m)".
+const ALT_RE_ = /\((?:[#b]?\d+,?)+\)/g;                       // alteraciones: E7(#9), C(9)
+/** Separa los acordes pegados por un paréntesis: "D(F#m)" → "D (F#m)", "(F#m)A9" → "(F#m) A9", "(Am-)G" → "(Am)-G". Un bajo entre paréntesis ("A9/(C#)") no se toca. */
+const despegar_ = t => String(t).replace(/([-–])\)/g, ')$1').replace(/([^\s(\[{\-–|/])\((?=[A-G])/g, '$1 (').replace(/\)(?=[A-G])/g, ') ');
+/** Un acorde con un paréntesis sin cerrar o sin abrir: "(Gm" → "(Gm)", "F)" → "F". */
+function parenSolo_(c) {
+  const x = String(c).replace(ALT_RE_, ''), a = (x.match(/\(/g) || []).length, b = (x.match(/\)/g) || []).length;
+  if (a > b) return c.replace(/([\]},.]*)$/, ')$1');
+  if (b > a) { const k = c.lastIndexOf(')'); return c.slice(0, k) + c.slice(k + 1); }
+  return c;
+}
+/** Un acorde (o un renglón de acordes) con la regla de los paréntesis; respeta los espacios y los "-" / "|". */
+const parentesis_ = t => despegar_(t).split(/(\s+|[-–|])/).map(p => /^[(\[{]*[A-G]/.test(p) ? parenSolo_(p) : p).join('');
 const LAB_RE = /^\s*((?:\[[^\]]+\]:?\s*(?:[xX×]\d+)?\s*)+)/;
 const VOC = 'aeiouáéíóúü';
 
@@ -80,7 +94,7 @@ function xs_(p) {
 function chordy_(t) {
   // [ ] = puente para modular, { } = cierre para repetir en el mismo tono: también son acordes (SPEC §6).
   // "/" sueltas = barras de tiempo ("| C / G/B / | F / / / |"): no son acordes, pero no impiden que la línea lo sea.
-  const toks = t.replace(/[()[\]{}]/g, '').replace(/\/\//g, '').split(/[\s\-–|]+/).filter(x => x && !/^\/+$/.test(x));
+  const toks = despegar_(t).replace(/[()[\]{}]/g, '').replace(/\/\//g, '').split(/[\s\-–|]+/).filter(x => x && !/^\/+$/.test(x));
   return toks.length > 0 && toks.every(x => CH_RE.test(x));
 }
 // Nota entre paréntesis con palabras dentro de una línea de acordes: "(Para repetir coro: C#/F)", "(bajada cromática)",
@@ -241,8 +255,10 @@ function convertirParrafos_(ps) {
           j = snap_(lyr, j);
           const limpio = z => z.replace(/[[\]{}]/g, '');
           // "-" y el guion largo "–" separan acordes pegados ("D#m-B", "Bm–G").
-          const parts = /[-–]/.test(tok) && tok.split(/[-–]/).every(z => CH_RE.test(limpio(z))) ? tok.split(/[-–]/) : [tok];
-          parts.forEach(c => pos.push([j, c]));
+          // "(Am-)G" → "(Am)-G": primero se despegan los paréntesis (regla de 28-11-2026), después se separa por el guion.
+          const tk = nn ? tok : despegar_(tok);
+          const parts = /[-–]/.test(tk) && tk.split(/[-–]/).every(z => CH_RE.test(limpio(z))) ? tk.split(/[-–]/) : [tk];
+          parts.forEach(c => pos.push([j, nn ? c : parentesis_(c)]));
         }
         pos.sort((a, b) => a[0] - b[0]); // estable, como sorted() de Python
         const segs = [];
@@ -262,6 +278,7 @@ function convertirParrafos_(ps) {
     i++;
   }
   while (L.length && L[L.length - 1].t === 'blank') L.pop();
+  L.forEach(l => { if (l.t === 'ch') l.v = parentesis_(l.v); });
   // Los espacios múltiples dentro de la letra se reducen a uno (SPEC §6).
   L.forEach(l => { if (l.t === 'pair') l.segs.forEach(sg => { sg[1] = sg[1].replace(/ {2,}/g, ' '); }); });
   return { tono, lineas: L };

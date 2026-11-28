@@ -33,8 +33,6 @@ Hecha después de la reimportación de PRUEBA del 28-11 (conversor 13), con la c
 
 | Canción [tono] | Parte | Renglón | Qué no se reconoce |
 |---|---|---|---|
-| Agnus Dei [A] | Coro | 23 | D(F#m) |
-| Agnus Dei [F] | Coro | 16 y 23 | Bb(Dm) |
 | Al que está sentado en el trono [B] | Inter 2 | 42 | B/D#m7 |
 | Al que está sentado en el trono [C] | Inter 2 | 42 | C/E7 |
 | Aquí estoy (Jaime Murrel) [A] | Estrofa | 7 y 9 | E/C#m |
@@ -49,12 +47,12 @@ Hecha después de la reimportación de PRUEBA del 28-11 (conversor 13), con la c
 | Mi vida eres Tú [E] | Verso 2 | 34 | ">>>>" y "<<<<<" |
 | Mi vida eres Tú [E] | Interludio | 39 | ".." y "E7(#9),A9" (pegados por la coma) |
 | Mi vida eres Tú [E] | Coro | 55 | ">>>" |
-| No voy a caer [A] | Inter | 32 | (F#m)A9 |
-| No voy a caer [C] | Puente | 34 | (Am)C9 |
 | Oh tu fidelidad (Majo Solis) [B] (Con subida) | Coro | 29 | F#/A#D#m7 |
 | Oh tu fidelidad (Majo Solis) [B] (Con subida) | Segunda Parte | 35 | F#maj11F#/C#C#/F |
 | Oh tu fidelidad (Majo Solis) [B] (Con subida) | Estribillo | 48 | D#7D#/G |
 | Quiero levantar mis manos [A] | Verso | 9 | D/Bm7 |
+
+"D(F#m)", "Bb(Dm)", "(F#m)A9" y "(Am)C9" (Agnus Dei [A] [F], No voy a caer [A] [C]) ya no están en la lista: el conversor 16 los separa ("D (F#m)") y transporta los dos.
 
 "Em9 Am G2/B (FIGURA)" (Digno de gloria [G], renglón 5) ya se ve bien: los acordes se reconocen y "(FIGURA)" queda como nota.
 
@@ -69,3 +67,65 @@ Al único que es digno [A] [D] ("Intro (Primera parte de la estrofa)"), Cuan gra
 - Ningún "[]" vacío en las canciones (solo en la reunión Bautismo, ya arreglado).
 - La letra de todos los Word aparece completa en la app. Las únicas diferencias son a propósito: las sílabas estiradas con "_" se juntan ("ver_te" → "verte") y "(SUBE)" se reemplaza por la flecha.
 - `correcciones.json` no cambia letra ni acordes (solo intérpretes, títulos y el tono de una parte de Digno (Marcos Brunet)).
+
+## 6. Acordes entre paréntesis (conversor 16) — 50 Word que cambian
+
+Regla cerrada (SPEC §0): cada paréntesis encierra un solo acorde opcional, va solo y no agrupa a los vecinos; se transporta como cualquier acorde. Al reimportar, estos Word cambian así:
+
+- Donde el Word tiene un paréntesis con varios acordes ("(Gm   F)", "(A  D  A  F#m)", "(A - E)"), solo el primero queda opcional y los demás se ven como acordes comunes: "(Gm)  F". Si en alguno todos son opcionales, en el Word hay que poner cada uno con su paréntesis: "(A) (D)".
+- Los pegados se separan y se transportan los dos: "D(F#m)" → "D (F#m)", "(F#m)A9" → "(F#m) A9", "(Am-)G" → "(Am)" y "G".
+- "Ya no soy esclavo [Bb]" tiene un paréntesis sin cerrar ("(Gm7  F  A# D#"): queda "(Gm7)" opcional y el resto común.
+- Los tonos de las partes no cambian en ninguna canción.
+
+| Word | Parte: cómo está en el Word |
+|---|---|
+| Agnus Dei [A] | Coro: `D(F#m)` |
+| Agnus Dei [F] | Coro: `Bb(Dm)` |
+| Al estar aqui [F# - A] | Intro: `(Ab\|F – Bb\|F#)`; Verso 1: `(D/F# - E/Ab)`; Coro 1: `(A/E - E)`; Coro 1 Final: `(A – Bm7 – A/C#)` |
+| Al que está sentado en el trono [C] | Inter 1: `(F C/A C)`, `(F C/A C/E)` |
+| Al único que es digno [A] | Estrofa: `(G/A A/C#)`, `(G C#)`; Coro: `(G/A A/C#)`, `(D E)` |
+| Al único que es digno [D] | Estrofa: `(C/D D/F#)`, `(C F#)`; Coro: `(C/D D/F#)`, `(G A)` |
+| Alabaré al Señor (Anástasis) [A] | Inter: `(A A7M/C# D)`; Inter 2: `(A D A F#m)`, `(E4 E)`, `(A/C# D F#m D E A)` |
+| Alabaré al Señor (Anástasis) [C] | Inter: `(C C7M/E F)`; Inter 2: `(C F C Am)`, `(G4 G)`, `(C/E F Am F G C)` |
+| Awesome God (Chorus) [B-C#] | CORO: `(Eb - Ab)` |
+| Clamo a Cristo [C] | PUENTE 2a x2: `(Gm F)` |
+| Completo en ti [C] | Puente: `(G Am Em)` |
+| Con mis manos levantadas (Simple) [E] | Estrofa: `(A/C# – B/D#)` |
+| Con mis manos levantadas (Simple) [G] | Estrofa: `(C/E – D/F#)` |
+| Con mis manos levantadas [G-F] | Estrofa: `(C/E – D/F#)` |
+| Con tu sangre [D-Eb] | Estrofa: `(Dsus4 D)`, `(A/C# B/D G/E D)` |
+| Con tu sangre [D] | Estrofa: `(Dsus4 D)`, `(A/C# B/D G/E D)` |
+| Cuan grande es Dios [C] | Outro: `(G/F G)`, `(F C)` |
+| Digno (Elevation) [C] | Coro 1: `(Am-)G` |
+| Digno (Elevation) [D] | Coro 1: `(Bm-)A` |
+| Digno (Elevation) [Eb] | Coro 1: `(Cm-)Bb` |
+| Dios de promesas [B] | Puente: `(G#m F# E B)` |
+| Eres fiel [E] | Puente: `(A C D F)`, `(Bb Bb A)`, `(F E C)` |
+| Eres Rey de los cielos [A] | Coro 2: `(A E)` |
+| Eres Rey de los cielos [F] | Coro 2: `(F C)` |
+| Exáltale [F] | Coro: `(Am/F Eb/G# Bb/G Bb/C)` |
+| Hay poder [E-F-F#-G-A] | CORO (1er VUELTA): `(A - E)`, `(F#m/B - B7)`; CORO (2da VUELTA): `(B - F#)`, `(G#m/C# - C#7)`; CORO (3ra VUELTA): `(C - G)`, `(Am/D - D7)`; CORO (4ta VUELTA): `(D - A)`, `(Bm/E - E7)` |
+| Hay poder [G-Ab-A-Bb-C] | CORO (1er VUELTA): `(C - G)`, `(Am/D - D7)`; CORO (2da VUELTA): `(D - A)`, `(Bm/E - E7)`; CORO (3ra VUELTA): `(Eb - Bb)`, `(Cm/F - F7)`; CORO (4ta VUELTA): `(F - C)`, `(Dm/G - G7)` |
+| La alegría del Señor [F] | Coro: `(C F C)` |
+| Lavado [B] | Estrofa 2: `(F# B C# F#)`; Estrofa Instrumental x2: `(B-F#-B)` |
+| Levanto un aleluya [D] | Coro: `(D – A – Bm – G)` |
+| No has perdido [Eb] | Verso 1: `(Cm Fm Eb Bb4)`; Segunda Parte: `(Cm Fm Eb Bb4)` |
+| No voy a caer [A] | Inter: `(F#m)` |
+| No voy a caer [C] | Puente: `(Am)` |
+| Oceanos (Hillsong) [D] | Coro: `(A - D)` |
+| Por siempre [Ab] | Intro: `(G# D# Fm C#)` |
+| Por siempre [G] | Intro: `(G D Em C)` |
+| Qué sería de mi [F#] | Coro: `(C/D - D)` |
+| Quiero levantar mis manos [A] | Verso: `(G/A A/C#)`; Estribillo: `(A G D/F# E4 E A)` |
+| Quiero llenar [D-E-F-F#] | Coro: `(B/A B)`, `(D/C D)`, `(D#/C# D#)` |
+| Salmo 23 [C] | Interludio 1: `(C F)`; Interludio 2: `(F G Am C/E)` |
+| Santo [B] | Coro 2: `(A E/G# F#4 B)` |
+| Santo [C] | Coro 2: `(Bb F/A G4 C)` |
+| Santo [D] | Coro 2: `(C G/B A4 D)` |
+| Santo, Santo, Santo [C] | Coro: `(E F F# G)`, `(G Bb C Eb)` |
+| Santo, Santo, Santo [Eb] | Coro: `(G Ab A Bb)`, `(Bb Db Eb Gb)` |
+| Socorro [D] | Verso 1: `(Bm A)` |
+| Suenen dulces himnos [G-Ab-A-Bb] | Inter: `(C/D-G7-C7-G7-C7-G7-D)`, `(C#/Eb-Ab7-C#7-Ab7-C#7-Ab7-Eb)` |
+| Te alabaré [C-D - Eb] | Estrofa: `(F C/E F/D)` |
+| Tu amor por mi [D] | Coro: `(A/C# – B/Eb)`, `(F#/Eb – F#)` |
+| Ya no soy esclavo [Bb] | Inter: `(Gm7 F A# D#` |
