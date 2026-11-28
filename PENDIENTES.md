@@ -1,11 +1,11 @@
 # Pendientes
 
-Estado al 28-11-2026: rama `desarrollo`, app v66; motor de PRUEBA @39, conversor 12; PRUEBA reimportada el 28-11 (294 canciones). Nada en `main` ni en IBSI.
+Estado al 28-11-2026: rama `desarrollo`, app v67; motor de PRUEBA @39, conversor 12; PRUEBA reimportada el 28-11 (294 canciones). Nada en `main` ni en IBSI.
 Antes de empezar: leer `referencia/SPEC.md` §0 (Registro de decisiones).
 
 ## 1. En curso / sin terminar (estado real)
-- **"¿Qué versión?"** — Hecha (v66): hoja al abrir desde la lista/buscador, al agregar a una reunión y al armar un medley; la sugerida (regla del tono) primero y marcada; en la reunión queda el Word elegido. **Falta decidir (Lautaro):** con el criterio de la SPEC (no cuentan nombre de parte ni repeticiones) hoy la usan 24 grupos, no los 8 previstos. Además de los 8: Con tu sangre, El Dios que adoramos, El victorioso, No voy a caer, Agnus Dei, Alabaré al Señor, Aquí estoy, Because He lives, Digno es el Señor, Hermoso - No volveré atrás, Lo harás otra vez, No hay lugar más alto, No hay otro nombre, Santo por siempre, Solo hay uno, Toma tu lugar, Ven ante Su trono. Digno (Elevation) da una sola versión (sus 4 diferencias serían de posición). Varios son los "acorde distinto por error del Word" de la sección Revisar.
-- **Agrupación** — Hecho (v58): una canción por título + letra; Word que son solo transporte quedan agrupados y se muestra uno, el del tono original (`js/grupos.js`, `CONSERVA` para Solo Cristo [A]). La elección entre arreglos distintos es la hoja "¿Qué versión?" (arriba).
+- **"¿Qué versión?"** — Hecha con la regla cerrada (v67, SPEC §0): versiones solo por intérprete o variante con nombre; hoy la usan 6 canciones (Al que está sentado en el trono, Digno, Jesús en el centro, Oceanos, Oh tu fidelidad, Tus cuerdas de amor). **Falta:** OK de Lautaro en el celular. Revisar a mano: canciones sin intérprete con Word distintos, `referencia/tareas-drive.md` §5.
+- **Agrupación** — Automática por título (v67); `js/grupos.js` solo guarda `CONSERVA` (Solo Cristo [A]).
 - **Edición de letra y acordes por parte** — Hecho (v56/v57): editor por parte entera, vista previa con avisos, todas las apariciones, "Restaurar", "Versiones anteriores". **Falta:** OK de Lautaro en el celular; probarlo en un medley.
 - **Etiquetas Tono original / habitual / registrado** — Hecho (v55 encabezado; v59 lista, buscador, agregar a reunión y apertura usan la misma regla). Verificado en el navegador.
 - **Títulos con [ ] y aclaración en el mismo renglón** — Hecho (v60–v62, v65: repeticiones afuera, "[Coro] x2"). Probado en Músico y Cantante a 375 px; impresión medida, no vista en el diálogo real.
@@ -40,7 +40,7 @@ Antes de empezar: leer `referencia/SPEC.md` §0 (Registro de decisiones).
 - `anclado-en-la-roca-yahweh-2`: revisar de qué archivo sale el -2 (posible duplicado). Hoy figuran "Anclado en la roca (YAHWEH) [B]" y "[C]".
 - "Inter (E B/G#m B)(…)": el bajo "G#m" no es un acorde válido, así que esa línea no se toma como título con acordes. Probable error de tipeo en el archivo.
 - Sin títulos de parte: En el monte Calvario [C] y Ven ante Su trono [Eb] (ninguno). Nos unimos al cielo [G] tiene solo [Coro]: bien si la canción es solo eso.
-- Word repetidos para borrar del Drive (lo hace Lautaro, cuando quiera): lista en `referencia/tareas-drive.md`, sección 2a. Después hay que sacar esos ids de `js/grupos.js`.
+- Word repetidos para borrar del Drive (lo hace Lautaro, cuando quiera): lista en `referencia/tareas-drive.md`, sección 2a. La app agrupa sola por título: no hay que tocar código.
 - "Interlude 2" + "(Chorus)" en "Because He Lives" y "Coro 2" + "(final)" en "Jesucristo basta": el paréntesis queda como aclaración del título de arriba, no como parte nueva. Confirmar que es lo que se quiere.
 - "Al estar aquí": el segundo "Verso 1" trae "(Baja a F#)" y además el último renglón con otros acordes; se muestra tal cual. Decidido: Lautaro lo corrige en el Word más adelante; la app no tiene una regla especial.
 - Confirmar en el diálogo real de impresión (compu y celular) que no salen encabezado ni pie del navegador.

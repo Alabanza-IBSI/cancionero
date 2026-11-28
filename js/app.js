@@ -5,8 +5,8 @@ import { CONFIG } from './config.js';
 import { demoSeed } from './demo.js';
 import { KEYS, keyAt, shiftTo, keyOption, showKey, transposer, tonosDelItem, tonoMas, intervalo, enTonos, tituloTransportado, CHORD } from './music.js';
 import { lineasATexto, textoALineas } from './texto.js';
-import { prepare, blocksOf, contenidoDe, SUBA, defArr, isDefArr, mismoOrden, variantesDe, versionesDe, blockText, base, rOf, labOf, summary, historyOf, search, fmt, isoOf } from './songs.js';
-import { GRUPOS, CONSERVA } from './grupos.js';
+import { prepare, blocksOf, contenidoDe, SUBA, defArr, isDefArr, mismoOrden, variantesDe, blockText, norm, base, rOf, labOf, summary, historyOf, search, fmt, isoOf } from './songs.js';
+import { CONSERVA } from './grupos.js';
 
 // Motor real si hay iglesia (?c= o config) y no se pidió ?demo=1; si no, modo demo local.
 const qs = new URLSearchParams(location.search);
@@ -41,23 +41,46 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const $ = s => app.querySelector(s), $$ = s => [...app.querySelectorAll(s)];
 const songBy = id => SONGS.find(s => s.id === id);
 const sesBy = id => SES.find(r => r.id === id);
-// Grupos por tono (js/grupos.js): GR = id → ids del grupo; REP = id → { id que se muestra en la lista, regla del tono }.
-let GR = {}, REP = {};
+// Canciones y versiones (SPEC §0, regla cerrada el 28-11-2026): mismo título = misma canción; sus Word son la misma
+// canción en otro tono (no se comparan acordes ni partes). Hay versiones distintas solo si cambia el intérprete o si el
+// título trae una variante con nombre ("(New)", "(Simple)", "(Con subida)", "(Himno)"). Sin intérprete cargado, cuenta
+// como la misma que las otras de su título.
+// GR = id → Word de su versión; REP = id → { id que se muestra, regla del tono }; VERS = id → versiones de su título.
+const VARIANTE = /\s*\((new|simple|con subida|himno)\)\s*$/i;
+const claveT = t => norm(t).replace(/\s+/g, '');
+const varianteDe = s => (VARIANTE.exec(s.titulo) || [])[1] || '';
+let GR = {}, REP = {}, VERS = {};
+function repDe(ids) {
+  // Regla 1: el tono original del intérprete (si hay un Word en ese tono). Regla 2: el tono más usado en el
+  // Registro (empate: el más reciente). Regla 3: el del primer Word (o el que Lautaro dijo que se conserva).
+  const orig = ids.map(id => String(songBy(id).tonoOriginal || '').split(/\s*[-→]\s*/)[0]).find(Boolean);
+  const r1 = ids.find(id => CONSERVA.includes(id)) || orig && ids.find(id => songBy(id).tono === orig);
+  if (r1) return { id: r1, regla: 1 };
+  const n = {}, ult = {}, porId = {};
+  historyOf(ids, REG, SES, songBy).forEach(x => { const t = String(x.t || '').split(/\s*[-→]\s*/)[0]; if (!t) return;
+    n[t] = (n[t] || 0) + 1; porId[x.id] = (porId[x.id] || 0) + 1; if ((x.f || '') >= (ult[t] || '')) ult[t] = x.f || ''; });
+  const T = Object.keys(n).sort((a, b) => n[b] - n[a] || (ult[b] || '').localeCompare(ult[a] || ''))[0];
+  return { id: !T ? ids[0] : ids.find(id => songBy(id).tono === T) || [...ids].sort((a, b) => (porId[b] || 0) - (porId[a] || 0))[0], regla: T ? 2 : 3 };
+}
 function armarGrupos() {
-  GR = {}; REP = {};
-  GRUPOS.forEach(g => {
-    const ids = g.filter(songBy); if (ids.length < 2) return; ids.forEach(id => { GR[id] = ids; });
-    // Regla 1: el tono original del intérprete (si hay un Word en ese tono). Regla 2: el tono más usado en el
-    // Registro (empate: el más reciente). Regla 3: el del primer Word (o el que Lautaro dijo que se conserva).
-    const orig = ids.map(id => String(songBy(id).tonoOriginal || '').split(/\s*[-→]\s*/)[0]).find(Boolean);
-    const r1 = ids.find(id => CONSERVA.includes(id)) || orig && ids.find(id => songBy(id).tono === orig);
-    if (r1) { ids.forEach(id => { REP[id] = { id: r1, regla: 1 }; }); return; }
-    const n = {}, ult = {}, porId = {};
-    historyOf(ids, REG, SES, songBy).forEach(x => { const t = String(x.t || '').split(/\s*[-→]\s*/)[0]; if (!t) return;
-      n[t] = (n[t] || 0) + 1; porId[x.id] = (porId[x.id] || 0) + 1; if ((x.f || '') >= (ult[t] || '')) ult[t] = x.f || ''; });
-    const T = Object.keys(n).sort((a, b) => n[b] - n[a] || (ult[b] || '').localeCompare(ult[a] || ''))[0];
-    const rep = !T ? ids[0] : ids.find(id => songBy(id).tono === T) || [...ids].sort((a, b) => (porId[b] || 0) - (porId[a] || 0))[0];
-    ids.forEach(id => { REP[id] = { id: rep, regla: T ? 2 : 3 }; });
+  GR = {}; REP = {}; VERS = {};
+  const porTitulo = {};
+  SONGS.forEach(s => { if (s.medley) return; (porTitulo[claveT(s.titulo.replace(VARIANTE, ''))] ||= []).push(s); });
+  Object.values(porTitulo).forEach(L => {
+    const ver = new Map();
+    L.forEach(s => { const v = varianteDe(s), k = v ? 'v:' + claveT(v) : interp(s) ? 'i:' + claveT(interp(s)) : '';
+      if (!ver.has(k)) ver.set(k, []); ver.get(k).push(s.id); });
+    const sinI = ver.get('') || []; ver.delete('');
+    const V = [...ver.values()];
+    if (!V.length) V.push(sinI); else if (sinI.length) (V.find(ids => !varianteDe(songBy(ids[0]))) || V[0]).push(...sinI);
+    V.forEach(ids => { if (ids.length < 2) return; const r = repDe(ids); ids.forEach(id => { GR[id] = ids; REP[id] = r; }); });
+    if (V.length < 2) return;
+    // La sugerida primero: la versión más tocada (Registro y reuniones); empate, la de sin variante y el orden de la carpeta.
+    const usos = ids => historyOf(ids, REG, SES, songBy).length;
+    const lista = V.map(ids => { const id = REP[ids[0]] ? REP[ids[0]].id : ids[0], x = songBy(id);
+      return { id, ids, nombre: varianteDe(x) || interp(x) || x.titulo, n: usos(ids) }; })
+      .sort((a, b) => b.n - a.n || !!varianteDe(songBy(a.id)) - !!varianteDe(songBy(b.id)));
+    L.forEach(s => { VERS[s.id] = lista; });
   });
 }
 // Etiqueta del tono en el encabezado (mismas reglas que la agrupación): "Tono original X" (del intérprete),
@@ -68,7 +91,9 @@ function tonoMeta(s) {
   return T ? 'Tono habitual ' + esc(T) : 'Tono registrado ' + esc(s.tono);
 }
 // Búsqueda sobre todos los Word; cada grupo aparece una sola vez, con su Word representativo.
-const buscar = q => { const vistos = new Set(); return search(SONGS, q, perOf).map(x => REP[x.s.id] ? { ...x, s: songBy(REP[x.s.id].id) } : x)
+// Una fila por título: la versión sugerida (si hay varias) en su Word representativo.
+const repLista = id => VERS[id] ? VERS[id][0].id : REP[id] ? REP[id].id : id;
+const buscar = q => { const vistos = new Set(); return search(SONGS, q, perOf).map(x => repLista(x.s.id) !== x.s.id ? { ...x, s: songBy(repLista(x.s.id)) } : x)
   .filter(x => !vistos.has(x.s.id) && vistos.add(x.s.id)); };
 // Versiones del mismo título o del mismo grupo (otro tono, otro archivo) comparten historial.
 const versiones = id => { const s = songBy(id); if (!s) return [id]; const t = s.titulo.toLowerCase();
@@ -240,8 +265,10 @@ function paintStatus() {
 addEventListener('online', paintStatus); addEventListener('offline', paintStatus);
 
 // ---------- Componentes ----------
+// Con varias versiones (otro intérprete o variante), la fila lleva el título sin variante y cuántas versiones hay.
+const varias = s => (VERS[s.id] || []).length > 1 ? VERS[s.id].length : 0;
 const songItem = ({ s, snip, who }, attr) => `<li><button type="button" ${attr}="${esc(s.id)}" class="row">
-  <span class="row-main"><b>${esc(s.titulo)}</b><small>${who ? esc(who) : snip ? '“' + esc(snip) + '”' : esc(interp(s))}</small></span>
+  <span class="row-main"><b>${esc(varias(s) ? s.titulo.replace(VARIANTE, '') : s.titulo)}</b><small>${who ? esc(who) : snip ? '“' + esc(snip) + '”' : varias(s) ? varias(s) + ' versiones' : esc(interp(s))}</small></span>
   <span class="key">${esc(tonoInicial(s))}</span></button></li>`;
 
 const back = (label, hash) => `<a class="back" href="${hash}" data-back>← ${esc(label)}</a>`;
@@ -652,23 +679,18 @@ function ultimaVezItem(r, id) {
   for (const x of prev) { const it = (x.canciones || []).find(c => c.tipo !== 'medley' && c.id === id); if (it) return { r: x, it }; }
   return null;
 }
-/** Versiones distintas del grupo de `s` (la sugerida por la regla del tono primero); [] si solo cambia el tono. */
-const versionesGrupo = s => { const ids = GR[s.id]; if (!ids) return [];
-  const rep = REP[s.id] ? REP[s.id].id : ids[0];
-  return versionesDe([rep, ...ids.filter(x => x !== rep)].map(songBy)); };
 /**
- * "¿Qué versión?": si el grupo tiene Word con acordes o arreglo distintos (más que transporte), una opción por
- * versión, la sugerida primero y marcada. `elegir(s)` recibe el Word elegido; sin versiones distintas, elige directo.
+ * "¿Qué versión?": si el título tiene más de una versión (otro intérprete o una variante con nombre), una opción por
+ * versión con el intérprete o la variante y su tono chico debajo; la sugerida primero y marcada.
+ * `elegir(s)` recibe la canción elegida; con una sola versión, elige directo. Nunca se habla de archivos.
  */
-const porQue = s => { const R = REP[s.id] || {}, o = String(s.tonoOriginal || '').split(/\s*[-→]\s*/)[0];
-  return CONSERVA.includes(s.id) ? `La que usa la iglesia (se toca en ${o || s.tono})` : R.regla === 1 ? 'En el tono original'
-    : R.regla === 2 ? 'En el tono más usado' : 'La primera de la carpeta'; };
+const versionesDeTitulo = s => VERS[s.id] || [];
 function hojaVersion(s, elegir) {
-  const V = versionesGrupo(s); if (!V.length) return elegir(s);
+  const V = versionesDeTitulo(s); if (V.length < 2) return elegir(s);
   const w = document.createElement('div'); w.className = 'tsheetw';
   w.innerHTML = `<div class="veil"></div><div class="tsheet" role="dialog" aria-modal="true" aria-labelledby="qv-t"><div class="bar"></div>
-    <h3 id="qv-t">¿Qué versión?</h3><p>${esc(s.titulo)} tiene ${V.length} arreglos distintos en la carpeta.</p>
-    <div class="vars">${V.map((v, k) => `<button type="button" data-qv="${esc(v.s.id)}" aria-pressed="${!k}"><b>${k ? 'Versión ' + (k + 1) : 'Sugerida'} · archivo en ${esc(v.s.tono)}${v.ids.length > 1 ? ` (y ${v.ids.length - 1} más en otro tono)` : ''}</b><small>${k ? esc(v.pista) : esc(porQue(v.s))}</small></button>`).join('')}</div>
+    <h3 id="qv-t">¿Qué versión?</h3><p>${esc(s.titulo.replace(VARIANTE, ''))}</p>
+    <div class="vars">${V.map((v, k) => `<button type="button" data-qv="${esc(v.id)}" aria-pressed="${!k}"><b>${esc(v.nombre)}</b><small>Tono ${esc(tonoInicial(songBy(v.id)))}</small></button>`).join('')}</div>
     <button type="button" class="ok">Cancelar</button></div>`;
   document.body.append(w);   // en el body: dentro de main quedaría debajo de la barra de pestañas
   const cerrar = () => { w.remove(); document.removeEventListener('keydown', tecla); removeEventListener('popstate', cerrar); };
@@ -1127,7 +1149,7 @@ function editSes(r) {
   sg.onmousedown = e => e.preventDefault(); // que tocar una opción no cierre la lista antes del click
   // Al elegirla: "Como la última vez" (copia el arreglo de la última reunión donde se tocó) o "Versión base".
   sg.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return;
-    if (versionesGrupo(songBy(b.dataset.a)).length) { ad.blur(); sg.innerHTML = ''; }
+    if (versionesDeTitulo(songBy(b.dataset.a)).length > 1) { ad.blur(); sg.innerHTML = ''; }
     hojaVersion(songBy(b.dataset.a), s => {
     const agregar = it => { r.canciones.push(it); re(); $('#ad')?.focus(); };
     const base = { id: s.id, tono: tonoInicial(s), quien: r.director, desde: 'base', arr: defArr(s) };

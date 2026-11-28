@@ -626,4 +626,23 @@ Cada Word se compara contra el que se conserva del grupo (el que dijiste; si no,
 | 2b. Word repetidos que NO se borran (tienen diferencias) | 34 Word, 139 diferencias para revisar |
 | 3. Grupos dudosos | ninguno: 6 grupos nuevos + Aquí estoy [D] sumado a su grupo |
 
-**Orden recomendado:** 1.3 → reimportar → 2b (decidís qué diferencias son adrede; las que sean error se corrigen en el Word y el par pasa a 2a) → 2a (borrar, al final; avisame antes para sacar esos ids de `js/grupos.js`).
+**Orden recomendado:** 1.3 → reimportar → 2b (decidís qué diferencias son adrede; las que sean error se corrigen en el Word y el par pasa a 2a) → 2a (borrar, al final; la app agrupa sola por título, no hace falta tocar código).
+
+## 5. Canciones sin intérprete con Word distintos — 14 (28-11-2026)
+
+Mismo título, sin intérprete cargado en ninguno de sus Word, y los Word difieren en algo más que el tono (no cuenta la posición de los acordes). La app los trata como la misma canción y muestra uno solo (regla del tono). Si alguno es de otro intérprete, completalo en la planilla y aparece como versión aparte en "¿Qué versión?"; si es un error del Word, corregilo o borrá el repetido. Entre corchetes, el tono del Word donde está la diferencia (contra el primero de la lista).
+
+- **Agnus Dei** [A] [F] [G]: acordes del Coro en [F]; acordes de Estrofa y Coro en [G].
+- **Con tu sangre** [D] [D]: el segundo tiene 2 partes menos y otros acordes en Coro y Final.
+- **Digno es el Señor** [A] [C]: [C] tiene 1 parte más y otra Intro (acordes y letra).
+- **El nombre de Jesús** [C] [C#]: otra letra en la Intro de [C#].
+- **El victorioso** [Am] [Dm]: acordes de Estrofa 1 y Estrofa 2 en [Dm].
+- **Hermoso - No volveré atrás** [A] [A] [D]: acordes de la Intro en el segundo [A] y en [D].
+- **Lo haras otra vez** [Bb] [D] [C]: Puente con otros acordes y letra en [D]; otra letra del Puente en [C].
+- **Lo unico que quiero** [G] [C] [F#] [G]: el primer [G] tiene 1 parte más y otros acordes y letra en Intro, Estrofa, Coro y Puente respecto de los otros tres. Posible otra canción u otra versión.
+- **No hay lugar más alto** [A] [C]: acordes de la Intro en [C].
+- **No voy a caer** [A] [C]: [C] tiene 1 parte más y otros acordes y letra en Inter y Coro.
+- **Santo por siempre** [C] [E] [G]: acordes de la Intro en [E] y [G].
+- **Santo, Santo, Santo** [C] [Eb]: acordes del Verso en [Eb].
+- **Solo hay uno** [B] [Bb] [G] [C]: otra letra del Coro en [G] y [C]; acordes de Intro e Instrumental en [C].
+- **Toma tu lugar** [Bb] [C]: acordes de Interludio y Puente en [C].
