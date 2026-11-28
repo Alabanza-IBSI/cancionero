@@ -23,7 +23,8 @@ function catalogo_(ig) {
 
 // Paréntesis del nombre del archivo que son el intérprete (persona o grupo). Los demás ("(Simple)", "(New)",
 // "(Con subida)", subtítulos como "(Abba Padre)" o nombres dudosos) quedan en el título.
-const INTERPRETES_ = ['Anástasis', 'Jaime Murrel', 'Elevation', 'Hillsong', 'Majo Solis', 'Marcos Brunet'];
+// "Anástasis" no: es parte del título ("Alabaré al Señor (Anástasis)"), 28-11-2026.
+const INTERPRETES_ = ['Jaime Murrel', 'Elevation', 'Hillsong', 'Majo Solis', 'Marcos Brunet'];
 // Paréntesis que son una versión de la canción: quedan en el título sin aviso.
 const VERSIONES_ = ['simple', 'new', 'con subida', 'chorus', 'himno', 'en vivo', 'live', 'acustico', 'version corta'];
 // Un paréntesis que no es intérprete conocido ni versión (p. ej. un nombre abreviado: "(Evan)") no se adivina:
@@ -48,7 +49,7 @@ function nombreArchivo_(n, conocidos) {
 const TANDA_MS = 4.5 * 60 * 1000;
 // Subir cuando cambia Convertir.js o Tonos.js. Los Word sin cambios se reconvierten desde la copia de sus
 // párrafos (Datos/import-parrafos.json, sin volver a bajarlos) y solo se reescriben las canciones cuyo resultado cambia.
-const CONV_V = 12; // 12: "[Parte] [x2]" es un solo título. 11: "Coro en Eb" en el título fija el tono de la parte; sin caracteres invisibles
+const CONV_V = 13; // 13: título escrito como en la planilla; "Anástasis" queda en el título. 12: "[Parte] [x2]" es un solo título. 11: "Coro en Eb" en el título fija el tono de la parte; sin caracteres invisibles
 // Subir cuando cambia leerDocx_ (lo que se guarda de cada Word): descarta la copia de los párrafos.
 const LECTOR_V = 1;
 
@@ -67,9 +68,9 @@ function cancionDe_(nombre, ps, id, cat, conocidos) {
   const { titulo, tono: tonoArchivo, interprete: intArchivo, dudosos } = nombreArchivo_(nombre, conocidos);
   const conv = convertirParrafos_(JSON.parse(JSON.stringify(ps)).map(p => ({ runs: p.runs.map(r => ({ text: r.text, bold: !!r.bold })) })));
   const c = cat[norm_(titulo)] || {};
-  // De la planilla no se toma nada al importar: intérprete, tono original y BPM se aplican al leer (conPlanilla_ en
-  // Store.js, por nombre de Word). El título escrito como en la planilla espera la revisión de Lautaro (SPEC §5).
-  const song = { id, titulo, interprete: intArchivo || '', tono: conv.tono || tonoArchivo,
+  // De la planilla se toma solo cómo se escribe el título (misma clave: tildes, mayúsculas, guiones; aprobado por
+  // Lautaro el 28-11-2026). Intérprete, tono original y BPM se aplican al leer (conPlanilla_ en Store.js, por nombre de Word).
+  const song = { id, titulo: c.titulo || titulo, interprete: intArchivo || '', tono: conv.tono || tonoArchivo,
                  lineas: conv.lineas, bpm: null, estado: 'oficial', fuente: nombre };
   if (!song.lineas.length) throw new Error('El documento no tiene letra.');
   // Tono por parte, transiciones, puentes y Modulante (SPEC §6). song.tono pasa a ser el tono de inicio.

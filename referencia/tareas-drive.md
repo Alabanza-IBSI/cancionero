@@ -647,3 +647,12 @@ Mismo título, sin intérprete cargado en ninguno de sus Word, y los Word difier
 - **Santo, Santo, Santo** [C] [Eb]: acordes del Verso en [Eb].
 - **Solo hay uno** [B] [Bb] [G] [C]: otra letra del Coro en [G] y [C]; acordes de Intro e Instrumental en [C].
 - **Toma tu lugar** [Bb] [C]: acordes de Interludio y Puente en [C].
+
+## 6. Sacar del Drive (28-11-2026)
+
+No se muestran en la app (`OCULTAS` en `js/grupos.js`); podés borrarlos o sacarlos del Drive cuando quieras. Al sacarlos y reimportar, se puede borrar su id de `OCULTAS`.
+
+- [ ] **Desde mi interior [C].docx** — Word viejo: vale "Desde mi interior [C] v2" (arreglos con más color), que la app muestra como "Desde mi interior".
+- [ ] **Visión Pastoral [E].docx** — no es una canción del cancionero.
+- [ ] **Cuanto vales, Cristo + Si vale la pena** [A] y [C] — medley de una reunión especial; si se repite, se arma a mano. Las canciones sueltas quedan.
+- [ ] **Tu mirada + Temprano** [F] y [F#] — medley de una reunión especial; si se repite, se arma a mano. Las canciones sueltas quedan.

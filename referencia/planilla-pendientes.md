@@ -2,9 +2,9 @@
 
 Listas calculadas con la planilla de PRUEBA tal como queda con los cambios pedidos el 28-11 y las canciones de PRUEBA (294 Word). No se modificó nada al armarlas.
 
-## A. Títulos que cambiarían si se toma la forma de escribir de la planilla — 11 Word
+## A. Títulos que cambian al tomar la forma de escribir de la planilla — 11 Word (aprobada el 28-11-2026)
 
-Todavía **no** se aplica: la importación usa el título del nombre del Word. Columna "¿Junta o separa?": si al cambiar el título ese Word pasaría a contar como la misma canción que otra, o dejaría de serlo. En los 11 casos el cambio es solo de escritura (tildes, mayúsculas, guion) o agrega "(Anástasis)" a los dos Word de Alabaré al Señor: **ninguno junta ni separa canciones.**
+**Aprobada y aplicada** (motor @42, conversor 13): se ve al reimportar PRUEBA desde Ajustes. Columna "¿Junta o separa?": si al cambiar el título ese Word pasaría a contar como la misma canción que otra, o dejaría de serlo. En los 11 casos el cambio es solo de escritura (tildes, mayúsculas, guion) o agrega "(Anástasis)" a los dos Word de Alabaré al Señor: **ninguno junta ni separa canciones.**
 
 | Word | Título hoy (app) | Título de la planilla | ¿Junta o separa? |
 |---|---|---|---|
@@ -25,9 +25,9 @@ Notas:
 - Los intérpretes de la planilla tampoco cuentan todavía como "conocidos" al importar (sacarían paréntesis de los títulos). Con la planilla de hoy no cambiaría ningún título por eso.
 - Hace falta reimportar PRUEBA para verlo (escribe en Datos/ del Drive de PRUEBA): se hace cuando Lautaro lo pida.
 
-## B. Canciones que siguen sin intérprete — 115 canciones (161 Word)
+## B. Canciones que siguen sin intérprete — 108 canciones (152 Word)
 
-Una línea por título (los Word entre corchetes, por tono) y la fila de la pestaña Canciones donde se completa. "Sin fila": hay que agregar una fila con el nombre del Word sin el tono (o con el tono, si es para un solo Word).
+Una línea por título (los Word entre corchetes, por tono) y la fila de la pestaña Canciones donde se completa. Ya no figuran (28-11): Desde mi interior y Levanto un aleluya (con intérprete), Visión Pastoral y los medleys "Cuanto vales, Cristo + Si vale la pena" y "Tu mirada + Temprano" (ocultos en la app). "Sin fila": hay que agregar una fila con el nombre del Word sin el tono (o con el tono, si es para un solo Word).
 
 - A ti sea la gloria — [B] — fila 6 "A ti sea la gloria"
 - Ábrenos los cielos — [A] — fila 259 "Ábrenos los cielos"
@@ -52,10 +52,7 @@ Una línea por título (los Word entre corchetes, por tono) y la fila de la pest
 - Con tu sangre — [D] [D] — fila 52 "Con tu sangre"
 - Cristo es mi Señor — [Dm] — fila 54 "Cristo es mi Señor"
 - Cuánto vales Cristo — [A] [C] — fila 57 "Cuánto vales Cristo"
-- Cuanto vales, Cristo + Si vale la pena — [A] [C] — sin fila
 - Den gracias a Dios — [G] — fila 60 "Den gracias a Dios"
-- Desde mi interior — [C] — fila 61 "Desde mi interior"
-- Desde mi interior [C] v2 — [C] — sin fila
 - Digno de adorar — [D] — fila 66 "Digno de adorar"
 - Digno de gloria — [G] — fila 67 "Digno de gloria"
 - Digno es el Señor — [A] [C] — fila 69 "Digno es el Señor"
@@ -90,8 +87,6 @@ Una línea por título (los Word entre corchetes, por tono) y la fila de la pest
 - La alegría del Señor — [F] — fila 131 "La alegría del Señor"
 - La bondad de Dios — [G] — fila 132 "La bondad de Dios"
 - Lavado — [B] — fila 134 "Lavado"
-- Levanto un aleluya — [D] — fila 135 "Levanto un aleluya"
-- Levanto un aleluya (New) — [D] — sin fila
 - Lo haras otra vez — [Bb] [D] [C] — fila 137 "Lo harás otra vez"
 - Mas allá de todo — [Eb] — fila 139 "Mas allá de todo"
 - Más que nunca — [G] — fila 150 "Más que nunca"
@@ -132,7 +127,6 @@ Una línea por título (los Word entre corchetes, por tono) y la fila de la pest
 - Todo se lo debo a Él — [C#] — fila 227 "Todo se lo debo a Él"
 - Toma tu lugar — [Bb] [C] — fila 228 "Toma tu lugar"
 - Tu mirada — [A] [F] [F#] — fila 232 "Tu mirada"
-- Tu mirada + Temprano — [F] [F#] — sin fila
 - Tu presencia es el Cielo — [Bm] — fila 234 "Tu presencia es el Cielo"
 - Tu proveerás — [E] — fila 235 "Tu proveerás"
 - Tú y solo Tú — [C] — fila 238 "Tú y solo Tú"
@@ -140,7 +134,6 @@ Una línea por título (los Word entre corchetes, por tono) y la fila de la pest
 - Ven descansa — [C] — fila 242 "Ven descansa"
 - Ven es hora de adorarle — [E] — fila 243 "Ven es hora de adorarle"
 - Venga tu reino — [D] — fila 245 "Venga tu reino"
-- Visión Pastoral — [E] — sin fila
 - Vive mi redentor — [E] — fila 249 "Vive mi redentor"
 - Yeshua — [A] — fila 254 "Yeshua"
 - Yo sé quien soy yo — [A] [D] — fila 258 "Yo sé quien soy yo"

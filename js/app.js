@@ -6,7 +6,7 @@ import { demoSeed } from './demo.js';
 import { KEYS, keyAt, shiftTo, keyOption, showKey, transposer, tonosDelItem, tonoMas, intervalo, enTonos, tituloTransportado, CHORD } from './music.js';
 import { lineasATexto, textoALineas } from './texto.js';
 import { prepare, blocksOf, contenidoDe, SUBA, defArr, isDefArr, mismoOrden, variantesDe, blockText, norm, base, rOf, labOf, summary, historyOf, search, fmt, isoOf } from './songs.js';
-import { CONSERVA } from './grupos.js';
+import { CONSERVA, OCULTAS, TITULOS } from './grupos.js';
 
 // Motor real si hay iglesia (?c= o config) y no se pidió ?demo=1; si no, modo demo local.
 const qs = new URLSearchParams(location.search);
@@ -65,7 +65,7 @@ function repDe(ids) {
 function armarGrupos() {
   GR = {}; REP = {}; VERS = {};
   const porTitulo = {};
-  SONGS.forEach(s => { if (s.medley) return; (porTitulo[claveT(s.titulo.replace(VARIANTE, ''))] ||= []).push(s); });
+  SONGS.forEach(s => { if (s.medley || s.oculta) return; (porTitulo[claveT(s.titulo.replace(VARIANTE, ''))] ||= []).push(s); });
   Object.values(porTitulo).forEach(L => {
     const ver = new Map();
     L.forEach(s => { const v = varianteDe(s), k = v ? 'v:' + claveT(v) : interp(s) ? 'i:' + claveT(interp(s)) : '';
@@ -98,7 +98,7 @@ function nombreVersion(x) {
   return i && V ? i + ' · ' + V : V || i || x.titulo;
 }
 const repLista = id => VERS[id] ? VERS[id][0].id : REP[id] ? REP[id].id : id;
-const buscar = q => { const vistos = new Set(); return search(SONGS, q, perOf).map(x => repLista(x.s.id) !== x.s.id ? { ...x, s: songBy(repLista(x.s.id)) } : x)
+const buscar = q => { const vistos = new Set(); return search(SONGS.filter(s => !s.oculta), q, perOf).map(x => repLista(x.s.id) !== x.s.id ? { ...x, s: songBy(repLista(x.s.id)) } : x)
   .filter(x => !vistos.has(x.s.id) && vistos.add(x.s.id)); };
 // Versiones del mismo título o del mismo grupo (otro tono, otro archivo) comparten historial.
 const versiones = id => { const s = songBy(id); if (!s) return [id]; const t = s.titulo.toLowerCase();
@@ -1561,7 +1561,9 @@ function settings() {
 // ---------- Inicio ----------
 async function load(force) {
   if (force) await ds.refresh();
-  SONGS = prepare(await ds.getSongs());
+  const songs = await ds.getSongs();
+  songs.forEach(s => { if (TITULOS[s.id]) s.titulo = TITULOS[s.id]; s.oculta = OCULTAS.includes(s.id); });
+  SONGS = prepare(songs);
   [REG, SES, PERS] = await Promise.all([ds.getRegistro(), ds.listReuniones(), ds.getPersonas()]);
   armarGrupos();
 }

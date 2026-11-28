@@ -410,8 +410,8 @@ function datosPlanilla_(ig) {
   return out;
 }
 /**
- * Cada fila va al Word que nombra: con el nombre completo ("Jesús en el centro [C]") o sin el tono
- * ("Tus cuerdas de amor (Julio)", que alcanza a todos sus tonos). Si una fila cae en Word que hoy tienen
+ * Cada fila va al Word que nombra: con el nombre completo ("Jesús en el centro [C]") o sin el tono ni una
+ * revisión "vN" al final ("Tus cuerdas de amor (Julio)", que alcanza a todos sus tonos). Si una fila cae en Word que hoy tienen
  * intérpretes distintos, no se aplica: no sabe cuál es y se perdería una versión.
  */
 function conPlanilla_(songs, P) {
@@ -419,7 +419,8 @@ function conPlanilla_(songs, P) {
   const word = s => String(s.fuente || '').replace(/\.docx$/i, '');
   const porFila = {}, fila = {};
   songs.forEach(s => {
-    const k = [norm_(word(s)), norm_(word(s).replace(/\[[^\]]*\]/g, ' '))].find(x => x && P[x]);
+    // Sin el tono, y sin una revisión al final ("Desde mi interior [C] v2" usa la fila "Desde mi interior").
+    const k = [norm_(word(s)), norm_(word(s).replace(/\[[^\]]*\]/g, ' ').replace(/\s+v\d+\s*$/i, ''))].find(x => x && P[x]);
     if (k) { fila[s.id] = k; (porFila[k] = porFila[k] || []).push(s); }
   });
   const clave = x => norm_(x).replace(/ /g, '');
