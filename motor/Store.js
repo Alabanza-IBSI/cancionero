@@ -369,7 +369,57 @@ function conDatos_(s, d) {
   o.datosCambios = x.cambios || [];
   return o;
 }
-function cancioneroConDatos_(ig) { const d = datosCanciones_(ig); return cancionero_(ig).map(s => conDatos_(s, d)); }
+function cancioneroConDatos_(ig) { const d = datosCanciones_(ig); return conPlanilla_(cancionero_(ig).map(s => conDatos_(s, d)), interpretesPlanilla_(ig)); }
+
+// ---------- Intérprete escrito en la planilla (pestaña Canciones) ----------
+// Manda sobre correcciones.json y datos-canciones.json (SPEC §5, 28-11-2026). Se lee al pedir las canciones, con un
+// minuto de caché: no hace falta reimportar. Vacío o "-": queda el dato de la app o del archivo.
+/** Filas de la pestaña Canciones. Los encabezados no siempre están en la fila 1 (arriba va "Ver tonos de:"). */
+function filasCanciones_(ig) {
+  const sh = planilla_(ig).getSheetByName('Canciones');
+  if (!sh || sh.getLastRow() < 1) return { headers: [], rows: [] };
+  const v = sh.getDataRange().getValues();
+  let h = v.slice(0, 10).findIndex(r => r.some(x => /^(cancion|titulo)$/.test(norm_(x))));
+  if (h < 0) h = 0;
+  return { headers: v[h].map(String), rows: v.slice(h + 1) };
+}
+const PLANILLA_TTL_ = 60;
+/** { nombre de fila normalizado: intérprete } con las filas que tienen intérprete. */
+function interpretesPlanilla_(ig) {
+  const k = ck_(ig, 'planilla-interpretes'), c = CacheService.getScriptCache(), v = c.get(k);
+  if (v) return JSON.parse(v);
+  const out = {};
+  try {
+    const t = filasCanciones_(ig), cT = col_(t.headers, /cancion|titulo|nombre/), cI = col_(t.headers, /interprete|artista|autor/);
+    if (cT >= 0 && cI >= 0) t.rows.forEach(r => { const n = norm_(r[cT]), x = String(r[cI]).trim(); if (n && x && x !== '-') out[n] = x.slice(0, 200); });
+  } catch (e) { return {}; }
+  try { c.put(k, JSON.stringify(out), PLANILLA_TTL_); } catch (e) {}
+  return out;
+}
+/**
+ * Cada fila va al Word que nombra: con el nombre completo ("Jesús en el centro [C]") o sin el tono
+ * ("Tus cuerdas de amor (Julio)", que alcanza a todos sus tonos). Si una fila cae en Word que hoy tienen
+ * intérpretes distintos, no se aplica: no sabe cuál es y se perdería una versión.
+ */
+function conPlanilla_(songs, P) {
+  if (!P || !Object.keys(P).length) return songs;
+  const word = s => String(s.fuente || '').replace(/\.docx$/i, '');
+  const porFila = {}, fila = {};
+  songs.forEach(s => {
+    const k = [norm_(word(s)), norm_(word(s).replace(/\[[^\]]*\]/g, ' '))].find(x => x && P[x]);
+    if (k) { fila[s.id] = k; (porFila[k] = porFila[k] || []).push(s); }
+  });
+  const clave = x => norm_(x).replace(/ /g, '');
+  const ambigua = {};
+  Object.keys(porFila).forEach(k => {
+    const d = {}; porFila[k].forEach(s => { if (s.interprete && s.interprete !== '-') d[clave(s.interprete)] = 1; });
+    if (Object.keys(d).length > 1) ambigua[k] = 1;
+  });
+  return songs.map(s => {
+    const k = fila[s.id]; if (!k || ambigua[k]) return s;
+    return Object.assign({}, s, { interprete: P[k], interpreteDePlanilla: true });
+  });
+}
 
 function editarDatos_(ig, id, campos, admin) {
   const cache = CacheService.getScriptCache(), min = Math.floor(Date.now() / 60000);
@@ -378,6 +428,9 @@ function editarDatos_(ig, id, campos, admin) {
   const base = cancionero_(ig).find(s => s.id === id);
   if (!base) throw apiError_('No existe esa canción.', 'no-existe');
   const d = leerJson_(datos_(ig), 'datos-canciones.json', {});
+  const P = interpretesPlanilla_(ig), vista = () => conPlanilla_(cancionero_(ig).map(s => conDatos_(s, d)), P).find(s => s.id === id);
+  if (campos && 'interprete' in campos && vista().interpreteDePlanilla)
+    throw apiError_('El intérprete de esta canción se cambia en la planilla (pestaña Canciones).', 'planilla');
   const x = d[id] || { cambios: [] }, actual = conDatos_(base, d), fecha = new Date().toISOString();
   let n = 0;
   CAMPOS_DATOS_.forEach(c => {
@@ -392,9 +445,9 @@ function editarDatos_(ig, id, campos, admin) {
     x[c] = v; x.cambios = [{ campo: c, antes, despues: v, fecha, admin: admin || null }].concat(x.cambios || []).slice(0, LIM_ACORDES_.cambios);
     n++;
   });
-  if (!n) return conDatos_(base, d);
+  if (!n) return vista();
   d[id] = x; escribirJson_(datos_(ig), 'datos-canciones.json', d);
   cacheDel_(ck_(ig, 'datos-canciones'));
   cache.put(k1, String(n1 + 1), 120);
-  return conDatos_(base, d);
+  return vista();
 }

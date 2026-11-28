@@ -9,7 +9,7 @@ function slug_(t) {
 
 /** Datos de la pestaña Canciones por título normalizado (solo lectura). */
 function catalogo_(ig) {
-  const t = tabla_(planilla_(ig), 'Canciones'), H = t.headers, out = {};
+  const t = filasCanciones_(ig), H = t.headers, out = {};
   const cT = col_(H, /cancion|titulo|nombre/), cI = col_(H, /interprete|artista|autor/), cK = col_(H, /tono/),
         cB = col_(H, /bpm/), cE = col_(H, /estado/), cId = H.findIndex(h => norm_(h) === 'id'), cConf = col_(H, /confianza/);
   t.rows.forEach(r => {

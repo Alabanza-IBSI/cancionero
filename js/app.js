@@ -78,7 +78,7 @@ function armarGrupos() {
     // La sugerida primero: la versión más tocada (Registro y reuniones); empate, la de sin variante y el orden de la carpeta.
     const usos = ids => historyOf(ids, REG, SES, songBy).length;
     const lista = V.map(ids => { const id = REP[ids[0]] ? REP[ids[0]].id : ids[0], x = songBy(id);
-      return { id, ids, nombre: varianteDe(x) || interp(x) || x.titulo, n: usos(ids) }; })
+      return { id, ids, nombre: nombreVersion(x), n: usos(ids) }; })
       .sort((a, b) => b.n - a.n || !!varianteDe(songBy(a.id)) - !!varianteDe(songBy(b.id)));
     L.forEach(s => { VERS[s.id] = lista; });
   });
@@ -92,6 +92,11 @@ function tonoMeta(s) {
 }
 // Búsqueda sobre todos los Word; cada grupo aparece una sola vez, con su Word representativo.
 // Una fila por título: la versión sugerida (si hay varias) en su Word representativo.
+// Nombre de una versión en "¿Qué versión?": intérprete y variante juntos si tiene los dos ("Majo Solis · Con subida").
+function nombreVersion(x) {
+  const v = varianteDe(x), i = interp(x), V = v && v[0].toUpperCase() + v.slice(1);
+  return i && V ? i + ' · ' + V : V || i || x.titulo;
+}
 const repLista = id => VERS[id] ? VERS[id][0].id : REP[id] ? REP[id].id : id;
 const buscar = q => { const vistos = new Set(); return search(SONGS, q, perOf).map(x => repLista(x.s.id) !== x.s.id ? { ...x, s: songBy(repLista(x.s.id)) } : x)
   .filter(x => !vistos.has(x.s.id) && vistos.add(x.s.id)); };
@@ -362,7 +367,7 @@ const valorDato = (s, c) => c === 'interprete' ? interp(s) : s[c] == null ? '' :
 function fichaDatos(s) {
   const h = s.datosCambios || [];
   return `<section class="datos" aria-label="Datos de la canción"><h3>Datos de la canción</h3><dl>${Object.entries(CAMPOS).map(([c, n]) =>
-    `<div class="dato"><dt>${n}</dt><dd>${valorDato(s, c) ? esc(valorDato(s, c)) : '<i>sin cargar</i>'}</dd>${!valorDato(s, c) || esAdmin() ? `<button type="button" class="edd" data-dato="${c}" aria-haspopup="dialog" aria-label="${valorDato(s, c) ? 'Cambiar' : 'Completar'} ${n.toLowerCase()}" title="${valorDato(s, c) ? 'Cambiar (admin)' : 'Completar'}">✎</button>` : ''}</div>`).join('')}</dl>
+    `<div class="dato"><dt>${n}</dt><dd>${valorDato(s, c) ? esc(valorDato(s, c)) : '<i>sin cargar</i>'}</dd>${c === 'interprete' && s.interpreteDePlanilla ? '' : !valorDato(s, c) || esAdmin() ? `<button type="button" class="edd" data-dato="${c}" aria-haspopup="dialog" aria-label="${valorDato(s, c) ? 'Cambiar' : 'Completar'} ${n.toLowerCase()}" title="${valorDato(s, c) ? 'Cambiar (admin)' : 'Completar'}">✎</button>` : ''}</div>`).join('')}</dl>
     ${h.length ? `<details class="ach"><summary>Historial de cambios (${h.length})</summary><ul>${h.map(x => `<li>${esc(fechaHora(x.fecha))}${x.admin ? ' · admin' : x.quien ? ' · ' + esc(x.quien) : ''}:${esc(CAMPOS[x.campo] || x.campo)} «${esc(x.antes ?? '') || '—'}» → «${esc(x.despues ?? '') || '—'}»</li>`).join('')}</ul></details>` : ''}</section>`;
 }
 function editarDato(s, c) {
@@ -399,7 +404,7 @@ function editarDato(s, c) {
     try {
       const x = await ds.editarDatos({ cancion: s.id, campos: { [c]: c === 'bpm' ? (val ? +val : null) : val }, idToken: antes ? ADMIN.token : undefined });
       Object.assign(s, { interprete: x.interprete, tonoOriginal: x.tonoOriginal, bpm: x.bpm, datosCambios: x.datosCambios });
-      if (c === 'tonoOriginal') armarGrupos();
+      if (c === 'tonoOriginal' || c === 'interprete') armarGrupos();
       cerrar(); pickMode(s); toast(n + ' guardado.');
     } catch (x) { w.querySelectorAll('button').forEach(b => b.disabled = false); if (q('#y')) q('#y').textContent = 'Sí, guardar'; fallo(x.message || 'No se pudo guardar.'); }
   };
