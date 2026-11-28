@@ -67,10 +67,10 @@ function cancionDe_(nombre, ps, id, cat, conocidos) {
   const { titulo, tono: tonoArchivo, interprete: intArchivo, dudosos } = nombreArchivo_(nombre, conocidos);
   const conv = convertirParrafos_(JSON.parse(JSON.stringify(ps)).map(p => ({ runs: p.runs.map(r => ({ text: r.text, bold: !!r.bold })) })));
   const c = cat[norm_(titulo)] || {};
-  // BPM solo si está confirmado (confianza alta o sin columna de confianza)
-  const bpm = c.bpm && (!c.confianza || c.confianza === 'alta') ? c.bpm : null;
-  const song = { id, titulo: c.titulo || titulo, interprete: c.interprete || intArchivo || '', tono: conv.tono || tonoArchivo || c.tono,
-                 lineas: conv.lineas, bpm, estado: c.estado || 'oficial', fuente: nombre };
+  // De la planilla no se toma nada al importar: intérprete, tono original y BPM se aplican al leer (conPlanilla_ en
+  // Store.js, por nombre de Word). El título escrito como en la planilla espera la revisión de Lautaro (SPEC §5).
+  const song = { id, titulo, interprete: intArchivo || '', tono: conv.tono || tonoArchivo,
+                 lineas: conv.lineas, bpm: null, estado: 'oficial', fuente: nombre };
   if (!song.lineas.length) throw new Error('El documento no tiene letra.');
   // Tono por parte, transiciones, puentes y Modulante (SPEC §6). song.tono pasa a ser el tono de inicio.
   const dudas = analizarTonos_(song, song.tono);
@@ -89,7 +89,8 @@ function importarCanciones_(ig, desdeCero) {
   // Una importación nueva (no la continuación de una por tandas) empieza la lista de canciones reescritas.
   if (!estado.enCurso) { Object.keys(estado.archivos).forEach(k => { delete estado.archivos[k].cambio; }); estado.enCurso = true; }
   const cat = catalogo_(ig);
-  const conocidos = Object.keys(cat).map(k => cat[k].interprete).filter(x => x && x !== '-');
+  // Los intérpretes de la planilla todavía no cuentan como "conocidos": sacarían paréntesis de los títulos (SPEC §5).
+  const conocidos = [];
   const it = DriveApp.getFolderById(ig.letrasId).getFiles(), lista = [];
   while (it.hasNext()) lista.push(it.next());
   lista.sort((a, b) => a.getName().localeCompare(b.getName(), 'es'));

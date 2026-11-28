@@ -1,11 +1,11 @@
 # Pendientes
 
-Estado al 28-11-2026: rama `desarrollo`, app v68; motor de PRUEBA @40, conversor 12; PRUEBA reimportada el 28-11 (294 canciones). Nada en `main` ni en IBSI.
+Estado al 28-11-2026: rama `desarrollo`, app v68; motor de PRUEBA @41, conversor 12; PRUEBA reimportada el 28-11 (294 canciones). Nada en `main` ni en IBSI.
 Antes de empezar: leer `referencia/SPEC.md` §0 (Registro de decisiones).
 
 ## 1. En curso / sin terminar (estado real)
 - **"¿Qué versión?"** — Hecha con la regla cerrada (v67, SPEC §0): versiones solo por intérprete o variante con nombre; hoy la usan 6 canciones (Al que está sentado en el trono, Digno, Jesús en el centro, Oceanos, Oh tu fidelidad, Tus cuerdas de amor). **Falta:** OK de Lautaro en el celular. Revisar a mano: canciones sin intérprete con Word distintos, `referencia/tareas-drive.md` §5.
-- **Intérprete desde la planilla** — Hecho (v68, motor @40): la columna Intérprete de la pestaña Canciones manda, sin reimportar (SPEC §5). Hoy pisa datos cargados desde la app en Alaba, Alabaré al Señor (Anástasis), Anclado en la roca (solo mayúsculas), El Dios que adoramos, Eres fiel [E] y For the Lord is good; "Jesús en el centro" no se aplica (dos intérpretes: falta una fila por Word con su tono). **Falta:** que Lautaro complete y revise esas filas.
+- **Datos desde la planilla** — Hecho (v68, motor @41): intérprete manda; tono original y BPM (confianza alta) completan lo vacío; sin reimportar (SPEC §5). Escritos el 28-11 en la pestaña Canciones de PRUEBA (verificados en el motor y en la app): Alaba → Evan Craft; Anclado en la roca → TOMATULUGAR y Deseo eterno → TOMATULUGAR ft. Damaris Calviño; El Dios que adoramos → Adoración La IBI; Eres fiel → Coalo Zamorano; For the Lord is good → Ron Kenoly; Lo único que quiero → Marcos Barrientos ft. Marcela Gándara, tono original A; filas nuevas 261-262 "Jesús en el centro [C]" → Danilo Montero y "[F]" → Israel & New Breed. **Falta (Lautaro):** completar los intérpretes de `referencia/planilla-pendientes.md` §B y revisar los títulos de §A (después se aplican y se reimporta PRUEBA).
 - **Agrupación** — Automática por título (v67); `js/grupos.js` solo guarda `CONSERVA` (Solo Cristo [A]).
 - **Edición de letra y acordes por parte** — Hecho (v56/v57): editor por parte entera, vista previa con avisos, todas las apariciones, "Restaurar", "Versiones anteriores". **Falta:** OK de Lautaro en el celular; probarlo en un medley.
 - **Etiquetas Tono original / habitual / registrado** — Hecho (v55 encabezado; v59 lista, buscador, agregar a reunión y apertura usan la misma regla). Verificado en el navegador.

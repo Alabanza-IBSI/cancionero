@@ -640,6 +640,7 @@ Mismo título, sin intérprete cargado en ninguno de sus Word, y los Word difier
 - **Hermoso - No volveré atrás** [A] [A] [D]: acordes de la Intro en el segundo [A] y en [D].
 - **Lo haras otra vez** [Bb] [D] [C]: Puente con otros acordes y letra en [D]; otra letra del Puente en [C].
 - **Lo unico que quiero** [G] [C] [F#] [G]: el primer [G] tiene 1 parte más y otros acordes y letra en Intro, Estrofa, Coro y Puente respecto de los otros tres. Posible otra canción u otra versión.
+  - [ ] **Revisar en Drive (28-11-2026):** [Lo unico que quiero [G].docx](https://drive.google.com/file/d/1WDJmBdlaqkO-ti9KK9hDQdjJbL2NwxZ6/view) (el primero, sin tilde) tiene **la letra de otra canción** ("Lo único que quiero, es cuando veas mi vida…", Coro "Dios mío, yo quiero corresponder…"): no comparte ninguna parte con la de Marcos Barrientos ft. Marcela Gándara ("Anhelo conocerte más…", Coro "Lo único que quiero es adorarte…"). Mientras se llame así, la app lo muestra como uno más de esa canción y le pone el intérprete de la planilla.
 - **No hay lugar más alto** [A] [C]: acordes de la Intro en [C].
 - **No voy a caer** [A] [C]: [C] tiene 1 parte más y otros acordes y letra en Inter y Coro.
 - **Santo por siempre** [C] [E] [G]: acordes de la Intro en [E] y [G].
