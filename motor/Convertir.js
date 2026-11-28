@@ -23,7 +23,9 @@ function mkW_(w) {
 W_REG[' '] = W_BOLD[' '] = 250; W_REG['​'] = W_BOLD['​'] = 0; // espacio duro y espacio de ancho cero
 const ancho_ = (ch, bold) => ((bold ? W_BOLD : W_REG)[ch] ?? 500) * (ch === ' ' ? 0.94 : 1);
 
-const CH_RE = /^\(?[A-G][#b]?(m|maj|min|sus|add|dim|aug|M)?\d*(sus\d*|add\d*|maj\d*|b\d+|#\d+)*(\/[A-G][#b]?)?\)?[,.]?$/;
+// Acordes (28-11-2026): además de lo de antes, "7M" (A7M/C#, C7M), "7dim" (G7dim), "7aug5" (Eb7aug5/C#) y alteraciones
+// entre paréntesis (E7(#9)). Un bajo con calidad ("E/C#m", "D/Bm7") o dos acordes pegados no son acordes: quedan como texto.
+const CH_RE = /^\(?[A-G][#b]?(m|maj|min|sus|add|dim|aug|M)?\d*(sus\d*|add\d*|maj\d*|dim\d*|aug\d*|M\d*|b\d+|#\d+|\((?:[#b]?\d+,?)+\))*(\/[A-G][#b]?)?\)?[,.]?$/;
 const LAB_RE = /^\s*((?:\[[^\]]+\]:?\s*(?:[xX×]\d+)?\s*)+)/;
 const VOC = 'aeiouáéíóúü';
 
@@ -77,7 +79,8 @@ function xs_(p) {
 // ---------- Reglas (idénticas a convert.py) ----------
 function chordy_(t) {
   // [ ] = puente para modular, { } = cierre para repetir en el mismo tono: también son acordes (SPEC §6).
-  const toks = t.replace(/[()[\]{}]/g, '').replace(/\/\//g, '').split(/[\s\-–|]+/).filter(Boolean);
+  // "/" sueltas = barras de tiempo ("| C / G/B / | F / / / |"): no son acordes, pero no impiden que la línea lo sea.
+  const toks = t.replace(/[()[\]{}]/g, '').replace(/\/\//g, '').split(/[\s\-–|]+/).filter(x => x && !/^\/+$/.test(x));
   return toks.length > 0 && toks.every(x => CH_RE.test(x));
 }
 // Nota entre paréntesis con palabras dentro de una línea de acordes: "(Para repetir coro: C#/F)", "(bajada cromática)",

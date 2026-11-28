@@ -49,7 +49,7 @@ function nombreArchivo_(n, conocidos) {
 const TANDA_MS = 4.5 * 60 * 1000;
 // Subir cuando cambia Convertir.js o Tonos.js. Los Word sin cambios se reconvierten desde la copia de sus
 // párrafos (Datos/import-parrafos.json, sin volver a bajarlos) y solo se reescriben las canciones cuyo resultado cambia.
-const CONV_V = 14; // 14: título con acordes seguido de otro título son dos partes; títulos con espacios adelante ("  [Estrofa 1]"). 13: título escrito como en la planilla; "Anástasis" queda en el título. 12: "[Parte] [x2]" es un solo título. 11: "Coro en Eb" en el título fija el tono de la parte; sin caracteres invisibles
+const CONV_V = 15; // 15: acordes 7M (A7M/C#), 7dim, 7aug5, alteraciones (E7(#9)) y barras de tiempo "/". 14: título con acordes seguido de otro título son dos partes; títulos con espacios adelante ("  [Estrofa 1]"). 13: título escrito como en la planilla; "Anástasis" queda en el título. 12: "[Parte] [x2]" es un solo título. 11: "Coro en Eb" en el título fija el tono de la parte; sin caracteres invisibles
 // Subir cuando cambia leerDocx_ (lo que se guarda de cada Word): descarta la copia de los párrafos.
 const LECTOR_V = 1;
 

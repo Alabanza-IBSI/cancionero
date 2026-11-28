@@ -92,7 +92,8 @@ export function transposer(song, sh, not) {
   return { key, chord, line };
 }
 
-export const CHORD = /^[(\[]*[A-G][#b]?(m|maj|min|sus|add|dim|aug|M)?\d*(sus\d*|add\d*|maj\d*|b\d+|#\d+)*(\/[A-G][#b]?)?[)\],.]*$/;
+// Mismos acordes que CH_RE de motor/Convertir.js (28-11-2026: también A7M/C#, G7dim, Eb7aug5/C#, E7(#9)).
+export const CHORD = /^[(\[]*[A-G][#b]?(m|maj|min|sus|add|dim|aug|M)?\d*(sus\d*|add\d*|maj\d*|dim\d*|aug\d*|M\d*|b\d+|#\d+|\((?:[#b]?\d+,?)+\))*(\/[A-G][#b]?)?[)\],.]*$/;
 
 // ---------- Tono por parte, Modulante y Medley (SPEC §5 y §7) ----------
 // Mismo cálculo que tonosTocados_ de motor/Tonos.js (Registro), más lo que necesita la vista:
