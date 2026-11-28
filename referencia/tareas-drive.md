@@ -650,9 +650,11 @@ Mismo título, sin intérprete cargado en ninguno de sus Word, y los Word difier
 
 ## 6. Sacar del Drive (28-11-2026)
 
-No se muestran en la app (`OCULTAS` en `js/grupos.js`); podés borrarlos o sacarlos del Drive cuando quieras. Al sacarlos y reimportar, se puede borrar su id de `OCULTAS`.
+No se muestran en la app (`OCULTAS` en `js/grupos.js`); podés borrarlos o sacarlos del Drive cuando quieras. Al sacarlos y reimportar, se borra su id de `OCULTAS`.
 
-- [ ] **Desde mi interior [C].docx** — Word viejo: vale "Desde mi interior [C] v2" (arreglos con más color), que la app muestra como "Desde mi interior".
-- [ ] **Visión Pastoral [E].docx** — no es una canción del cancionero.
-- [ ] **Cuanto vales, Cristo + Si vale la pena** [A] y [C] — medley de una reunión especial; si se repite, se arma a mano. Las canciones sueltas quedan.
-- [ ] **Tu mirada + Temprano** [F] y [F#] — medley de una reunión especial; si se repite, se arma a mano. Las canciones sueltas quedan.
+- [ ] **Infinito Dios [C].docx** y **Infinito Dios [G].docx** — vale "El infinito Dios" [C] y [G], que la app muestra como "Infinito Dios".
+- [ ] **Como en el cielo – Yeshua [G].docx** — medley que no va. "Yeshua" suelta queda.
+- [x] **Desde mi interior [C].docx** — borrado (28-11). Vale "Desde mi interior [C] v2".
+- [x] **Visión Pastoral [E].docx** — borrado (28-11).
+- [x] **Cuanto vales, Cristo + Si vale la pena** [A] y [C] — borrado (28-11). Las canciones sueltas quedan.
+- "Tu mirada + Temprano" [F] y [F#] **no se borra**: es un medley que se hace seguido (Marcos Witt, tono original F).

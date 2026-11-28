@@ -8,14 +8,15 @@ export const CONSERVA = ["solo-cristo"];
 // Word que no se muestran en la lista, los buscadores, al agregar a una reunión ni al armar un medley (28-11-2026).
 // Siguen existiendo para el historial y las reuniones que ya los usan. Se sacan del Drive a mano (referencia/tareas-drive.md).
 export const OCULTAS = [
-  "vision-pastoral",                                                              // no es una canción del cancionero
-  "cuanto-vales-cristo-si-vale-la-pena", "cuanto-vales-cristo-si-vale-la-pena-2", // medley de una reunión especial
-  "tu-mirada-temprano", "tu-mirada-temprano-2",                                   // medley de una reunión especial
-  "desde-mi-interior",                                                            // vale "Desde mi interior [C] v2"
+  "infinito-dios", "infinito-dios-2",  // vale "El infinito Dios" (se muestra como "Infinito Dios")
+  "como-en-el-cielo-yeshua",           // medley que no va
 ];
+// Ya borrados del Drive (28-11-2026): Desde mi interior [C], Visión Pastoral, "Cuanto vales, Cristo + Si vale la pena".
 
 // Título con que se muestra un Word cuando el nombre del archivo no sirve (sin renombrar nada en Drive).
 export const TITULOS = {
   "desde-mi-interior-c-v2": "Desde mi interior",     // "Desde mi interior [C] v2.docx"
   "levanto-un-aleluya-d-new": "Levanto un aleluya",  // "(New)" es la de Bethel Music: versiones por intérprete
+  "el-infinito-dios": "Infinito Dios", "el-infinito-dios-2": "Infinito Dios",  // "El infinito Dios [C]" y "[G]"
+  "como-en-el-cielo-miel-san-marcos": "Como en el cielo",                     // intérprete en la planilla (fila 46)
 };

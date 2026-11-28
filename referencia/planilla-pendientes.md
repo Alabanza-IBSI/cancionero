@@ -25,9 +25,9 @@ Notas:
 - Los intérpretes de la planilla tampoco cuentan todavía como "conocidos" al importar (sacarían paréntesis de los títulos). Con la planilla de hoy no cambiaría ningún título por eso.
 - Hace falta reimportar PRUEBA para verlo (escribe en Datos/ del Drive de PRUEBA): se hace cuando Lautaro lo pida.
 
-## B. Canciones que siguen sin intérprete — 108 canciones (152 Word)
+## B. Canciones que siguen sin intérprete — 104 canciones (146 Word)
 
-Una línea por título (los Word entre corchetes, por tono) y la fila de la pestaña Canciones donde se completa. Ya no figuran (28-11): Desde mi interior y Levanto un aleluya (con intérprete), Visión Pastoral y los medleys "Cuanto vales, Cristo + Si vale la pena" y "Tu mirada + Temprano" (ocultos en la app). "Sin fila": hay que agregar una fila con el nombre del Word sin el tono (o con el tono, si es para un solo Word).
+Una línea por título (los Word entre corchetes, por tono) y la fila de la pestaña Canciones donde se completa. Ya no figuran (28-11): con intérprete, Desde mi interior, Levanto un aleluya, "Tu mirada + Temprano" (Marcos Witt), Infinito Dios ("El infinito Dios", En Espíritu y En Verdad) y "Como en el Cielo - Miel San Marcos"; borrados del Drive, Visión Pastoral y "Cuanto vales, Cristo + Si vale la pena"; ocultos en la app, los Word "Infinito Dios" y "Como en el cielo – Yeshua". "Sin fila": hay que agregar una fila con el nombre del Word sin el tono (o con el tono, si es para un solo Word).
 
 - A ti sea la gloria — [B] — fila 6 "A ti sea la gloria"
 - Ábrenos los cielos — [A] — fila 259 "Ábrenos los cielos"
@@ -43,8 +43,6 @@ Una línea por título (los Word entre corchetes, por tono) y la fila de la pest
 - Celebra victorioso — [Gm] — fila 43 "Celebra victorioso"
 - Celebrad a Cristo — [E] — fila 44 "Celebrad a Cristo"
 - Clamo a Cristo — [C] — fila 45 "Clamo a Cristo"
-- Como en el Cielo - Miel San Marcos — [C] — fila 46 "Como en el Cielo - Miel San Marcos"
-- Como en el cielo – Yeshua — [G] — fila 47 "Como en el cielo – Yeshua"
 - Completo en ti — [C] — fila 48 "Completo en ti"
 - Comunión — [C] — fila 49 "Comunión"
 - Con mis manos levantadas — [G] — fila 50 "Con mis manos levantadas"
@@ -58,7 +56,6 @@ Una línea por título (los Word entre corchetes, por tono) y la fila de la pest
 - Digno es el Señor — [A] [C] — fila 69 "Digno es el Señor"
 - Dios ha sido bueno — [F] — fila 76 "Dios ha sido bueno"
 - Dios me ama — [A] — fila 78 "Dios me ama"
-- El infinito Dios — [C] [G] — fila 84 "El infinito Dios"
 - El mismo poder — [Bb] — fila 85 "El mismo poder"
 - El nombre — [C] [Eb] — fila 86 "El nombre"
 - El poder de Tu amor — [G] — fila 88 "El poder de Tu amor"
@@ -82,7 +79,6 @@ Una línea por título (los Word entre corchetes, por tono) y la fila de la pest
 - Hermoso - No volveré atrás — [A] [A] [D] — fila 122 "Hermoso - No volveré atrás"
 - Hermoso nombre — [A] [C] [D] — fila 123 "Hermoso nombre"
 - Inagotable — [C#] — fila 126 "Inagotable"
-- Infinito Dios — [C] [G] — fila 127 "Infinito Dios"
 - Jesús — [D] [F] — fila 129 "Jesús"
 - La alegría del Señor — [F] — fila 131 "La alegría del Señor"
 - La bondad de Dios — [G] — fila 132 "La bondad de Dios"
