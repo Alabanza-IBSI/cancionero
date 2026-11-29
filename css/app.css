@@ -9,6 +9,7 @@
   --r-sm: 8px; --r: 12px;
   --gut: max(4.5vw, 16px);
   --ease: cubic-bezier(.2, .7, .2, 1);
+  --ease-out: cubic-bezier(.23, 1, .32, 1);   /* animaciones (29-11-2026): salida fuerte, sin rebote */
   --on-acc: #fff; --on-danger: #fff; --on-hero-chip: #06457f; --hero-line: rgba(255, 255, 255, .14); --hero-chip-bg: rgba(168, 196, 236, .2);
   --key-up: #0474c4; --on-key-up: #fff; --key-dn: #06457f; --on-key-dn: #fff; --sel: #0474c4; --on-sel: #fff;
   --ok: #2f9e5b; --swipe: #c0392b; --veil: rgba(20, 24, 40, .38);
@@ -58,13 +59,13 @@ main { flex: 1; width: 100%; max-width: 900px; margin: 0 auto; padding: 12px var
 
 /* ---------- Inicio: dos accesos grandes y, abajo, la próxima reunión ---------- */
 .home { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0 18px; }
-.tile { display: grid; gap: 4px; justify-items: start; align-content: start; padding: 18px 16px 16px; min-height: 140px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--ink); text-decoration: none; transition: border-color .15s, transform .12s var(--ease); }
+.tile { display: grid; gap: 4px; justify-items: start; align-content: start; padding: 18px 16px 16px; min-height: 140px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--ink); text-decoration: none; transition: border-color .15s, transform .16s var(--ease-out); -webkit-tap-highlight-color: transparent; }
 .tile svg { width: 30px; height: 30px; padding: 9px; box-sizing: content-box; border-radius: 14px; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 8px; stroke: var(--acc); background: var(--acc-soft); }
 .tile[href="#/reuniones"] svg { stroke: var(--ch); background: var(--ch-soft); }
 .tile-t { font: 600 22px/1.15 Fraunces, Georgia, serif; }
 .tile small { color: var(--mute); font-size: 13px; }
 .tile:hover { border-color: var(--acc); }
-.tile:active { transform: scale(.98); }
+.tile:active { transform: scale(.97); }
 .tile:focus-visible { outline: 3px solid var(--acc); outline-offset: 2px; }
 @media (min-width: 700px) { .tile { min-height: 156px; padding: 22px 20px 18px; } .tile-t { font-size: 26px; } }
 .hist-link { margin-top: 18px; }
@@ -72,8 +73,8 @@ a.row { color: inherit; text-decoration: none; }
 .row > svg:first-child { width: 22px; height: 22px; padding: 15px; box-sizing: content-box; border-radius: 12px; background: var(--card); border: 1px solid var(--line); stroke: var(--mute); }
 
 /* ---------- Próxima reunión (lo primero que ve la banda) ---------- */
-.next { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 10px; width: 100%; margin: 10px 0 6px; padding: 18px 18px 16px; border-radius: 20px; background: var(--hero); color: var(--hero-ink); box-shadow: 0 12px 30px -16px var(--sh-hero); transition: transform .15s var(--ease); }
-.next:active { transform: scale(.985); }
+.next { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 10px; width: 100%; margin: 10px 0 6px; padding: 18px 18px 16px; border-radius: 20px; background: var(--hero); color: var(--hero-ink); box-shadow: 0 12px 30px -16px var(--sh-hero); transition: transform .16s var(--ease-out); -webkit-tap-highlight-color: transparent; }
+.next:active { transform: scale(.98); }
 .next:focus-visible { outline: 3px solid var(--acc); outline-offset: 3px; }
 .next-top { display: flex; justify-content: space-between; align-items: center; }
 .next-when { padding: 3px 10px; border-radius: 99px; background: var(--hero-chip); color: var(--on-hero-chip); font-weight: 700; font-size: 13px; }
@@ -420,6 +421,38 @@ button.stamp.volver .stamp-l { opacity: 1; white-space: nowrap; }
 :root[data-dir="back"]::view-transition-old(main) { animation-name: out-back; }
 :root[data-dir="back"]::view-transition-new(main) { animation-name: in-back; }
 ::view-transition-group(stamp) { animation-duration: .3s; animation-timing-function: var(--ease); }
+/* Abrir / volver / de costado (data-vt, js/app.js "Movimiento entre pantallas"): la pantalla entera es una sola imagen
+   y la anima el JS; acá se apagan las animaciones de siempre y la mezcla de colores del fundido. */
+:root[data-vt] main, :root[data-vt] .stamp { view-transition-name: none; }
+:root[data-vt]::view-transition-old(root), :root[data-vt]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+:root[data-vt="volver"]::view-transition-old(root) { z-index: 1; }
+
+/* Cantante ⇄ Músico y transportar: fundidos cortos de los acordes (los dispara una clase en .lines). */
+@keyframes ac-in  { from { opacity: 0; } }
+@keyframes ac-tr  { from { opacity: .25; } }
+@keyframes ac-out { to { opacity: 0; } }
+@keyframes k-in   { from { opacity: 0; } }
+.lines.ac-in :is(.sg > b, .ch, .mix) { animation: ac-in .2s ease-out .06s backwards; }
+.lines.ac-tr :is(.sg > b, .ch, .mix) { animation: ac-tr .16s ease-out; }
+.lines.ac-out :is(.sg > b, .ch, .mix) { animation: ac-out .09s ease-out forwards; }
+.setlist.k-in .key { animation: k-in .16s ease-out; }
+/* Cantante ⇄ Músico: cada renglón se acomoda desde su base (el tamaño de letra cambia entre los modos). */
+.lines [data-l], .lines .parte > .sec { transform-origin: 0 100%; }
+
+/* Esqueleto: la forma de la pantalla en gris mientras carga por primera vez (sin animación). */
+.esq span, .esq i, .esq b { display: block; }
+.esq :is(i, b, .esq-back, .esq-tit, .esq-buscar) { background: var(--line); border-radius: 6px; }
+.esq-home { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0 18px; }
+.esq-home > span { display: grid; gap: 10px; align-content: start; min-height: 140px; padding: 18px 16px 16px; box-sizing: border-box; border-radius: 16px; border: 1px solid var(--line); background: var(--card); }
+.esq-home i { width: 48px; height: 48px; border-radius: 14px; margin-bottom: 6px; }
+.esq-home b { height: 16px; width: 70%; } .esq-home b + b { height: 10px; width: 45%; }
+.esq-hero { display: grid; gap: 12px; margin: 10px 0 6px; padding: 18px; border-radius: 20px; border: 1px solid var(--line); background: var(--card); }
+.esq-hero b { height: 12px; width: 30%; } .esq-hero b:nth-child(2) { height: 20px; width: 65%; } .esq-hero b:nth-child(3) { width: 45%; }
+.esq-back { width: 76px; height: 14px; margin: 6px 0 14px; } .esq-tit { width: 46%; height: 26px; margin-bottom: 14px; }
+.esq-buscar { height: 44px; border-radius: 10px; margin-bottom: 8px; }
+.esq .esq-fila { display: grid; grid-template-columns: 1fr auto; align-content: center; gap: 6px 12px; min-height: 56px; border-bottom: 1px solid var(--line); }
+.esq-fila i { width: 55%; height: 14px; } .esq-fila i + i { width: 30%; height: 10px; } .esq-fila b { grid-column: 2; grid-row: 1 / 3; align-self: center; width: 34px; height: 26px; }
+@media (min-width: 700px) { .esq-home > span { min-height: 156px; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }

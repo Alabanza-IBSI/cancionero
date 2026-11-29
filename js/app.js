@@ -187,7 +187,7 @@ const go = (hash, dir) => {
   if (t === NIVEL) { NAVDIR = dir || 'fwd'; history.replaceState(st(t), '', hash); return render(); }
   NAVDIR = 'back'; DESTINO = hash; history.go(t - NIVEL);     // vuelve; popstate dibuja
 };
-const replaceHash = hash => { history.replaceState(st(NIVEL), '', hash); guardarRuta(); };
+const replaceHash = hash => { history.replaceState(st(NIVEL), '', hash); guardarRuta(); PREV = location.hash; };
 const atras = () => { if (NIVEL > 0) { NAVDIR = 'back'; history.back(); } else go(location.hash || INICIO, 'back'); };
 // Al abrir la app (también la PWA instalada que el sistema "restaura" con la última URL) se arranca siempre en
 // la pantalla principal. Solo una recarga dentro de la app (recargar o deslizar para actualizar) se queda donde
@@ -232,16 +232,114 @@ document.addEventListener('click', e => {
   e.preventDefault(); a.hasAttribute('data-back') ? atras() : go(a.getAttribute('href'));
 });
 
+// ---------- Movimiento entre pantallas (29-11-2026; SPEC §8) ----------
+// Abrir un elemento (canción de la lista, canción de la reunión, accesos del Inicio): la pantalla nueva crece desde lo
+// que se tocó; al volver, se achica hacia el mismo lugar. Entrar a una reunión y Siguiente / Anterior: de costado.
+// En esos casos la pantalla entera es una sola imagen (data-vt saca el nombre "main") y se anima con WAAPI sobre las
+// imágenes de la transición: solo transform, opacity y clip-path, nada que vuelva a calcular la página. El resto de
+// los cambios de pantalla, como antes (corrimiento corto y fundido). Nada dura más de 0,3 s; sin "reducir movimiento".
+const EASE_OUT = 'cubic-bezier(.23, 1, .32, 1)', EASE_LADO = 'cubic-bezier(.32, .72, 0, 1)';
+let PREV = '';
+const SCROLLS = {};   // dónde estaba cada lista al abrir algo: al volver, la lista queda igual y la pantalla se achica hacia la fila
+const num = x => /^\d+$/.test(x || '');
+function movimiento(de, a) {
+  const D = segs(de), A = segs(a), q = x => CSS.escape(x);
+  const ini = x => !x.length || x[0] === 'inicio', acceso = x => x.length === 1 && (x[0] === 'canciones' || x[0] === 'reuniones');
+  const lista = x => ini(x) || (x.length === 1 && (x[0] === 'reuniones' || x[0] === 'historial'));
+  const reu = x => x[0] === 'reunion' && x.length === 2, cancionReu = x => x[0] === 'reunion' && x.length === 3 && num(x[2]);
+  if (D[0] === 'canciones' && D.length === 1 && A[0] === 'cancion') return { t: 'abrir', sel: `[data-id="${q(A[1])}"]` };
+  if (A[0] === 'canciones' && A.length === 1 && D[0] === 'cancion') return { t: 'volver', sel: `[data-id="${q(D[1])}"]` };
+  if (reu(D) && cancionReu(A) && A[1] === D[1]) return { t: 'abrir', sel: `[data-o="${A[2]}"]` };
+  if (reu(A) && cancionReu(D) && A[1] === D[1]) return { t: 'volver', sel: `[data-o="${D[2]}"]` };
+  if (ini(D) && acceso(A)) return { t: 'abrir', sel: `a.tile[href="#/${A[0]}"]` };
+  if (ini(A) && acceso(D)) return { t: 'volver', sel: `a.tile[href="#/${D[0]}"]` };
+  if (lista(D) && reu(A)) return { t: 'izq' };
+  if (reu(D) && lista(A)) return { t: 'der' };
+  if (cancionReu(D) && cancionReu(A) && D[1] === A[1] && D[2] !== A[2]) return { t: +A[2] > +D[2] ? 'izq' : 'der' };
+  return null;
+}
+// Rectángulo de un elemento si se ve (aunque sea una parte) en la pantalla.
+const enPantalla = el => { if (!el) return null; const r = el.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight ? r : null; };
+function animarVt(t, r) {
+  const R = document.documentElement, A = [], W = innerWidth, H = innerHeight, img = n => `::view-transition-${n}(root)`;
+  const caja = r && `inset(${Math.max(0, r.top)}px ${Math.max(0, W - r.right)}px ${Math.max(0, H - r.bottom)}px ${Math.max(0, r.left)}px round 14px)`;
+  const toda = 'inset(0px 0px 0px 0px round 0px)';
+  if (t === 'abrir') {
+    // Crece desde lo que se tocó; el contenido se termina de ver a mitad de camino.
+    A.push(R.animate([{ clipPath: caja, opacity: .35 }, { opacity: 1, offset: .5 }, { clipPath: toda, opacity: 1 }], { duration: 280, easing: EASE_OUT, pseudoElement: img('new') }));
+  } else if (t === 'volver') {
+    // Se achica hacia el mismo lugar (más rápido que al abrir) y se funde al final. Si ese lugar no se ve, solo se aleja.
+    if (caja) A.push(R.animate([{ clipPath: toda, opacity: 1 }, { opacity: 1, offset: .6 }, { clipPath: caja, opacity: 0 }], { duration: 240, easing: EASE_OUT, pseudoElement: img('old') }));
+    else A.push(R.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.96)' }], { duration: 200, easing: EASE_OUT, pseudoElement: img('old') }));
+  } else {
+    // De costado: la nueva entra por un lado y la actual sale por el otro, juntas, como páginas.
+    const s = t === 'izq' ? 1 : -1;
+    A.push(R.animate([{ transform: `translateX(${s * 100}%)` }, { transform: 'none' }], { duration: 280, easing: EASE_LADO, pseudoElement: img('new') }));
+    A.push(R.animate([{ transform: 'none' }, { transform: `translateX(${-s * 100}%)` }], { duration: 280, easing: EASE_LADO, pseudoElement: img('old') }));
+  }
+  return A;
+}
+// Transición en curso. Si se toca algo mientras corre, se corta en seco y lo nuevo se dibuja sin animar: empezar una
+// transición encima de otra animada así hace que Chromium cierre la página (visto el 29-11-2026), y además se siente
+// más rápido.
+let VT = null, VT_ANIMS = [];
+function cortarVt() {
+  VT_ANIMS.forEach(a => { try { a.cancel(); } catch (e) {} }); VT_ANIMS = [];
+  try { VT.skipTransition(); } catch (e) {}
+  VT = null; delete document.documentElement.dataset.vt;
+}
 function transition(fn) {
-  document.documentElement.dataset.dir = NAVDIR; NAVDIR = 'fwd';
-  if (!document.startViewTransition || reduced() || document.hidden) { fn(); return; }
+  const R = document.documentElement;
+  R.dataset.dir = NAVDIR; NAVDIR = 'fwd';
+  const de = PREV; PREV = location.hash;
+  let m = de && de !== PREV ? movimiento(de, PREV) : null, rect = null;
+  if (m && m.t === 'abrir') SCROLLS[de] = scrollY;
+  const a = PREV, dibujar = m && m.t === 'volver' && SCROLLS[a] != null ? () => { fn(); scrollTo(0, SCROLLS[a]); } : fn;
+  if (!document.startViewTransition || reduced() || document.hidden) { dibujar(); return; }
+  if (VT) { cortarVt(); dibujar(); return; }
+  if (m && m.t === 'abrir' && !(rect = enPantalla(document.querySelector(m.sel)))) m = null;
+  if (m) R.dataset.vt = m.t;
   // Si el navegador no llega a ejecutar la transición (pestaña en segundo plano), dibujar igual.
   let done = false;
-  const once = () => { if (!done) { done = true; fn(); } };
-  const vt = document.startViewTransition(once);
-  vt.ready.catch(() => {}); vt.finished.catch(() => {});   // saltearla no es un error
+  const once = () => { if (done) return; done = true; dibujar(); if (m && m.t === 'volver') rect = enPantalla(document.querySelector(m.sel)); };
+  const vt = VT = document.startViewTransition(once);
+  vt.ready.then(() => { if (m && VT === vt) VT_ANIMS = animarVt(m.t, rect); }).catch(() => {});   // saltearla no es un error
+  vt.finished.catch(() => {}).finally(() => { if (VT === vt) { VT = null; VT_ANIMS = []; if (R.dataset.vt === (m && m.t)) delete R.dataset.vt; } });
   setTimeout(() => { if (!done) { vt.skipTransition?.(); once(); } }, 300);
 }
+
+// Cantante ⇄ Músico en una canción: los renglones de acordes se funden y la letra se acomoda suave (FLIP: cada
+// renglón de letra y cada título de parte sale de donde estaba). El renglón de arriba de todo queda en su lugar.
+// Solo se animan los que se ven. A Cantante: primero se funden los acordes (90 ms) y después se acomoda (200 ms).
+function morphModo(dibujar, aMusico) {
+  if (reduced()) { dibujar(); return; }
+  const marcas = () => { const m = new Map(); $$('.lines [data-l], .lines .parte > .sec').forEach(el => m.set(el.dataset.l || 's' + el.parentElement.dataset.k, el)); return m; };
+  const acordes = () => $$('.lines .sg > b:not(:empty), .lines .ch, .lines .mix');
+  // Tamaño de letra por tipo de renglón (todos los de una clase tienen el mismo): una sola lectura de estilo por tipo.
+  const fsDe = (c => el => { const k = el.className + el.tagName; return c[k] ??= parseFloat(getComputedStyle(el).fontSize); });
+  const paso = () => {
+    const antes = new Map(), fs0 = fsDe({}); let ancla = null;
+    marcas().forEach((el, k) => { const r = enPantalla(el); if (r) { antes.set(k, { b: r.bottom, l: r.left, fs: fs0(el) }); if (!ancla && r.top >= 0) ancla = k; } });
+    dibujar();
+    const despues = marcas(), lines = $('.lines'), fs1 = fsDe({});
+    if (ancla && despues.get(ancla)) scrollBy(0, despues.get(ancla).getBoundingClientRect().bottom - antes.get(ancla).b);
+    despues.forEach((el, k) => {
+      const r = enPantalla(el); if (!r) return;
+      const o = antes.get(k);
+      if (!o) { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' }); return; }
+      const dx = o.l - r.left, dy = o.b - r.bottom, s = o.fs / fs1(el);
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(s - 1) < .01) return;
+      el.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${s})` }, { transform: 'none' }], { duration: aMusico ? 220 : 200, easing: EASE_OUT });
+    });
+    if (aMusico && lines) lines.classList.add('ac-in');   // los acordes aparecen con un fundido (CSS)
+  };
+  if (aMusico) { paso(); return; }
+  const lines = $('.lines'); if (!lines || !acordes().some(enPantalla)) { paso(); return; }
+  lines.classList.add('ac-out'); setTimeout(paso, 90);
+}
+// Feedback de un cambio en el lugar: una clase que dispara un fundido corto en CSS (sin JS por elemento). Siempre sobre
+// un elemento recién dibujado (la hoja o la lista se arman de nuevo), así que no hace falta reiniciar la animación.
+const fundir = (el, c) => { if (el && !reduced()) el.classList.add(c); };
 
 
 function render() {
@@ -533,10 +631,12 @@ function sheetRows(item, mus, vari, ed) {
       });
       return out.replace(/\s+$/, '');
     };
+    // data-l: número de renglón de letra dentro de la parte, igual en Cantante y en Músico (para acomodarlos al cambiar).
+    let nl = 0; const dl = () => ` data-l="${k}.${nl++}"`;
     const line = l => {
       if (l.t === 'blank') return '<div class="gap"></div>';
       if (l.t === 'pair') {
-        if (!mus) return `<div>${esc(l.segs.map(x => x[1]).join('').trim())}</div>`;
+        if (!mus) return `<div${dl()}>${esc(l.segs.map(x => x[1]).join('').trim())}</div>`;
         const g = l.puente || l.modula || l.repite ? gruposAcordes(l.segs.map(x => x[0]), l.puente) : [];
         // Una nota con palabras ("(Para repetir coro: C#/F)") va entera; se transportan solo sus acordes.
         const ac = (X, c) => /\s/.test(c) ? xpose(X, c) : X.chord(c);
@@ -546,11 +646,11 @@ function sheetRows(item, mus, vari, ed) {
         it.forEach(o => { if (/^\s+$/.test(o.t) && !o.c) { if (cur.length) words.push(cur); words.push([o]); cur = []; } else cur.push(o); });
         if (cur.length) words.push(cur);
         const sg = o => `<span class="sg"><b>${esc(o.c)}</b><span>${esc(o.t)}</span></span>`;
-        return `<div class="pair">${words.map(w => `<span class="w">${w.map(sg).join('')}</span>`).join('')}</div>`;
+        return `<div class="pair"${dl()}>${words.map(w => `<span class="w">${w.map(sg).join('')}</span>`).join('')}</div>`;
       }
       if (l.t === 'ch') { const v = textoCh(l); return v.trim() ? `<div class="ch">${esc(v)}</div>` : ''; }
       if (l.t === 'mix') { const v = textoCh(l); return v.trim() ? `<div class="mix${l.at != null ? ' at' : ''}"${l.at != null ? ` data-anchor="${esc(l.at)}"` : ''}>${esc(v)}</div>` : ''; }
-      return `<div>${esc(mus ? l.v : l.v.replace(/\s{2,}/g, ' ').trim())}</div>`;
+      return `<div${l.t === 'ly' ? dl() : ''}>${esc(mus ? l.v : l.v.replace(/\s{2,}/g, ' ').trim())}</div>`;
     };
     // Aclaración del título ("(Primera vez menos acordes)", primer renglón de la parte): va en el renglón del título.
     const iA = ls.findIndex(l => l.t !== 'blank'), acl = iA >= 0 && ls[iA].t === 'ly' && /^\(.*\)$/.test(String(ls[iA].v).trim()) && labOf(e) ? String(ls[iA].v).trim() : '';
@@ -626,9 +726,10 @@ function drawSheet(anim) {
 
   if (mus) fitSheet(); else fitSinger();
   anchorMixes();
+  // Transportar: los acordes cambian con un fundido rápido (una clase y CSS: no se crea una animación por acorde).
   if (anim && !reduced()) {
-    $('.stamp')?.animate([{ transform: `translateY(${anim > 0 ? 8 : -8}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.2,.7,.2,1)' });
-    $$('.sg>b:not(:empty),.ch,.mix').forEach(el => el.animate([{ opacity: .2 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' }));
+    $('.stamp')?.animate([{ transform: `translateY(${anim > 0 ? 6 : -6}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: EASE_OUT });
+    fundir($('.lines'), 'ac-tr');
   }
 
   const keep = f => () => { const y = scrollY; f(); scrollTo(0, y); };
@@ -643,8 +744,8 @@ function drawSheet(anim) {
   $('#bg').onclick = keep(() => { mus ? P.adj++ : P.sadj++; savePrefs(); drawSheet(); });
   $('#sw').onclick = () => {
     view.mode = mus ? 'c' : 'm';
-    if (r) { P.modos[r.id] = view.mode; savePrefs(); drawSheet(); }
-    else replaceHash(`#/cancion/${s.id}/${view.mode}`), transition(() => drawSheet());
+    if (r) { P.modos[r.id] = view.mode; savePrefs(); } else replaceHash(`#/cancion/${s.id}/${view.mode}`);
+    morphModo(() => drawSheet(), !mus);
   };
   $('#pr').onclick = () => imprimir(hojaImpresa(item, mus), `${s.titulo} [${kd}]`, r ? encabezadoSes(r) : '');
   if (vari) $$('[data-var]').forEach(b => b.onclick = () => hojaVariante(r, i, +b.dataset.var));
@@ -1004,7 +1105,7 @@ function openSes(r) {
     const hojas = r.canciones.filter(itemOk).map(c => hojaImpresa(c, mus)).join('');
     imprimir(hojas, encabezadoSes(r), encabezadoSes(r));
   };
-  $('#sm2').onclick = () => { P.modos[r.id] = P.modos[r.id] === 'm' ? 'c' : 'm'; savePrefs(); openSes(r); };
+  $('#sm2').onclick = () => { P.modos[r.id] = P.modos[r.id] === 'm' ? 'c' : 'm'; savePrefs(); const y = scrollY; openSes(r); scrollTo(0, y); fundir($('.setlist'), 'k-in'); };
   const ask = (what, run) => {
     if (!navigator.onLine) { $('#ask').innerHTML = '<p class="err">Para editar o borrar hace falta conexión.</p>'; return; }
     if (unlocked[r.id]) return run(unlocked[r.id]);
@@ -1663,11 +1764,15 @@ function aplicar(songs, reg, ses, pers) {
   REG = reg; SES = ses; PERS = pers;
   armarGrupos();
 }
+// Primera carga sin nada guardado: la forma de la pantalla en gris mientras llegan los datos. index.html ya trae la del
+// Inicio; en una lista (al recargar ahí) se pone la de la lista.
+const ESQ_LISTA = `<div class="esq" aria-busy="true" aria-label="Cargando"><span class="esq-back"></span><span class="esq-tit"></span><span class="esq-buscar"></span>${'<span class="esq-fila"><i></i><i></i><b></b></span>'.repeat(9)}</div>`;
 /** Devuelve true si mostró lo guardado (y hay que pedir lo nuevo por detrás). */
 async function load(force) {
   NUEVOS = null; CARGA++;
   const g = !force && !DEMO && ds.guardado ? ds.guardado() : null;
   if (g) { aplicar(g.canciones, g.historial, g.reuniones, g.personas); return true; }
+  if (CARGA === 1 && /^#\/(canciones|reuniones|historial)$/.test(location.hash)) app.innerHTML = ESQ_LISTA;
   aplicar(...await traer(force));
   return false;
 }
@@ -1703,6 +1808,8 @@ function redibujar() {
   pantalla(); MANTENER = null;
   scrollTo(0, y);
 }
+// Safari en iPhone solo muestra :active (botones que se achican al tocarlos) si la página escucha touchstart.
+document.addEventListener('touchstart', () => {}, { passive: true });
 // Si quedaron datos esperando, entran apenas se termina lo que se estaba haciendo.
 document.addEventListener('focusout', () => setTimeout(() => NUEVOS && redibujar(), 0));
 document.addEventListener('click', () => setTimeout(() => NUEVOS && redibujar(), 60));
