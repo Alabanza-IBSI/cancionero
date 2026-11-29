@@ -18,6 +18,14 @@ Un solo motor multi-iglesia publicado como Web App. Cada iglesia se identifica p
 | `Tonos.js` | Tono por parte, transiciones, acordes puente, Modulante, correcciones del admin y tonos tocados por ítem de reunión (se puede probar con Node) |
 | `Importar.js` | Word de "Letra y Acordes" → `Datos/canciones/<id>.json` + `Datos/cancionero.json` + `Datos/import-log.json` |
 
+## Tiempos y cachés (29-11-2026)
+
+- Cada respuesta trae `ms` (lo que tardó el motor) y `t` (ms por paso: `iglesias`, `acceso`, `cancionero-cache`,
+  `planilla-leer`, `json`…). La app no los usa; sirven para medir.
+- Datos de la pestaña Canciones de la planilla: caché de 10 minutos. `a=canciones&fresco=1` los vuelve a leer en el
+  momento (lo usa "Actualizar" en Ajustes).
+- El acceso a la carpeta de la iglesia se revisa una vez cada 10 minutos, no en cada pedido.
+
 ## Qué escribe en el Drive de la iglesia
 
 - `Datos/` (la crea si falta): JSON de canciones, log de importación (con las canciones de tono dudoso), `correcciones.json` (solo correcciones de la base hechas por el admin) y `Respaldos/`.

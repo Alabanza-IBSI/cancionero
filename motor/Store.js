@@ -48,9 +48,9 @@ function escribirJson_(folder, nombre, data) {
 // ---------- Canciones ----------
 function cancionero_(ig) {
   const k = ck_(ig, 'cancionero');
-  let c = cacheGet_(k);
+  let c = medir_('cancionero-cache', () => cacheGet_(k));
   if (c) return c;
-  c = leerJson_(datos_(ig), 'cancionero.json', null);
+  c = medir_('cancionero-drive', () => leerJson_(datos_(ig), 'cancionero.json', null));
   if (!c) throw apiError_('Todavía no se importaron las canciones de esta iglesia.', 'sin-canciones');
   cachePut_(k, c);
   return c;
@@ -91,7 +91,7 @@ function idPorTitulo_(ig) {
 }
 
 function registro_(ig) {
-  const k = ck_(ig, 'registro'); const c = cacheGet_(k); if (c) return c;
+  const k = ck_(ig, 'registro'); const c = medir_('registro-cache', () => cacheGet_(k)); if (c) return c;
   const t = tabla_(planilla_(ig), 'Registro'), H = t.headers, ids = idPorTitulo_(ig);
   const cF = col_(H, /fecha/), cC = col_(H, /cancion/), cT = col_(H, /tono/), cQ = col_(H, /quien|dirig/), cO = col_(H, /origen/);
   const out = t.rows.filter(r => cC >= 0 && r[cC] !== '').map(r => {
@@ -137,7 +137,7 @@ function reunionesTodas_(ig) {
 const publica_ = r => ({ id: r.id, nombre: r.nombre, fecha: r.fecha, director: r.director, canciones: r.canciones, registrada: r.registrada });
 
 function reuniones_(ig) {
-  const k = ck_(ig, 'reuniones'); const c = cacheGet_(k); if (c) return c;
+  const k = ck_(ig, 'reuniones'); const c = medir_('reuniones-cache', () => cacheGet_(k)); if (c) return c;
   // Partes al día con la canción de hoy (itemAlDia_ en Tonos.js): solo en lo que se devuelve, la reunión guardada no cambia.
   const songs = {}; try { cancionero_(ig).forEach(s => { songs[s.id] = s; }); } catch (e) {}
   const out = reunionesTodas_(ig).filter(r => !r.borrada).map(publica_)
@@ -211,7 +211,8 @@ function registrarUso_(ig, r) {
 
 /** Reuniones cuya fecha ya pasó (hasta ayer) y todavía no están en Registro: se anotan solas,
  *  con la última versión guardada de la lista. Se llama en las lecturas; nunca hace fallar la lectura. */
-function anotarPasadas_(ig) {
+function anotarPasadas_(ig) { return medir_('pasadas', () => anotarPasadas0_(ig)); }
+function anotarPasadas0_(ig) {
   try {
     const hoy = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
     const pend = l => l.filter(r => !r.borrada && !r.registrada && (r.canciones || []).length && r.fecha < hoy);
@@ -372,10 +373,12 @@ function conDatos_(s, d) {
   o.datosCambios = x.cambios || [];
   return o;
 }
-function cancioneroConDatos_(ig) { const d = datosCanciones_(ig); return conPlanilla_(cancionero_(ig).map(s => conDatos_(s, d)), datosPlanilla_(ig)); }
+function cancioneroConDatos_(ig, fresco) { const d = medir_('datos', () => datosCanciones_(ig)); const c = cancionero_(ig), P = datosPlanilla_(ig, fresco);
+  return medir_('mezclar', () => conPlanilla_(c.map(s => conDatos_(s, d)), P)); }
 
 // ---------- Datos de la planilla (pestaña Canciones) ----------
-// Se leen al pedir las canciones, con un minuto de caché: no hace falta reimportar (SPEC §5, 28-11-2026).
+// Se leen al pedir las canciones, con 10 minutos de caché (antes 1; 29-11-2026): no hace falta reimportar (SPEC §5, 28-11-2026).
+// "Actualizar" en la app pide las canciones con fresco=1 y la planilla se vuelve a leer en ese momento.
 // - Intérprete: manda la planilla, sobre correcciones.json, datos-canciones.json y el nombre del Word.
 // - Tono original: completa el dato si la app no lo tiene (lo cargado en la app gana).
 // - BPM: completa el dato si la app no lo tiene y la fila tiene confianza "alta".
@@ -389,15 +392,15 @@ function filasCanciones_(ig) {
   if (h < 0) h = 0;
   return { headers: v[h].map(String), rows: v.slice(h + 1) };
 }
-const PLANILLA_TTL_ = 60;
+const PLANILLA_TTL_ = 600;
 const TONO_ORIG_ = /^[A-G][#b]?m?(\s*[-–]\s*[A-G][#b]?m?)*$/;
 /** { nombre de fila normalizado: { i?: intérprete, t?: tono original, b?: BPM } } con las filas que traen algún dato. */
-function datosPlanilla_(ig) {
-  const k = ck_(ig, 'planilla-datos'), c = CacheService.getScriptCache(), v = c.get(k);
+function datosPlanilla_(ig, fresco) {
+  const k = ck_(ig, 'planilla-datos'), c = CacheService.getScriptCache(), v = fresco ? null : medir_('planilla-cache', () => c.get(k));
   if (v) return JSON.parse(v);
   const out = {};
   try {
-    const t = filasCanciones_(ig), H = t.headers, cT = col_(H, /cancion|titulo|nombre/), cI = col_(H, /interprete|artista|autor/),
+    const t = medir_('planilla-leer', () => filasCanciones_(ig)), H = t.headers, cT = col_(H, /cancion|titulo|nombre/), cI = col_(H, /interprete|artista|autor/),
           cK = col_(H, /tono original/), cB = col_(H, /bpm/), cC = col_(H, /confianza/);
     if (cT >= 0) t.rows.forEach(r => {
       const n = norm_(r[cT]); if (!n) return;

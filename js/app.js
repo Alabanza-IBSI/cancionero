@@ -30,7 +30,7 @@ function aplicarTema() {
 aplicarTema();
 const savePrefs = () => { try { localStorage.setItem('cancionero:prefs', JSON.stringify(P)); } catch (e) {} };
 
-let SONGS = [], REG = [], SES = [], PERS = [], INFO = {};
+let SONGS = [], REG = [], SES = [], PERS = [], INFO = {}, SWREG = null, ACTUALIZANDO = false;
 const unlocked = {};             // id de reunión → clave verificada (solo en memoria)
 let view = { shift: 0 };          // estado de la hoja abierta
 let lastQ = '';
@@ -250,10 +250,13 @@ function render() {
   limpiarImpresion();
   guardarRuta();
   if (nivel(location.hash) === 0) ULTIMO0 = location.hash || INICIO;
+  aplicarNuevos(true);
+  transition(() => { scrollTo(0, 0); pantalla(); });
+}
+function pantalla() {
   const h = decodeURIComponent(location.hash.slice(1) || '/');
   const p = h.split('/').filter(Boolean);
-  transition(() => {
-    scrollTo(0, 0);
+  {
     if (!p.length || p[0] === 'inicio') return inicio();
     if (p[0] === 'canciones') return songList();
     if (p[0] === 'ajustes') return settings();
@@ -267,7 +270,7 @@ function render() {
       return openSes(r);
     }
     inicio();
-  });
+  }
 }
 
 // Pantalla actual en el body (para los estilos): solo 'inicio' muestra el encabezado con Ajustes.
@@ -284,9 +287,12 @@ function paintStatus() {
   statusEl.innerHTML = `<span class="dot" aria-hidden="true"></span><span>${s.online
     ? (d ? 'Actualizado ' + esc(when) : 'Conectado')
     : 'Sin conexión' + (d ? ' · datos del ' + esc(isToday ? 'hoy' : fmt(isoOf(d)).slice(0, 5)) : '')}</span>
-    ${s.online ? '<button type="button" id="refresh">Actualizar</button>' : ''}${s.source === 'demo' ? '<span class="demo">Modo demo</span>' : ''}`;
+    ${s.online ? `<button type="button" id="refresh"${ACTUALIZANDO ? ' disabled>Actualizando…' : '>Actualizar'}</button>` : ''}${s.source === 'demo' ? '<span class="demo">Modo demo</span>' : ''}`;
   const b = document.getElementById('refresh');
-  if (b) b.onclick = async () => { b.disabled = true; b.textContent = 'Actualizando…'; try { await load(true); } finally { paintStatus(); render(); } };
+  // Actualizar: datos del motor al momento (la planilla también) y, si hay una versión nueva de la app, la trae ya:
+  // el service worker nuevo toma el control y la página se recarga sola en la misma pantalla.
+  if (b) b.onclick = async () => { ACTUALIZANDO = true; paintStatus(); SWREG && SWREG.update().catch(() => {});
+    try { await load(true); } finally { ACTUALIZANDO = false; paintStatus(); render(); } };
 }
 addEventListener('online', paintStatus); addEventListener('offline', paintStatus);
 
@@ -452,7 +458,10 @@ const stamp = (k, label) => `<div class="stamp" title="${esc(label)}"><span clas
 // ---------- Hoja (músico / cantante) ----------
 function openSheet(s, mode, ctx) {
   setTabs(null);
-  view = { song: s, mode: mode === 'c' ? 'c' : 'm', shift: ctx ? ctx.shift : (view.song === s ? view.shift : shOrig(s)), ctx };
+  // Al redibujar con datos nuevos (redibujar()), la misma canción conserva el tono elegido; si en la reunión le
+  // cambiaron el tono o la canción, arranca en el nuevo.
+  const keep = MANTENER && MANTENER.hash === location.hash && MANTENER.k === claveVista(s, ctx) ? MANTENER : null; MANTENER = null;
+  view = { song: s, mode: mode === 'c' ? 'c' : 'm', shift: keep ? keep.shift : ctx ? ctx.shift : (view.song === s ? view.shift : shOrig(s)), ctx };
   drawSheet();
 }
 
@@ -1637,22 +1646,73 @@ function settings() {
 }
 
 // ---------- Inicio ----------
-async function load(force) {
+// Al abrir (29-11-2026): si el teléfono ya tiene los datos de la última vez, la app se muestra al instante con ellos y
+// pide lo nuevo al motor por detrás (porDetras). Si llegó algo distinto, la pantalla abierta se vuelve a dibujar sola,
+// sin animación y en el mismo lugar (redibujar). La primera vez, o con "Actualizar", espera al motor como antes.
+async function traer(force) {
   if (force) await ds.refresh();
   // Los cuatro pedidos al motor salen juntos (29-11-2026): antes se esperaba a las canciones para pedir los otros
   // tres, ~1,3 s más al abrir. En modo demo las reuniones de ejemplo se arman al leer las canciones: ahí va en orden.
   const otros = () => Promise.all([ds.getRegistro(), ds.listReuniones(), ds.getPersonas()]);
   const [songs, resto] = DEMO ? [await ds.getSongs(), await otros()] : await Promise.all([ds.getSongs(), otros()]);
+  return [songs, ...resto];
+}
+function aplicar(songs, reg, ses, pers) {
   songs.forEach(s => { if (TITULOS[s.id]) s.titulo = TITULOS[s.id]; s.oculta = OCULTAS.includes(s.id); });
   SONGS = prepare(songs);
-  [REG, SES, PERS] = resto;
+  REG = reg; SES = ses; PERS = pers;
   armarGrupos();
 }
+/** Devuelve true si mostró lo guardado (y hay que pedir lo nuevo por detrás). */
+async function load(force) {
+  NUEVOS = null; CARGA++;
+  const g = !force && !DEMO && ds.guardado ? ds.guardado() : null;
+  if (g) { aplicar(g.canciones, g.historial, g.reuniones, g.personas); return true; }
+  aplicar(...await traer(force));
+  return false;
+}
+
+// Datos nuevos que llegaron por detrás. Se descartan si mientras tanto se guardó algo (lo de la pantalla es más nuevo).
+// También se descartan si mientras tanto se tocó "Actualizar" (CARGA cambia): lo de esa carga es más nuevo.
+let NUEVOS = null, MANTENER = null, CARGA = 0;
+async function porDetras() {
+  const n = ds.escrituras, c = CARGA; ds.cambio = false;
+  let d; try { d = await traer(); } catch (e) { paintStatus(); return; }
+  paintStatus();
+  if (!ds.cambio || ds.escrituras !== n || CARGA !== c) return;
+  NUEVOS = { d, n }; redibujar();
+}
+/** Pasa los datos nuevos a la app. Fuera de render(), solo si no hay nada a medio hacer en la pantalla. */
+function aplicarNuevos(enRender) {
+  if (!NUEVOS) return false;
+  if (ds.escrituras !== NUEVOS.n) { NUEVOS = null; return false; }
+  if (!enRender && ocupada()) return false;
+  aplicar(...NUEVOS.d); NUEVOS = null; return true;
+}
+// A medio hacer: escribiendo, con una hoja o pregunta abierta, editando (reunión, partes, acordes), en Ajustes,
+// guardando o con la copia para imprimir. Ahí se espera: los datos nuevos entran al salir o al cerrar la hoja.
+const ocupada = () => { const a = document.activeElement;
+  return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || !!document.querySelector('.tsheet, .askf')
+    || /^#\/(reunion\/[^/]+\/editar|reuniones\/nueva|ajustes)/.test(location.hash) || !!view.editAc || pendientes > 0
+    || document.body.classList.contains('pcopia'); };
+const claveVista = (s, ctx) => ctx ? (ctx.item.pid || ctx.item.id || '') + '|' + ctx.item.tono : s.id;
+function redibujar() {
+  if (!aplicarNuevos(false)) return;
+  const y = scrollY;
+  if (view.song && /^#\/(cancion|reunion)\/[^/]+\/[^/]+$/.test(location.hash)) MANTENER = { hash: location.hash, k: claveVista(view.song, view.ctx), shift: view.shift };
+  pantalla(); MANTENER = null;
+  scrollTo(0, y);
+}
+// Si quedaron datos esperando, entran apenas se termina lo que se estaba haciendo.
+document.addEventListener('focusout', () => setTimeout(() => NUEVOS && redibujar(), 0));
+document.addEventListener('click', () => setTimeout(() => NUEVOS && redibujar(), 60));
 
 (async () => {
-  try { await load(); }
+  let guardado;
+  try { guardado = await load(); }
   catch (e) { app.innerHTML = `<p class="err">${esc(e.message)} Revisá la conexión y recargá la página.</p>`; return; }
   navInit(); paintStatus(); render();
+  if (guardado) porDetras();
   if (ds.info) ds.info().then(i => { INFO = i || {}; const c = document.querySelector('.church'); if (c && INFO.nombre) c.textContent = 'Alabanza · ' + INFO.nombre; }).catch(() => {});
   if ('serviceWorker' in navigator) {
     // Versión nueva: al abrir la app o al volver a ella (desde segundo plano) se busca un sw.js nuevo; cuando
@@ -1668,6 +1728,7 @@ async function load(force) {
       location.reload();
     });
     navigator.serviceWorker.register('sw.js').then(reg => {
+      SWREG = reg;
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
     }).catch(() => {});
   }

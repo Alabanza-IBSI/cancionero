@@ -1,5 +1,6 @@
 // DataSource contra el motor de Apps Script. Misma interfaz que LocalDataSource.
-// Lecturas: red primero y copia en localStorage para usar sin conexión.
+// Lecturas: red primero y copia en localStorage para usar sin conexión. Al abrir, la app muestra primero esa copia
+// (guardado()) y pide lo nuevo por detrás; `cambio` dice si algo llegó distinto de lo guardado (29-11-2026).
 // Escrituras: requieren conexión; la clave se verifica en el servidor.
 import { ClaveError } from './datasource.js';
 
@@ -11,6 +12,13 @@ export class ApiDataSource {
   constructor({ url, iglesia }) {
     this.url = url; this.c = iglesia; this.P = 'cancionero:api:' + iglesia + ':';
     this.songs = null; this.updatedAt = this._read('at', null); this.online = navigator.onLine;
+    this.cambio = false; this.escrituras = 0;   // escrituras: guardados pedidos desde que se abrió la app
+  }
+
+  /** Lo que quedó guardado en el teléfono de la última vez, o null si falta algo. */
+  guardado() {
+    const g = {}; for (const a of ['canciones', 'historial', 'reuniones', 'personas']) { g[a] = this._read(a, undefined); if (g[a] === undefined) return null; }
+    return g;
   }
 
   _read(k, def) { try { const v = localStorage.getItem(this.P + k); return v == null ? def : JSON.parse(v); } catch (e) { return def; } }
@@ -22,7 +30,10 @@ export class ApiDataSource {
       const r = await fetch(this.url + '?' + q, { redirect: 'follow' });
       const j = await r.json();
       if (!j.ok) throw Object.assign(new Error(j.error), { code: j.code, server: true });
-      this.online = true; this._write(a, j.data); return j.data;
+      this.online = true;
+      const s = JSON.stringify(j.data);
+      try { if (localStorage.getItem(this.P + a) !== s) { this.cambio = true; localStorage.setItem(this.P + a, s); } } catch (x) { this.cambio = true; }
+      return j.data;
     } catch (e) {
       if (e.server) throw e;
       this.online = false;
@@ -33,6 +44,7 @@ export class ApiDataSource {
   }
 
   async _post(a, body) {
+    this.escrituras++;
     if (!navigator.onLine) throw new ClaveError('Para guardar cambios hace falta conexión.', 'offline');
     let j;
     try {
@@ -44,9 +56,10 @@ export class ApiDataSource {
     return j.data;
   }
 
-  async getSongs() {
+  // fresco: el motor vuelve a leer la planilla en ese momento, sin su caché de 10 minutos ("Actualizar").
+  async getSongs(fresco) {
     if (this.songs) return this.songs;
-    this.songs = await this._get('canciones');
+    this.songs = await this._get('canciones', fresco ? { fresco: 1 } : {});
     if (this.online) { this.updatedAt = Date.now(); this._write('at', this.updatedAt); }
     return this.songs;
   }
@@ -78,10 +91,11 @@ export class ApiDataSource {
   info() { return this._get('info'); }
   /** Admin: convierte los Word de Drive (por tandas de ~4,5 min; repetir hasta completo). */
   async importar(idToken) {
+    this.escrituras++;
     const r = await fetch(this.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ iglesia: this.c, a: 'importar', idToken }), redirect: 'follow' });
     const j = await r.json(); if (!j.ok) throw Object.assign(new Error(j.error), { code: j.code }); return j.data;
   }
 
   status() { return { online: this.online && navigator.onLine, updatedAt: this.updatedAt, source: 'motor' }; }
-  async refresh() { this.songs = null; await this.getSongs(); }
+  async refresh() { this.songs = null; await this.getSongs(true); }
 }

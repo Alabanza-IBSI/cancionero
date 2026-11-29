@@ -20,10 +20,16 @@ function guardarIglesias_(m) { PropertiesService.getScriptProperties().setProper
 
 /** Devuelve la config de una iglesia o lanza un error de API. */
 function iglesia_(rootId) {
-  const ig = iglesias_()[rootId];
+  const ig = medir_('iglesias', () => iglesias_()[rootId]);
   if (!rootId || !ig) throw apiError_('Iglesia no registrada en el motor.', 'iglesia');
-  try { DriveApp.getFolderById(rootId).getName(); }
-  catch (e) { throw apiError_('El motor no tiene acceso a la carpeta de esta iglesia. Compartila con la cuenta del motor como editor.', 'acceso'); }
+  // El acceso a la carpeta se revisa una vez cada 10 minutos, no en cada pedido (29-11-2026).
+  medir_('acceso', () => {
+    const c = CacheService.getScriptCache(), k = 'acceso:' + rootId;
+    if (c.get(k)) return;
+    try { DriveApp.getFolderById(rootId).getName(); }
+    catch (e) { throw apiError_('El motor no tiene acceso a la carpeta de esta iglesia. Compartila con la cuenta del motor como editor.', 'acceso'); }
+    c.put(k, '1', 600);
+  });
   ig.rootId = rootId;
   return ig;
 }

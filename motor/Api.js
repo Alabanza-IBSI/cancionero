@@ -2,7 +2,7 @@
 //
 // GET  ?iglesia=<rootId>&a=<acción>   (no usar "c": Apps Script lo reserva y responde 400)[&id=...]
 //   a=info        → { nombre, version, actualizado }
-//   a=canciones   → Song[] (cancionero completo, con letra)
+//   a=canciones   → Song[] (cancionero completo, con letra) [&fresco=1: vuelve a leer la planilla, sin la caché de 10 min]
 //   a=cancion     → Song (id)
 //   a=historial   → [{f,id,t,q,o}]  (pestaña Registro)
 //   a=personas    → string[]
@@ -21,12 +21,20 @@
 //   a=importar       { idToken }                         (admin)
 //   a=corregir       { idToken, cancion, correccion|null } (admin; Datos/correcciones.json)
 //
-// Respuesta: { ok: true, data } | { ok: false, error, code }
+// Respuesta: { ok: true, ms, t, data } | { ok: false, error, code }   (ms: total en el motor; t: ms por paso, para medir)
 
 function apiError_(msg, code) { const e = new Error(msg); e.api = true; e.code = code || 'error'; return e; }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+// Tiempos del motor (29-11-2026): cada respuesta trae "ms" (total en el servidor) y "t" (ms por paso: acceso,
+// cancionero, planilla, json…). Sirven para medir la velocidad; la app no los usa.
+let T_ = {};
+function medir_(k, fn) { const t = Date.now(); try { return fn(); } finally { T_[k] = (T_[k] || 0) + Date.now() - t; } }
 function responder_(fn) {
-  try { return json_({ ok: true, data: fn() }); }
+  T_ = {}; const t0 = Date.now();
+  try {
+    const data = fn(), tj = Date.now(), s = JSON.stringify(data); T_.json = Date.now() - tj;
+    return ContentService.createTextOutput('{"ok":true,"ms":' + (Date.now() - t0) + ',"t":' + JSON.stringify(T_) + ',"data":' + s + '}').setMimeType(ContentService.MimeType.JSON);
+  }
   catch (e) {
     if (!e.api) console.error(e && e.stack || e);
     return json_({ ok: false, error: e.api ? e.message : 'Error interno del motor.', code: e.code || 'interno' });
@@ -39,7 +47,7 @@ function doGet(e) {
     const ig = iglesia_(p.iglesia);
     switch (p.a) {
       case 'info': return { nombre: ig.nombre, version: ig.version || '1', prueba: !!ig.prueba, actualizado: ig.importado || null };
-      case 'canciones': return cancioneroConDatos_(ig);
+      case 'canciones': return cancioneroConDatos_(ig, p.fresco === '1');
       case 'cancion': { const s = cancioneroConDatos_(ig).find(x => x.id === p.id); if (!s) throw apiError_('No existe esa canción.', 'no-existe'); return s; }
       case 'historial': anotarPasadas_(ig); return registro_(ig);
       case 'personas': return personas_(ig);

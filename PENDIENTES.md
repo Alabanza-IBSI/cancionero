@@ -1,6 +1,6 @@
 # Pendientes
 
-Estado al 29-11-2026: rama `desarrollo`, app v76; motor de PRUEBA @48, conversor 17; PRUEBA reimportada el 29-11 por Lautaro, con los Word corregidos (290 canciones, títulos de la planilla aplicados). Nada en `main` ni en IBSI.
+Estado al 29-11-2026: rama `desarrollo`, app v77; motor de PRUEBA @51, conversor 17; PRUEBA reimportada el 29-11 por Lautaro, con los Word corregidos (290 canciones, títulos de la planilla aplicados). Nada en `main` ni en IBSI.
 Antes de empezar: leer `referencia/SPEC.md` §0 (Registro de decisiones).
 
 ## 1. En curso / sin terminar (estado real)
@@ -25,6 +25,8 @@ Antes de empezar: leer `referencia/SPEC.md` §0 (Registro de decisiones).
 - v75: nombre del PDF en el diálogo real (iPhone, Android y compu): "Bautismo - 29-11-2026" y "Título [tono]".
 - v75, a prueba: impresión más grande en papel (reunión Bautismo y alguna canción suelta). Si no gusta, `IMPRESION_GRANDE = false` en `js/app.js`.
 - v75: las 35 canciones de la lista de §4 en el celular, en Músico.
+- v77: abrir la PWA por segunda vez → el Inicio aparece al instante. Cambiar algo de una reunión desde otro celular y abrir la app en esa reunión → a los 1–2 s se ve el cambio sin moverse de lugar.
+- v77: con una versión nueva publicada, "Actualizar" en Ajustes la trae en el momento (la app se recarga en Ajustes).
 - Ingreso con Google desde "Iniciar sesión" en Ajustes.
 - ✎ de admin en datos que ya tienen valor (intérprete, tono original, BPM).
 - Impresión de una reunión con nombre sin fecha ("Bautismo - dd-mm-aaaa") y de una canción de más de una hoja (nombre repetido en cada hoja), en el diálogo real.
@@ -47,9 +49,10 @@ Antes de empezar: leer `referencia/SPEC.md` §0 (Registro de decisiones).
     - Suenen dulces himnos [Inter]: `(C#/Eb)-(Ab7)-(C#7)-(Ab7)-(C#7)-(Ab7)-(Eb)`
   - **No se tocan, los revisa Lautaro (3 Word):** Al que está sentado en el trono (Edgar) [INTRO] (tiene "|"); Alabaré al Señor (Anástasis), los 2 Word [Inter 2].
   - **Otros, no son de solo acordes (20 Word, sin cambios):** renglones de letra con acordes o de acordes con texto que se deslizan de costado: Alabadle [Verso 1]; Con mis manos levantadas (Simple), los 2 Word [Coro]; Con tu sangre, los 2 Word [Estrofa] y [Coro]; Digno de gloria [Coro] (acordes con "x2"); Eres mi amigo fiel [Coro 2]; For the Lord is good [Coro]; Lavado [Estrofa 2]; Mi vida eres Tú [CORO], [Verso 2] y [Coro] (acordes con texto); No hay otro nombre [Puente]; Perfume a tus pies [Coro]; Por su gracia [Estrofa 1]; Tus cuerdas de amor (Julio Melgar) [PreCoro]; Tus cuerdas de amor (Lowsan Melgar) [Estrofa 2]. Y un acorde al final de un renglón de letra que sobresale unos píxeles: Den gracias a Dios; Hermoso nombre (los 3 Word); No me soltarás; Ya no soy esclavo (los 2 Word).
-- **Velocidad (medido el 29-11, v75 → v76; decide Lautaro).** Medido a 375 px con PRUEBA, solo leyendo, en la compu y simulando un celular (4G con 150 ms de latencia y CPU 4 veces más lenta). "PWA instalada" se simuló con el navegador más el service worker (Playwright no instala la app).
+- **Velocidad (medido el 29-11, v75 → v76 → v77; 1 a 4 hechos en v77, 5 a 7 no se hacen por decisión de Lautaro).** Medido a 375 px con PRUEBA, solo leyendo, en la compu y simulando un celular (4G con 150 ms de latencia y CPU 4 veces más lenta). "PWA instalada" se simuló con el navegador más el service worker (Playwright no instala la app).
   - **Dónde se va el tiempo:** cada pedido al motor tarda 1,2–1,7 s aunque devuelva poco (info: 1,3–1,6 s); son dos viajes (script.google.com y la redirección a googleusercontent). Canciones pesa 114 KB comprimido (87 % es la letra) y tarda 1,9 s con la planilla en caché del motor y 2,5–2,9 s cuando la vuelve a leer (una vez por minuto: +0,6–1,0 s). Historial (314 filas desde 11-2024, hace falta para el tono habitual), reuniones (1), personas e info pesan 1–5 KB. No hay datos viejos que valga la pena sacar: 3 Word ocultos, el resto se usa.
   - **Hecho en v76 (no cambia nada visible):** los 4 pedidos salen juntos y la conexión con el motor se abre de antemano. Inicio en la compu: 3,9 / 3,5 / 3,0 s → 2,4 / 3,0 / 1,9 s (en frío / en caliente ×2; el 3,0 fue una lectura de la planilla). En el celular: 4,8 / 4,2 / 3,7 s → 2,7 / 2,2 / 2,1 s. Lo de adentro de la app no cambió (abrir una reunión 0,1 s; abrir una canción en Músico o pasar de canción 0,6–0,75 s en el celular, 0,1 s en la compu; transportar 0,3–0,4 s en el celular).
+  - **Hecho en v77 (motor @51):** 1, 2, 3 y 4 de abajo. Inicio al abrir por segunda vez: compu 0,18 / 0,11 s (v76: 3,0 / 1,9), celular 0,60 / 0,45 s (v76: 2,2 / 2,1); los datos nuevos llegan por detrás a los 1,3–2,1 s. En frío (primera vez, sin nada guardado) sigue igual: 2,4 s y 2,75 s. En el motor, por pedido: acceso 93–168 ms → 6–79 ms; canciones 264–412 ms y, una vez por minuto, 822–1592 ms al leer la planilla → 241–256 ms (la planilla, 479–853 ms, solo cada 10 min o con "Actualizar"). Lo que más pesa sigue fuera del motor: Google suma 1,0–1,6 s por pedido (arranque, redirección, descarga) y eso no se puede bajar desde el código.
   - **Propuestas, de más impacto a menos:**
     1. **Mostrar al instante lo guardado y actualizar por detrás** (app). Inicio en ~0,3–0,6 s al abrir por segunda vez. Riesgo medio: por un momento se puede ver una reunión sin el último cambio hecho en otro celular, hasta que llega lo nuevo y se repinta.
     2. **Caché de la planilla en el motor más larga** (hoy 60 s; por ejemplo 10 min, y borrarla al importar o editar datos). Saca 0,6–1,0 s de canciones cuando vence. Riesgo bajo: un cambio hecho a mano en la planilla tardaría hasta 10 min en verse. Necesita subir el motor con clasp.
