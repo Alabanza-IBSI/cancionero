@@ -50,17 +50,26 @@ body[data-screen="ajustes"] .cfg { display: none; }
 .gear { position: absolute; right: calc(var(--gut) - 8px); top: calc(10px + env(safe-area-inset-top)); width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: var(--mute); }
 .gear svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .gear:hover, .gear:focus-visible { background: var(--acc-soft); color: var(--acc); }
-body:not([data-screen="c"]):not([data-screen="r"]) .top { display: none; }
-
-/* Barra inferior, al alcance del pulgar */
-.tabs { position: sticky; bottom: 0; z-index: 5; order: 10; display: grid; grid-template-columns: 1fr 1fr; width: 100%; padding: 6px max(var(--gut), calc(50% - 300px)) calc(6px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top: 1px solid var(--line); view-transition-name: tabs; }
-.tabs button { display: grid; justify-items: center; gap: 2px; font-weight: 600; font-size: 12px; padding: 6px 4px; min-height: 52px; border: 0; border-radius: 14px; background: none; color: var(--mute); transition: color .15s, background-color .2s; }
-.tabs svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.tabs button.on { color: var(--acc); background: var(--acc-soft); }
-.tabs button.on svg { stroke-width: 2.2; }
+/* El encabezado (con Ajustes) va solo en el Inicio; las demás pantallas llevan la flecha de volver. */
+body:not([data-screen="inicio"]) .top { display: none; }
 
 main { flex: 1; width: 100%; max-width: 900px; margin: 0 auto; padding: 12px var(--gut) 40px; view-transition-name: main; }
 .loading { color: var(--mute); }
+
+/* ---------- Inicio: dos accesos grandes y, abajo, la próxima reunión ---------- */
+.home { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0 18px; }
+.tile { display: grid; gap: 4px; justify-items: start; align-content: start; padding: 18px 16px 16px; min-height: 140px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--ink); text-decoration: none; transition: border-color .15s, transform .12s var(--ease); }
+.tile svg { width: 30px; height: 30px; padding: 9px; box-sizing: content-box; border-radius: 14px; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 8px; stroke: var(--acc); background: var(--acc-soft); }
+.tile[href="#/reuniones"] svg { stroke: var(--ch); background: var(--ch-soft); }
+.tile-t { font: 600 22px/1.15 Fraunces, Georgia, serif; }
+.tile small { color: var(--mute); font-size: 13px; }
+.tile:hover { border-color: var(--acc); }
+.tile:active { transform: scale(.98); }
+.tile:focus-visible { outline: 3px solid var(--acc); outline-offset: 2px; }
+@media (min-width: 700px) { .tile { min-height: 156px; padding: 22px 20px 18px; } .tile-t { font-size: 26px; } }
+.hist-link { margin-top: 18px; }
+a.row { color: inherit; text-decoration: none; }
+.row > svg:first-child { width: 22px; height: 22px; padding: 15px; box-sizing: content-box; border-radius: 12px; background: var(--card); border: 1px solid var(--line); stroke: var(--mute); }
 
 /* ---------- Próxima reunión (lo primero que ve la banda) ---------- */
 .next { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 10px; width: 100%; margin: 10px 0 6px; padding: 18px 18px 16px; border-radius: 20px; background: var(--hero); color: var(--hero-ink); box-shadow: 0 12px 30px -16px var(--sh-hero); transition: transform .15s var(--ease); }
@@ -90,6 +99,7 @@ input[type=search]::placeholder { color: var(--mute); }
 .row:focus-visible { outline: 3px solid var(--acc); outline-offset: -3px; }
 .row-main { flex: 1; display: grid; }
 .row b { font-weight: 600; }
+.row .vn { color: var(--ink); font-weight: 500; }
 .row small { color: var(--mute); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .key { font: 700 14px "JetBrains Mono", ui-monospace, monospace; color: var(--ch); white-space: nowrap; min-width: 40px; text-align: center; padding: 5px 8px; border-radius: 9px; background: var(--ch-soft); }
 .row > svg { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--mute); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -106,7 +116,9 @@ input[type=search]::placeholder { color: var(--mute); }
 .note { margin-top: 24px; }
 
 /* ---------- Cabecera de canción y sello de tono ---------- */
-.back { display: inline-flex; align-items: center; min-height: 44px; color: var(--acc); font-weight: 600; text-decoration: none; }
+.back { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding-right: 8px; margin-left: -6px; color: var(--acc); font-weight: 600; line-height: 1; text-decoration: none; }
+.back svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.back span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 72vw; }
 .songhead { display: flex; align-items: flex-start; gap: 16px; justify-content: space-between; margin: 2px 0 12px; }
 .title { font: 600 clamp(24px, 4.6vw, 34px)/1.1 Fraunces, Georgia, serif; margin: 4px 0 4px; letter-spacing: -.01em; text-wrap: balance; }
 .meta { color: var(--mute); font-size: 14px; margin: 0 0 4px; }
@@ -463,6 +475,10 @@ body.imprimiendo #print { display: block; width: 210mm; max-width: none; margin:
 #print .lines .sec.inl { white-space: nowrap; }
 #print .sec { color: var(--print-ink); font-weight: 700; }
 #print .sg > b, #print .ch, #print .mix, #print .modi { color: var(--print-ch); }
+/* Medir sin que los renglones se partan solos (para saber cuánto se puede agrandar). */
+#print .lines.medir div { white-space: pre; }
+#print .lines.medir .pair { flex-wrap: nowrap; }
+#print .lines .ch[data-orig] { white-space: pre; }
 #print .parte { break-inside: avoid; page-break-inside: avoid; }
 #print .medsep { color: var(--print-ink); break-after: avoid; page-break-after: avoid; }
 /* Más compacto que en pantalla, como los Word (interlineado sencillo, un renglón entre partes):

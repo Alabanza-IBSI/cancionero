@@ -36,7 +36,6 @@ let view = { shift: 0 };          // estado de la hoja abierta
 let lastQ = '';
 
 const app = document.getElementById('app');
-const tabsEl = document.getElementById('tabs');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = s => app.querySelector(s), $$ = s => [...app.querySelectorAll(s)];
 const songBy = id => SONGS.find(s => s.id === id);
@@ -91,15 +90,21 @@ function tonoMeta(s) {
   return T ? 'Tono habitual ' + esc(T) : 'Tono registrado ' + esc(s.tono);
 }
 // Búsqueda sobre todos los Word; cada grupo aparece una sola vez, con su Word representativo.
-// Una fila por título: la versión sugerida (si hay varias) en su Word representativo.
-// Nombre de una versión en "¿Qué versión?": intérprete y variante juntos si tiene los dos ("Majo Solis · Con subida").
+// Un título con varias versiones (SPEC §0, 29-11-2026): una fila por versión, una abajo de la otra, en orden alfabético
+// de intérprete; debajo del título, el intérprete y la variante con nombre. Tocar la fila abre esa versión directo.
+// Nombre de una versión: intérprete y variante juntos si tiene los dos ("Majo Solis · Con subida").
 function nombreVersion(x) {
   const v = varianteDe(x), i = interp(x), V = v && v[0].toUpperCase() + v.slice(1);
   return i && V ? i + ' · ' + V : V || i || x.titulo;
 }
 const repLista = id => VERS[id] ? VERS[id][0].id : REP[id] ? REP[id].id : id;
-const buscar = q => { const vistos = new Set(); return search(SONGS.filter(s => !s.oculta), q, perOf).map(x => repLista(x.s.id) !== x.s.id ? { ...x, s: songBy(repLista(x.s.id)) } : x)
-  .filter(x => !vistos.has(x.s.id) && vistos.add(x.s.id)); };
+const porInterprete = V => [...V].sort((a, b) => (interp(songBy(a.id)) || a.nombre).localeCompare(interp(songBy(b.id)) || b.nombre, 'es', { sensitivity: 'base' })
+  || a.nombre.localeCompare(b.nombre, 'es'));
+const buscar = q => { const vistos = new Set();
+  return [].concat(...search(SONGS.filter(s => !s.oculta), q, perOf).map(x => (VERS[x.s.id] || []).length > 1
+    ? porInterprete(VERS[x.s.id]).map(v => ({ ...x, s: songBy(v.id), ver: v.nombre }))
+    : [repLista(x.s.id) !== x.s.id ? { ...x, s: songBy(repLista(x.s.id)) } : x]))
+    .filter(x => !vistos.has(x.s.id) && vistos.add(x.s.id)); };
 // Versiones del mismo título o del mismo grupo (otro tono, otro archivo) comparten historial.
 const versiones = id => { const s = songBy(id); if (!s) return [id]; const t = s.titulo.toLowerCase();
   return [...new Set([...SONGS.filter(x => x.titulo.toLowerCase() === t).map(x => x.id), ...(GR[id] || [])])]; };
@@ -141,25 +146,40 @@ const fijarAlto = () => document.documentElement.style.setProperty('--alto', inn
 fijarAlto(); addEventListener('resize', fijarAlto);
 
 // ---------- Navegación ----------
-// Historial por niveles: 0 = Canciones/Reuniones · 1 = una canción, una reunión, Ajustes · 2 = vista Cantante/Músico
-// (y edición) · 3 = partes de una canción en la edición. La entrada k del historial siempre es de nivel k:
-// entrar más profundo apila UN paso, el mismo nivel reemplaza, volver es history.go(-n). "Adelante" se anula.
+// Niveles (SPEC §0, 29-11-2026): 0 = Inicio · 1 = Canciones, Reuniones, Ajustes · 2 = una canción, una reunión, el
+// Historial · 3 = una canción dentro de una reunión, una reunión del Historial (y así hacia adentro: edición, partes).
+// La flecha de arriba y el atrás del sistema suben siempre UN nivel, al padre de la pantalla. Excepción: a la próxima
+// reunión abierta desde el Inicio se vuelve al Inicio. La entrada k del historial siempre es de nivel k: entrar más
+// profundo apila UN paso, el mismo nivel reemplaza, volver es history.go(-n). "Adelante" se anula.
 let NAVDIR = 'fwd';
 const segs = h => decodeURIComponent((h || '').replace(/^#/, '') || '/').split('/').filter(Boolean);
-const nivel = h => {
-  const p = segs(h);
-  if (!p.length || (p[0] === 'canciones' || p[0] === 'reuniones') && !p[1]) return 0;
-  if (p[0] === 'cancion') return p[2] ? 2 : 1;
-  if (p[0] === 'reunion') return Math.min(p.length - 1, 3);
-  return 1;                                                    // ajustes, reuniones/nueva, otros
-};
+const INICIO = '#/inicio';
+// Id de la reunión que se abrió desde el Inicio (dura en una recarga, como la ruta).
+let DESDE_INICIO = (() => { try { return sessionStorage.getItem('cancionero:desdeInicio') || ''; } catch (e) { return ''; } })();
+const desdeInicio = id => { DESDE_INICIO = id || ''; try { sessionStorage.setItem('cancionero:desdeInicio', DESDE_INICIO); } catch (e) {} };
+const esPasada = r => !!r && !(r.fecha >= isoOf(new Date()));   // sin fecha cuenta como pasada (va al Historial)
 const padre = h => {
   const p = segs(h);
-  if (nivel(h) === 0) return null;
-  if (p.length <= 2) return p[0] === 'reunion' || p[0] === 'reuniones' ? '#/reuniones' : '#/canciones';
-  return '#/' + p.slice(0, -1).join('/');
+  if (!p.length || p[0] === 'inicio') return null;
+  if (p.length === 1) return p[0] === 'historial' ? '#/reuniones' : INICIO;      // canciones, reuniones, ajustes
+  if (p[0] === 'cancion') return '#/canciones';                                  // la canción y su vista: mismo nivel
+  if (p[0] === 'reuniones') return '#/reuniones';                                // nueva reunión
+  if (p[0] === 'reunion' && p.length === 2) return DESDE_INICIO === p[1] ? INICIO : esPasada(sesBy(p[1])) ? '#/historial' : '#/reuniones';
+  if (p[0] === 'reunion') return '#/' + p.slice(0, -1).join('/');
+  return INICIO;
 };
-let NIVEL = 0, IGNORAR = 0, DESTINO = null, SALIR = 0, ULTIMO0 = '#/canciones';
+const nivel = h => { let n = 0; for (let x = padre(h); x; x = padre(x)) n++; return n; };
+/** Nombre de la pantalla de arriba, para la flecha: "Inicio", "Reuniones", el nombre de la reunión… */
+const nombreDe = h => {
+  const p = segs(h);
+  if (!p.length || p[0] === 'inicio') return 'Inicio';
+  if (p[0] === 'canciones') return 'Canciones';
+  if (p[0] === 'reuniones') return 'Reuniones';
+  if (p[0] === 'historial') return 'Historial';
+  if (p[0] === 'reunion') { const r = sesBy(p[1]); return p[2] === 'editar' ? 'Editar reunión' : r ? nombreSes(r) : 'Reunión'; }
+  return 'Volver';
+};
+let NIVEL = 0, IGNORAR = 0, DESTINO = null, SALIR = 0, ULTIMO0 = INICIO;
 const st = d => ({ nav: 1, d });
 const go = (hash, dir) => {
   const t = nivel(hash);
@@ -168,20 +188,20 @@ const go = (hash, dir) => {
   NAVDIR = 'back'; DESTINO = hash; history.go(t - NIVEL);     // vuelve; popstate dibuja
 };
 const replaceHash = hash => { history.replaceState(st(NIVEL), '', hash); guardarRuta(); };
-const atras = () => { if (NIVEL > 0) { NAVDIR = 'back'; history.back(); } else go(location.hash || '#/canciones', 'back'); };
+const atras = () => { if (NIVEL > 0) { NAVDIR = 'back'; history.back(); } else go(location.hash || INICIO, 'back'); };
 // Al abrir la app (también la PWA instalada que el sistema "restaura" con la última URL) se arranca siempre en
 // la pantalla principal. Solo una recarga dentro de la app (recargar o deslizar para actualizar) se queda donde
 // estaba: la última pantalla va en sessionStorage, que dura en una recarga pero no cuando se cierra la app.
 const RUTA_KEY = 'cancionero:ruta';
-const guardarRuta = () => { try { sessionStorage.setItem(RUTA_KEY, location.hash || '#/canciones'); } catch (e) {} };
+const guardarRuta = () => { try { sessionStorage.setItem(RUTA_KEY, location.hash || INICIO); } catch (e) {} };
 function esRecarga() {
   let tipo = ''; try { tipo = (performance.getEntriesByType('navigation')[0] || {}).type || ''; } catch (e) {}
   let ruta = null; try { ruta = sessionStorage.getItem(RUTA_KEY); } catch (e) {}
   return tipo === 'reload' && ruta != null;
 }
 function navInit() {
-  if (!esRecarga()) history.replaceState(null, '', location.pathname + location.search + '#/canciones');
-  const h = location.hash || '#/canciones';
+  if (!esRecarga()) { desdeInicio(''); history.replaceState(null, '', location.pathname + location.search + INICIO); }
+  const h = location.hash || INICIO;
   if (history.state && history.state.nav) { NIVEL = history.state.d; return; }   // recarga: el historial ya está armado
   const cadena = []; for (let x = h; x; x = padre(x)) cadena.unshift(x);
   // Debajo del nivel 0 queda una entrada "salida": atrás en la pantalla principal pide confirmar.
@@ -194,7 +214,7 @@ addEventListener('popstate', e => {
   if (IGNORAR) { IGNORAR--; return; }
   const s = e.state;
   if (!s || !s.nav) {                                           // URL tipeada a mano o entrada vieja: se adopta como está
-    NIVEL = nivel(location.hash); history.replaceState(st(NIVEL), '', location.hash || '#/canciones'); return render();
+    NIVEL = nivel(location.hash); history.replaceState(st(NIVEL), '', location.hash || INICIO); return render();
   }
   if (s.d === -1) {                                             // atrás en la pantalla principal
     if (Date.now() - SALIR < 2500) { history.back(); return; }  // segundo toque: sale de la app
@@ -229,14 +249,16 @@ function render() {
   if (recargaPendiente) { location.reload(); return; }
   limpiarImpresion();
   guardarRuta();
-  if (nivel(location.hash) === 0) ULTIMO0 = location.hash || '#/canciones';
+  if (nivel(location.hash) === 0) ULTIMO0 = location.hash || INICIO;
   const h = decodeURIComponent(location.hash.slice(1) || '/');
   const p = h.split('/').filter(Boolean);
   transition(() => {
     scrollTo(0, 0);
-    if (!p.length || p[0] === 'canciones') return songList();
+    if (!p.length || p[0] === 'inicio') return inicio();
+    if (p[0] === 'canciones') return songList();
     if (p[0] === 'ajustes') return settings();
     if (p[0] === 'reuniones') return p[1] === 'nueva' ? newSes() : sesList();
+    if (p[0] === 'historial') return historial();
     if (p[0] === 'cancion') { const s = songBy(p[1]); if (!s) return songList(); return p[2] ? openSheet(s, p[2], null) : pickMode(s); }
     if (p[0] === 'reunion') {
       const r = sesBy(p[1]); if (!r) return sesList();
@@ -244,16 +266,12 @@ function render() {
       if (p[2] != null) return openSesSong(r, +p[2]);
       return openSes(r);
     }
-    songList();
+    inicio();
   });
 }
 
-function setTabs(w) {
-  tabsEl.hidden = !w;
-  tabsEl.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === w));
-  document.body.dataset.screen = w || 'detail';
-}
-tabsEl.addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.t === 'c' ? '#/canciones' : '#/reuniones'); });
+// Pantalla actual en el body (para los estilos): solo 'inicio' muestra el encabezado con Ajustes.
+function setTabs(w) { document.body.dataset.screen = w || 'detail'; }
 
 // ---------- Estado de conexión ----------
 const statusEl = document.getElementById('status');
@@ -266,20 +284,21 @@ function paintStatus() {
   statusEl.innerHTML = `<span class="dot" aria-hidden="true"></span><span>${s.online
     ? (d ? 'Actualizado ' + esc(when) : 'Conectado')
     : 'Sin conexión' + (d ? ' · datos del ' + esc(isToday ? 'hoy' : fmt(isoOf(d)).slice(0, 5)) : '')}</span>
-    ${s.online ? '<button type="button" id="refresh">Actualizar</button>' : ''}${s.source === 'demo' ? '<span class="demo">Modo demo</span>' : ''}<a class="cfg" href="#/ajustes">Ajustes</a>`;
+    ${s.online ? '<button type="button" id="refresh">Actualizar</button>' : ''}${s.source === 'demo' ? '<span class="demo">Modo demo</span>' : ''}`;
   const b = document.getElementById('refresh');
   if (b) b.onclick = async () => { b.disabled = true; b.textContent = 'Actualizando…'; try { await load(true); } finally { paintStatus(); render(); } };
 }
 addEventListener('online', paintStatus); addEventListener('offline', paintStatus);
 
 // ---------- Componentes ----------
-// Con varias versiones (otro intérprete o variante), la fila lleva el título sin variante y cuántas versiones hay.
-const varias = s => (VERS[s.id] || []).length > 1 ? VERS[s.id].length : 0;
-const songItem = ({ s, snip, who }, attr) => `<li><button type="button" ${attr}="${esc(s.id)}" class="row">
-  <span class="row-main"><b>${esc(varias(s) ? s.titulo.replace(VARIANTE, '') : s.titulo)}</b><small>${who ? esc(who) : snip ? '“' + esc(snip) + '”' : varias(s) ? varias(s) + ' versiones' : esc(interp(s))}</small></span>
+// Una versión de un título con varias (otro intérprete o variante): el título sin variante y, abajo, cuál es.
+const songItem = ({ s, snip, who, ver }, attr) => `<li><button type="button" ${attr}="${esc(s.id)}" class="row${ver ? ' ver' : ''}">
+  <span class="row-main"><b>${esc(ver ? s.titulo.replace(VARIANTE, '') : s.titulo)}</b><small>${ver ? `<span class="vn">${esc(ver)}</span>` + (who ? ' · ' + esc(who) : snip ? ' · “' + esc(snip) + '”' : '') : who ? esc(who) : snip ? '“' + esc(snip) + '”' : esc(interp(s))}</small></span>
   <span class="key">${esc(tonoInicial(s))}</span></button></li>`;
 
-const back = (label, hash) => `<a class="back" href="${hash}" data-back>← ${esc(label)}</a>`;
+// Flecha de volver: sube un nivel, al padre de la pantalla actual, y dice adónde ("← Inicio", "← Reuniones").
+const back = () => { const h = padre(location.hash) || INICIO;
+  return `<a class="back" href="${esc(h)}" data-back><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg><span>${esc(nombreDe(h))}</span></a>`; };
 
 function personSelect(attr, val) {
   return `<select ${attr}>${PERS.map(p => `<option${p === val ? ' selected' : ''}>${esc(p)}</option>`).join('')}<option value="__new">+ Agregar otro nombre…</option></select>`;
@@ -308,6 +327,9 @@ const ICON = {
   piano: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="2.5"/><path d="M8.8 14v6M15.2 14v6"/><rect class="bk" x="7.3" y="4" width="3" height="10" rx=".6"/><rect class="bk" x="13.7" y="4" width="3" height="10" rx=".6"/></svg>',
   search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
   chev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
+  nota: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>',
+  cal: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  reloj: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>',
 };
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const dateBlock = f => { const [y, m, d] = (f || '').split('-'); return f ? `<span class="dblock" aria-label="${esc(fmt(f))}"><b>${+d}</b><small>${MESES[+m - 1]}</small></span>` : '<span class="dblock"></span>'; };
@@ -315,13 +337,15 @@ const modeChooser = () => `<div class="mode">
   <button type="button" data-mode="c">${ICON.mic}<span class="mode-t">Cantante</span><small>Canto: solo la letra, grande</small></button>
   <button type="button" data-mode="m">${ICON.piano}<span class="mode-t">Músico</span><small>Toco: acordes y cambio de tono</small></button></div>`;
 
-// ---------- Canciones ----------
-function songList() {
-  setTabs('c');
-  const today = isoOf(new Date());
-  const next = [...SES].filter(r => r.fecha >= today).sort((a, b) => a.fecha.localeCompare(b.fecha))[0];
+// ---------- Inicio (nivel 0) ----------
+// Arriba, dos accesos grandes (Canciones y Reuniones); abajo, la próxima reunión, que se toca y entra directo.
+const proxima = () => { const today = isoOf(new Date()); return [...SES].filter(r => r.fecha >= today).sort((a, b) => a.fecha.localeCompare(b.fecha))[0]; };
+function inicio() {
+  setTabs('inicio');
+  const today = isoOf(new Date()), next = proxima();
   const daysTo = next ? Math.round((new Date(next.fecha + 'T00:00') - new Date(today + 'T00:00')) / 864e5) : 0;
   const when = !next ? '' : daysTo === 0 ? 'Hoy' : daysTo === 1 ? 'Mañana' : daysTo < 7 ? 'Este ' + diaDe(next.fecha).toLowerCase() : 'Próxima reunión';
+  const nC = buscar('').length, nR = SES.filter(r => r.fecha >= today).length;
   const hero = next ? `<button type="button" class="next" id="next">
       <span class="next-top"><span class="next-when">${esc(when)}</span><span class="next-date">${esc(fmt(next.fecha))}</span></span>
       <span class="next-name">${esc(nombreSes(next))}</span>
@@ -329,19 +353,27 @@ function songList() {
       <span class="next-songs">${next.canciones.slice(0, 5).map(c => `<span><i>${esc(c.tono)}</i>${esc(tituloItem(c))}</span>`).join('')}
         ${next.canciones.length > 5 ? `<span class="more">y ${next.canciones.length - 5} más</span>` : ''}${next.canciones.length ? '' : '<span class="more">Todavía sin canciones</span>'}</span>
       <span class="next-go">Abrir la reunión ${ICON.chev}</span></button>` : '';
-  app.innerHTML = `${lastQ ? '' : hero}<div class="searchbox">${ICON.search}<input type="search" id="q" placeholder="Buscar canción, frase o director" value="${esc(lastQ)}" aria-label="Buscar canciones" autocomplete="off"></div>
+  app.innerHTML = `<nav class="home" aria-label="Secciones">
+    <a class="tile" href="#/canciones">${ICON.nota}<span class="tile-t">Canciones</span><small>${nC} canciones</small></a>
+    <a class="tile" href="#/reuniones">${ICON.cal}<span class="tile-t">Reuniones</span><small>${nR ? nR + (nR === 1 ? ' próxima' : ' próximas') : 'Sin próximas'}</small></a></nav>
+  ${hero}`;
+  $('#next') && ($('#next').onclick = () => { desdeInicio(next.id); go('#/reunion/' + next.id); });
+}
+
+// ---------- Canciones ----------
+function songList() {
+  setTabs('c');
+  app.innerHTML = `${back()}<h2 class="title">Canciones</h2><div class="searchbox">${ICON.search}<input type="search" id="q" placeholder="Buscar canción, frase o director" value="${esc(lastQ)}" aria-label="Buscar canciones" autocomplete="off"></div>
   <ul class="list" id="res"></ul>`;
-  $('#next') && ($('#next').onclick = () => go('#/reunion/' + next.id));
   const q = $('#q'), res = $('#res');
   const paint = () => {
-    const had = !!lastQ; lastQ = q.value;
-    if (!!lastQ !== had && $('#next')) $('#next').hidden = !!lastQ;
+    lastQ = q.value;
     const f = buscar(q.value);
     res.innerHTML = f.map(x => songItem(x, 'data-id')).join('') || '<li class="empty">No hay canciones con ese nombre, frase ni director. Probá con otra palabra.</li>';
     if (!reduced()) res.animate([{ opacity: .35 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' });
   };
   q.oninput = paint; paint();
-  res.onclick = e => { const b = e.target.closest('[data-id]'); if (b) hojaVersion(songBy(b.dataset.id), v => go('#/cancion/' + v.id)); };
+  res.onclick = e => { const b = e.target.closest('[data-id]'); if (b) go('#/cancion/' + b.dataset.id); };
 }
 
 function pickMode(s) {
@@ -351,7 +383,7 @@ function pickMode(s) {
     : `<div class="hist">${last ? `<div class="hist-row"><span>Última vez</span><b>${esc(fechaLarga(last.f))}</b> · ${last.q ? esc(last.q) : '<i>sin registrar quién</i>'}</div>
        <div class="hist-row"><span>Tono última vez</span><b class="kc">${esc(last.t)}</b></div>` : ''}
        ${names.length ? `<div class="hist-row pp"><label><span>Tono por persona</span> <select id="pp"><option value="">Elegir…</option>${names.map(p => `<option>${esc(p)}</option>`).join('')}</select></label><span id="ppo" aria-live="polite"></span></div>` : ''}</div>`;
-  app.innerHTML = `${back('Canciones', '#/canciones')}
+  app.innerHTML = `${back()}
   <header class="songhead"><div><h2 class="title">${esc(s.titulo)}</h2><p class="meta">${[esc(interp(s)), `${tonoMeta(s)}${s.bpm ? ' · ' + esc(s.bpm) + ' BPM' : ''}`].filter(Boolean).join(' · ')}</p></div>${stamp(shOrig(s) ? keyAt(s, shOrig(s)) : s.tono, shOrig(s) ? (s.tonoOriginal ? 'Tono original' : 'Tono habitual') : !REP[s.id] ? (s.tonoOriginal && s.tono === String(s.tonoOriginal).split(/\s*[-→]\s*/)[0] ? 'Tono original' : 'Tono') : REP[s.id].regla === 1 ? 'Tono original' : REP[s.id].regla === 2 ? 'Tono más usado' : 'Tono original no registrado')}</header>
   <p class="ask">¿Cómo la vas a usar?</p>${modeChooser()}${hist}${fichaDatos(s)}`;
   $$('[data-mode]').forEach(b => b.onclick = () => go(`#/cancion/${s.id}/${b.dataset.mode}`));
@@ -524,7 +556,8 @@ function sheetRows(item, mus, vari, ed) {
     // Fuera de ese modo la hoja no muestra nada nuevo.
     const edP = ed && base_ && base_.some(l => l.t !== 'blank');
     const tag = edP && e.lineas ? `<span class="edtag">editada${e.editado && e.editado.quien ? ' · ' + esc(e.editado.quien) : ''}</span>` : '';
-    const sec = edP ? `<section class="parte edp" data-k="${k}" data-ac="${k}" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Editar letra y acordes de ${esc(label || 'la parte')}${e.lineas ? ' (editada)' : ''}">` : `<section class="parte" data-k="${k}">`;
+    const nc = NO_CORTAR(p.cancion, labOf(e)) ? ' data-nc' : '';
+    const sec = edP ? `<section class="parte edp" data-k="${k}"${nc} data-ac="${k}" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Editar letra y acordes de ${esc(label || 'la parte')}${e.lineas ? ' (editada)' : ''}">` : `<section class="parte" data-k="${k}"${nc}>`;
     // Una parte de un solo renglón de acordes (Intro, Inter, Final) los muestra al lado del título; con 2 o más, abajo.
     if (label && ls.length === 1 && L.length === 1 && (ls[0].t === 'ch' || (ls[0].t === 'mix' && ls[0].at == null)))
       return `${sep}${sec}<div class="sec inl"><span>${corch(label)}</span>${ind}<span class="${ls[0].t}">${esc(textoCh(ls[0]))}</span></div>${tag}</section>`;
@@ -565,12 +598,13 @@ function drawSheet(anim) {
       ${Nx ? `<button type="button" id="nx" class="nx"><small>Siguiente →</small><b>${t(Nx)}</b></button>`
            : `<button type="button" id="fin" class="nx"><small>Fin de la reunión</small><b>Volver a la lista</b></button>`}</nav>`;
   }
+  const fin = '<div class="sheetend"><button type="button" id="pr">Imprimir o guardar PDF</button></div>';
   // Recuadro del tono en una reunión: "Reunión" si está en el tono del director; si se transportó, botón "↺ Volver a X".
   const shReu = c ? shiftTo(s, c.tono) : 0, enReu = !!c && shift === shReu, kReu = c ? showKey(c.tono, P.not) : '';
   // Encabezado: intérprete · tono original (y BPM) en un renglón; "Dirige X" abajo, solo si hay director.
   const meta = [esc(interp(s)), s.medley ? 'Medley' : `${tonoMeta(s)}${s.bpm ? ' · ' + esc(s.bpm) + ' BPM' : ''}`].filter(Boolean).join(' · ')
     + (ctx && ctx.quien ? `</p><p class="meta"><b>Dirige ${esc(ctx.quien)}</b>` : '');
-  app.innerHTML = `${r ? back(nombreSes(r), '#/reunion/' + r.id) : back('Canciones', '#/canciones')}
+  app.innerHTML = `${back()}
   <article class="sheet">
     <header class="songhead"><div><h2 class="title">${esc(s.titulo)}${puedeEd ? `<button type="button" class="edm${ed ? ' on' : ''}" id="edm" aria-pressed="${ed}" aria-label="${ed ? 'Salir del modo edición' : 'Editar letra y acordes'}" title="Editar letra y acordes">✎</button>` : ''}</h2><p class="meta">${meta}</p></div>
       ${!mus ? '' : !c ? stamp(kd, shift !== shOrig(s) ? 'Ahora' : 'Tono') : enReu ? stamp(kd, 'Reunión')
@@ -578,8 +612,8 @@ function drawSheet(anim) {
     <div class="ctl" role="toolbar" aria-label="Controles">${ctl}</div>
     ${ed ? '<div class="edbar" role="status"><span><b>Modo edición</b>Tocá una parte para cambiar letra y acordes.</span><button type="button" class="primary" id="edok">Listo</button></div>' : ''}
     <div class="lines ${mus ? '' : 'singer'}${ed ? ' editando' : ''}">${rows}</div>
-    <div class="sheetend"><button type="button" id="pr">Imprimir o guardar PDF</button></div>
-  </article>${nav}`;
+    ${nav ? '' : fin}
+  </article>${nav ? nav + fin : ''}`;
 
   if (mus) fitSheet(); else fitSinger();
   anchorMixes();
@@ -603,7 +637,7 @@ function drawSheet(anim) {
     if (r) { P.modos[r.id] = view.mode; savePrefs(); drawSheet(); }
     else replaceHash(`#/cancion/${s.id}/${view.mode}`), transition(() => drawSheet());
   };
-  $('#pr').onclick = () => imprimir(hojaImpresa(item, mus), s.titulo, r ? encabezadoSes(r) : '');
+  $('#pr').onclick = () => imprimir(hojaImpresa(item, mus), `${s.titulo} [${kd}]`, r ? encabezadoSes(r) : '');
   if (vari) $$('[data-var]').forEach(b => b.onclick = () => hojaVariante(r, i, +b.dataset.var));
   if (puedeEd) {
     const modo = on => { view.editAc = on ? claveEd : null; const y = scrollY; drawSheet(); scrollTo(0, y); if (!on) $('#edm')?.focus({ preventScroll: true }); };
@@ -686,30 +720,6 @@ function ultimaVezItem(r, id) {
   const prev = SES.filter(x => x !== r && x.id !== r.id && !x.borrada && x.fecha && x.fecha < r.fecha).sort((a, b) => b.fecha.localeCompare(a.fecha));
   for (const x of prev) { const it = (x.canciones || []).find(c => c.tipo !== 'medley' && c.id === id); if (it) return { r: x, it }; }
   return null;
-}
-/**
- * "¿Qué versión?": si el título tiene más de una versión (otro intérprete o una variante con nombre), una opción por
- * versión con el intérprete o la variante y su tono chico debajo; la sugerida primero y marcada.
- * `elegir(s)` recibe la canción elegida; con una sola versión, elige directo. Nunca se habla de archivos.
- */
-const versionesDeTitulo = s => VERS[s.id] || [];
-function hojaVersion(s, elegir) {
-  const V = versionesDeTitulo(s); if (V.length < 2) return elegir(s);
-  const w = document.createElement('div'); w.className = 'tsheetw';
-  w.innerHTML = `<div class="veil"></div><div class="tsheet" role="dialog" aria-modal="true" aria-labelledby="qv-t"><div class="bar"></div>
-    <h3 id="qv-t">¿Qué versión?</h3><p>${esc(s.titulo.replace(VARIANTE, ''))}</p>
-    <div class="vars">${V.map((v, k) => `<button type="button" data-qv="${esc(v.id)}" aria-pressed="${!k}"><b>${esc(v.nombre)}</b><small>Tono ${esc(tonoInicial(songBy(v.id)))}</small></button>`).join('')}</div>
-    <button type="button" class="ok">Cancelar</button></div>`;
-  document.body.append(w);   // en el body: dentro de main quedaría debajo de la barra de pestañas
-  const cerrar = () => { w.remove(); document.removeEventListener('keydown', tecla); removeEventListener('popstate', cerrar); };
-  addEventListener('popstate', cerrar);
-  const tecla = ev => { if (ev.key === 'Escape') cerrar(); };
-  document.addEventListener('keydown', tecla);
-  w.querySelector('.veil').onclick = cerrar; w.querySelector('.ok').onclick = cerrar;
-  w.querySelectorAll('[data-qv]').forEach(b => b.onclick = () => { cerrar(); elegir(songBy(b.dataset.qv)); });
-  w.querySelector('[data-qv]').focus({ preventScroll: true });
-  if (!reduced()) { w.querySelector('.tsheet').animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.7,.2,1)' });
-                    w.querySelector('.veil').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 }); }
 }
 /** Hoja al agregar una canción que ya se tocó: "Como la última vez" o "Versión base". */
 function hojaComoUltima(s, ult, base, agregar) {
@@ -850,9 +860,40 @@ function fixChords(box) {
     });
   });
 }
-// Ajuste automático: achica hasta que entre la línea más larga (mín. 11 px); si no entra, corta entre palabras.
+// Renglones de solo acordes que no entran en el ancho (SPEC §0, 29-11-2026), en la app y en la impresión: pasan al
+// renglón de abajo, cortados después de una "|" que ya está en el Word (la "|" se sigue viendo, al final del de arriba).
+// El primer acorde de abajo queda alineado con el primero de arriba. Sin "|" no se cortan.
+// Lautaro revisa a mano estas dos (no se cortan): Alabaré al Señor [Inter 2] y Al que está sentado en el trono (Edgar) [INTRO].
+const NO_CORTAR = (id, label) => /^alabare-al-senor-anastasis/.test(id || '') && label === 'Inter 2'
+  || id === 'al-que-esta-sentado-en-el-trono-edgar' && /^intro$/i.test(label || '');
+function cortarAcordes(L, soloVolver) {
+  const lim = L.getBoundingClientRect().left + L.clientWidth - (L.classList.contains('editando') ? 12 : 0);
+  L.querySelectorAll('.ch').forEach(el => {
+    if (el.dataset.orig != null) { el.textContent = el.dataset.orig; delete el.dataset.orig; el.style.whiteSpace = ''; }
+    if (soloVolver || el.closest('[data-nc]')) return;
+    const t = el.textContent; if (!t.includes('|') || !el.firstChild) return;
+    el.style.whiteSpace = 'pre';                                  // medir sin que el navegador lo parta solo
+    const rg = document.createRange(); rg.selectNodeContents(el); const R = rg.getBoundingClientRect();
+    if (R.right <= lim + 1) { el.style.whiteSpace = ''; return; }
+    const cols = Math.floor((lim - R.left) / (R.width / t.length)), ind = Math.max(0, t.search(/\S/));
+    const corte = (r, i) => r[i] === '|' && r.slice(0, i).trim() && r.slice(i + 1).trim();
+    const out = []; let rest = t;
+    for (let pre = ''; ; pre = ' '.repeat(ind)) {
+      if ((pre + rest).trimEnd().length <= cols) { out.push(pre + rest); break; }
+      let c = -1;
+      for (let i = 0; i < rest.length; i++) if (corte(rest, i) && pre.length + i + 1 <= cols) c = i;
+      if (c < 0) for (let i = 0; i < rest.length && c < 0; i++) if (corte(rest, i)) c = i;   // ninguno entra: el primero
+      if (c < 0) { out.push(pre + rest); break; }
+      out.push((pre + rest.slice(0, c + 1)).trimEnd()); rest = rest.slice(c + 1).trimStart();
+    }
+    if (out.length < 2) { el.style.whiteSpace = ''; return; }
+    el.dataset.orig = t; el.textContent = out.join('\n');
+  });
+}
+// Ajuste automático: achica hasta que entre la línea más larga (mín. 11 px); un renglón de solo acordes que aun así
+// no entra pasa abajo cortado en una "|"; si sigue sin entrar, la letra se corta entre palabras.
 function fitSheet() {
-  const box = $('.lines'); if (!box) return; box.classList.remove('wrap');
+  const box = $('.lines'); if (!box) return; box.classList.remove('wrap'); cortarAcordes(box, true);
   // En modo edición cada parte tiene 10 px de sangría a la izquierda (más 2 de margen).
   const avail = box.clientWidth - (box.classList.contains('editando') ? 12 : 0), clear =() => box.querySelectorAll('.sg').forEach(s => s.style.marginLeft = '');
   const widest = () => { let w = 0; box.querySelectorAll('.pair,.ch:not(.sec .ch),.mix:not(.sec .mix),.sec.inl').forEach(r => { w = Math.max(w, r.scrollWidth); }); return w; };
@@ -860,6 +901,7 @@ function fitSheet() {
   let fs = 17;
   for (let k = 0; k < 12; k++) { set(fs); const w = widest(); if (w <= avail + 1 || fs <= 11) break; fs = Math.max(11, Math.floor(fs * Math.min(.97, avail / w) * 10) / 10); }
   set(Math.max(9, Math.min(40, fs + P.adj)));
+  cortarAcordes(box);
   if (widest() > avail + 1) { box.classList.add('wrap'); clear(); fixChords(box); }
 }
 function fitSinger() {
@@ -872,25 +914,31 @@ function fitSinger() {
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (view.song && $('.lines')) { view.mode === 'm' ? fitSheet() : fitSinger(); anchorMixes(); } }, 150); });
 
 // ---------- Reuniones ----------
+const filaSes = r => `<li><button type="button" class="row cal" data-r="${esc(r.id)}">${dateBlock(r.fecha)}<span class="row-main"><b>${esc(nombreSes(r))}</b>
+    <small>Dirige ${esc(r.director)} · ${r.canciones.length} ${r.canciones.length === 1 ? 'canción' : 'canciones'}</small></span>${ICON.chev}</button></li>`;
 function sesList() {
   setTabs('r');
-  const list = [...SES].sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
   const today = isoOf(new Date());
-  const up = list.filter(r => r.fecha >= today).reverse(), past = list.filter(r => r.fecha < today);
-  const item = r => `<li><button type="button" class="row cal" data-r="${esc(r.id)}">${dateBlock(r.fecha)}<span class="row-main"><b>${esc(nombreSes(r))}</b>
-    <small>Dirige ${esc(r.director)} · ${r.canciones.length} ${r.canciones.length === 1 ? 'canción' : 'canciones'}</small></span>${ICON.chev}</button></li>`;
-  app.innerHTML = `<button type="button" class="primary wide" id="nw">+ Nueva reunión</button>
-  ${up.length ? `<h3 class="group">Próximas</h3><ul class="list">${up.map(item).join('')}</ul>` : ''}
-  ${past.length ? `<h3 class="group">Anteriores</h3><ul class="list">${past.map(item).join('')}</ul>` : ''}
-  ${list.length ? '' : '<p class="empty">Todavía no hay reuniones. Armá la del domingo con “Nueva reunión”.</p>'}
+  const up = SES.filter(r => r.fecha >= today).sort((a, b) => (a.fecha || '').localeCompare(b.fecha || '')), nPast = SES.filter(r => !(r.fecha >= today)).length;
+  app.innerHTML = `${back()}<h2 class="title">Reuniones</h2><button type="button" class="primary wide" id="nw">+ Nueva reunión</button>
+  ${up.length ? `<h3 class="group">Próximas</h3><ul class="list">${up.map(filaSes).join('')}</ul>` : '<p class="empty">No hay reuniones próximas. Armá la del domingo con “Nueva reunión”.</p>'}
+  ${nPast ? `<ul class="list hist-link"><li><a class="row" href="#/historial">${ICON.reloj}<span class="row-main"><b>Historial</b><small>${nPast} ${nPast === 1 ? 'reunión pasada' : 'reuniones pasadas'}</small></span>${ICON.chev}</a></li></ul>` : ''}
   ${DEMO ? '<p class="note">Modo demo: las reuniones quedan guardadas en este teléfono. La clave de las reuniones de ejemplo es 1234.</p>' : ''}`;
   $('#nw').onclick = () => go('#/reuniones/nueva');
-  $$('[data-r]').forEach(b => b.onclick = () => go('#/reunion/' + b.dataset.r));
+  $$('[data-r]').forEach(b => b.onclick = () => { desdeInicio(''); go('#/reunion/' + b.dataset.r); });
+}
+function historial() {
+  setTabs(null);
+  const today = isoOf(new Date());
+  const past = SES.filter(r => !(r.fecha >= today)).sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
+  app.innerHTML = `${back()}<h2 class="title">Historial</h2>
+  ${past.length ? `<ul class="list">${past.map(filaSes).join('')}</ul>` : '<p class="empty">Todavía no hay reuniones pasadas.</p>'}`;
+  $$('[data-r]').forEach(b => b.onclick = () => { desdeInicio(''); go('#/reunion/' + b.dataset.r); });
 }
 
 function newSes() {
   setTabs(null);
-  app.innerHTML = `${back('Reuniones', '#/reuniones')}<h2 class="title">Nueva reunión</h2>
+  app.innerHTML = `${back()}<h2 class="title">Nueva reunión</h2>
   <form id="f" class="form" novalidate>
     <label>Fecha<input name="d" id="fd" type="date" required></label>
     <label>Nombre<input name="n" id="fn" required autocomplete="off"></label>
@@ -921,7 +969,7 @@ function newSes() {
 
 function openSes(r) {
   setTabs(null);
-  const head = `${back('Reuniones', '#/reuniones')}<h2 class="title">${esc(nombreSes(r))}</h2><p class="meta">Dirige ${esc(r.director)}</p>`;
+  const head = `${back()}<h2 class="title">${esc(nombreSes(r))}</h2><p class="meta">Dirige ${esc(r.director)}</p>`;
   if (!P.modos[r.id]) {
     app.innerHTML = `${head}<p class="ask">¿Cómo vas a estar en esta reunión?</p>${modeChooser()}
       <p class="hint">Se aplica a todas las canciones de la reunión. Lo podés cambiar después.</p>`;
@@ -944,7 +992,7 @@ function openSes(r) {
   $('#pr').onclick = () => {
     const mus = P.modos[r.id] === 'm';
     const hojas = r.canciones.filter(itemOk).map(c => hojaImpresa(c, mus)).join('');
-    imprimir(hojas, nombreSes(r), encabezadoSes(r));
+    imprimir(hojas, encabezadoSes(r), encabezadoSes(r));
   };
   $('#sm2').onclick = () => { P.modos[r.id] = P.modos[r.id] === 'm' ? 'c' : 'm'; savePrefs(); openSes(r); };
   const ask = (what, run) => {
@@ -983,20 +1031,35 @@ function hojaImpresa(item, mus) {
 // Alto de la hoja: A4 o carta (se usa el menor de los dos para que entre en ambos). El margen de 9 mm lo pone
 // el padding de .phoja, que ya está incluido en scrollHeight.
 const HOJA_MM = 279.4;
+// IMPRESIÓN MÁS GRANDE (a prueba, SPEC §0 29-11-2026): cada canción que entra cómoda en una hoja se agranda hasta
+// ocupar la hoja entera (también cada canción de una reunión, por separado). Las que ya ocupan la hoja o se pasan
+// quedan como estaban. Para volver atrás: false.
+const IMPRESION_GRANDE = true;
+const PT_MAX = 20;
 /** Achica la letra de cada canción (hasta 7,5 pt) para que entre en una hoja; si aun así no entra, sigue en la siguiente. */
 function ajustarHojas(box) {
   const mm = 96 / 25.4, alto = HOJA_MM * mm;
   box.querySelectorAll('.phoja').forEach(h => {
     const L = h.querySelector('.lines'), base = L.classList.contains('singer') ? 12 : 11;
-    for (let pt = base; pt >= 7.5; pt -= .5) {
-      L.style.fontSize = pt + 'pt';
-      L.querySelectorAll('.sg').forEach(x => { x.style.marginLeft = ''; }); fixChords(L);
-      if (h.scrollHeight <= alto) break;
+    const poner = pt => { L.style.fontSize = pt + 'pt'; L.querySelectorAll('.sg').forEach(x => { x.style.marginLeft = ''; });
+      fixChords(L); cortarAcordes(L); };
+    let pt = base;
+    for (; pt >= 7.5; pt -= .5) { poner(pt); if (h.scrollHeight <= alto) break; }
+    // Agrandar: de a medio punto mientras siga entrando en la hoja sin partir renglones que antes entraban.
+    if (IMPRESION_GRANDE && pt === base && h.scrollHeight <= alto) {
+      const d0 = desbordes(L);
+      while (pt + .5 <= PT_MAX) { poner(pt + .5); if (h.scrollHeight > alto || desbordes(L) > d0) { poner(pt); break; } pt += .5; }
     }
     // Un renglón de aire entre el título y la primera parte, solo si con él sigue entrando en una hoja (misma letra).
     const extra = parseFloat(getComputedStyle(L).fontSize) * 1.15;
     if (h.scrollHeight + extra <= alto) h.querySelector('h2').style.marginBottom = `calc(4mm + ${extra}px)`;
   });
+}
+/** Renglones que no entran en el ancho sin partirse (en la copia impresa se parten solos): para no agrandar de más. */
+function desbordes(L) {
+  L.classList.add('medir'); const w = L.clientWidth; let n = 0;
+  L.querySelectorAll('.pair, .ch, .mix, .sec, :scope > .parte > div:not([class])').forEach(r => { if (r.scrollWidth > w + 1) n++; });
+  L.classList.remove('medir'); return n + L.querySelectorAll('.ch[data-orig]').length;   // un renglón de acordes cortado cuenta
 }
 // La copia limpia queda armada (oculta en pantalla, visible solo al imprimir: body.pcopia) hasta cambiar de pantalla.
 // No se borra en 'afterprint': Safari de iPad/iPhone y Firefox lo disparan apenas se abre el diálogo, antes de armar
@@ -1013,12 +1076,13 @@ function imprimir(html, titulo, arriba) {
   if (!box) { box = document.createElement('div'); box.id = 'print'; document.body.appendChild(box); }
   // Nombre de la reunión: fijo en el margen superior, se repite en cada hoja impresa y no ocupa lugar de la canción.
   box.innerHTML = (arriba ? `<p class="pses">${esc(arriba)}</p>` : '') + html;
-  tituloPrevio = document.title; document.title = titulo || tituloPrevio;   // nombre sugerido del PDF
+  // Nombre sugerido del PDF. Se deja hasta cambiar de pantalla (limpiarImpresion): no se vuelve atrás en 'afterprint',
+  // que Safari y Firefox disparan antes de armar el PDF (por eso se guardaba como "Cancionero").
+  tituloPrevio = document.title; document.title = titulo || tituloPrevio;
   // Se mide en pantalla con el ancho de la hoja ('imprimiendo') y después la copia queda lista para el diálogo ('pcopia').
   document.body.classList.add('imprimiendo');
   ajustarHojas(box);
   document.body.classList.replace('imprimiendo', 'pcopia');
-  addEventListener('afterprint', () => { if (tituloPrevio !== null) { document.title = tituloPrevio; tituloPrevio = null; } }, { once: true });
   setTimeout(() => print(), 50);
 }
 
@@ -1133,7 +1197,7 @@ function editSes(r) {
       <button type="button" data-up="${i}" aria-label="Subir"${i ? '' : ' disabled'}>▲</button><button type="button" data-dn="${i}" aria-label="Bajar"${i < r.canciones.length - 1 ? '' : ' disabled'}>▼</button><button type="button" data-rm="${i}" aria-label="Quitar">✕</button></span></div>
       <div class="edr una"><label>Tono<select data-k="${i}">${KEYS.map(k => `<option${k === c.tono ? ' selected' : ''}>${k}</option>`).join('')}</select></label>
       <label>Dirige${personSelect(`data-q="${i}"`, c.quien)}</label></div></li>`; }).join('');
-  app.innerHTML = `${back(nombreSes(r), '#/reunion/' + r.id)}<div class="edtit"><h2 class="title">Editar reunión</h2><button type="button" class="cfg" id="cfg" aria-haspopup="dialog" aria-label="Fecha, nombre y director" title="Fecha, nombre y director"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div><p class="meta">${esc(nombreSes(r))} · Dirige ${esc(r.director)}</p>
+  app.innerHTML = `${back()}<div class="edtit"><h2 class="title">Editar reunión</h2><button type="button" class="cfg" id="cfg" aria-haspopup="dialog" aria-label="Fecha, nombre y director" title="Fecha, nombre y director"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div><p class="meta">${esc(nombreSes(r))} · Dirige ${esc(r.director)}</p>
   <ol class="list">${rows || '<li class="empty">Agregá la primera canción con el buscador.</li>'}</ol>
   <div class="form"><label>Agregar canción<input id="ad" type="search" autocomplete="off" placeholder="Buscar por nombre, frase o director"></label>
     <ul class="list sugg" id="sg"></ul>
@@ -1168,15 +1232,14 @@ function editSes(r) {
   sg.onmousedown = e => e.preventDefault(); // que tocar una opción no cierre la lista antes del click
   // Al elegirla: "Como la última vez" (copia el arreglo de la última reunión donde se tocó) o "Versión base".
   sg.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return;
-    if (versionesDeTitulo(songBy(b.dataset.a)).length > 1) { ad.blur(); sg.innerHTML = ''; }
-    hojaVersion(songBy(b.dataset.a), s => {
+    const s = songBy(b.dataset.a); if (!s) return;
     const agregar = it => { r.canciones.push(it); re(); $('#ad')?.focus(); };
     const base = { id: s.id, tono: tonoInicial(s), quien: r.director, desde: 'base', arr: defArr(s) };
     const ult = ultimaVezItem(r, s.id);
     if (!ult) return agregar(base);
     ad.blur(); sg.innerHTML = '';
     hojaComoUltima(s, ult, base, agregar);
-  }); };
+  };
   // ---- Crear medley: canciones (búsqueda en vivo) y tono de inicio; después se abre el editor de partes.
   const med = [], mbx = $('#mbx'), mbq = $('#mbq'), mbs = $('#mbs'), mbt = $('#mbt');
   let tonoElegido = false;
@@ -1205,7 +1268,7 @@ function editSes(r) {
   mbq.onblur = () => setTimeout(() => { if (document.activeElement !== mbq) mbs.innerHTML = ''; }, 150);
   mbs.onmousedown = e => e.preventDefault();
   mbs.onclick = e => { const b = e.target.closest('[data-mb]'); if (!b) return; const s0 = songBy(b.dataset.mb); if (!s0) return;
-    hojaVersion(s0, s => { med.push(s); mbq.value = ''; showMb(); pintaMed(); }); };
+    med.push(s0); mbq.value = ''; showMb(); pintaMed(); };
   $('#mbok').onclick = () => {
     if (med.length < 2) return;
     // Un medley es siempre modulante; sus partes son las de todas las canciones, en orden, cada una con su canción.
@@ -1336,7 +1399,7 @@ function parts(r, i, abrirTono) {
     ? ids.filter(id => SG[id]).map(id => `<optgroup label="${esc(tituloDe(id))}">${ABde(id).filter(b => b.has).map(b => `<option value="${esc(id)}|${b.id}">${esc((b.label || '(inicio)') + ' — ' + (letraDe(id, b.id)[0] || 'instrumental'))}</option>`).join('')}</optgroup>`).join('')
     : ABde(c.id).filter(b => b.has).map(b => `<option value="${esc(c.id)}|${b.id}">${esc((b.label || '(inicio)') + ' — ' + (letraDe(c.id, b.id)[0] || 'instrumental'))}</option>`).join('');
   const MANIJA = '<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h12"/></svg>';
-  app.innerHTML = `${back('Editar reunión', '#/reunion/' + r.id + '/editar')}<h2 class="title">${esc(tituloItem(c))}</h2><p class="meta">${medley ? 'Medley · ' : ''}Orden de las partes</p>
+  app.innerHTML = `${back()}<h2 class="title">${esc(tituloItem(c))}</h2><p class="meta">${medley ? 'Medley · ' : ''}Orden de las partes</p>
   <div class="modbox"><label class="sw"><input type="checkbox" id="mo"${modul ? ' checked' : ''}${medley ? ' disabled' : ''}> Modulante</label><p class="hint">${medley ? 'Un medley siempre permite cambiar de tono entre partes' : 'Permite cambiar de tono entre partes'}</p>
     <div class="edr"><label>Tono de inicio<select id="ti">${opts(c.tono || tonoInicial(primera), '')}</select></label></div></div>
   <ol class="pl">${c.arr.map((e, j) => `<li class="pc${PT[j].transicion ? ' tr' : ''}">${cancionDe(j)}
@@ -1510,7 +1573,7 @@ const loadGsi = () => window.google?.accounts?.id ? Promise.resolve() : new Prom
 function settings() {
   setTabs(null); document.body.dataset.screen = 'ajustes';
   const st = ds.status();
-  app.innerHTML = `${back('Canciones', '#/canciones')}<h2 class="title">Ajustes</h2>
+  app.innerHTML = `${back()}<h2 class="title">Ajustes</h2>
     <p class="meta">${esc(INFO.nombre || (DEMO ? 'Modo demo' : ''))}${INFO.actualizado ? ' · canciones importadas el ' + esc(fmt(INFO.actualizado.slice(0, 10))) : ''}</p>
     <section class="adm"><h3>Pantalla</h3><p class="hint">Solo en este dispositivo.</p>
       <div class="seg" role="radiogroup" aria-label="Modo de pantalla">${[['', 'Automático'], ['light', 'Claro'], ['dark', 'Oscuro']].map(([v, t]) =>
