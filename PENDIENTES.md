@@ -1,6 +1,6 @@
 # Pendientes
 
-Estado al 28-11-2026: rama `desarrollo`, app v73; motor de PRUEBA @48, conversor 17 (**falta reimportar** PRUEBA desde Ajustes, una vez, después de corregir los Word); PRUEBA reimportada el 28-11 por Lautaro con el conversor 13 (290 canciones, títulos de la planilla aplicados). Nada en `main` ni en IBSI.
+Estado al 29-11-2026: rama `desarrollo`, app v74; motor de PRUEBA @48, conversor 17; PRUEBA reimportada el 29-11 por Lautaro, con los Word corregidos (290 canciones, títulos de la planilla aplicados). Nada en `main` ni en IBSI.
 Antes de empezar: leer `referencia/SPEC.md` §0 (Registro de decisiones).
 
 ## 1. En curso / sin terminar (estado real)
@@ -25,7 +25,7 @@ Antes de empezar: leer `referencia/SPEC.md` §0 (Registro de decisiones).
 - Impresión de una reunión con nombre sin fecha ("Bautismo - dd-mm-aaaa") y de una canción de más de una hoja (nombre repetido en cada hoja), en el diálogo real.
 
 ## 3. Word (Lautaro)
-- **Corrección de los Word (29-11):** 52 Word corregidos y subidos al Drive. **Falta (Lautaro):** reimportar PRUEBA una vez y avisar; después se revisan en la app. Estado de cada renglón en `referencia/correcciones-word.md`.
+- **Corrección de los Word (29-11):** 52 Word corregidos, subidos y reimportados en PRUEBA (29-11); revisados en la app: reuniones bien. **Falta (Lautaro):** 7 arreglos chicos en los Word (Because He lives [E] dice [A] en el título; Dios ha sido bueno [F] "(Sube a G)"; Oh tu fidelidad (Majo Solis) "(Sube a C#)"; Intro de Todo se lo debo a Él; "PUETE" en Clamo a Cristo; llaves y flechas en Digno de gloria y Mi vida eres Tú), en `referencia/correcciones-word.md`, "Después de reimportar"; después, reimportar.
 - Carpeta Revisar (7 Word, no se suben todavía): Al que está sentado en el trono [B] y [C], Solo hay uno [C] (sin cambios); No me soltarás [B] (renglones 3, 6 y 38); Ven ante Su trono [Eb] (ver cómo quedó); Roca firme [Bb] (renglón 44, "Tag X3"); Tal como soy [D] (`[Coro (solo teclado)]`: la app lo muestra como una parte propia con su letra, está bien).
 - Pendiente de decisión: Agnus Dei [G], ¿igualarlo a [A] llevado a G?
 
