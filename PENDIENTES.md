@@ -32,6 +32,8 @@ Antes de empezar: leer `referencia/SPEC.md` §0 (Registro de decisiones).
 ## 4. Próximo
 - Base visual: `DESIGN.md` hecho; 3 direcciones en `referencia/propuestas/` (Zafiro afinado, Escenario, Cuaderno). Falta que Lautaro elija una y aplicarla.
 
+- **Renglones de acordes largos en Músico (visto el 29-11):** a 375 px, 35 canciones tienen un renglón que no entra aunque la letra esté en el mínimo (11 px). Ese renglón no pasa abajo y la hoja se desliza de costado. Casi siempre es una Intro, un Inter o un Final de solo acordes; por ejemplo, Al que es digno [Intro 1], Alabaré al Señor [Inter 2], Gracias Dios [Intro] y Al que está sentado en el trono (Edgar) [INTRO]. En tablet horizontal pasa en 2: Con mis manos levantadas (el Coro de la segunda versión) y Mi vida eres Tú. No viene de la reimportación: ya pasaba con los mismos datos. Propuesta: que un renglón de solo acordes que no entra siga abajo, cortado entre acordes. SPEC §7 dice "si aun así no entra, la línea se corta"; hay que decidir si eso quiere decir pasar abajo o deslizar.
+
 ## 5. Después
 - "Pendientes de revisión" / "Sugerir corrección" (bandeja por iglesia; canción nueva; antes/después; aprobar o rechazar con motivo).
 - Importación en dos botones: "Agregar canciones nuevas" y "Revisar cambios en la carpeta".
