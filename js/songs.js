@@ -44,11 +44,11 @@ export function blocksOf(s) {
  * Devuelve los bloques (uno por cada juego de acordes distinto, empezando por el de `src`); [] si no tiene variantes.
  */
 export function variantesDe(s, src) {
-  // Acordes de una línea para comparar: sin los grupos [ ] / { } ni el puente final "(Eb)" (dependen del tono
+  // Acordes de una línea para comparar: sin los grupos [ ] / { } ni el puente final "(Eb)" o "(C) (G)" (dependen del tono
   // de la parte siguiente), sin paréntesis de paso "(C - G)" ni separadores.
   const acordes = (txt, puente) => {
     let t = String(txt).replace(/\[[^\]]*\]|\{[^}]*\}/g, ' ');
-    if (puente) t = t.replace(/\([^()]*\)?\s*$/, ' ');
+    if (puente) t = t.replace(/(?:\([^()]*\)?\s*)+$/, ' ');
     return t.replace(/[()|/]\s*(?=\s|$)|[()]/g, ' ').split(/[\s\-–]+/).filter(x => /^[A-G]/.test(x)).join(' ');
   };
   const B = blocksOf(s), huella = b => {
