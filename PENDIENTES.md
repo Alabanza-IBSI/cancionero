@@ -25,7 +25,9 @@ Antes de empezar: leer `referencia/SPEC.md` §0 (Registro de decisiones).
 - Impresión de una reunión con nombre sin fecha ("Bautismo - dd-mm-aaaa") y de una canción de más de una hoja (nombre repetido en cada hoja), en el diálogo real.
 
 ## 3. Word (Lautaro)
-- Atráeme a ti [A]: agregar [Estrofa] arriba de los primeros 7 renglones.
+- **Corrección de los Word (29-11):** 52 Word corregidos y subidos al Drive. **Falta (Lautaro):** reimportar PRUEBA una vez y avisar; después se revisan en la app. Estado de cada renglón en `referencia/correcciones-word.md`.
+- Carpeta Revisar (7 Word, no se suben todavía): Al que está sentado en el trono [B] y [C], Solo hay uno [C] (sin cambios); No me soltarás [B] (renglones 3, 6 y 38); Ven ante Su trono [Eb] (ver cómo quedó); Roca firme [Bb] (renglón 44, "Tag X3"); Tal como soy [D] (`[Coro (solo teclado)]`: la app lo muestra como una parte propia con su letra, está bien).
+- Pendiente de decisión: Agnus Dei [G], ¿igualarlo a [A] llevado a G?
 
 ## 4. Próximo
 - Base visual: `DESIGN.md` hecho; 3 direcciones en `referencia/propuestas/` (Zafiro afinado, Escenario, Cuaderno). Falta que Lautaro elija una y aplicarla.
@@ -45,7 +47,7 @@ Antes de empezar: leer `referencia/SPEC.md` §0 (Registro de decisiones).
 - `temprano-yo-te-buscare-2`: en el Word los acordes no caen sobre la sílaba (por ejemplo, "Oh! tu diestra me ha sostenido" con G/E y C/A al principio, y "Porque tu diestra" con C y Am corridos). En la versión 1 están bien.
 - `anclado-en-la-roca-yahweh-2`: revisar de qué archivo sale el -2 (posible duplicado). Hoy figuran "Anclado en la roca (YAHWEH) [B]" y "[C]".
 - "Inter (E B/G#m B)(…)": el bajo "G#m" no es un acorde válido, así que esa línea no se toma como título con acordes. Probable error de tipeo en el archivo.
-- Sin títulos de parte: En el monte Calvario [C] y Ven ante Su trono [Eb] (ninguno). Nos unimos al cielo [G] tiene solo [Coro]: bien si la canción es solo eso.
+- Nos unimos al cielo [G] tiene solo [Coro]: bien si la canción es solo eso. (En el monte Calvario [C]: corregido y subido el 29-11. Ven ante Su trono [Eb]: corregido, en la carpeta Revisar.)
 - Word repetidos para borrar del Drive (lo hace Lautaro, cuando quiera): lista en `referencia/tareas-drive.md`, sección 2a. La app agrupa sola por título: no hay que tocar código.
 - "Interlude 2" + "(Chorus)" en "Because He Lives" y "Coro 2" + "(final)" en "Jesucristo basta": el paréntesis queda como aclaración del título de arriba, no como parte nueva. Confirmar que es lo que se quiere.
 - "Al estar aquí": el segundo "Verso 1" trae "(Baja a F#)" y además el último renglón con otros acordes; se muestra tal cual. Decidido: Lautaro lo corrige en el Word más adelante; la app no tiene una regla especial.
