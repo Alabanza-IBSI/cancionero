@@ -225,6 +225,9 @@ function transition(fn) {
 
 
 function render() {
+  // Versión nueva que llegó mientras había una copia para imprimir: se recarga recién al cambiar de pantalla.
+  if (recargaPendiente) { location.reload(); return; }
+  limpiarImpresion();
   guardarRuta();
   if (nivel(location.hash) === 0) ULTIMO0 = location.hash || '#/canciones';
   const h = decodeURIComponent(location.hash.slice(1) || '/');
@@ -995,16 +998,27 @@ function ajustarHojas(box) {
     if (h.scrollHeight + extra <= alto) h.querySelector('h2').style.marginBottom = `calc(4mm + ${extra}px)`;
   });
 }
+// La copia limpia queda armada (oculta en pantalla, visible solo al imprimir: body.pcopia) hasta cambiar de pantalla.
+// No se borra en 'afterprint': Safari de iPad/iPhone y Firefox lo disparan apenas se abre el diálogo, antes de armar
+// las hojas, y entonces salía la pantalla (el listado de la reunión) en vez de las canciones.
+let tituloPrevio = null, recargaPendiente = false;
+function limpiarImpresion() {
+  const box = document.getElementById('print'); if (box) box.innerHTML = '';
+  document.body.classList.remove('imprimiendo', 'pcopia');
+  if (tituloPrevio !== null) { document.title = tituloPrevio; tituloPrevio = null; }
+}
 function imprimir(html, titulo, arriba) {
+  limpiarImpresion();
   let box = document.getElementById('print');
   if (!box) { box = document.createElement('div'); box.id = 'print'; document.body.appendChild(box); }
   // Nombre de la reunión: fijo en el margen superior, se repite en cada hoja impresa y no ocupa lugar de la canción.
   box.innerHTML = (arriba ? `<p class="pses">${esc(arriba)}</p>` : '') + html;
-  const t0 = document.title; document.title = titulo || t0;          // nombre sugerido del PDF
+  tituloPrevio = document.title; document.title = titulo || tituloPrevio;   // nombre sugerido del PDF
+  // Se mide en pantalla con el ancho de la hoja ('imprimiendo') y después la copia queda lista para el diálogo ('pcopia').
   document.body.classList.add('imprimiendo');
   ajustarHojas(box);
-  const fin = () => { document.body.classList.remove('imprimiendo'); box.innerHTML = ''; document.title = t0; removeEventListener('afterprint', fin); };
-  addEventListener('afterprint', fin);
+  document.body.classList.replace('imprimiendo', 'pcopia');
+  addEventListener('afterprint', () => { if (tituloPrevio !== null) { document.title = tituloPrevio; tituloPrevio = null; } }, { once: true });
   setTimeout(() => print(), 50);
 }
 
@@ -1581,7 +1595,10 @@ async function load(force) {
     navigator.serviceWorker.addEventListener('controllerchange', async () => {
       const antes = ctl; ctl = navigator.serviceWorker.controller;
       if (!antes || recargando) return; recargando = true;
-      await colaGuardar; location.reload();
+      await colaGuardar;
+      // Al volver del diálogo de impresión (visibilitychange) no se recarga encima de la copia: espera al próximo cambio de pantalla.
+      if (document.body.classList.contains('pcopia')) { recargaPendiente = true; return; }
+      location.reload();
     });
     navigator.serviceWorker.register('sw.js').then(reg => {
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });

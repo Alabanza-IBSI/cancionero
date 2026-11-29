@@ -475,8 +475,11 @@ body.imprimiendo #print { display: block; width: 210mm; max-width: none; margin:
 #print .lines .sec { margin-top: 0; }
 #print .parte + .parte { margin-top: .7em; }
 #print .parte.solo + .parte { margin-top: 0; }
+/* Copia lista para el diálogo: en pantalla sigue la app; al imprimir, solo la copia. No depende de 'afterprint'. */
 @media print {
-  body.imprimiendo #print { width: auto; }
+  body.pcopia > *:not(#print) { display: none !important; }
+  body.pcopia { background: var(--print-paper); color: var(--print-ink); min-height: 0; display: block; }
+  body.pcopia #print, body.imprimiendo #print { display: block; width: auto; max-width: none; margin: 0 auto; font: 11pt/1.3 Inter, system-ui, sans-serif; color: var(--print-ink); }
   #print .phoja + .phoja { break-before: page; page-break-before: always; }
 }
 

@@ -36,6 +36,7 @@ Una línea por decisión. Lo que está acá ya se decidió: no volver a pregunta
 - 2026-11-28 · Conversor 14: un título con acordes en su renglón seguido de otro título son dos partes (los acordes no pasan al título de abajo), y los títulos con espacios adelante ("  [Estrofa 1]") se leen enteros. Hace falta reimportar. (§6)
 - 2026-11-28 · Historial: los Word ocultos con el mismo título que la canción que se muestra suman sus usos (Última vez, Tono por persona, Tono habitual). Caso: "Infinito Dios" cuenta los usos anotados como "Infinito Dios" y como "El infinito Dios". (§5, §7)
 - 2026-11-28 · Impresión: si el Word entra en una hoja, la app también (compacta como el Word; mínimo 7,5 pt). Un renglón de aire después del título si entra. El nombre de la reunión en cada hoja, chico y en el margen ("Bautismo - fecha" si el nombre no trae fecha), sin cambiar la cantidad de hojas; desde la lista no va. (§7)
+- 2026-11-29 · Impresión (v74): la copia limpia para imprimir queda armada hasta cambiar de pantalla; no se borra en `afterprint` (Safari de iPad/iPhone y Firefox lo disparan apenas se abre el diálogo y salía el listado de la pantalla). Si llega una versión nueva con la copia armada, la app se recarga recién al cambiar de pantalla. (§7)
 
 ### 0.1 Forma de trabajo
 - Idioma: siempre en español (mensajes, resúmenes, preguntas y cierres).
@@ -286,6 +287,7 @@ Es multi-iglesia: cada iglesia conecta su propio Google Drive. Es gratis y sin f
 **Imprimir / PDF:**
 - Botón **"Imprimir"** en cada canción y en cada reunión (la reunión entera, en orden).
 - Imprime lo que se está viendo: tono elegido, arreglo de la reunión y modo Músico (con acordes) o Cantante (solo letra).
+- La copia que se imprime queda lista hasta cambiar de pantalla (no depende de que el navegador avise el fin de la impresión), y una actualización de la app no recarga encima de ella.
 - Versión limpia para papel: sin botones ni menús, acordes alineados, salto de página entre canciones.
 - Sin encabezado ni pie del navegador (fecha, título, URL, número de página).
 - Título como en los documentos de la iglesia: "Nombre [Tono]" centrado, en una línea; ningún otro dato.
