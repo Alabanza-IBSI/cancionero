@@ -1,6 +1,6 @@
 # Pendientes
 
-Estado al 29-11-2026: rama `desarrollo`, app v75; motor de PRUEBA @48, conversor 17; PRUEBA reimportada el 29-11 por Lautaro, con los Word corregidos (290 canciones, títulos de la planilla aplicados). Nada en `main` ni en IBSI.
+Estado al 29-11-2026: rama `desarrollo`, app v76; motor de PRUEBA @48, conversor 17; PRUEBA reimportada el 29-11 por Lautaro, con los Word corregidos (290 canciones, títulos de la planilla aplicados). Nada en `main` ni en IBSI.
 Antes de empezar: leer `referencia/SPEC.md` §0 (Registro de decisiones).
 
 ## 1. En curso / sin terminar (estado real)
@@ -37,9 +37,9 @@ Antes de empezar: leer `referencia/SPEC.md` §0 (Registro de decisiones).
 ## 4. Próximo
 - Base visual: `DESIGN.md` hecho; 3 direcciones en `referencia/propuestas/` (Zafiro afinado, Escenario, Cuaderno). Falta que Lautaro elija una y aplicarla.
 
-- **Renglones de acordes largos en Músico (visto el 29-11; resuelto en parte en v75):** a 375 px, 35 Word tenían algún renglón que no entraba con la letra al mínimo (11 px). En tablet horizontal, 2 (Con mis manos levantadas, Word 2, y Mi vida eres Tú): no tienen "|", siguen igual.
+- **Renglones de acordes largos en Músico (visto el 29-11; resuelto en parte en v75 y v76):** a 375 px, 35 Word tenían algún renglón que no entraba con la letra al mínimo (11 px). En tablet horizontal, 2 (Con mis manos levantadas, Word 2, y Mi vida eres Tú).
   - **Ahora pasan abajo, cortados en la "|" (7):** Al estar aquí [Intro]; Al que es digno [Intro 1]; Este es mi deseo (Andrea Francisco) [Final]; Exáltale [Intro]; Gracias Dios [Intro]; Hermoso Nombre + Eres Digno De Adorar + Te Exaltamos [Interlude]; Lo harás otra vez [Instrumental] (las 2 veces).
-  - **Sin "|", no se cortan; revisa Lautaro (renglón como se ve en la app):**
+  - **Sin "|": desde v76 se cortan en el guion (5 Word, probados a 375 px; falta mirarlos en el celular):**
     - Al que es digno [Coro]: `Am/F – G/F – G/E - C/A - Am/F – G/F – G/E - Bb/G-C7/F#`
     - Con mis manos levantadas (el 2º Word, en E) [Intro]: `Eadd9 - B/D# - D - A/C# - Eadd9 - B/D# - F#m7 - B/D#`; [Inter]: `Bm/G – A/G – A/F# – D/B – G/E – D/F# – D/B – Faug/B – F#aug/G#`
     - Con mis manos levantadas (Simple), los 2 Word [Intro]: `Eadd9 - B/D# - D - A/C# - Eadd9 - B/D# - F#m7 - B/D#`
@@ -47,6 +47,17 @@ Antes de empezar: leer `referencia/SPEC.md` §0 (Registro de decisiones).
     - Suenen dulces himnos [Inter]: `(C#/Eb)-(Ab7)-(C#7)-(Ab7)-(C#7)-(Ab7)-(Eb)`
   - **No se tocan, los revisa Lautaro (3 Word):** Al que está sentado en el trono (Edgar) [INTRO] (tiene "|"); Alabaré al Señor (Anástasis), los 2 Word [Inter 2].
   - **Otros, no son de solo acordes (20 Word, sin cambios):** renglones de letra con acordes o de acordes con texto que se deslizan de costado: Alabadle [Verso 1]; Con mis manos levantadas (Simple), los 2 Word [Coro]; Con tu sangre, los 2 Word [Estrofa] y [Coro]; Digno de gloria [Coro] (acordes con "x2"); Eres mi amigo fiel [Coro 2]; For the Lord is good [Coro]; Lavado [Estrofa 2]; Mi vida eres Tú [CORO], [Verso 2] y [Coro] (acordes con texto); No hay otro nombre [Puente]; Perfume a tus pies [Coro]; Por su gracia [Estrofa 1]; Tus cuerdas de amor (Julio Melgar) [PreCoro]; Tus cuerdas de amor (Lowsan Melgar) [Estrofa 2]. Y un acorde al final de un renglón de letra que sobresale unos píxeles: Den gracias a Dios; Hermoso nombre (los 3 Word); No me soltarás; Ya no soy esclavo (los 2 Word).
+- **Velocidad (medido el 29-11, v75 → v76; decide Lautaro).** Medido a 375 px con PRUEBA, solo leyendo, en la compu y simulando un celular (4G con 150 ms de latencia y CPU 4 veces más lenta). "PWA instalada" se simuló con el navegador más el service worker (Playwright no instala la app).
+  - **Dónde se va el tiempo:** cada pedido al motor tarda 1,2–1,7 s aunque devuelva poco (info: 1,3–1,6 s); son dos viajes (script.google.com y la redirección a googleusercontent). Canciones pesa 114 KB comprimido (87 % es la letra) y tarda 1,9 s con la planilla en caché del motor y 2,5–2,9 s cuando la vuelve a leer (una vez por minuto: +0,6–1,0 s). Historial (314 filas desde 11-2024, hace falta para el tono habitual), reuniones (1), personas e info pesan 1–5 KB. No hay datos viejos que valga la pena sacar: 3 Word ocultos, el resto se usa.
+  - **Hecho en v76 (no cambia nada visible):** los 4 pedidos salen juntos y la conexión con el motor se abre de antemano. Inicio en la compu: 3,9 / 3,5 / 3,0 s → 2,4 / 3,0 / 1,9 s (en frío / en caliente ×2; el 3,0 fue una lectura de la planilla). En el celular: 4,8 / 4,2 / 3,7 s → 2,7 / 2,2 / 2,1 s. Lo de adentro de la app no cambió (abrir una reunión 0,1 s; abrir una canción en Músico o pasar de canción 0,6–0,75 s en el celular, 0,1 s en la compu; transportar 0,3–0,4 s en el celular).
+  - **Propuestas, de más impacto a menos:**
+    1. **Mostrar al instante lo guardado y actualizar por detrás** (app). Inicio en ~0,3–0,6 s al abrir por segunda vez. Riesgo medio: por un momento se puede ver una reunión sin el último cambio hecho en otro celular, hasta que llega lo nuevo y se repinta.
+    2. **Caché de la planilla en el motor más larga** (hoy 60 s; por ejemplo 10 min, y borrarla al importar o editar datos). Saca 0,6–1,0 s de canciones cuando vence. Riesgo bajo: un cambio hecho a mano en la planilla tardaría hasta 10 min en verse. Necesita subir el motor con clasp.
+    3. **No revisar el acceso a la carpeta del Drive en cada pedido** (motor; guardarlo 10 min). Ahorro estimado 0,1–0,3 s por pedido (sin medir: el motor no se pudo subir con los tiempos por paso). Riesgo bajo. Necesita clasp.
+    4. **Shell desde la caché del service worker** (hoy pide a la red cada archivo en cada apertura). En el celular ahorra ~0,3–0,5 s. Riesgo medio: una versión nueva llega una apertura después.
+    5. **Un solo pedido al abrir** (motor + app: canciones, reuniones, historial, personas e info juntos). Poco ahorro extra ahora que salen a la vez; menos ejecuciones simultáneas del motor. Riesgo medio.
+    6. **Abrir una canción en Músico más rápido en el celular** (0,6–0,75 s: el ajuste del tamaño de la letra mide la hoja varias veces). Riesgo medio: si se cambia el ajuste puede cambiar cómo se ve.
+    7. **Cargar las canciones de a poco** (la letra al abrir cada una). No conviene: sin conexión no habría letra y el ahorro es chico (114 KB).
 
 ## 5. Después
 - "Pendientes de revisión" / "Sugerir corrección" (bandeja por iglesia; canción nueva; antes/después; aprobar o rechazar con motivo).

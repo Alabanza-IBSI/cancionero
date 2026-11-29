@@ -46,6 +46,8 @@ Una línea por decisión. Lo que está acá ya se decidió: no volver a pregunta
 - 2026-11-29 · **Impresión más grande (v75, A PRUEBA):** cada canción que entra cómoda en una hoja se agranda (hasta 20 pt) para ocupar la hoja entera, también cada canción de una reunión por separado, sin partir renglones que con la letra normal entraban. Las que ya ocupan la hoja o se pasan quedan como estaban. Se apaga con un solo interruptor: `IMPRESION_GRANDE` en `js/app.js` (junto a `HOJA_MM`). (§7)
 - 2026-11-29 · **Renglones de solo acordes que no entran (v75):** en Músico, si un renglón de solo acordes no entra en el ancho ni con la letra al mínimo, pasa al renglón de abajo, cortado después de una "|" que ya está en el Word (la "|" se sigue viendo, al final del de arriba). El primer acorde de abajo queda alineado con el primero de arriba. Vale igual en la app y en la impresión. Sin "|" no se corta (se desliza de costado); esos los revisa Lautaro (lista en `PENDIENTES.md` §4). No se tocan Alabaré al Señor [Inter 2] ni Al que está sentado en el trono (Edgar) [INTRO] (`NO_CORTAR` en `js/app.js`): los revisa Lautaro. (§7)
 - 2026-11-29 · **Botón Imprimir en una canción de una reunión (v75):** va al final de la canción, después de los botones Anterior / Siguiente. (§7)
+- 2026-11-29 · **Renglones de solo acordes sin "|" (v76; amplía la regla de v75):** si el renglón no tiene "|", el guion entre acordes ("-" o "–") también sirve para cortar, igual que la "|": el guion queda al final del renglón de arriba y el primer acorde de abajo se alinea con el primero de arriba. Si el renglón tiene "|", se corta solo en la "|". Aplica a los 5 Word de la lista (Al que es digno [Coro], Con mis manos levantadas [Intro] e [Inter], Con mis manos levantadas (Simple) ×2 [Intro], Este es mi deseo (Hillsong) [Outro], Suenen dulces himnos [Inter]). Siguen sin tocarse los 3 de `NO_CORTAR`. (§7)
+- 2026-11-29 · **Velocidad al abrir (v76; no cambia cómo se ve ni cómo funciona):** la app pide al motor canciones, reuniones, historial y personas a la vez (antes esperaba a las canciones para pedir lo demás) y abre la conexión con el motor de antemano (`preconnect`). Medido a 375 px con PRUEBA: el Inicio aparece entre 1,2 y 2 s antes. Las demás mejoras (mostrar lo guardado al instante, caché de la planilla en el motor, etc.) quedan para que decida Lautaro: `PENDIENTES.md` §4. Los cambios del motor necesitan su permiso para subirlo con clasp.
 
 ### 0.1 Forma de trabajo
 - Idioma: siempre en español (mensajes, resúmenes, preguntas y cierres).
@@ -281,7 +283,7 @@ Es multi-iglesia: cada iglesia conecta su propio Google Drive. Es gratis y sin f
   - La línea se corta solo entre palabras.
 - **Ajuste automático:**
   - Achica la letra hasta que la línea más larga entre en el ancho disponible (mínimo 11 px).
-  - Si aun así no entra, la línea se corta. Un renglón de solo acordes pasa abajo cortado después de una "|" del Word, con el primer acorde de abajo alineado con el de arriba; sin "|" no se corta (29-11-2026).
+  - Si aun así no entra, la línea se corta. Un renglón de solo acordes pasa abajo cortado después de una "|" del Word, con el primer acorde de abajo alineado con el de arriba; sin "|", se corta igual después de un guion ("-" o "–") entre acordes, que queda al final del de arriba (29-11-2026).
   - A+ / A− suman o restan sobre el ajuste y se recuerdan.
   - Se recalcula al girar el celular.
 - Repeticiones: un bloque ya mostrado aparece solo con su título ("Coro x2").
@@ -289,7 +291,7 @@ Es multi-iglesia: cada iglesia conecta su propio Google Drive. Es gratis y sin f
 
 **Vista de la canción (Músico y Cantante):**
 - Cada parte va en su bloque, con un espacio claro antes del título siguiente.
-- Una parte de un solo renglón de acordes (Intro, Inter, Interludio, Final) muestra siempre los acordes al lado del título (si no entra, se achica la letra como en el resto de la hoja; si ni así entra y tiene "|", sigue en el renglón de abajo, alineada con el primer acorde: 29-11-2026). Con 2 renglones o más, van abajo del título.
+- Una parte de un solo renglón de acordes (Intro, Inter, Interludio, Final) muestra siempre los acordes al lado del título (si no entra, se achica la letra como en el resto de la hoja; si ni así entra, sigue en el renglón de abajo, cortada en una "|" o, sin "|", en un guion, alineada con el primer acorde: 29-11-2026). Con 2 renglones o más, van abajo del título.
 - "(Sube a X)" / "(Baja a X)" y "(SUBE)" / "(BAJA)" no se muestran como texto: se reemplazan por el indicador "↑ X" / "↓ X", transportado, en el mismo renglón que el título de la parte ("Coro  ↑ F").
 - Si no hay intérprete, no se muestra nada (nunca "Intérprete sin confirmar").
 

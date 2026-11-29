@@ -862,7 +862,8 @@ function fixChords(box) {
 }
 // Renglones de solo acordes que no entran en el ancho (SPEC §0, 29-11-2026), en la app y en la impresión: pasan al
 // renglón de abajo, cortados después de una "|" que ya está en el Word (la "|" se sigue viendo, al final del de arriba).
-// El primer acorde de abajo queda alineado con el primero de arriba. Sin "|" no se cortan.
+// El primer acorde de abajo queda alineado con el primero de arriba. Si el renglón no tiene "|", se corta igual
+// después de un guion ("-" o "–") entre acordes (29-11-2026), que también queda al final del de arriba.
 // Lautaro revisa a mano estas dos (no se cortan): Alabaré al Señor [Inter 2] y Al que está sentado en el trono (Edgar) [INTRO].
 const NO_CORTAR = (id, label) => /^alabare-al-senor-anastasis/.test(id || '') && label === 'Inter 2'
   || id === 'al-que-esta-sentado-en-el-trono-edgar' && /^intro$/i.test(label || '');
@@ -871,12 +872,12 @@ function cortarAcordes(L, soloVolver) {
   L.querySelectorAll('.ch').forEach(el => {
     if (el.dataset.orig != null) { el.textContent = el.dataset.orig; delete el.dataset.orig; el.style.whiteSpace = ''; }
     if (soloVolver || el.closest('[data-nc]')) return;
-    const t = el.textContent; if (!t.includes('|') || !el.firstChild) return;
+    const t = el.textContent, sep = t.includes('|') ? /\|/ : /[-–]/; if (!sep.test(t) || !el.firstChild) return;
     el.style.whiteSpace = 'pre';                                  // medir sin que el navegador lo parta solo
     const rg = document.createRange(); rg.selectNodeContents(el); const R = rg.getBoundingClientRect();
     if (R.right <= lim + 1) { el.style.whiteSpace = ''; return; }
     const cols = Math.floor((lim - R.left) / (R.width / t.length)), ind = Math.max(0, t.search(/\S/));
-    const corte = (r, i) => r[i] === '|' && r.slice(0, i).trim() && r.slice(i + 1).trim();
+    const corte = (r, i) => sep.test(r[i]) && r.slice(0, i).trim() && r.slice(i + 1).trim();
     const out = []; let rest = t;
     for (let pre = ''; ; pre = ' '.repeat(ind)) {
       if ((pre + rest).trimEnd().length <= cols) { out.push(pre + rest); break; }
@@ -1638,10 +1639,13 @@ function settings() {
 // ---------- Inicio ----------
 async function load(force) {
   if (force) await ds.refresh();
-  const songs = await ds.getSongs();
+  // Los cuatro pedidos al motor salen juntos (29-11-2026): antes se esperaba a las canciones para pedir los otros
+  // tres, ~1,3 s más al abrir. En modo demo las reuniones de ejemplo se arman al leer las canciones: ahí va en orden.
+  const otros = () => Promise.all([ds.getRegistro(), ds.listReuniones(), ds.getPersonas()]);
+  const [songs, resto] = DEMO ? [await ds.getSongs(), await otros()] : await Promise.all([ds.getSongs(), otros()]);
   songs.forEach(s => { if (TITULOS[s.id]) s.titulo = TITULOS[s.id]; s.oculta = OCULTAS.includes(s.id); });
   SONGS = prepare(songs);
-  [REG, SES, PERS] = await Promise.all([ds.getRegistro(), ds.listReuniones(), ds.getPersonas()]);
+  [REG, SES, PERS] = resto;
   armarGrupos();
 }
 
