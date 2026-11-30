@@ -97,11 +97,35 @@ function armarGrupos() {
 }
 // Etiqueta del tono en el encabezado (mismas reglas que la agrupación): "Tono original X" (del intérprete),
 // si no "Tono habitual X" (el que más se repite en el Registro; empate: el más reciente), si no "Tono registrado X" (el del Word).
-// "▶ Escuchar" (v92): link de YouTube / YouTube Music de la planilla (columna Link). Si no es válido, no hay botón.
-// Se abre afuera (app de YouTube en el celular, pestaña nueva en la compu).
+// "▶ Escuchar" (v92; Spotify v93): links de la columna Link de la planilla (el motor manda solo los válidos y los vuelve
+// a validar acá). Con uno solo, el botón lo abre directo; con YouTube y Spotify, abre una hoja para elegir. Siempre afuera
+// (app de YouTube / Spotify en el celular, pestaña nueva en la compu).
 const LINK_YT = /^https?:\/\/(www\.|m\.|music\.)?(youtube\.com\/(watch\?v=|shorts\/|live\/)|youtu\.be\/)[\w-]{11}([?&#][\w=&%.-]*)?$/;
-const escuchar = s => s && LINK_YT.test(String(s.link || '').trim())
-  ? ` <a class="escuchar" href="${esc(String(s.link).trim())}" target="_blank" rel="noopener noreferrer" aria-label="Escuchar ${esc(s.titulo)} en YouTube">▶ Escuchar</a>` : '';
+const LINK_SP = /^https:\/\/open\.spotify\.com\/(intl-[a-z-]+\/)?(track|album|playlist)\/[A-Za-z0-9]{22}([?#][\w=&%.:-]*)?$/;
+const linksDe = s => ({ yt: s && LINK_YT.test(String(s.link || '').trim()) ? String(s.link).trim() : '',
+  sp: s && LINK_SP.test(String(s.spotify || '').trim()) ? String(s.spotify).trim() : '' });
+const escuchar = s => { const L = linksDe(s), u = L.yt || L.sp; if (!u) return '';
+  return L.yt && L.sp ? ` <button type="button" class="escuchar" data-escuchar="${esc(s.id)}" aria-haspopup="dialog">▶ Escuchar</button>`
+    : ` <a class="escuchar" href="${esc(u)}" target="_blank" rel="noopener noreferrer" aria-label="Escuchar ${esc(s.titulo)} en ${L.yt ? 'YouTube' : 'Spotify'}">▶ Escuchar</a>`; };
+// Hoja "¿Dónde la escuchás?" (YouTube / Spotify). Cada opción es un link: lo abre el navegador y la hoja se cierra.
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-escuchar]'); if (!b) return;
+  const s = songBy(b.dataset.escuchar), L = linksDe(s); if (!L.yt || !L.sp) return;
+  const w = document.createElement('div'); w.className = 'tsheetw';
+  w.innerHTML = `<div class="veil"></div><div class="tsheet" role="dialog" aria-modal="true" aria-labelledby="esc-t"><div class="bar"></div>
+    <h3 id="esc-t">¿Dónde la escuchás?</h3><p>${esc(s.titulo)}</p>
+    <div class="vars"><a href="${esc(L.yt)}" target="_blank" rel="noopener noreferrer"><b>YouTube</b><small>Se abre en YouTube</small></a>
+      <a href="${esc(L.sp)}" target="_blank" rel="noopener noreferrer"><b>Spotify</b><small>Se abre en Spotify</small></a></div>
+    <button type="button" class="ok">Cancelar</button></div>`;
+  app.append(w);
+  const cerrar = () => { cerrarHoja(w); document.removeEventListener('keydown', tecla); b.focus({ preventScroll: true, focusVisible: false }); };
+  const tecla = ev => { if (ev.key === 'Escape') cerrar(); };
+  document.addEventListener('keydown', tecla);
+  w.querySelector('.veil').onclick = cerrar; w.querySelector('.ok').onclick = cerrar;
+  w.querySelectorAll('.vars a').forEach(a => a.addEventListener('click', () => setTimeout(cerrar, 50)));
+  w.querySelector('.vars a').focus({ preventScroll: true });
+  abrirHoja(w);
+});
 function tonoMeta(s) {
   if (s.metaVista) return esc(s.metaVista);     // canción fija de la vista previa: lo mismo que se ve en la lista
   if (s.tonoOriginal) return 'Tono original ' + esc(s.tonoOriginal);

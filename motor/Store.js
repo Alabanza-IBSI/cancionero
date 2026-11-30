@@ -410,7 +410,10 @@ function datosPlanilla_(ig, fresco) {
       if (to && TONO_ORIG_.test(to)) x.t = to.replace(/\s*[-–]\s*/g, '-');
       if (alta && b >= 20 && b <= 400) x.b = Math.round(b);
       // Link para escuchar (30-11-2026): solo YouTube / YouTube Music; si no es válido, no se manda.
-      const l = cL >= 0 ? linkYoutube_(r[cL]) : ''; if (l) x.l = l;
+      // En la misma celda pueden ir YouTube y Spotify (separados por espacio o renglón): cada uno va aparte.
+      const ls = cL >= 0 ? String(r[cL] || '').split(/\s+/) : [];
+      const l = ls.map(linkYoutube_).find(Boolean), sp = ls.map(linkSpotify_).find(Boolean);
+      if (l) x.l = l; if (sp) x.sp = sp;
       if (Object.keys(x).length) out[n] = x;
     });
   } catch (e) { return {}; }
@@ -422,6 +425,11 @@ function datosPlanilla_(ig, fresco) {
  * revisión "vN" al final ("Tus cuerdas de amor (Julio)", que alcanza a todos sus tonos). Si una fila cae en Word que hoy tienen
  * intérpretes distintos, no se aplica: no sabe cuál es y se perdería una versión.
  */
+/** Link de Spotify válido (canción, álbum o lista en open.spotify.com), o ''. */
+function linkSpotify_(v) {
+  const t = String(v == null ? '' : v).trim();
+  return /^https:\/\/open\.spotify\.com\/(intl-[a-z-]+\/)?(track|album|playlist)\/[A-Za-z0-9]{22}([?#][\w=&%.:-]*)?$/.test(t) ? t.slice(0, 300) : '';
+}
 /** Link de YouTube válido (watch, youtu.be, shorts, live o YouTube Music), o ''. */
 function linkYoutube_(v) {
   const t = String(v == null ? '' : v).trim();
@@ -449,6 +457,7 @@ function conPlanilla_(songs, P) {
     if (x.t && !s.tonoOriginal) o.tonoOriginal = x.t;
     if (x.b && !s.bpm) o.bpm = x.b;
     if (x.l) o.link = x.l;
+    if (x.sp) o.spotify = x.sp;
     return o;
   });
 }
