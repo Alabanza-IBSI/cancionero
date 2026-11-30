@@ -1,9 +1,10 @@
 # Pendientes
 
-Estado al 30-11-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibsi.github.io/cancionero/, rama `desarrollo`, app v88 (nombre de la iglesia sin "IBSI MAS" fijo); motor de PRUEBA @51, conversor 17; PRUEBA reimportada el 29-11 por Lautaro, con los Word corregidos (290 canciones, títulos de la planilla aplicados). Nada en `main` ni en IBSI.
+Estado al 30-11-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibsi.github.io/cancionero/, rama `desarrollo`, app v89 (Historial como botón flotante en Reuniones); motor de PRUEBA @51, conversor 17; PRUEBA reimportada el 29-11 por Lautaro, con los Word corregidos (290 canciones, títulos de la planilla aplicados). Nada en `main` ni en IBSI.
 Antes de empezar: leer `referencia/SPEC.md` §0 (Registro de decisiones).
 
 ## 1. En curso / sin terminar (estado real)
+- **Historial como botón flotante (v89, 30-11)** — Hecho: botón redondo abajo a la derecha en Reuniones (calendario con tilde), sin la fila de Historial. Probado en demo a 412×915, 375×420 y 1180×820, en los tres temas, claro y oscuro (18 px de cada borde, nunca tapa la última reunión), ida y vuelta con la animación, y que no aparece sin reuniones pasadas. **Falta:** OK de Lautaro en el celular (que el ícono se entienda solo).
 - **Nombre de la iglesia (v88, 30-11)** — Hecho: sin "IBSI MAS" fijo; el encabezado muestra el nombre guardado al instante y el del motor en paralelo. Probado en local con PRUEBA (solo leyendo) y en demo. **Antes de pasar a estable con IBSI:** que el motor de PRUEBA rechace toda iglesia que no sea de prueba (sin `prueba: true`); requiere subir el motor de PRUEBA.
 - **Versión junto a "Actualizado…" (v87, 30-11)** — Hecho: en la barra de abajo de Ajustes, al lado del texto (abajo de él a 360-375 px); Actualizar contra la derecha. Probado a 360, 375, 412, 768 y 1180 px, claro y oscuro, con PRUEBA y en demo. Lautaro lo vio bien en el celular (30-11).
 - **Botón Instalar la app (v86, 30-11)** — Hecho: arriba de todo en Ajustes, solo en el navegador. Probado a 412 px: sin cartel del navegador muestra cómo instalar a mano; con el cartel (simulado) lo abre, se puede reintentar si se rechaza y desaparece al instalar; abierta como app no se ve. **Falta:** probarlo en el Samsung con Chrome (instalar de verdad desde el link nuevo).

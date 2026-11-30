@@ -322,6 +322,9 @@ function movimiento(de, a) {
   if (reu(A) && cancionReu(D) && A[1] === D[1]) return { t: 'volver', sel: `[data-o="${D[2]}"]` };
   if (ini(D) && acceso(A)) return { t: 'abrir', sel: `a.tile[href="#/${A[0]}"]` };
   if (ini(A) && acceso(D)) return { t: 'volver', sel: `a.tile[href="#/${D[0]}"]` };
+  // Historial: crece desde el botón flotante de Reuniones y al volver se achica hacia él.
+  if (D.length === 1 && D[0] === 'reuniones' && A.length === 1 && A[0] === 'historial') return { t: 'abrir', sel: '#fab-hist' };
+  if (A.length === 1 && A[0] === 'reuniones' && D.length === 1 && D[0] === 'historial') return { t: 'volver', sel: '#fab-hist' };
   if (lista(D) && reu(A)) return { t: 'izq' };
   if (reu(D) && lista(A)) return { t: 'der' };
   if (cancionReu(D) && cancionReu(A) && D[1] === A[1] && D[2] !== A[2]) return { t: +A[2] > +D[2] ? 'izq' : 'der' };
@@ -534,7 +537,7 @@ function render() {
   guardarRuta();
   if (nivel(location.hash) === 0) ULTIMO0 = location.hash || INICIO;
   aplicarNuevos(true);
-  transition(() => { scrollTo(0, 0); pantalla(); });
+  transition(() => { scrollTo(0, 0); app.classList.remove('con-fab'); pantalla(); });
 }
 function pantalla() {
   const h = decodeURIComponent(location.hash.slice(1) || '/');
@@ -620,6 +623,8 @@ const ICON = {
   nota: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>',
   cal: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
   reloj: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>',
+  // Historial (botón flotante de Reuniones, v89): calendario con una marca de "ya pasó".
+  hist: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M8.5 15.5l2.5 2.5 4.5-4.5"/></svg>',
 };
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const dateBlock = f => { const [y, m, d] = (f || '').split('-'); return f ? `<span class="dblock" aria-label="${esc(fmt(f))}"><b>${+d}</b><small>${MESES[+m - 1]}</small></span>` : '<span class="dblock"></span>'; };
@@ -1248,8 +1253,9 @@ function sesList() {
   const up = SES.filter(r => r.fecha >= today).sort((a, b) => (a.fecha || '').localeCompare(b.fecha || '')), nPast = SES.filter(r => !(r.fecha >= today)).length;
   app.innerHTML = `${back()}<h2 class="title">Reuniones</h2><button type="button" class="primary wide" id="nw">+ Nueva reunión</button>
   ${up.length ? `<h3 class="group">Próximas</h3><ul class="list">${up.map(filaSes).join('')}</ul>` : '<p class="empty">No hay reuniones próximas. Armá la del domingo con “Nueva reunión”.</p>'}
-  ${nPast ? `<ul class="list hist-link"><li><a class="row" href="#/historial">${ICON.reloj}<span class="row-main"><b>Historial</b><small>${nPast} ${nPast === 1 ? 'reunión pasada' : 'reuniones pasadas'}</small></span>${ICON.chev}</a></li></ul>` : ''}
-  ${DEMO ? '<p class="note">Modo demo: las reuniones quedan guardadas en este teléfono. La clave de las reuniones de ejemplo es 1234.</p>' : ''}`;
+  ${DEMO ? '<p class="note">Modo demo: las reuniones quedan guardadas en este teléfono. La clave de las reuniones de ejemplo es 1234.</p>' : ''}
+  ${nPast ? `<a class="fab" id="fab-hist" href="#/historial" aria-label="Historial" title="Historial">${ICON.hist}</a>` : ''}`;
+  app.classList.toggle('con-fab', !!nPast);
   $('#nw').onclick = () => go('#/reuniones/nueva');
   $$('[data-r]').forEach(b => b.onclick = () => { desdeInicio(''); go('#/reunion/' + b.dataset.r); });
 }
