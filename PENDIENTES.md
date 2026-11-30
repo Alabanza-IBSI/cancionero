@@ -1,6 +1,10 @@
 # Pendientes
 
-Estado al 30-11-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibsi.github.io/cancionero/, rama `desarrollo`, app v95 (solo cambia la versión del motor que muestra Ajustes); motor de PRUEBA @54 (candado: solo iglesias de prueba), conversor 17; PRUEBA reimportada el 29-11 por Lautaro, con los Word corregidos (290 canciones, títulos de la planilla aplicados). Nada en `main` ni en IBSI.
+Estado al 30-11-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibsi.github.io/cancionero/, rama `desarrollo`, app v95, motor de PRUEBA @54 (candado `SOLO_PRUEBA`: solo iglesias de prueba), motor estable @2 sin tocar, conversor 17; PRUEBA reimportada el 29-11 (290 canciones). Nada en `main` ni en IBSI. Tests: `node pruebas/conversor.test.mjs` y `node pruebas/tonos.test.mjs`.
+
+**Etapa cerrada (30-11): pulido en PRUEBA.** Todo lo del celular confirmado por Lautaro. **Etapa siguiente:** carga de canciones nuevas con bandeja de revisión, sin conectar con IBSI.
+
+**Queda de Lautaro (no frena la etapa siguiente):** Word (7 arreglos chicos de `correcciones-word.md`, Clamo a Cristo renglón 50, Ya no soy esclavo renglón 31, acordes no válidos de `revision-canciones-2026-11-28.md` §3, carpeta Revisar, Agnus Dei [G] igualado a [A]) y después reimportar PRUEBA una vez; intérpretes de `planilla-pendientes.md` §B; Drive: `tareas-drive.md` §6 y reuniones duplicadas de PRUEBA. Probar en el celular: nada pendiente.
 Antes de empezar: leer `referencia/SPEC.md` §0 (Registro de decisiones).
 
 ## 1. En curso / sin terminar (estado real)
@@ -57,7 +61,7 @@ Antes de empezar: leer `referencia/SPEC.md` §0 (Registro de decisiones).
 - Carga automática de intérpretes, con control de Lautaro.
 - Limpieza del Drive con `referencia/tareas-drive.md`.
 - Pulido fino y animaciones, después de domingos reales.
-- Pasar a estable con IBSI (`registrarIBSI()`), con aprobación.
+- **Pasar a estable con IBSI: después de la devolución de la banda** (`registrarIBSI()`, `SOLO_PRUEBA = false` en el estable), con aprobación.
 
 ## Revisar (a mano, en los Word; nada de esto frena lo próximo)
 - Agrupación: los Word del tipo "acorde distinto por error del Word" (Agnus Dei, Alabaré al Señor, Anclado en la roca, Because He lives, Digno (Elevation), Digno es el Señor, Hermoso - No volveré atrás, No hay lugar más alto, Oh tu fidelidad (Majo Solis), Roca firme, Solo hay uno, Toma tu lugar, Tu mirada + Temprano, Una vez, Ven ante Su trono) ya están agrupados; el acorde exacto está en `referencia/agrupacion-por-tono.md`. Algunos pueden ser lecturas del conversor: mirarlos antes de tocar el Word.
