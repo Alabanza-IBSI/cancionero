@@ -245,7 +245,8 @@ document.addEventListener('click', e => {
 // que las mueve la placa de video aunque el teléfono esté ocupado armando la pantalla. Nada de recortes, tamaños ni
 // sombras animadas. Ir: 0,28 s; volver: 0,22 s (más rápido). Una sola curva, sin rebote.
 const EASE = 'cubic-bezier(.32, .72, 0, 1)';
-const T = { abrir: 280, volver: 220, izq: 260, der: 220, modo: 220, fundido: 160 };
+const T = { abrir: 280, volver: 220, izq: 260, der: 220, modo: 220, fundido: 160,
+  hoja: 260, hojaFuera: 200, velo: 220, veloFuera: 180, aviso: 220, avisoFuera: 160, fila: 240, filaFuera: 180, sello: 220, selloFuera: 160, resalta: 500 };
 let PREV = '';
 const SCROLLS = {};   // dónde estaba cada lista al abrir algo: al volver, la lista queda igual y la pantalla se achica hacia la fila
 const num = x => /^\d+$/.test(x || '');
@@ -358,6 +359,111 @@ function morphModo(dibujar, aMusico) {
 // Feedback de un cambio en el lugar: una clase que dispara un fundido corto en CSS. Siempre sobre un elemento recién
 // dibujado (la lista se arma de nuevo), así que no hace falta reiniciar la animación.
 const fundir = (el, c) => { if (el && !reduced()) el.classList.add(c); };
+
+// ===== Hojas, confirmaciones, filas, resaltado y ✓ (v80) =====
+// Hojas: suben desde abajo (0,26 s) y el fondo se oscurece (0,22 s); al cerrar bajan y se aclara, más rápido (0,2 / 0,18 s).
+// Al cerrar, la hoja pasa a <body> (si la pantalla se redibuja, termina de bajar igual), se queda en su último cuadro y
+// recién ahí se saca: así no vuelve a verse ni un cuadro (el mismo problema que el destello al volver de la v79).
+function abrirHoja(w, sinAnim) {
+  if (reduced() || sinAnim) return;
+  w.querySelector('.tsheet').animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: T.hoja, easing: EASE });
+  w.querySelector('.veil').animate([{ opacity: 0 }, { opacity: 1 }], { duration: T.velo, easing: EASE });
+}
+function cerrarHoja(w) {
+  if (!w || w.classList.contains('cierra')) return;
+  if (reduced() || !w.isConnected) { w.remove(); return; }
+  const s = w.querySelector('.tsheet'), v = w.querySelector('.veil');
+  // Si se cierra mientras todavía sube, baja desde donde está.
+  const ts = getComputedStyle(s).transform, ov = +getComputedStyle(v).opacity;
+  [s, v].forEach(x => x.getAnimations().forEach(a => a.cancel()));
+  w.classList.add('cierra'); document.body.append(w);
+  const A = [s.animate([{ transform: ts === 'none' ? 'none' : ts }, { transform: 'translateY(100%)' }], { duration: T.hojaFuera, easing: EASE, fill: 'forwards' }),
+    v.animate([{ opacity: ov }, { opacity: 0 }], { duration: T.veloFuera, easing: EASE, fill: 'forwards' })];
+  Promise.all(A.map(a => a.finished)).catch(() => {}).then(() => { w.remove(); if (NUEVOS) redibujar(); });
+}
+// Confirmaciones y clave (en la página, debajo de los botones): suben un poco y aparecen; al cerrar bajan un poco y se
+// van, más rápido. Igual que las hojas: se quedan en el último cuadro hasta que se vacían.
+function abrirAviso(a) {
+  if (!a) return; a._cierre = (a._cierre || 0) + 1; a.classList.remove('cierra'); a.getAnimations().forEach(x => x.cancel());
+  if (!reduced()) a.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: T.aviso, easing: EASE });
+}
+function cerrarAviso(a) {
+  if (!a) return; const n = a._cierre = (a._cierre || 0) + 1;
+  const vaciar = () => { if (a._cierre !== n) return; a.innerHTML = ''; a.classList.remove('cierra'); a.getAnimations().forEach(x => x.cancel()); };
+  if (reduced() || !a.firstElementChild) return vaciar();
+  a.classList.add('cierra'); a.getAnimations().forEach(x => x.cancel());
+  a.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(6px)' }], { duration: T.avisoFuera, easing: EASE, fill: 'forwards' }).finished.then(vaciar, () => {});
+}
+// Filas que cambian (editar reunión, medley): antes de redibujar se mide cada fila (por su canción); después cada una se
+// desliza desde donde estaba. La nueva se abre (crece desde arriba y aparece) y queda resaltada; la borrada se cierra en
+// su lugar mientras las de abajo suben. extras: [elemento, rectángulo de antes] que también se deslizan (lo de abajo).
+function medirFilas(lista, objDe) {
+  const m = new Map(); if (!lista || reduced()) return m;
+  lista.querySelectorAll(':scope > li:not(.fantasma)').forEach((li, k) => { const o = objDe(li, k); if (o != null && !m.has(o)) m.set(o, { li, r: li.getBoundingClientRect() }); });
+  return m;
+}
+function moverFilas(antes, lista, objDe, extras = []) {
+  if (!lista || reduced() || !antes.size) return;
+  const vistas = new Set(), desliza = (el, dy) => { if (Math.abs(dy) > 1) el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: T.fila, easing: EASE }); };
+  lista.querySelectorAll(':scope > li:not(.fantasma)').forEach((li, k) => {
+    const o = objDe(li, k); if (o == null) return;
+    const a = antes.get(o);
+    if (!a) { li.style.transformOrigin = '50% 0'; li.animate([{ opacity: 0, transform: 'scaleY(.7)' }, { opacity: 1, transform: 'none' }], { duration: T.fila, easing: EASE }); resaltar(li); return; }
+    vistas.add(o); desliza(li, a.r.top - li.getBoundingClientRect().top);
+  });
+  const lr = lista.getBoundingClientRect();
+  antes.forEach((a, o) => {
+    if (vistas.has(o) || a.li.classList.contains('ido')) return;   // 'ido': ya salió deslizándose con el dedo
+    if (getComputedStyle(lista).position === 'static') lista.style.position = 'relative';
+    const g = a.li.cloneNode(true); g.classList.add('fantasma'); g.setAttribute('aria-hidden', 'true'); g.inert = true;
+    Object.assign(g.style, { position: 'absolute', left: (a.r.left - lr.left - lista.clientLeft) + 'px', top: (a.r.top - lr.top - lista.clientTop) + 'px',
+      width: a.r.width + 'px', margin: '0', transformOrigin: '50% 0', pointerEvents: 'none', translate: '', opacity: '' });
+    lista.append(g);
+    g.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scaleY(.7)' }], { duration: T.filaFuera, easing: EASE, fill: 'forwards' }).finished.then(() => g.remove(), () => g.remove());
+  });
+  extras.forEach(([el, r]) => { if (el && r) desliza(el, r.top - el.getBoundingClientRect().top); });
+}
+// Resaltado corto (un fondo que aparece y se va en medio segundo): la fila agregada y lo que cambió al llegar datos por detrás.
+function resaltar(el) {
+  if (!el || reduced()) return;
+  if (getComputedStyle(el).position === 'static') el.classList.add('resalta-pos');
+  el.classList.add('resalta'); clearTimeout(el._rt); el._rt = setTimeout(() => el.classList.remove('resalta', 'resalta-pos'), T.resalta + 60);
+}
+// Lo que se compara al llegar datos por detrás (reunión: cada fila; canción: tono, título, datos y cada renglón).
+const FIRMAS = [['.setlist > li', (el, k) => k], ['.stamp', () => 0], ['.lines [data-l]', el => el.dataset.l], ['#app > .title, .songhead .title', () => 0], ['#app > .meta, .songhead .meta', (el, k) => k]];
+const textoDe = el => el.textContent.replace(/\s+/g, ' ').trim();
+function firmas() {
+  if (reduced() || !/^#\/(cancion|reunion)\//.test(location.hash)) return null;
+  const m = new Map(); FIRMAS.forEach(([sel, k], n) => app.querySelectorAll(sel).forEach((el, i) => m.set(n + ':' + k(el, i), textoDe(el)))); return m;
+}
+function resaltarCambios(F) {
+  if (!F) return;
+  FIRMAS.forEach(([sel, k], n) => {
+    const c = [...app.querySelectorAll(sel)].filter((el, i) => F.get(n + ':' + k(el, i)) !== textoDe(el) && enPantalla(el));
+    if (n === 2 && c.length > 8) return;   // cambió el tono de toda la canción: alcanza con el recuadro del tono
+    c.forEach(resaltar);
+  });
+}
+// ✓ chico al guardar: aparece (crece apenas), queda un momento y se va más rápido. Sin animaciones no aparece (el aviso escrito sigue).
+function listo() {
+  if (reduced()) return;
+  let el = document.getElementById('listo');
+  if (!el) { el = document.createElement('div'); el.id = 'listo'; el.className = 'listo'; el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'; document.body.append(el); }
+  el.getAnimations().forEach(a => a.cancel());
+  el.animate([{ opacity: 0, transform: 'scale(.9)', easing: EASE }, { opacity: 1, transform: 'none', offset: .22 },
+    { opacity: 1, transform: 'none', offset: .82, easing: EASE }, { opacity: 0, transform: 'scale(.96)' }], { duration: 1000 });
+}
+// Recuadro del tono (al transportar o "↺ Volver a X"): el de antes se desvanece en su lugar mientras el nuevo aparece.
+function cruzarSello(viejo, rv, nuevo, dir) {
+  if (reduced()) return;
+  if (viejo && rv && rv.width) {
+    Object.assign(viejo.style, { position: 'fixed', left: rv.left + 'px', top: rv.top + 'px', width: rv.width + 'px', height: rv.height + 'px', margin: '0', zIndex: '5', pointerEvents: 'none', boxSizing: 'border-box' });
+    viejo.setAttribute('aria-hidden', 'true'); viejo.removeAttribute('id'); document.body.append(viejo);
+    viejo.animate([{ opacity: 1 }, { opacity: 0 }], { duration: T.selloFuera, easing: EASE, fill: 'forwards' }).finished.then(() => viejo.remove(), () => viejo.remove());
+  }
+  nuevo?.animate([{ transform: `translateY(${dir > 0 ? 6 : -6}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: T.sello, easing: EASE });
+}
 
 
 function render() {
@@ -540,10 +646,10 @@ function editarDato(s, c) {
   app.append(w);
   const q = x => w.querySelector(x), err = q('#dd-err'), v = q('#dd-v'), ok = q('#dd-ok'), conf = q('#dd-c');
   const fallo = m => { err.textContent = m; err.hidden = false; };
-  const cerrar = () => { w.remove(); document.removeEventListener('keydown', tecla); const b = $(`[data-dato="${c}"]`); if (b) b.focus(); };
+  const cerrar = () => { cerrarHoja(w); document.removeEventListener('keydown', tecla); const b = $(`[data-dato="${c}"]`); if (b) b.focus(); };
   const tecla = ev => { if (ev.key === 'Escape') cerrar(); };
   document.addEventListener('keydown', tecla);
-  q('.veil').onclick = cerrar; q('#dd-x').onclick = cerrar; v.focus();
+  q('.veil').onclick = cerrar; q('#dd-x').onclick = cerrar; v.focus(); abrirHoja(w);
   let paso = 0;
   ok.onclick = async () => {
     err.hidden = true;
@@ -556,13 +662,13 @@ function editarDato(s, c) {
     const nom = c === 'bpm' ? 'BPM' : n.toLowerCase();
     if (!paso) { paso = 1; v.disabled = true; ok.hidden = q('#dd-x').hidden = true;
       conf.hidden = false; conf.innerHTML = confirmHTML(antes ? `¿Cambiar el ${nom} de <b>${esc(antes)}</b> a <b>${esc(val || '(vacío)')}</b>?` : `¿Guardar <b>${esc(val)}</b> como ${nom}?`, 'Sí, guardar');
-      q('#n').onclick = cerrar; q('#y').onclick = ok.onclick; q('#y').focus(); return; }
+      q('#n').onclick = cerrar; q('#y').onclick = ok.onclick; q('#y').focus(); abrirAviso(conf); return; }
     w.querySelectorAll('button').forEach(b => b.disabled = true); ok.textContent = 'Guardando…'; if (q('#y')) q('#y').textContent = 'Guardando…';
     try {
       const x = await ds.editarDatos({ cancion: s.id, campos: { [c]: c === 'bpm' ? (val ? +val : null) : val }, idToken: antes ? ADMIN.token : undefined });
       Object.assign(s, { interprete: x.interprete, tonoOriginal: x.tonoOriginal, bpm: x.bpm, datosCambios: x.datosCambios });
       if (c === 'tonoOriginal' || c === 'interprete') armarGrupos();
-      cerrar(); pickMode(s); toast(n + ' guardado.');
+      cerrar(); pickMode(s); toast(n + ' guardado.'); listo();
     } catch (x) { w.querySelectorAll('button').forEach(b => b.disabled = false); if (q('#y')) q('#y').textContent = 'Sí, guardar'; fallo(x.message || 'No se pudo guardar.'); }
   };
 }
@@ -731,6 +837,7 @@ function drawSheet(anim) {
   // Encabezado: intérprete · tono original (y BPM) en un renglón; "Dirige X" abajo, solo si hay director.
   const meta = [esc(interp(s)), s.medley ? 'Medley' : `${tonoMeta(s)}${s.bpm ? ' · ' + esc(s.bpm) + ' BPM' : ''}`].filter(Boolean).join(' · ')
     + (ctx && ctx.quien ? `</p><p class="meta"><b>Dirige ${esc(ctx.quien)}</b>` : '');
+  const selloViejo = anim && !reduced() ? $('.stamp') : null, selloRect = selloViejo?.getBoundingClientRect();
   app.innerHTML = `${back()}
   <article class="sheet">
     <header class="songhead"><div><h2 class="title">${esc(s.titulo)}${puedeEd ? `<button type="button" class="edm${ed ? ' on' : ''}" id="edm" aria-pressed="${ed}" aria-label="${ed ? 'Salir del modo edición' : 'Editar letra y acordes'}" title="Editar letra y acordes">✎</button>` : ''}</h2><p class="meta">${meta}</p></div>
@@ -746,7 +853,7 @@ function drawSheet(anim) {
   anchorMixes();
   // Transportar: los acordes que se ven cambian con un fundido rápido.
   if (anim && !reduced()) {
-    $('.stamp')?.animate([{ transform: `translateY(${anim > 0 ? 6 : -6}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: EASE });
+    cruzarSello(selloViejo, selloRect, $('.stamp'), anim);
     fundirVisibles($$(ACORDES), [{ opacity: .25 }, { opacity: 1 }]);
   }
 
@@ -804,7 +911,7 @@ function hojaVariante(r, i, k) {
     <div class="vars">${V.map(b => `<button type="button" data-vs="${b.id}" aria-pressed="${b.id === e.src}"><b>${esc(b.label || '(inicio)')}</b><small>${esc(primerAcorde(b)) || 'sin acordes'}</small></button>`).join('')}</div>
     <button type="button" class="ok">Cancelar</button></div>`;
   app.append(w);
-  const cerrar = () => { w.remove(); document.removeEventListener('keydown', tecla); const b = $(`[data-var="${k}"]`); if (b) b.focus({ preventScroll: true, focusVisible: false }); };
+  const cerrar = () => { cerrarHoja(w); document.removeEventListener('keydown', tecla); const b = $(`[data-var="${k}"]`); if (b) b.focus({ preventScroll: true, focusVisible: false }); };
   const tecla = ev => { if (ev.key === 'Escape') cerrar(); };
   document.addEventListener('keydown', tecla);
   w.querySelector('.veil').onclick = cerrar; w.querySelector('.ok').onclick = cerrar;
@@ -814,14 +921,13 @@ function hojaVariante(r, i, k) {
     // Se ve enseguida; si el servidor no lo guarda, vuelve como estaba.
     const de = e.variante ? e.variante.de : e.src;
     e.src = src; e.label = nb.label; if (src === de) delete e.variante; else e.variante = { de, fecha: new Date().toISOString() };
-    w.remove(); document.removeEventListener('keydown', tecla); const y = scrollY; drawSheet(); scrollTo(0, y);
+    cerrarHoja(w); document.removeEventListener('keydown', tecla); const y = scrollY; drawSheet(); scrollTo(0, y);
     try { const p = await ds.elegirVariante({ id: r.id, i, k, item: c.pid, parte: e.pid, src, label: nb.label });
-      if (p) { e.src = p.src; e.label = p.label; if (p.variante) e.variante = p.variante; else delete e.variante; } }
+      if (p) { e.src = p.src; e.label = p.label; if (p.variante) e.variante = p.variante; else delete e.variante; } listo(); }
     catch (x) { Object.assign(e, antes); if (!antes.variante) delete e.variante; const y2 = scrollY; drawSheet(); scrollTo(0, y2); toast(x.message || 'No se pudo guardar.'); }
   });
   (w.querySelector('[aria-pressed="true"]') || w.querySelector('.ok')).focus({ preventScroll: true });
-  if (!reduced()) { w.querySelector('.tsheet').animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 240, easing: EASE });
-                    w.querySelector('.veil').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 }); }
+  abrirHoja(w);
 }
 
 /**
@@ -868,14 +974,13 @@ function hojaComoUltima(s, ult, base, agregar) {
       <button type="button" data-cu="b"><b>Versión base</b><small>Como está en la carpeta, en ${esc(base.tono)}</small></button></div>
     <button type="button" class="ok">Cancelar</button></div>`;
   app.append(w);
-  const cerrar = () => { w.remove(); document.removeEventListener('keydown', tecla); };
+  const cerrar = () => { cerrarHoja(w); document.removeEventListener('keydown', tecla); };
   const tecla = ev => { if (ev.key === 'Escape') cerrar(); };
   document.addEventListener('keydown', tecla);
   w.querySelector('.veil').onclick = cerrar; w.querySelector('.ok').onclick = cerrar;
   w.querySelectorAll('[data-cu]').forEach(b => b.onclick = () => { cerrar(); agregar(b.dataset.cu === 'u' ? copia : base); });
   w.querySelector('[data-cu]').focus({ preventScroll: true });
-  if (!reduced()) { w.querySelector('.tsheet').animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 240, easing: EASE });
-                    w.querySelector('.veil').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 }); }
+  abrirHoja(w);
 }
 
 function hojaAcordes(r, i, k, inf, arrUsado) {
@@ -912,7 +1017,7 @@ function hojaAcordes(r, i, k, inf, arrUsado) {
   app.append(w);
   const q = x => w.querySelector(x), err = q('#ac-err'), tx = q('#ac-t'), ok = q('#ac-ok'), pv = q('#ac-pv');
   const fallo = m => { err.textContent = m; err.hidden = false; err.scrollIntoView({ block: 'nearest' }); };
-  const cerrar = () => { w.remove(); document.removeEventListener('keydown', tecla); const b = $(`[data-ac="${k}"]`); if (b) b.focus({ preventScroll: true, focusVisible: false }); };
+  const cerrar = () => { cerrarHoja(w); document.removeEventListener('keydown', tecla); const b = $(`[data-ac="${k}"]`); if (b) b.focus({ preventScroll: true, focusVisible: false }); };
   const tecla = ev => { if (ev.key === 'Escape') cerrar(); };
   document.addEventListener('keydown', tecla);
   q('.veil').onclick = cerrar; q('#ac-x').onclick = cerrar;
@@ -930,7 +1035,7 @@ function hojaAcordes(r, i, k, inf, arrUsado) {
         e.cambios = p.cambios; e.editado = p.editado;
       }
       cerrar(); const y = scrollY; drawSheet(); scrollTo(0, y);
-      toast(lineas ? 'Cambios guardados.' : 'Volvió a la versión base.');
+      toast(lineas ? 'Cambios guardados.' : 'Volvió a la versión base.'); listo();
     } catch (x) {
       if (sinArr && !mismas.some(j => c.arr[j].editado)) c.arr = [];
       w.querySelectorAll('button,textarea').forEach(b => b.disabled = false); if (btn) btn.textContent = btn.dataset.t || btn.textContent;
@@ -957,8 +1062,7 @@ function hojaAcordes(r, i, k, inf, arrUsado) {
   w.querySelectorAll('[data-rs]').forEach(b => { b.dataset.t = b.textContent; b.onclick = () => guardar(b.dataset.rs === 'ult' ? ult.lineas : null, b); });
   w.querySelectorAll('[data-hi]').forEach(b => { b.dataset.t = b.textContent; b.onclick = () => guardar(prev[+b.dataset.hi].lineas, b); });
   tx.focus({ preventScroll: true });
-  if (!reduced()) { q('.tsheet').animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 240, easing: EASE });
-                    q('.veil').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 }); }
+  abrirHoja(w);
 }
 
 function anchorMixes() {
@@ -1091,7 +1195,7 @@ function newSes() {
     try {
       const r = await ds.createReunion({ nombre: fn.value.trim(), fecha: fd.value, director: $('[name=p]').value, clave: fk.value });
       SES.unshift(r); unlocked[r.id] = fk.value; P.modos[r.id] = P.modos[r.id] || 'm'; savePrefs();
-      replaceHash('#/reunion/' + r.id); go('#/reunion/' + r.id + '/editar');
+      replaceHash('#/reunion/' + r.id); go('#/reunion/' + r.id + '/editar'); listo();
     } catch (x) { er.textContent = x.message; }
   };
 }
@@ -1132,9 +1236,9 @@ function openSes(r) {
     const a = $('#ask');
     a.innerHTML = `<form class="askf" id="af"><input id="kk" type="password" inputmode="numeric" maxlength="4" placeholder="Clave" aria-label="Clave del director" autocomplete="off">
       <button class="primary">${what}</button><button type="button" id="cx">Cancelar</button><span id="er" class="err" role="alert"></span></form>`;
-    openAnim(a);
+    abrirAviso(a);
     const kk = $('#kk'); kk.focus(); kk.oninput = () => { kk.value = kk.value.replace(/\D/g, '').slice(0, 4); };
-    $('#cx').onclick = () => a.innerHTML = '';
+    $('#cx').onclick = () => cerrarAviso(a);
     $('#af').onsubmit = async e => { e.preventDefault();
       try { await ds.checkClave(r.id, kk.value); unlocked[r.id] = kk.value; run(kk.value); }
       catch (x) { $('#er').textContent = x instanceof ClaveError ? x.message : 'No se pudo verificar la clave.'; kk.select(); } };
@@ -1143,9 +1247,9 @@ function openSes(r) {
   $('#del').onclick = () => ask('Borrar', clave => {
     const a = $('#ask');
     a.innerHTML = confirmHTML(`¿Borrar “${esc(nombreSes(r))}”?`, 'Sí, borrar', true);
-    openAnim(a);
+    abrirAviso(a);
     $('#y').onclick = async () => { try { await ds.deleteReunion(r.id, clave); SES = SES.filter(x => x !== r); go('#/reuniones', 'back'); } catch (x) { a.innerHTML = `<p class="err">${esc(x.message)}</p>`; } };
-    $('#n').onclick = () => a.innerHTML = '';
+    $('#n').onclick = () => cerrarAviso(a);
   });
 }
 // ---------- Imprimir / PDF ----------
@@ -1242,7 +1346,7 @@ function tomarIds(r, saved) {
 function persist(r) {
   pendientes++;
   colaGuardar = colaGuardar.then(async () => {
-    try { const saved = await ds.updateReunion(r.id, { canciones: r.canciones }, unlocked[r.id]); if (pendientes === 1) tomarIds(r, saved); }
+    try { const saved = await ds.updateReunion(r.id, { canciones: r.canciones }, unlocked[r.id]); if (pendientes === 1) { tomarIds(r, saved); listo(); } }
     catch (x) { toast(x.message || 'No se pudo guardar.'); }
     finally { pendientes--; }
   });
@@ -1276,7 +1380,7 @@ function hojaDatos(r) {
       <div class="edr"><button class="primary">Guardar</button><button type="button" id="drc">Cancelar</button></div></form>
     ${adm ? '<details class="adh"><summary>Historial del admin</summary><ul id="adh"><li>Cargando…</li></ul></details>' : ''}</div>`;
   app.append(w);
-  const cerrar = () => { w.remove(); document.removeEventListener('keydown', tecla); const b = $('#cfg'); if (b) b.focus({ preventScroll: true, focusVisible: false }); };
+  const cerrar = () => { cerrarHoja(w); document.removeEventListener('keydown', tecla); const b = $('#cfg'); if (b) b.focus({ preventScroll: true, focusVisible: false }); };
   const tecla = ev => { if (ev.key === 'Escape') cerrar(); };
   document.addEventListener('keydown', tecla);
   w.querySelector('.veil').onclick = cerrar; w.querySelector('#drc').onclick = cerrar;
@@ -1302,12 +1406,11 @@ function hojaDatos(r) {
       if (adm && (k || dir !== r.director)) { const x = await ds.adminReunion(r.id, ADMIN.token, { clave: k || undefined, director: dir !== r.director ? dir : undefined }); r.director = x.reunion.director; }
       const saved = await ds.updateReunion(r.id, { nombre: drn.value.trim(), fecha: drd.value, director: dir }, unlocked[r.id]);
       r.nombre = saved.nombre; r.fecha = saved.fecha; r.director = saved.director;
-      cerrar(); toast(k ? 'Datos y clave guardados.' : 'Datos de la reunión guardados.'); const y = scrollY; editSes(r); scrollTo(0, y);
+      cerrar(); toast(k ? 'Datos y clave guardados.' : 'Datos de la reunión guardados.'); listo(); const y = scrollY; editSes(r); scrollTo(0, y);
     } catch (x) { er.textContent = x.message || 'No se pudo guardar.'; }
   };
   drn.focus({ preventScroll: true });
-  if (!reduced()) { q('.tsheet').animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 240, easing: EASE });
-                    q('.veil').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 }); }
+  abrirHoja(w);
 }
 
 /** Admin con sesión de Google vigente (no en el modo demo). */
@@ -1340,7 +1443,13 @@ function editSes(r) {
         <button type="button" class="primary" id="mbok" disabled>Crear y ordenar partes</button><button type="button" id="mbc">Cancelar</button></div>
     </div>
     <button type="button" class="primary" id="ok">Listo</button></div>`;
-  const re = () => { persist(r); const y = scrollY; editSes(r); scrollTo(0, y); };
+  // Al redibujar, cada fila se desliza desde donde estaba (ver moverFilas). filas = las canciones tal como se dibujaron.
+  const filas = r.canciones.slice(), idx = li => { const b = li.querySelector('[data-pa]'); return b ? +b.dataset.pa : -1; };
+  const re = () => {
+    const A = medirFilas($('ol.list'), li => filas[idx(li)]), fr = $('.form')?.getBoundingClientRect();
+    persist(r); const y = scrollY; editSes(r); scrollTo(0, y);
+    moverFilas(A, $('ol.list'), li => r.canciones[idx(li)], [[$('.form'), fr]]);
+  };
   const swap = (a, b) => { [r.canciones[a], r.canciones[b]] = [r.canciones[b], r.canciones[a]]; re(); };
   $('#cfg').onclick = () => hojaDatos(r);
   $$('[data-up]').forEach(b => b.onclick = () => swap(+b.dataset.up - 1, +b.dataset.up));
@@ -1372,15 +1481,18 @@ function editSes(r) {
   // ---- Crear medley: canciones (búsqueda en vivo) y tono de inicio; después se abre el editor de partes.
   const med = [], mbx = $('#mbx'), mbq = $('#mbq'), mbs = $('#mbs'), mbt = $('#mbt');
   let tonoElegido = false;
-  const pintaMed = () => {
+  let pintados = [];
+  const pintaMed = sinAnim => {
+    const A = sinAnim ? new Map() : medirFilas($('#mbl'), (li, k) => pintados[k]);
     $('#mbl').innerHTML = med.map((s, k) => `<li>${med.length > 1 ? `<button type="button" class="sh" data-mh="${k}" aria-label="Mover ${esc(s.titulo)} (flechas arriba y abajo)"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h12"/></svg></button>` : ''}<span class="num">${k + 1}</span><b>${esc(s.titulo)}</b><span class="key">${esc(tonoInicial(s))}</span></li>`).join('');
+    moverFilas(A, $('#mbl'), (li, k) => med[k]); pintados = med.slice();
     const L = [...$('#mbl').children];
     // Deslizar a la izquierda (o Suprimir en la manija) la quita; "Deshacer" la vuelve a su lugar.
     const quitar = k => { const [x] = med.splice(k, 1); pintaMed(); avisoDeshacer('Canción quitada', () => { med.splice(k, 0, x); pintaMed(); }); };
     deslizar(L, quitar);
     L.forEach((li, k) => { const h = li.querySelector('[data-mh]'); if (h) h.addEventListener('keydown', e => { if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); quitar(k); } }); });
     arrastrar($('#mbl'), L.map(li => [li]), L.map(li => li.querySelector('[data-mh]')), (a, b, tecla) => {
-      const [x] = med.splice(a, 1); med.splice(b, 0, x); pintaMed(); if (tecla) { const f = $(`[data-mh="${b}"]`); if (f) f.focus(); }
+      const [x] = med.splice(a, 1); med.splice(b, 0, x); pintaMed(tecla); if (tecla) { const f = $(`[data-mh="${b}"]`); if (f) f.focus(); }
     });
     if (!tonoElegido) { const t = med[0] ? tonoInicial(med[0]) : ''; mbt.innerHTML = KEYS.map(k => `<option${k === t ? ' selected' : ''}>${k}</option>`).join(''); }
     $('#mbok').disabled = med.length < 2;
@@ -1435,7 +1547,11 @@ function deslizar(items, onBorrar) {
         const tapa = e => { e.stopPropagation(); e.preventDefault(); };
         li.addEventListener('click', tapa, { capture: true, once: true }); setTimeout(() => li.removeEventListener('click', tapa, { capture: true }), 400);
       };
-      const suelta = () => { const borra = activo && -dx > li.offsetWidth / 3; fin(); if (borra) onBorrar(k); };
+      const suelta = () => { const borra = activo && -dx > li.offsetWidth / 3;
+        if (borra && !reduced()) { const t0 = li.style.translate, o0 = +li.style.opacity || 1; li.classList.add('ido'); fin();
+          li.animate([{ translate: t0, opacity: o0 }, { translate: '-100% 0', opacity: 0 }], { duration: T.filaFuera, easing: EASE, fill: 'forwards' }).finished.then(() => onBorrar(k), () => {});
+          return; }
+        fin(); if (borra) onBorrar(k); };
       li.addEventListener('pointermove', mueve); li.addEventListener('pointerup', suelta); li.addEventListener('pointercancel', fin);
     });
   });
@@ -1469,8 +1585,9 @@ function arrastrar(lista, grupos, handles, onDrop) {
       h.onpointermove = e2 => { py = e2.clientY; pinta(); };
       h.onpointerup = h.onpointercancel = () => {
         cancelAnimationFrame(raf); h.onpointermove = h.onpointerup = h.onpointercancel = null;
-        grupos.forEach(g => g.forEach(x => { x.style.translate = ''; x.classList.remove('lift'); })); lista.classList.remove('drag', 'grupo');
+        // Primero se redibuja (así las filas se miden donde quedaron y se deslizan desde ahí) y después se limpia.
         if (dest !== k) onDrop(k, dest, false);
+        grupos.forEach(g => g.forEach(x => { x.style.translate = ''; x.classList.remove('lift'); })); lista.classList.remove('drag', 'grupo');
       };
     });
   });
@@ -1631,7 +1748,7 @@ function parts(r, i, abrirTono) {
       <button type="button" class="primary ok">Listo</button></div>`;
     app.append(w);
     const chipBtn = () => $(`[data-k="${j}"]`);
-    const cerrar = () => { w.remove(); document.removeEventListener('keydown', tecla); const b = chipBtn(); if (b) b.focus(); };
+    const cerrar = () => { cerrarHoja(w); document.removeEventListener('keydown', tecla); const b = chipBtn(); if (b) b.focus(); };
     const tecla = ev => { if (ev.key === 'Escape') cerrar(); };
     document.addEventListener('keydown', tecla);
     // Elegir el tono original quita el tono elegido (vuelve a seguir a la parte anterior como en la canción).
@@ -1640,8 +1757,7 @@ function parts(r, i, abrirTono) {
     w.querySelectorAll('[data-n]').forEach(b => b.onclick = () => poner(tonoMas(a.tono, +b.dataset.n)));
     w.querySelectorAll('[data-tk]').forEach(b => b.onclick = () => poner(b.dataset.tk));
     (w.querySelector('.tsheet [aria-pressed="true"]') || w.querySelector('.ok')).focus({ preventScroll: true });
-    if (!reduced()) { w.querySelector('.tsheet').animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: sinAnim ? 0 : 240, easing: EASE });
-                      w.querySelector('.veil').animate([{ opacity: 0 }, { opacity: 1 }], { duration: sinAnim ? 0 : 200 }); }
+    abrirHoja(w, sinAnim);
   };
   $$('[data-k]').forEach(b => b.onclick = () => hoja(+b.dataset.k));
   if (abrirTono != null) hoja(abrirTono, true);
@@ -1814,16 +1930,18 @@ function aplicarNuevos(enRender) {
 // A medio hacer: escribiendo, con una hoja o pregunta abierta, editando (reunión, partes, acordes), en Ajustes,
 // guardando o con la copia para imprimir. Ahí se espera: los datos nuevos entran al salir o al cerrar la hoja.
 const ocupada = () => { const a = document.activeElement;
-  return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || !!document.querySelector('.tsheet, .askf')
+  return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || !!document.querySelector('.tsheetw:not(.cierra) .tsheet, :not(.cierra) > .askf')
     || /^#\/(reunion\/[^/]+\/editar|reuniones\/nueva|ajustes)/.test(location.hash) || !!view.editAc || pendientes > 0
     || document.body.classList.contains('pcopia'); };
 const claveVista = (s, ctx) => ctx ? (ctx.item.pid || ctx.item.id || '') + '|' + ctx.item.tono : s.id;
 function redibujar() {
+  const F = firmas();   // lo que se ve antes (se compara después de redibujar)
   if (!aplicarNuevos(false)) return;
   const y = scrollY;
   if (view.song && /^#\/(cancion|reunion)\/[^/]+\/[^/]+$/.test(location.hash)) MANTENER = { hash: location.hash, k: claveVista(view.song, view.ctx), shift: view.shift };
   pantalla(); MANTENER = null;
   scrollTo(0, y);
+  resaltarCambios(F);
 }
 // Safari en iPhone solo muestra :active (botones que se achican al tocarlos) si la página escucha touchstart.
 document.addEventListener('touchstart', () => {}, { passive: true });

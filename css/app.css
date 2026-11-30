@@ -437,6 +437,13 @@ button.stamp.volver .stamp-l { opacity: 1; white-space: nowrap; }
 
 /* Cantante ⇄ Músico y transportar: fundidos cortos de los acordes (los dispara una clase en .lines). */
 @keyframes k-in   { from { opacity: 0; } }
+/* v80: hoja que se cierra (ya no se toca), resaltado corto y ✓ al guardar. */
+.tsheetw.cierra { pointer-events: none; }
+.resalta-pos { position: relative; }
+.resalta::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--ch); opacity: 0; pointer-events: none; animation: resalta .5s; }
+@keyframes resalta { 0% { opacity: 0; animation-timing-function: var(--ease-out); } 24% { opacity: .16; animation-timing-function: var(--ease-out); } 100% { opacity: 0; } }
+.listo { position: fixed; left: 0; right: 0; top: calc(12px + env(safe-area-inset-top)); z-index: 40; width: 40px; height: 40px; margin: 0 auto; display: grid; place-items: center; border-radius: 50%; background: var(--ok); color: #fff; box-shadow: 0 4px 14px rgba(20, 24, 40, .22); opacity: 0; pointer-events: none; }
+.listo svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .setlist.k-in .key { animation: k-in .16s var(--ease-out); }
 /* Cantante ⇄ Músico: cada renglón se acomoda desde su base (el tamaño de letra cambia entre los modos). */
 .lines [data-l], .lines .parte > .sec { transform-origin: 0 100%; }
