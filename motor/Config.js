@@ -7,6 +7,10 @@
 
 const GOOGLE_CLIENT_ID_ = '926061150112-trehviof2ot7cs8bfbn2blnbck934cl5.apps.googleusercontent.com';
 
+// Candado (30-11-2026): mientras sea true, el motor solo atiende iglesias con `prueba: true`
+// y nunca la carpeta de IBSI. Se pasa a false recién al pasar a estable con IBSI, con aprobación.
+const SOLO_PRUEBA = true;
+
 const IBSI = {
   rootId: '1-UJSGbhH7vfbSYpiOoygZ-R4e7MECFcD',
   planillaId: '1ocmmf1kmCtG7QJgUsnsxgl97w0ZECOJirydW1BuiwCU',
@@ -22,6 +26,7 @@ function guardarIglesias_(m) { PropertiesService.getScriptProperties().setProper
 function iglesia_(rootId) {
   const ig = medir_('iglesias', () => iglesias_()[rootId]);
   if (!rootId || !ig) throw apiError_('Iglesia no registrada en el motor.', 'iglesia');
+  if (SOLO_PRUEBA && (ig.prueba !== true || rootId === IBSI.rootId)) throw apiError_('Este motor es solo de prueba: no atiende esta iglesia.', 'solo-prueba');
   // El acceso a la carpeta se revisa una vez cada 10 minutos, no en cada pedido (29-11-2026).
   medir_('acceso', () => {
     const c = CacheService.getScriptCache(), k = 'acceso:' + rootId;

@@ -6,6 +6,7 @@ Todo lo definido con Lautaro durante el prototipo. La referencia visual y funcio
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2026-11-30 · **Candado del motor de PRUEBA (@54):** `SOLO_PRUEBA = true` en `motor/Config.js`; el motor rechaza toda iglesia sin `prueba: true` y la carpeta de IBSI (código `solo-prueba`). Se apaga solo al pasar a estable con IBSI, con aprobación.
 - 2026-11-30 · PENDIENTES limpio: lo terminado pasa a "Cerrado" en una línea; las mediciones de animaciones y velocidad (v75-v80) van a `referencia/mediciones.md`.
 - 2026-11-28 · Idioma: responder siempre en español (también en `CLAUDE.md`).
 - 2026-11-28 · Forma de trabajo: nada a `main`, ni a la planilla o el Drive de IBSI, ni a reuniones o datos de prueba, sin que Lautaro lo pida. Siempre publicar en `desarrollo` con push. Frenar al terminar cada pedido. (§0.1)
