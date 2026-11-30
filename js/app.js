@@ -200,14 +200,20 @@ const nombreDe = h => {
 };
 let NIVEL = 0, IGNORAR = 0, DESTINO = null, SALIR = 0, ULTIMO0 = INICIO;
 const st = d => ({ nav: 1, d });
-const go = (hash, dir) => {
+const irA = (hash, dir) => {
   const t = nivel(hash);
   if (t > NIVEL) { NAVDIR = dir || 'fwd'; history.pushState(st(t), '', hash); NIVEL = t; return render(); }
   if (t === NIVEL) { NAVDIR = dir || 'fwd'; history.replaceState(st(t), '', hash); return render(); }
   NAVDIR = 'back'; DESTINO = hash; history.go(t - NIVEL);     // vuelve; popstate dibuja
 };
-const replaceHash = hash => { history.replaceState(st(NIVEL), '', hash); guardarRuta(); PREV = location.hash; };
-const atras = () => { if (NIVEL > 0) { NAVDIR = 'back'; history.back(); } else go(location.hash || INICIO, 'back'); };
+// Con una ventana abierta (ver "Ventanas encima"), navegar saca antes su entrada del historial: así no quedan atrás muertos.
+const go = (hash, dir) => GUARD ? sacarGuarda(() => irA(hash, dir)) : irA(hash, dir);
+const replaceHash = hash => {
+  if (GUARD) { history.replaceState({ ...st(NIVEL), capa: 1 }, '', hash); GUARD_HASH = hash; }
+  else history.replaceState(st(NIVEL), '', hash);
+  guardarRuta(); PREV = location.hash; };
+const atras = () => GUARD ? sacarGuarda(atras0) : atras0();
+const atras0 = () => { if (NIVEL > 0) { NAVDIR = 'back'; history.back(); } else go(location.hash || INICIO, 'back'); };
 // Al abrir la app (también la PWA instalada que el sistema "restaura" con la última URL) se arranca siempre en
 // la pantalla principal. Solo una recarga dentro de la app (recargar o deslizar para actualizar) se queda donde
 // estaba: la última pantalla va en sessionStorage, que dura en una recarga pero no cuando se cierra la app.
@@ -221,7 +227,9 @@ function esRecarga() {
 function navInit() {
   if (!esRecarga()) { desdeInicio(''); history.replaceState(null, '', location.pathname + location.search + INICIO); }
   const h = location.hash || INICIO;
-  if (history.state && history.state.nav) { NIVEL = history.state.d; return; }   // recarga: el historial ya está armado
+  if (history.state && history.state.nav) { NIVEL = history.state.d;   // recarga: el historial ya está armado
+    if (history.state.capa) { IGNORAR++; history.back(); }               // se recargó con una ventana abierta: ya no está
+    return; }
   const cadena = []; for (let x = h; x; x = padre(x)) cadena.unshift(x);
   // Debajo del nivel 0 queda una entrada "salida": atrás en la pantalla principal pide confirmar.
   history.replaceState(st(-1), '', cadena[0]);
@@ -230,7 +238,10 @@ function navInit() {
   NIVEL = cadena.length - 1;
 }
 addEventListener('popstate', e => {
-  if (IGNORAR) { IGNORAR--; return; }
+  if (IGNORAR) { IGNORAR--; if (!IGNORAR) finGuarda(); return; }
+  // Atrás con una ventana abierta: la cierra como Cancelar (sin guardar) y la pantalla queda donde estaba.
+  if (GUARD) { GUARD = false; finGuarda(); const c = capas(); VISTOS = new Set(); if (c.length) c[c.length - 1].cerrar(); return; }
+  if (e.state && e.state.capa) { IGNORAR++; history.back(); return; }   // "adelante" hacia una ventana ya cerrada
   const s = e.state;
   if (!s || !s.nav) {                                           // URL tipeada a mano o entrada vieja: se adopta como está
     NIVEL = nivel(location.hash); history.replaceState(st(NIVEL), '', location.hash || INICIO); return render();
@@ -245,6 +256,42 @@ addEventListener('popstate', e => {
   if (DESTINO && location.hash !== DESTINO) history.replaceState(st(NIVEL), '', DESTINO);
   DESTINO = null; render();
 });
+// ---------- Ventanas encima de la pantalla y el atrás (v84, SPEC §0) ----------
+// Todo lo que se abre encima (vista previa de temas, hojas, confirmaciones, clave, menús chicos, buscador de canciones,
+// creador de medley, nombre nuevo, modo edición de acordes) suma UNA entrada al historial (la "guarda", misma URL).
+// El atrás del celular o de la compu saca la guarda y cierra lo de más arriba como Cancelar, sin guardar nada. Si se
+// cierra con sus botones (Cancelar, Aplicar, Guardar…), la guarda se saca sola: el atrás siguiente sube de nivel.
+// Se detecta mirando la página (MutationObserver), así cada ventana no tiene que avisar.
+let GUARD = false, GUARD_HASH = null, TRAS_GUARD = null, VISTOS = new Set();
+const tecleaEscape = el => el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+const abierta = el => !!el && el.isConnected && !el.closest('.cierra, [hidden]');
+/** Lo que está abierto encima, de abajo hacia arriba: { k (para reconocerla), cerrar (como Cancelar) }. */
+function capas() {
+  const c = [], pone = (k, cerrar) => c.push({ k, cerrar });
+  if (view.editAc && $('#edok')) pone('ed:' + view.editAc, () => $('#edok')?.click());
+  const mbx = $('#mbx'); if (abierta(mbx)) pone(mbx, () => $('#mbc')?.click());
+  const sg = $('#sg'); if (abierta(sg) && sg.firstElementChild) pone(sg, () => { sg.innerHTML = ''; $('#ad')?.blur(); });   // la lista del medley va con su recuadro
+  $$('.newp').forEach(b => pone(b, () => b.lastElementChild.click()));
+  document.querySelectorAll('.tsheetw:not(.cierra)').forEach(w => pone(w, () => tecleaEscape(document)));
+  document.querySelectorAll('.askf').forEach(f => { if (abierta(f)) pone(f, () => { const n = f.querySelector('#n, #cx'); if (n) n.click(); else cerrarAviso(f.parentElement); }); });
+  document.querySelectorAll('.pop').forEach(p => pone(p, () => tecleaEscape(document)));
+  const v = document.querySelector('.vista:not(.cierra)'); if (v) pone(v, () => tecleaEscape(v));
+  return c;
+}
+function sacarGuarda(luego) { if (!GUARD) return luego?.(); GUARD = false; TRAS_GUARD = luego || null; IGNORAR++; history.back(); }
+function finGuarda() {   // ya se volvió a la entrada de la pantalla
+  if (GUARD_HASH && location.hash !== GUARD_HASH) history.replaceState(st(NIVEL), '', GUARD_HASH);
+  GUARD_HASH = null; const f = TRAS_GUARD; TRAS_GUARD = null; f?.();
+}
+function revisarCapas() {
+  const c = capas(), nueva = c.some(x => !VISTOS.has(x.k));
+  VISTOS = new Set(c.map(x => x.k));
+  if (nueva && !GUARD && !TRAS_GUARD) { GUARD = true; history.pushState({ ...st(NIVEL), capa: 1 }, '', location.hash); }
+  else if (!c.length && GUARD) sacarGuarda();
+}
+let REVISA = false;
+new MutationObserver(() => { if (REVISA) return; REVISA = true; queueMicrotask(() => { REVISA = false; revisarCapas(); }); })
+  .observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
 // Links internos (#/…): pasan por go para respetar los niveles.
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href^="#/"]'); if (!a || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -2003,7 +2050,7 @@ function abrirVista(e, desde, alAplicar) {
   w.focus({ preventScroll: true });
   let cerrada = false;
   const cerrar = aplicar => {
-    if (cerrada) return; cerrada = true; VISTA_AJUSTE = null;
+    if (cerrada) return; cerrada = true; VISTA_AJUSTE = null; w.classList.add('cierra');
     removeEventListener('hashchange', alNavegar); w.removeEventListener('keydown', teclas);
     document.body.classList.remove('con-vista');
     if (aplicar) alAplicar();
