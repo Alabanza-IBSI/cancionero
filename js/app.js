@@ -2176,13 +2176,21 @@ document.addEventListener('touchstart', () => {}, { passive: true });
 document.addEventListener('focusout', () => setTimeout(() => NUEVOS && redibujar(), 0));
 document.addEventListener('click', () => setTimeout(() => NUEVOS && redibujar(), 60));
 
+// Nombre de la iglesia en el encabezado: el guardado en el teléfono al instante y el del motor en paralelo con la carga
+// (SPEC §0, 30-11-2026: sin nombre fijo en index.html, que mostraba "IBSI MAS" hasta que respondía el motor).
+const ponerIglesia = n => { const c = document.querySelector('.church'); if (c && n) c.textContent = 'Alabanza · ' + n; };
+if (ds.info) {
+  try { INFO = ds._read('info', {}) || {}; } catch (e) { INFO = {}; }
+  ponerIglesia(INFO.nombre);
+  ds.info().then(i => { INFO = i || {}; ponerIglesia(INFO.nombre); }).catch(() => {});
+}
+
 (async () => {
   let guardado;
   try { guardado = await load(); }
   catch (e) { app.innerHTML = `<p class="err">${esc(e.message)} Revisá la conexión y recargá la página.</p>`; return; }
   navInit(); paintStatus(); render();
   if (guardado) porDetras();
-  if (ds.info) ds.info().then(i => { INFO = i || {}; const c = document.querySelector('.church'); if (c && INFO.nombre) c.textContent = 'Alabanza · ' + INFO.nombre; }).catch(() => {});
   if ('serviceWorker' in navigator) {
     // Versión nueva: al abrir la app o al volver a ella (desde segundo plano) se busca un sw.js nuevo; cuando
     // toma el control, la página se recarga sola en la misma pantalla (después de terminar los guardados pendientes).
