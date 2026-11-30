@@ -561,16 +561,17 @@ function setTabs(w) { document.body.dataset.screen = w || 'detail'; }
 
 // ---------- Estado de conexión ----------
 const statusEl = document.getElementById('status');
+let VER = '';   // versión cargada ("v87 · motor @51"), junto a "Actualizado…" en Ajustes (v87)
 function paintStatus() {
   const s = ds.status(), d = s.updatedAt ? new Date(s.updatedAt) : null;
   const hm = d ? String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : '';
   const isToday = d && isoOf(d) === isoOf(new Date());
   const when = d ? (isToday ? 'hoy ' + hm : fmt(isoOf(d)).slice(0, 5)) : '';
   statusEl.dataset.online = s.online;
-  statusEl.innerHTML = `<span class="dot" aria-hidden="true"></span><span>${s.online
+  statusEl.innerHTML = `<span class="dot" aria-hidden="true"></span><span class="info"><span>${s.online
     ? (d ? 'Actualizado ' + esc(when) : 'Conectado')
-    : 'Sin conexión' + (d ? ' · datos del ' + esc(isToday ? 'hoy' : fmt(isoOf(d)).slice(0, 5)) : '')}</span>
-    ${s.online ? `<button type="button" id="refresh"${ACTUALIZANDO ? ' disabled>Actualizando…' : '>Actualizar'}</button>` : ''}${s.source === 'demo' ? '<span class="demo">Modo demo</span>' : ''}`;
+    : 'Sin conexión' + (d ? ' · datos del ' + esc(isToday ? 'hoy' : fmt(isoOf(d)).slice(0, 5)) : '')}</span>${VER ? `<span class="vapp" aria-label="Versión cargada">${esc(VER)}</span>` : ''}${s.source === 'demo' ? '<span class="demo">Modo demo</span>' : ''}</span>
+    ${s.online ? `<button type="button" id="refresh"${ACTUALIZANDO ? ' disabled>Actualizando…' : '>Actualizar'}</button>` : ''}`;
   const b = document.getElementById('refresh');
   // Actualizar: datos del motor al momento (la planilla también) y, si hay una versión nueva de la app, la trae ya:
   // el service worker nuevo toma el control y la página se recarga sola en la misma pantalla.
@@ -1967,9 +1968,9 @@ function settings() {
       <div class="seg" role="radiogroup" aria-label="Tema">${[['', 'Zafiro'], ...Object.entries(TEMAS).map(([v, x]) => [v, x.nombre])].map(([v, t]) =>
         `<button type="button" role="radio" data-estilo="${v}" aria-checked="${(TEMAS[P.estilo] ? P.estilo : '') === v}">${esc(t)}</button>`).join('')}</div>` : ''}</section>
     <section class="adm"><h3>Administración</h3><div id="adm"></div></section>
-    <p class="vapp" id="vapp" aria-label="Versión cargada"></p>`;
+`;
   activarInstalar();
-  versionApp().then(v => { const e = $('#vapp'); if (e) e.textContent = [v, CONFIG.versionMotor?.[CONFIG.entorno] && 'motor ' + CONFIG.versionMotor[CONFIG.entorno]].filter(Boolean).join(' · '); });
+  if (!VER) versionApp().then(v => { VER = [v, CONFIG.versionMotor?.[CONFIG.entorno] && 'motor ' + CONFIG.versionMotor[CONFIG.entorno]].filter(Boolean).join(' · '); paintStatus(); });
   $$('[data-tema]').forEach(b => b.onclick = () => { P.tema = b.dataset.tema; savePrefs(); aplicarTema();
     $$('[data-tema]').forEach(x => x.setAttribute('aria-checked', String(x === b))); });
   // Tema (v82): el que está puesto no hace nada; otro abre la vista previa, y "Aplicar" lo deja guardado en este dispositivo.

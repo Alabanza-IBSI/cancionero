@@ -668,5 +668,10 @@ body:not([data-screen="ajustes"]) .status { display: none; }
 .acsheet .acav { margin: 8px 0 0; padding-left: 18px; color: var(--danger); font-size: 13px; }
 .acsheet .acav:empty { display: none; }
 
-/* Versión cargada al final de Ajustes (v85): chica y discreta. */
-.vapp { margin: 28px 0 8px; text-align: center; font: 500 12px var(--f-key, ui-monospace, monospace); color: var(--mute); letter-spacing: .02em; }
+/* Versión cargada (v87): junto a "Actualizado…", chica y discreta; Actualizar va contra la derecha. */
+.status .vapp { font: 500 11.5px var(--f-key, ui-monospace, monospace); color: var(--mute); letter-spacing: .01em; opacity: .85; }
+.status { flex-wrap: nowrap; }
+/* Texto, versión y "Modo demo" juntos a la izquierda (si no entran, la versión baja, chica); Actualizar contra la derecha. */
+.status .info { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 1px; }
+.status .info .demo { margin-left: 0; align-self: center; }
+.status #refresh { flex: none; margin-left: auto; }
