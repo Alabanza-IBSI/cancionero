@@ -97,6 +97,11 @@ function armarGrupos() {
 }
 // Etiqueta del tono en el encabezado (mismas reglas que la agrupación): "Tono original X" (del intérprete),
 // si no "Tono habitual X" (el que más se repite en el Registro; empate: el más reciente), si no "Tono registrado X" (el del Word).
+// "▶ Escuchar" (v92): link de YouTube / YouTube Music de la planilla (columna Link). Si no es válido, no hay botón.
+// Se abre afuera (app de YouTube en el celular, pestaña nueva en la compu).
+const LINK_YT = /^https?:\/\/(www\.|m\.|music\.)?(youtube\.com\/(watch\?v=|shorts\/|live\/)|youtu\.be\/)[\w-]{11}([?&#][\w=&%.-]*)?$/;
+const escuchar = s => s && LINK_YT.test(String(s.link || '').trim())
+  ? ` <a class="escuchar" href="${esc(String(s.link).trim())}" target="_blank" rel="noopener noreferrer" aria-label="Escuchar ${esc(s.titulo)} en YouTube">▶ Escuchar</a>` : '';
 function tonoMeta(s) {
   if (s.metaVista) return esc(s.metaVista);     // canción fija de la vista previa: lo mismo que se ve en la lista
   if (s.tonoOriginal) return 'Tono original ' + esc(s.tonoOriginal);
@@ -679,7 +684,7 @@ function pickMode(s) {
        <div class="hist-row"><span>Tono última vez</span><b class="kc">${esc(last.t)}</b></div>` : ''}
        ${names.length ? `<div class="hist-row pp"><label><span>Tono por persona</span> <select id="pp"><option value="">Elegir…</option>${names.map(p => `<option>${esc(p)}</option>`).join('')}</select></label><span id="ppo" aria-live="polite"></span></div>` : ''}</div>`;
   app.innerHTML = `${back()}
-  <header class="songhead"><div><h2 class="title">${esc(s.titulo)}</h2><p class="meta">${[esc(interp(s)), `${tonoMeta(s)}${s.bpm ? ' · ' + esc(s.bpm) + ' BPM' : ''}`].filter(Boolean).join(' · ')}</p></div>${stamp(shOrig(s) ? keyAt(s, shOrig(s)) : s.tono, shOrig(s) ? (s.tonoOriginal ? 'Tono original' : 'Tono habitual') : !REP[s.id] ? (s.tonoOriginal && s.tono === String(s.tonoOriginal).split(/\s*[-→]\s*/)[0] ? 'Tono original' : 'Tono') : REP[s.id].regla === 1 ? 'Tono original' : REP[s.id].regla === 2 ? 'Tono más usado' : 'Tono original no registrado')}</header>
+  <header class="songhead"><div><h2 class="title">${esc(s.titulo)}</h2><p class="meta">${[esc(interp(s)), `${tonoMeta(s)}${s.bpm ? ' · ' + esc(s.bpm) + ' BPM' : ''}`].filter(Boolean).join(' · ')}${escuchar(s)}</p></div>${stamp(shOrig(s) ? keyAt(s, shOrig(s)) : s.tono, shOrig(s) ? (s.tonoOriginal ? 'Tono original' : 'Tono habitual') : !REP[s.id] ? (s.tonoOriginal && s.tono === String(s.tonoOriginal).split(/\s*[-→]\s*/)[0] ? 'Tono original' : 'Tono') : REP[s.id].regla === 1 ? 'Tono original' : REP[s.id].regla === 2 ? 'Tono más usado' : 'Tono original no registrado')}</header>
   <p class="ask">¿Cómo la vas a usar?</p>${modeChooser()}${hist}${fichaDatos(s)}`;
   $$('[data-mode]').forEach(b => b.onclick = () => go(`#/cancion/${s.id}/${b.dataset.mode}`));
   $$('[data-dato]').forEach(b => b.onclick = () => editarDato(s, b.dataset.dato));
@@ -904,7 +909,7 @@ function hojaHTML(v, atras = back()) {
   // Recuadro del tono en una reunión: "Reunión" si está en el tono del director; si se transportó, botón "↺ Volver a X".
   const shReu = c ? shiftTo(s, c.tono) : 0, enReu = !!c && shift === shReu, kReu = c ? showKey(c.tono, P.not) : '';
   // Encabezado: intérprete · tono original (y BPM) en un renglón; "Dirige X" abajo, solo si hay director.
-  const meta = [esc(interp(s)), s.medley ? 'Medley' : `${tonoMeta(s)}${s.bpm ? ' · ' + esc(s.bpm) + ' BPM' : ''}`].filter(Boolean).join(' · ')
+  const meta = [esc(interp(s)), s.medley ? 'Medley' : `${tonoMeta(s)}${s.bpm ? ' · ' + esc(s.bpm) + ' BPM' : ''}`].filter(Boolean).join(' · ') + escuchar(s)
     + (ctx && ctx.quien ? `</p><p class="meta"><b>Dirige ${esc(ctx.quien)}</b>` : '');
   const html = `${atras}
   <article class="sheet">

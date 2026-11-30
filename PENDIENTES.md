@@ -1,9 +1,10 @@
 # Pendientes
 
-Estado al 30-11-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibsi.github.io/cancionero/, rama `desarrollo`, app v91 (Cerrar sesión abajo y en rojo); motor de PRUEBA @51, conversor 17; PRUEBA reimportada el 29-11 por Lautaro, con los Word corregidos (290 canciones, títulos de la planilla aplicados). Nada en `main` ni en IBSI.
+Estado al 30-11-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibsi.github.io/cancionero/, rama `desarrollo`, app v92 ("▶ Escuchar" con link de YouTube); motor de PRUEBA @52, conversor 17; PRUEBA reimportada el 29-11 por Lautaro, con los Word corregidos (290 canciones, títulos de la planilla aplicados). Nada en `main` ni en IBSI.
 Antes de empezar: leer `referencia/SPEC.md` §0 (Registro de decisiones).
 
 ## 1. En curso / sin terminar (estado real)
+- **"▶ Escuchar" (v92, motor @52, 30-11)** — Hecho: columna Link (J) en la planilla de PRUEBA con 38 links seguros de la planilla vieja (comparada antes/después: solo cambió J3 y 38 celdas de J); 16 de esas filas no tienen Word en PRUEBA (no se ven en la app). El motor manda el link a 37 Word. Botón en la canción, probado a 375, 412 y 1180×820, tres temas, claro y oscuro, Músico y Cantante, con PRUEBA solo leyendo. **Falta (Lautaro):** decidir los 42 links dudosos (tabla en el chat del 30-11) y probar que abre la app de YouTube en el Samsung.
 - **Administración en Ajustes (v91, 30-11)** — Hecho: Importar arriba; "Ingresaste como …" y "Cerrar sesión" (rojo) abajo de todo. Probado a 412 px en oscuro con una sesión simulada (sin importar). **Falta:** OK de Lautaro en el celular.
 - **Reuniones duplicadas al crear (v90, 30-11)** — Hecho: un solo envío a la vez en "Crear reunión" (botón desactivado, "Creando…"). Probado en demo: tres toques seguidos crean una sola reunión. **Falta:** que Lautaro lo pruebe con PRUEBA desde el celular; las reuniones duplicadas que ya se crearon hay que borrarlas a mano.
 - **Historial como botón flotante (v89, 30-11)** — Hecho: botón redondo abajo a la derecha en Reuniones (calendario con tilde), sin la fila de Historial. Probado en demo a 412×915, 375×420 y 1180×820, en los tres temas, claro y oscuro (18 px de cada borde, nunca tapa la última reunión), ida y vuelta con la animación, y que no aparece sin reuniones pasadas. Lautaro lo vio bien en el celular con varias reuniones (30-11).

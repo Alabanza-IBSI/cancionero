@@ -401,7 +401,7 @@ function datosPlanilla_(ig, fresco) {
   const out = {};
   try {
     const t = medir_('planilla-leer', () => filasCanciones_(ig)), H = t.headers, cT = col_(H, /cancion|titulo|nombre/), cI = col_(H, /interprete|artista|autor/),
-          cK = col_(H, /tono original/), cB = col_(H, /bpm/), cC = col_(H, /confianza/);
+          cK = col_(H, /tono original/), cB = col_(H, /bpm/), cC = col_(H, /confianza/), cL = col_(H, /^link$|^enlace$/);
     if (cT >= 0) t.rows.forEach(r => {
       const n = norm_(r[cT]); if (!n) return;
       const x = {}, i = cI >= 0 ? String(r[cI]).trim() : '', to = cK >= 0 ? String(r[cK]).trim() : '', b = cB >= 0 ? +r[cB] : 0;
@@ -409,6 +409,8 @@ function datosPlanilla_(ig, fresco) {
       if (i && i !== '-') x.i = i.slice(0, 200);
       if (to && TONO_ORIG_.test(to)) x.t = to.replace(/\s*[-–]\s*/g, '-');
       if (alta && b >= 20 && b <= 400) x.b = Math.round(b);
+      // Link para escuchar (30-11-2026): solo YouTube / YouTube Music; si no es válido, no se manda.
+      const l = cL >= 0 ? linkYoutube_(r[cL]) : ''; if (l) x.l = l;
       if (Object.keys(x).length) out[n] = x;
     });
   } catch (e) { return {}; }
@@ -420,6 +422,11 @@ function datosPlanilla_(ig, fresco) {
  * revisión "vN" al final ("Tus cuerdas de amor (Julio)", que alcanza a todos sus tonos). Si una fila cae en Word que hoy tienen
  * intérpretes distintos, no se aplica: no sabe cuál es y se perdería una versión.
  */
+/** Link de YouTube válido (watch, youtu.be, shorts, live o YouTube Music), o ''. */
+function linkYoutube_(v) {
+  const t = String(v == null ? '' : v).trim();
+  return /^https?:\/\/(www\.|m\.|music\.)?(youtube\.com\/(watch\?v=|shorts\/|live\/)|youtu\.be\/)[\w-]{11}([?&#][\w=&%.-]*)?$/.test(t) ? t.slice(0, 300) : '';
+}
 function conPlanilla_(songs, P) {
   if (!P || !Object.keys(P).length) return songs;
   const word = s => String(s.fuente || '').replace(/\.docx$/i, '');
@@ -441,6 +448,7 @@ function conPlanilla_(songs, P) {
     if (x.i) { o.interprete = x.i; o.interpreteDePlanilla = true; }
     if (x.t && !s.tonoOriginal) o.tonoOriginal = x.t;
     if (x.b && !s.bpm) o.bpm = x.b;
+    if (x.l) o.link = x.l;
     return o;
   });
 }
