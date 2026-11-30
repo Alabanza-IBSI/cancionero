@@ -6,7 +6,8 @@ Todo lo definido con Lautaro durante el prototipo. La referencia visual y funcio
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
-- 2026-11-30 · **Etapas:** se cierra el pulido en PRUEBA; la siguiente es la carga de canciones nuevas con bandeja de revisión, todavía sin IBSI. Pasar a estable con IBSI recién después de la devolución de la banda. Datos corregidos en la planilla de PRUEBA con autorización: Al estar aqui → Marcos Witt ft. Taya, F#; Jesucristo basta → Un Corazón ft. Living, Ab, 138 BPM.
+- 2026-11-30 · **Etapa nueva: carga de canciones, roles y revisiones (diseño de Lautaro; reemplaza la bandeja que aprobaba antes de publicar):** se publica primero y se revisa después. Solo diseño, sin programar. (1) "Cargar canción" pide iniciar sesión con Google; dos formas: "Pegar todo" (reconoce partes y acordes, se ve cómo quedó, opcional "Corregir partes") y "Armar por partes" (tipos de parte, numeración automática, "Repetir parte" con x2, acordes arriba de la letra, vista previa Músico/Cantante, arrastrar). Datos opcionales: Nombre, Intérprete, Tono (sugerido), BPM, Link; nombre repetido → "¿Es otra versión?" con la regla de versiones. Sin PDF ni links de páginas de acordes. (2) Al publicar: bien → se ve al instante con "Nueva · sin revisar"; acordes no reconocibles → solo la letra ("sin acordes todavía"); ni la letra → no se publica y se avisa que quedó guardado para el administrador. Las tres llegan a "Revisiones pendientes" con el texto original, quién, cuándo y el motivo. (3) Revisar: corregir, aprobar o rechazar; al aprobar se genera el Word en "Letra y Acordes" con el formato de los Word actuales; el Dueño guarda la copia local. (4) Roles: Dueño (Lautaro, no se puede quitar), Administrador, Usuario con cuenta; permisos en la tabla de §13.1 (borrar Word del Drive, borrar reuniones sin clave y Cuentas: solo Dueño; ✎ con valor del Administrador avisa al Dueño). (5) Ajustes: "Revisiones pendientes" con numerito (también en el botón de Ajustes del Inicio) para Dueño y Administrador; "Cuentas" y avisos para el Dueño. (§4, §9, §13)
+- 2026-11-30 · **Etapas:** se cierra el pulido en PRUEBA; la siguiente es la carga de canciones nuevas ~~con bandeja de revisión~~ (reemplazado el mismo día: se publica primero y se revisa después, §13), todavía sin IBSI. Pasar a estable con IBSI recién después de la devolución de la banda. Datos corregidos en la planilla de PRUEBA con autorización: Al estar aqui → Marcos Witt ft. Taya, F#; Jesucristo basta → Un Corazón ft. Living, Ab, 138 BPM.
 - 2026-11-30 · Decisiones de Lautaro: los 42 links dudosos de ▶ Escuchar quedan sin link (se cargan a mano más adelante); `IMPRESION_GRANDE` queda prendida; Agnus Dei [G] se iguala a [A] llevado a G; "(Sube a X)" y las aclaraciones entre paréntesis se ven bien; los renglones largos de Al que está sentado en el trono (Edgar) y Alabaré al Señor (Anástasis) siguen en revisión. `ANIMACIONES` queda prendida como interruptor interno.
 - 2026-11-30 · Tests: `node pruebas/conversor.test.mjs` (reglas de paréntesis, acordes reconocidos, títulos, tono del primer renglón) y `node pruebas/tonos.test.mjs`; correr los dos antes de tocar el conversor o el motor. Archivos de referencia que ya no se usan (prototipo, convert.py, songs.json viejo, propuestas de diseño) en `referencia/archivo/`.
 - 2026-11-30 · **Candado del motor de PRUEBA (@54):** `SOLO_PRUEBA = true` en `motor/Config.js`; el motor rechaza toda iglesia sin `prueba: true` y la carpeta de IBSI (código `solo-prueba`). Se apaga solo al pasar a estable con IBSI, con aprobación.
@@ -117,6 +118,8 @@ Es multi-iglesia: cada iglesia conecta su propio Google Drive. Es gratis y sin f
   Tiene que existir la opción "Volver a la versión anterior". Si el admin no acepta, la iglesia sigue en su versión.
 
 ## 4. Roles
+
+> **Etapa nueva (30-11-2026):** los roles con cuenta de Google (Dueño, Administrador, Usuario con cuenta) y sus permisos están en §13.1 y mandan sobre esta tabla donde se cruzan. Proponer canciones nuevas ya no es sin cuenta: pide iniciar sesión (§13.2).
 
 | Rol | Cómo entra | Puede |
 |---|---|---|
@@ -484,6 +487,8 @@ Es multi-iglesia: cada iglesia conecta su propio Google Drive. Es gratis y sin f
 
 ## 9. Carga de canciones nuevas
 
+> **Reemplazado en parte (30-11-2026):** la carga de canciones nuevas y su revisión pasan a §13 (se publica primero y se revisa después; con cuenta de Google; sin PDF). De esta sección siguen valiendo: que la app nunca busca cifrados de internet, "Sugerir corrección" (fuera de esta etapa), el modo "corregir acordes" y la importación desde la carpeta. Lo de "Canción nueva" y "Pendientes de revisión" de abajo queda como historia.
+
 **Generales:**
 - **Borradores:** se pueden usar en reuniones con la marca "sin revisar". El admin los aprueba.
 - **Modo "corregir acordes" (admin):** tocar un acorde y moverlo a otra sílaba. Corrige la base: se guarda en `Datos/correcciones.json` (ver 5).
@@ -551,6 +556,75 @@ Es multi-iglesia: cada iglesia conecta su propio Google Drive. Es gratis y sin f
 
 ## 12. Pendiente de definir (no inventar; preguntar)
 
+- Etapa de carga y revisiones (§13): cómo se borra una canción ya subida al Drive (¿a la papelera del Drive, recuperable?); qué pasa con las reuniones que usan una canción rechazada o borrada; si "Rechazar" pide motivo y si el usuario lo ve; si la app tiene que avisarle algo al usuario cuando su canción se aprueba o rechaza; cuántas cargas por minuto se permiten por cuenta.
 - Licencias de letras (por ejemplo, CCLI): lo consulta la directora.
 - Empaquetar como APK (Bubblewrap/Capacitor): más adelante y solo para Android.
 - Registro desde documentos de domingo y reuniones del mismo día: definir cómo se evitan duplicados (por ahora, la reunión tiene prioridad).
+
+## 13. Carga de canciones, roles y revisiones (etapa nueva, diseño del 30-11-2026)
+
+Diseño de Lautaro para la etapa siguiente. **Reemplaza** la bandeja "Pendientes de revisión" que aprobaba antes de publicar (§9) y la carga sin cuenta de §4 y §9: ahora **se publica primero y se revisa después**. Todo se prueba primero en PRUEBA; nada con IBSI. Todavía no está programado.
+
+### 13.1 Roles (cuentas de Google)
+
+| Rol | Quién |
+|---|---|
+| Dueño | Lautaro (en cada iglesia, quien la creó). No se puede quitar. |
+| Administrador | Las cuentas que nombra el Dueño. |
+| Usuario con cuenta | Cualquiera que inició sesión con Google. |
+| Sin cuenta | Igual que hoy (§4: ver, transponer, ensayo, reuniones con clave). No carga canciones. |
+
+| Acción | Dueño | Administrador | Usuario con cuenta |
+|---|---|---|---|
+| Cargar canción | sí | sí | sí |
+| Revisar: corregir, aprobar, rechazar o borrar canciones cargadas por usuarios | sí | sí | no |
+| Borrar canciones ya subidas al Drive (Word en "Letra y Acordes") | sí | no | no |
+| Corregir datos que ya tienen valor (✎: intérprete, tono original, BPM) | sí | sí (al Dueño le llega un aviso) | no |
+| Importar canciones de Drive | sí | sí | no |
+| Editar reuniones sin clave | sí | sí | no |
+| Borrar reuniones sin clave | sí | no | no |
+| Ver "Cuentas", nombrar y sacar administradores | sí | no | no |
+
+- Completar datos **vacíos** sigue abierto a cualquiera, sin cuenta (§5).
+- Esto reemplaza al "Admin de iglesia" de §4 en lo que se cruza: hoy el admin borra reuniones sin clave; con este diseño, solo el Dueño.
+- El motor verifica el rol en cada acción (como hoy `verificarAdmin_`); la app solo esconde lo que no corresponde.
+
+### 13.2 Cargar canción
+
+Apartado "Cargar canción". Pide iniciar sesión con Google (para registrar quién cargó); sin sesión, el apartado muestra solo "Iniciar sesión".
+
+**Dos formas:**
+1. **"Pegar todo":** se pega la canción entera y se toca **Publicar**. La app intenta reconocer las partes (Intro, Estrofa 1, CORO, PRE-CORO, Parte I, etc.; mismas reglas de títulos de §6) y los acordes. Después de pegar se ve cómo quedó; opcional, **"Corregir partes"** abre el armador ya completado con lo reconocido.
+2. **"Armar por partes" (armador):**
+   - botones de tipo de parte: Intro, Estrofa, Precoro, Coro, Puente, Interludio, Final y "Otro…" (título libre);
+   - numeración automática (Estrofa 1, Estrofa 2…);
+   - **"Repetir parte":** agrega otra vez una parte ya cargada ([Coro]) sin volver a pegarla, con su "x2";
+   - cada parte se pega con los acordes arriba de la letra, como en los Word;
+   - vista previa en vivo, en Músico y en Cantante;
+   - reordenar las partes arrastrando.
+
+**Datos (todos opcionales):** Nombre, Intérprete, Tono (sugerido por los acordes), BPM, Link (como la columna Link, §5).
+- Si el nombre ya existe, avisa: "¿Es otra versión?". Se respeta la regla de versiones de §0 (mismo título = misma canción; versión distinta solo por otro intérprete o una variante con nombre).
+
+**Fuera de alcance:** PDF y links de páginas de acordes (la app nunca busca cifrados por su cuenta, §9).
+
+### 13.3 Al publicar
+
+| Cómo vino | Qué pasa |
+|---|---|
+| Formato bien (partes, letra y acordes reconocidos) | Se ve al instante en la app, con la marca **"Nueva · sin revisar"**. |
+| Letra reconocible, acordes no | Se publica solo la letra; en Músico dice **"sin acordes todavía"**. |
+| Ni la letra | **No se publica.** Mensaje al usuario: su intento quedó guardado y el administrador lo va a revisar. |
+
+En los tres casos llega a **"Revisiones pendientes"** con el texto original tal como se pegó, quién (cuenta de Google) y cuándo, y el motivo si hubo error.
+
+### 13.4 Revisión
+
+- Desde "Revisiones pendientes" (Dueño y Administrador) cada carga se **corrige** (en el armador), se **aprueba** o se **rechaza**.
+- **Al aprobar** se genera el Word en "Letra y Acordes", con el formato de los Word actuales: tono en la primera línea ("Título [Tono]"), títulos de parte entre corchetes ("[Coro]"), acordes en el renglón de arriba de la letra. Así la canción entra a la base como cualquier otra (§5, §6) y deja de decir "sin revisar".
+- El Dueño guarda la copia del Word en su carpeta local (los Word locales siguen sin compararse con Drive, §0).
+
+### 13.5 Ajustes según el rol
+
+- **Dueño y Administrador:** "Revisiones pendientes" con un numerito de cuántas hay; el numerito también va en el botón de Ajustes del Inicio.
+- **Dueño, además:** "Cuentas" (nombre, mail, canciones cargadas y la marca de administrador para nombrar o sacar) y sus avisos (por ejemplo, cuando un Administrador corrige un dato con valor).

@@ -2,7 +2,14 @@
 
 Estado al 30-11-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibsi.github.io/cancionero/, rama `desarrollo`, app v95, motor de PRUEBA @54 (candado `SOLO_PRUEBA`: solo iglesias de prueba), motor estable @2 sin tocar, conversor 17; PRUEBA reimportada el 29-11 (290 canciones). Nada en `main` ni en IBSI. Tests: `node pruebas/conversor.test.mjs` y `node pruebas/tonos.test.mjs`.
 
-**Etapa cerrada (30-11): pulido en PRUEBA.** Todo lo del celular confirmado por Lautaro. **Etapa siguiente:** carga de canciones nuevas con bandeja de revisión, sin conectar con IBSI.
+**Etapa cerrada (30-11): pulido en PRUEBA.** Todo lo del celular confirmado por Lautaro.
+
+**Etapa actual: carga de canciones, roles y revisiones** (diseño del 30-11, `referencia/SPEC.md` §13; reemplaza la bandeja que aprobaba antes de publicar). **Se publica primero y se revisa después.** Solo en PRUEBA, sin IBSI. Estado: diseño escrito, **sin programar**; falta que Lautaro elija el orden de fases.
+- **Cargar canción** (con sesión de Google): "Pegar todo" (reconoce partes y acordes, opcional "Corregir partes") o "Armar por partes" (tipos de parte, numeración, "Repetir parte" con x2, vista previa Músico/Cantante, arrastrar). Datos opcionales: Nombre, Intérprete, Tono sugerido, BPM, Link; nombre repetido → "¿Es otra versión?". Sin PDF ni links de páginas de acordes.
+- **Al publicar:** bien → "Nueva · sin revisar"; acordes no reconocibles → solo letra ("sin acordes todavía"); ni la letra → no se publica, queda guardado para el administrador. Las tres a "Revisiones pendientes" (texto original, quién, cuándo, motivo).
+- **Revisión:** corregir, aprobar o rechazar; al aprobar, Word en "Letra y Acordes" con el formato actual; el Dueño guarda la copia local.
+- **Roles:** Dueño (Lautaro), Administrador, Usuario con cuenta; permisos en SPEC §13.1. Ajustes: "Revisiones pendientes" con numerito (Dueño y Administrador); "Cuentas" y avisos (Dueño).
+- **A definir con Lautaro:** SPEC §12 (borrar Word del Drive, reuniones con canciones rechazadas, motivo del rechazo, avisos al usuario, límite de cargas).
 
 **Queda de Lautaro (no frena la etapa siguiente):** Word (7 arreglos chicos de `correcciones-word.md`, Clamo a Cristo renglón 50, Ya no soy esclavo renglón 31, acordes no válidos de `revision-canciones-2026-11-28.md` §3, carpeta Revisar, Agnus Dei [G] igualado a [A]) y después reimportar PRUEBA una vez; intérpretes de `planilla-pendientes.md` §B; Drive: `tareas-drive.md` §6 y reuniones duplicadas de PRUEBA. Probar en el celular: nada pendiente.
 Antes de empezar: leer `referencia/SPEC.md` §0 (Registro de decisiones).
@@ -55,7 +62,7 @@ Antes de empezar: leer `referencia/SPEC.md` §0 (Registro de decisiones).
   - **Otros, no son de solo acordes (20 Word, sin cambios):** renglones de letra con acordes o de acordes con texto que se deslizan de costado: Alabadle [Verso 1]; Con mis manos levantadas (Simple), los 2 Word [Coro]; Con tu sangre, los 2 Word [Estrofa] y [Coro]; Digno de gloria [Coro] (acordes con "x2"); Eres mi amigo fiel [Coro 2]; For the Lord is good [Coro]; Lavado [Estrofa 2]; Mi vida eres Tú [CORO], [Verso 2] y [Coro] (acordes con texto); No hay otro nombre [Puente]; Perfume a tus pies [Coro]; Por su gracia [Estrofa 1]; Tus cuerdas de amor (Julio Melgar) [PreCoro]; Tus cuerdas de amor (Lowsan Melgar) [Estrofa 2]. Y un acorde al final de un renglón de letra que sobresale unos píxeles: Den gracias a Dios; Hermoso nombre (los 3 Word); No me soltarás; Ya no soy esclavo (los 2 Word).
 
 ## 5. Después
-- "Pendientes de revisión" / "Sugerir corrección" (bandeja por iglesia; canción nueva; antes/después; aprobar o rechazar con motivo).
+- "Sugerir corrección" (antes/después; la carga de canciones nuevas pasó a la etapa actual, SPEC §13).
 - Importación en dos botones: "Agregar canciones nuevas" y "Revisar cambios en la carpeta".
 - Desplegable B1 ("Ver tonos de:") en la planilla, desde `Personas!A2:A`.
 - Carga automática de intérpretes, con control de Lautaro.
