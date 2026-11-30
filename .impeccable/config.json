@@ -45,6 +45,12 @@
         "value": "fraunces",
         "createdAt": "2026-11-28T15:59:04.682Z",
         "reason": "SPEC §10: Fraunces e Inter son la identidad elegida por Lautaro"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "source code pro",
+        "createdAt": "2026-11-30T18:14:14.491Z",
+        "reason": "Fuente del tema Cuaderno (css/temas.css:48); se carga solo al elegirlo (cargarFuentesTema en index.html)"
       }
     ]
   }
