@@ -228,7 +228,7 @@ Cargadas de Google Fonts en `index.html`.
 - Columna única, `max-width: 900px`, centrada; margen lateral `--gut: max(4.5vw, 16px)`.
 - Escala de espacios `--sp-1..5`: 4, 8, 12, 16, 24 px.
 - **Filas** de lista: `--row-h` 60 px, separador de 1 px, chip de tono a la derecha.
-- **Controles de la canción** (`.ctl`): botones de `--ctl-h` 40 px; −½ · tono · +½ y A− · A+ van en grupos (`.grp`) con un solo borde. A 375 px pasan a dos filas sin cortar nada; en tablet entran en una.
+- **Controles de la canción** (`.ctl`): botones de `--ctl-h` 40 px; −½ · tono · +½ y A− · A+ van en grupos (`.grp`) con un solo borde. Siempre en UNA fila (`.ctl-c`, v83): debajo de 400 px, botones más finos (mín. 29 px de ancho, 13 px de letra) y separaciones de 3 px, así entran a 360 px en los tres temas con cualquier tono y cifrado; el alto no baja de 40 px.
 - **Acciones de la reunión**: Modo (principal) · Imprimir · Editar · Borrar (texto rojo) en una fila a 375 px.
 - **Anterior / Siguiente**: grilla de 2 columnas, 68 px.
 - Objetivos táctiles: 44 px en principales, 40 px en controles, chips de 32 px dentro de filas de 60.
@@ -253,7 +253,7 @@ Cinco radios: `--r-in` 8 (adentro de otra pieza), `--r-btn` 12 (botones, inputs,
 - **Hojas desde abajo** (`.tsheet`): `--r-big` arriba, manija, título Fraunces, velo `--veil`.
 - **Confirmaciones** (`.askf.confirm`): dentro de la página, `--r-card`; "No" neutro y "Sí, …" principal o rojo.
 - **Segmentado** (`.seg`): Automático/Claro/Oscuro y Tema (Zafiro/Escenario/Cuaderno); el elegido con `--acc-soft`, sin tilde.
-- **Vista previa de un tema** (`.vista`, v82): a pantalla completa, crece desde el botón tocado y se achica hacia él al cerrar. Arriba, un carrusel con snap (`.vista-c`) de 6 tarjetas (`.vista-t`), cada una la pantalla real a tamaño completo e inerte: canción en Músico y en Cantante y reunión, en claro y en oscuro. Abajo, fija, la barra `.vista-bar` con el nombre y la tarjeta, puntitos (`aria-current`) y "Cancelar" (`.neutro`) / "Aplicar" (principal). Datos fijos en `js/vista-tema.js` (Sublime Gracia [F] y una reunión de ejemplo de 5 canciones), sin motor ni conexión.
+- **Vista previa de un tema** (`.vista`, v82): a pantalla completa, crece desde el botón tocado y se achica hacia él al cerrar. Arriba, un carrusel con snap (`.vista-c`) de 6 tarjetas (`.vista-t`), cada una la pantalla real entera e inerte, armada al ancho y alto de la ventana y achicada con `transform: scale` dentro de un marco (`.vista-marco`, `--r-big`, borde `--line` y sombra suave) centrado con 16 px de margen, como un teléfono chico (v83): canción en Músico y en Cantante y reunión, en claro y en oscuro. Abajo, fija, la barra `.vista-bar` con el nombre y la tarjeta, puntitos (`aria-current`) y "Cancelar" (`.neutro`) / "Aplicar" (principal). Datos fijos en `js/vista-tema.js` (Tu amor por mi, de Marcos Witt, en D, y una reunión de ejemplo de 5 canciones), sin motor ni conexión.
 
 ### Movimiento
 Curva `--ease-out` cubic-bezier(.32,.72,0,1) (= `EASE` en `js/app.js`), 0,16–0,28 s, solo transform y opacidad, cerrar más rápido que abrir; todo detrás de `ANIMACIONES` y apagado con `prefers-reduced-motion`.

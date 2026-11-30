@@ -830,7 +830,7 @@ function hojaHTML(v, atras = back()) {
   const ed = puedeEd && v.editAc === claveEd;
   const { rows, kd, info, arr: arrUsado } = sheetRows(item, mus, vari, ed);
 
-  // Grupos (.grp) solo para cómo se ven: −½ · tono · +½ y A− · A+ van juntos y no se separan si la barra pasa a dos filas.
+  // Grupos (.grp) solo para cómo se ven: −½ · tono · +½ y A− · A+ van juntos. Todo en una fila, también a 360 px (v83).
   const ctl = (mus ? `<span class="grp"><button type="button" id="dn" aria-label="Bajar medio tono">−½</button>
       <span class="now" id="now" title="Tono actual" aria-live="polite">${esc(kd)}</span>
       <button type="button" id="up" aria-label="Subir medio tono">+½</button></span>
@@ -858,7 +858,7 @@ function hojaHTML(v, atras = back()) {
     <header class="songhead"><div><h2 class="title">${esc(s.titulo)}${puedeEd ? `<button type="button" class="edm${ed ? ' on' : ''}" id="edm" aria-pressed="${ed}" aria-label="${ed ? 'Salir del modo edición' : 'Editar letra y acordes'}" title="Editar letra y acordes">✎</button>` : ''}</h2><p class="meta">${meta}</p></div>
       ${!mus ? '' : !c ? stamp(kd, shift !== shOrig(s) ? 'Ahora' : 'Tono') : enReu ? stamp(kd, 'Reunión')
         : `<button type="button" class="stamp volver" id="vreu" aria-label="Tono ${esc(kd)}. Volver al tono de la reunión, ${esc(kReu)}"><span class="stamp-k">${esc(kd)}</span><span class="stamp-l">↺ Volver a ${esc(kReu)}</span></button>`}</header>
-    <div class="ctl" role="toolbar" aria-label="Controles">${ctl}</div>
+    <div class="ctl ctl-c" role="toolbar" aria-label="Controles">${ctl}</div>
     ${ed ? '<div class="edbar" role="status"><span><b>Modo edición</b>Tocá una parte para cambiar letra y acordes.</span><button type="button" class="primary" id="edok">Listo</button></div>' : ''}
     <div class="lines ${mus ? '' : 'singer'}${ed ? ' editando' : ''}">${rows}</div>
     ${nav ? '' : fin}
@@ -1949,7 +1949,7 @@ function settings() {
 
 // ---------- Vista previa de un tema (Ajustes → Tema, v82) ----------
 // Pantalla completa que crece desde el botón tocado. Adentro, 6 tarjetas que se pasan deslizando, cada una con la
-// PANTALLA REAL (mismo HTML que la app: hojaHTML y sesHTML) dibujada con los tokens del tema (.tema, css/app.css y
+// PANTALLA REAL entera y achicada (mismo HTML que la app: hojaHTML y sesHTML) con los tokens del tema (.tema, css/app.css y
 // css/temas.css): canción en Músico y en Cantante y una reunión, en claro y en oscuro. Datos fijos (js/vista-tema.js).
 // Las pantallas no se tocan (inert). Abajo, siempre a la vista, "Cancelar" (cierra sin cambiar) y "Aplicar".
 const TARJETAS = [['m', 'light', 'Canción en Músico, claro'], ['m', 'dark', 'Canción en Músico, oscuro'], ['c', 'light', 'Canción en Cantante, claro'],
@@ -1958,7 +1958,7 @@ let VISTA_AJUSTE = null;   // vuelve a medir las hojas de la vista previa abiert
 function abrirVista(e, desde, alAplicar) {
   document.querySelector('.vista')?.remove();
   window.cargarFuentesTema?.(e);
-  const nombre = e ? TEMAS[e].nombre : 'Zafiro', s = songBy('vista-sublime-gracia');
+  const nombre = e ? TEMAS[e].nombre : 'Zafiro', s = songBy('vista-tu-amor-por-mi');
   const pantalla = ([m, esq]) => m === 'r' ? sesHTML(VISTA_REUNION, 'm', back('#/reuniones'))
     : hojaHTML({ song: s, mode: m, shift: shOrig(s), ctx: null }, back('#/canciones')).html;
   const w = document.createElement('div');
@@ -1966,7 +1966,7 @@ function abrirVista(e, desde, alAplicar) {
   w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', `Vista previa del tema ${nombre}`);
   w.innerHTML = `<div class="vista-c" aria-roledescription="carrusel">${TARJETAS.map((t, k) =>
       `<div class="vista-t" role="group" aria-roledescription="tarjeta" aria-label="${k + 1} de ${TARJETAS.length}: ${t[2]}">
-        <div class="vista-p tema" data-esq="${t[1]}"${e ? ` data-estilo="${e}"` : ''} inert><div class="vista-main">${pantalla(t)}</div></div></div>`).join('')}</div>
+        <div class="vista-marco"><div class="vista-p tema" data-esq="${t[1]}"${e ? ` data-estilo="${e}"` : ''} inert><div class="vista-main">${pantalla(t)}</div></div></div></div>`).join('')}</div>
     <div class="vista-bar">
       <p class="vista-cap" aria-live="polite"><b>${esc(nombre)}</b> · <span>${TARJETAS[0][2]}</span></p>
       <div class="vista-puntos">${TARJETAS.map((t, k) => `<button type="button" data-k="${k}" aria-label="Ver ${t[2]}"${k ? '' : ' aria-current="true"'}><i></i></button>`).join('')}</div>
@@ -1974,9 +1974,21 @@ function abrirVista(e, desde, alAplicar) {
     </div>`;
   document.body.append(w); document.body.classList.add('con-vista');
   const C = w.querySelector('.vista-c'), puntos = [...w.querySelectorAll('.vista-puntos button')], cap = w.querySelector('.vista-cap span');
-  // Cada hoja se ajusta al ancho de su tarjeta con las letras del tema (igual que en la app).
-  const ajustar = () => w.querySelectorAll('.vista-p').forEach(p => { const L = p.querySelector('.lines'); if (!L) return;
-    L.classList.contains('singer') ? fitSinger(L) : fitSheet(L); anchorMixes(p); });
+  // Cada pantalla se arma al tamaño real de este dispositivo (ancho y alto de la ventana; las hojas se ajustan a ese
+  // ancho con las letras del tema, igual que en la app) y después se ACHICA entera, con su proporción, hasta entrar en
+  // el lugar que deja la barra de abajo: un teléfono chico, centrado, sin recortes ni desplazamiento (v83). Si alguna
+  // pantalla es más alta que la ventana, todas toman ese alto, para que ninguna quede cortada.
+  const ajustar = () => {
+    const W = innerWidth, ps = [...w.querySelectorAll('.vista-p')];
+    ps.forEach(p => { p.style.width = W + 'px'; p.style.height = ''; p.style.transform = ''; });
+    ps.forEach(p => { const L = p.querySelector('.lines'); if (L) { L.classList.contains('singer') ? fitSinger(L) : fitSheet(L); anchorMixes(p); } });
+    const H = Math.max(innerHeight, ...ps.map(p => Math.ceil(p.scrollHeight)));
+    const t = w.querySelector('.vista-t'), cs = getComputedStyle(t);
+    const aw = t.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), ah = t.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const k = Math.min(1, aw / W, ah / H);
+    ps.forEach(p => { p.style.height = H + 'px'; p.style.transform = `scale(${k})`;
+      p.parentElement.style.width = Math.floor(W * k) + 'px'; p.parentElement.style.height = Math.floor(H * k) + 'px'; });
+  };
   ajustar(); VISTA_AJUSTE = ajustar; document.fonts?.ready.then(() => { if (w.isConnected) ajustar(); });
   let k0 = 0;
   const marcar = () => { const k = Math.max(0, Math.min(TARJETAS.length - 1, Math.round(C.scrollLeft / Math.max(1, C.clientWidth)))); if (k === k0) return; k0 = k;
