@@ -107,6 +107,11 @@ const linksDe = s => ({ yt: s && LINK_YT.test(String(s.link || '').trim()) ? Str
 const escuchar = s => { const L = linksDe(s), u = L.yt || L.sp; if (!u) return '';
   return L.yt && L.sp ? ` <button type="button" class="escuchar" data-escuchar="${esc(s.id)}" aria-haspopup="dialog">▶ Escuchar</button>`
     : ` <a class="escuchar" href="${esc(u)}" target="_blank" rel="noopener noreferrer" aria-label="Escuchar ${esc(s.titulo)} en ${L.yt ? 'YouTube' : 'Spotify'}">▶ Escuchar</a>`; };
+// Logos de YouTube y Spotify (sus colores en --yt / --sp de css/app.css).
+const LOGO = {
+  yt: '<svg viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="var(--yt)"/><path d="M11 5.5v9l8-4.5z" fill="#fff"/></svg>',
+  sp: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="var(--sp)"/><path d="M6.2 9.2c3.9-1.1 8.2-.8 11.6 1.1M6.8 12.4c3.2-.9 6.6-.6 9.4 1M7.4 15.4c2.5-.7 5.1-.5 7.3.8" fill="none" stroke="#000" stroke-width="1.7" stroke-linecap="round"/></svg>',
+};
 // Hoja "¿Dónde la escuchás?" (YouTube / Spotify). Cada opción es un link: lo abre el navegador y la hoja se cierra.
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-escuchar]'); if (!b) return;
@@ -114,8 +119,8 @@ document.addEventListener('click', e => {
   const w = document.createElement('div'); w.className = 'tsheetw';
   w.innerHTML = `<div class="veil"></div><div class="tsheet" role="dialog" aria-modal="true" aria-labelledby="esc-t"><div class="bar"></div>
     <h3 id="esc-t">¿Dónde la escuchás?</h3><p>${esc(s.titulo)}</p>
-    <div class="vars"><a href="${esc(L.yt)}" target="_blank" rel="noopener noreferrer"><b>YouTube</b><small>Se abre en YouTube</small></a>
-      <a href="${esc(L.sp)}" target="_blank" rel="noopener noreferrer"><b>Spotify</b><small>Se abre en Spotify</small></a></div>
+    <div class="vars"><a class="dest" href="${esc(L.yt)}" target="_blank" rel="noopener noreferrer">${LOGO.yt}<b>YouTube</b></a>
+      <a class="dest" href="${esc(L.sp)}" target="_blank" rel="noopener noreferrer">${LOGO.sp}<b>Spotify</b></a></div>
     <button type="button" class="ok">Cancelar</button></div>`;
   app.append(w);
   const cerrar = () => { cerrarHoja(w); document.removeEventListener('keydown', tecla); b.focus({ preventScroll: true, focusVisible: false }); };
