@@ -1922,6 +1922,30 @@ const loadGsi = () => window.google?.accounts?.id ? Promise.resolve() : new Prom
 
 // Versión cargada (v85): la dice el service worker que sirvió la página (VERSION de sw.js), así se actualiza sola con
 // cada versión nueva. Sin service worker, se lee sw.js. Se muestra corta: "v85".
+// Instalar la app (v86): solo en el navegador; abierta como app instalada no se muestra. Chrome / Edge avisan con
+// "beforeinstallprompt" cada vez que se puede instalar (aunque antes se haya cerrado su cartel): se guarda y el botón de
+// Ajustes lo usa. Sin ese aviso (iPhone, Firefox, o ya instalada) el botón explica cómo hacerlo a mano.
+let PEDIR_INSTALAR = null;
+const comoApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+addEventListener('beforeinstallprompt', e => { PEDIR_INSTALAR = e; });
+addEventListener('appinstalled', () => { PEDIR_INSTALAR = null; const b = $('#inst'); if (b) { b.closest('section').querySelector('.hint').textContent = 'Listo: la app quedó instalada. Abrila desde la pantalla de inicio del teléfono.'; b.remove(); } });
+function seccionInstalar() {
+  if (comoApp()) return '';
+  return `<section class="adm"><h3>Instalar la app</h3><p class="hint">Queda en la pantalla de inicio y abre sin internet.</p>
+    <button type="button" class="primary" id="inst">Instalar en este dispositivo</button><p class="hint" id="insth" role="status"></p></section>`;
+}
+function activarInstalar() {
+  const b = $('#inst'); if (!b) return;
+  b.onclick = async () => {
+    const h = $('#insth');
+    if (PEDIR_INSTALAR) { const e = PEDIR_INSTALAR; PEDIR_INSTALAR = null; e.prompt();
+      const r = await e.userChoice.catch(() => null); if (r && r.outcome !== 'accepted') h.textContent = 'No se instaló. Podés volver a tocar el botón cuando quieras.'; return; }
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    h.innerHTML = ios ? 'En Safari: tocá <b>Compartir</b> (el cuadrado con la flecha) y después <b>Agregar a inicio</b>.'
+      : 'Abrí el menú del navegador (<b>⋮</b>) y tocá <b>Instalar app</b> o <b>Agregar a la pantalla principal</b>. Si no aparece, puede que ya esté instalada: buscala en la pantalla de inicio.';
+  };
+}
+
 function versionApp() {
   const corta = v => (String(v).match(/^v\d+/) || [''])[0];
   const leer = () => fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(t => corta((t.match(/VERSION = '([^']+)'/) || [])[1] || '')).catch(() => '');
@@ -1935,6 +1959,7 @@ function settings() {
   const st = ds.status();
   app.innerHTML = `${back()}<h2 class="title">Ajustes</h2>
     <p class="meta">${esc(INFO.nombre || (DEMO ? 'Modo demo' : ''))}${INFO.actualizado ? ' · canciones importadas el ' + esc(fmt(INFO.actualizado.slice(0, 10))) : ''}</p>
+    ${seccionInstalar()}
     <section class="adm"><h3>Pantalla</h3><p class="hint">Solo en este dispositivo.</p>
       <div class="seg" role="radiogroup" aria-label="Modo de pantalla">${[['', 'Automático'], ['light', 'Claro'], ['dark', 'Oscuro']].map(([v, t]) =>
         `<button type="button" role="radio" data-tema="${v}" aria-checked="${(P.tema || '') === v}">${t}</button>`).join('')}</div>
@@ -1943,6 +1968,7 @@ function settings() {
         `<button type="button" role="radio" data-estilo="${v}" aria-checked="${(TEMAS[P.estilo] ? P.estilo : '') === v}">${esc(t)}</button>`).join('')}</div>` : ''}</section>
     <section class="adm"><h3>Administración</h3><div id="adm"></div></section>
     <p class="vapp" id="vapp" aria-label="Versión cargada"></p>`;
+  activarInstalar();
   versionApp().then(v => { const e = $('#vapp'); if (e) e.textContent = [v, CONFIG.versionMotor?.[CONFIG.entorno] && 'motor ' + CONFIG.versionMotor[CONFIG.entorno]].filter(Boolean).join(' · '); });
   $$('[data-tema]').forEach(b => b.onclick = () => { P.tema = b.dataset.tema; savePrefs(); aplicarTema();
     $$('[data-tema]').forEach(x => x.setAttribute('aria-checked', String(x === b))); });
