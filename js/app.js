@@ -1286,16 +1286,19 @@ function newSes() {
   wirePerson($('#fp'), () => {}); fd.oninput = auto;
   fn.oninput = () => { touched = fn.value.trim() !== ''; };
   fk.oninput = () => { fk.value = fk.value.replace(/\D/g, '').slice(0, 4); };
+  // Un solo envío a la vez (v90): tocar "Crear reunión" otra vez mientras se guarda no crea otra reunión.
+  let creando = false;
   f.onsubmit = async e => {
-    e.preventDefault(); const er = $('#er');
+    e.preventDefault(); if (creando) return; const er = $('#er');
     if (!fd.value) return er.textContent = 'Elegí una fecha.';
     if (!fn.value.trim()) return er.textContent = 'Escribí un nombre para la reunión.';
     if (!/^\d{4}$/.test(fk.value)) return er.textContent = 'La clave tiene que ser de 4 números.';
+    const btn = f.querySelector('.primary'); creando = true; btn.disabled = true; btn.textContent = 'Creando…'; er.textContent = '';
     try {
       const r = await ds.createReunion({ nombre: fn.value.trim(), fecha: fd.value, director: $('[name=p]').value, clave: fk.value });
       SES.unshift(r); unlocked[r.id] = fk.value; P.modos[r.id] = P.modos[r.id] || 'm'; savePrefs();
       replaceHash('#/reunion/' + r.id); go('#/reunion/' + r.id + '/editar'); listo();
-    } catch (x) { er.textContent = x.message; }
+    } catch (x) { er.textContent = x.message; creando = false; btn.disabled = false; btn.textContent = 'Crear reunión'; }
   };
 }
 
