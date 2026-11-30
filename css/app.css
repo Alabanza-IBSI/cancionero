@@ -581,9 +581,9 @@ svg .bk { fill: currentColor; stroke: none; }
 .status .demo + .cfg { margin-left: 0; }
 .adm { margin-top: 20px; display: grid; gap: 10px; justify-items: start; }
 .adm h3 { margin: 0; font-size: 15px; }
-.adm .sesion { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.adm .sesion { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 28px; }
 .adm .sesion .hint { margin: 0; }
-.adm .sesion button { font-weight: 600; font-size: 14px; min-height: 40px; padding: 0 14px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+.adm .sesion button { font-weight: 600; font-size: 14px; min-height: 40px; padding: 0 14px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--card); color: var(--danger); }
 .glog { position: relative; display: inline-block; margin: 12px 0; }
 .glog #glog { margin: 0; min-width: 200px; }
 .glog .gbtn { position: absolute; inset: 0; opacity: .01; overflow: hidden; display: flex; align-items: center; }

@@ -2004,10 +2004,11 @@ function settings() {
     }).catch(e => { $('#er').textContent = e.message; });
     return;
   }
-  box.innerHTML = `<div class="sesion"><p class="hint">Ingresaste como <b>${esc(ADMIN.email)}</b></p><button type="button" id="out">Cerrar sesión</button></div>
-    <button type="button" class="primary" id="imp">Importar canciones de Drive</button>
+  // v91: primero Importar (lo que se usa); la sesión y "Cerrar sesión" (en rojo) quedan abajo de todo.
+  box.innerHTML = `<button type="button" class="primary" id="imp">Importar canciones de Drive</button>
     <p class="hint">Convierte los Word de “Letra y Acordes”. Solo procesa los nuevos o modificados; si son muchos puede tardar varios minutos.</p>
-    <div id="res" role="status"></div>`;
+    <div id="res" role="status"></div>
+    <div class="sesion"><p class="hint">Ingresaste como <b>${esc(ADMIN.email)}</b></p><button type="button" id="out">Cerrar sesión</button></div>`;
   $('#out').onclick = () => { setAdmin(null); window.google?.accounts?.id?.disableAutoSelect(); settings(); };
   $('#imp').onclick = async () => {
     const b = $('#imp'), res = $('#res'); b.disabled = true;
