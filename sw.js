@@ -1,10 +1,13 @@
 // Service worker: la app abre con los archivos guardados en el teléfono, sin esperar a la red (29-11-2026); los .json,
 // red primero y caché si no hay conexión. Una versión nueva llega con un sw.js nuevo (VERSION): se instala con los
 // archivos frescos del servidor, toma el control y la página se recarga sola (js/app.js, "controllerchange").
-const VERSION = 'v84-2026-11-30';
+const VERSION = 'v85-2026-11-30';
 const SHELL = `shell-${VERSION}`, DATA = 'data-v1', FONTS = 'fonts-v1';
 const FILES = ['./', 'index.html', 'css/app.css', 'css/temas.css', 'js/app.js', 'js/music.js', 'js/songs.js', 'js/texto.js', 'js/grupos.js', 'js/datasource.js', 'js/demo.js', 'js/apidatasource.js', 'js/config.js', 'js/vista-tema.js',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'data/songs.json'];
+
+// Ajustes pregunta qué versión está cargada (se muestra chica al final).
+self.addEventListener('message', e => { if (e.data === 'version') e.ports[0]?.postMessage(VERSION); });
 
 self.addEventListener('install', e => {
   // cache: 'reload': los archivos de la versión nueva vienen del servidor, no de la caché HTTP del navegador.

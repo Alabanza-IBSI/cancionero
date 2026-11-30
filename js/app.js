@@ -1920,6 +1920,16 @@ const loadGsi = () => window.google?.accounts?.id ? Promise.resolve() : new Prom
   const s = document.createElement('script'); s.src = GSI; s.async = true; s.onload = ok; s.onerror = () => ko(new Error('No se pudo cargar el ingreso de Google.')); document.head.appendChild(s);
 });
 
+// Versión cargada (v85): la dice el service worker que sirvió la página (VERSION de sw.js), así se actualiza sola con
+// cada versión nueva. Sin service worker, se lee sw.js. Se muestra corta: "v85".
+function versionApp() {
+  const corta = v => (String(v).match(/^v\d+/) || [''])[0];
+  const leer = () => fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(t => corta((t.match(/VERSION = '([^']+)'/) || [])[1] || '')).catch(() => '');
+  const c = navigator.serviceWorker?.controller; if (!c) return leer();
+  return new Promise(ok => { const m = new MessageChannel(), t = setTimeout(() => leer().then(ok), 800);
+    m.port1.onmessage = e => { clearTimeout(t); ok(corta(e.data)); }; c.postMessage('version', [m.port2]); });
+}
+
 function settings() {
   setTabs(null); document.body.dataset.screen = 'ajustes';
   const st = ds.status();
@@ -1931,7 +1941,9 @@ function settings() {
       ${Object.keys(TEMAS).length ? `<h3>Tema</h3><p class="hint">Al tocar otro, se ve antes de aplicarlo.</p>
       <div class="seg" role="radiogroup" aria-label="Tema">${[['', 'Zafiro'], ...Object.entries(TEMAS).map(([v, x]) => [v, x.nombre])].map(([v, t]) =>
         `<button type="button" role="radio" data-estilo="${v}" aria-checked="${(TEMAS[P.estilo] ? P.estilo : '') === v}">${esc(t)}</button>`).join('')}</div>` : ''}</section>
-    <section class="adm"><h3>Administración</h3><div id="adm"></div></section>`;
+    <section class="adm"><h3>Administración</h3><div id="adm"></div></section>
+    <p class="vapp" id="vapp" aria-label="Versión cargada"></p>`;
+  versionApp().then(v => { const e = $('#vapp'); if (e) e.textContent = [v, CONFIG.versionMotor?.[CONFIG.entorno] && 'motor ' + CONFIG.versionMotor[CONFIG.entorno]].filter(Boolean).join(' · '); });
   $$('[data-tema]').forEach(b => b.onclick = () => { P.tema = b.dataset.tema; savePrefs(); aplicarTema();
     $$('[data-tema]').forEach(x => x.setAttribute('aria-checked', String(x === b))); });
   // Tema (v82): el que está puesto no hace nada; otro abre la vista previa, y "Aplicar" lo deja guardado en este dispositivo.

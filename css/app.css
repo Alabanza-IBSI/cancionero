@@ -207,19 +207,15 @@ input[type=search]::placeholder { color: var(--mute); }
 .ctl .grp > button:active:not(:disabled) { transform: none; }
 .ctl .now { flex: none; display: grid; place-items: center; font: 700 var(--fs-body) var(--f-key); color: var(--ch); min-width: 46px; padding: 0 4px; }
 .ctl .sp { flex: 1 0 2px; }
-/* Canción (v83): −½ · tono · +½ · Orig. · C · A− · A+ · Cantante en UNA fila también a 360 px (Cuaderno, el de más
-   margen, deja 324 px). En angosto, botones más finos y separaciones chicas; el alto (40 px) no cambia. */
-.ctl-c { gap: 3px; }
-.ctl-c button { padding: 0 4px; min-width: 29px; font-size: 13px; letter-spacing: -.01em; }
-.ctl-c .grp > button { min-width: 29px; }
-.ctl-c .now { min-width: 32px; padding: 0 2px; font-size: var(--fs-md); }
-.ctl-c .sp { flex: 1 0 0; }
-@media (min-width: 400px) {
-  .ctl-c { gap: 6px; }
-  .ctl-c button { padding: 0 9px; min-width: 38px; font-size: var(--fs-sm); letter-spacing: normal; }
-  .ctl-c .grp > button { min-width: 40px; }
-  .ctl-c .now { min-width: 44px; padding: 0 4px; font-size: var(--fs-body); }
-}
+/* Canción (v85): −½ · tono · +½ · Orig. · C · A− · A+ · Cantante SIEMPRE en una fila, en cualquier ancho, sin cortes
+   fijos: la fila reparte su ancho entre los botones (crecen y se achican juntos) y separaciones, letra y relleno se
+   miden con el ancho de la fila (cqi). Sin espacios grandes entre grupos. Alto 40 px. */
+.ctl-c { flex-wrap: nowrap; container-type: inline-size; gap: clamp(2px, 1.4cqi, 8px); }
+.ctl-c .sp { display: none; }
+.ctl-c > button, .ctl-c > .grp { flex: 1 1 auto; min-width: 0; }
+.ctl-c button { min-width: 0; padding: 0 clamp(1px, 1.3cqi, 10px); font-size: clamp(12px, 3.9cqi, var(--fs-sm)); white-space: nowrap; letter-spacing: -.01em; }
+.ctl-c .grp > button { flex: 1 1 0; min-width: 0; }
+.ctl-c .now { flex: none; min-width: clamp(28px, 10cqi, 46px); padding: 0 clamp(1px, .8cqi, 4px); font-size: clamp(13px, 4.4cqi, var(--fs-body)); white-space: nowrap; }
 /* Reunión: el modo es el botón principal; Imprimir y Editar, neutros; Borrar, texto rojo aparte. */
 .ctl:has(#sm2) { gap: 4px; }
 /* Reunión: Modo · Imprimir · Editar · Borrar entran en una fila a 360-375 px. */
@@ -671,3 +667,6 @@ body:not([data-screen="ajustes"]) .status { display: none; }
 .acsheet .acpv .lines { margin: 0; font-size: 14px; }
 .acsheet .acav { margin: 8px 0 0; padding-left: 18px; color: var(--danger); font-size: 13px; }
 .acsheet .acav:empty { display: none; }
+
+/* Versión cargada al final de Ajustes (v85): chica y discreta. */
+.vapp { margin: 28px 0 8px; text-align: center; font: 500 12px var(--f-key, ui-monospace, monospace); color: var(--mute); letter-spacing: .02em; }
