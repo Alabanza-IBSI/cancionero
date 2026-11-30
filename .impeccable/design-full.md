@@ -177,7 +177,7 @@ Herramienta de uso (modo *Operate*): se abre en el celular, de pie, con poca luz
 - Tres familias con roles fijos: Fraunces para títulos, Inter para interfaz y letra, JetBrains Mono para tonos y acordes.
 - Inicio con dos accesos grandes (Canciones, Reuniones) y la tarjeta azul de la próxima reunión; el resto de las pantallas con flecha de volver.
 - Claro y oscuro con los mismos tokens; la tarjeta "Próxima reunión" queda azul en los dos.
-- Todo lo visual son tokens: los temas de prueba cambian solo valores (ver "Temas de prueba").
+- Todo lo visual son tokens: los temas Escenario y Cuaderno cambian solo valores (ver "Temas").
 
 ## Colors
 
@@ -252,19 +252,22 @@ Cinco radios: `--r-in` 8 (adentro de otra pieza), `--r-btn` 12 (botones, inputs,
 - **Próxima reunión** (`.next`): azul `--hero`, `--r-big`, chip "Mañana", nombre en Fraunces, mini chips de tono.
 - **Hojas desde abajo** (`.tsheet`): `--r-big` arriba, manija, título Fraunces, velo `--veil`.
 - **Confirmaciones** (`.askf.confirm`): dentro de la página, `--r-card`; "No" neutro y "Sí, …" principal o rojo.
-- **Segmentado** (`.seg`): Automático/Claro/Oscuro y Tema (prueba); el elegido con `--acc-soft`.
+- **Segmentado** (`.seg`): Automático/Claro/Oscuro y Tema (Zafiro/Escenario/Cuaderno); el elegido con `--acc-soft`, sin tilde.
+- **Vista previa de un tema** (`.vista`, v82): a pantalla completa, crece desde el botón tocado y se achica hacia él al cerrar. Arriba, un carrusel con snap (`.vista-c`) de 6 tarjetas (`.vista-t`), cada una la pantalla real a tamaño completo e inerte: canción en Músico y en Cantante y reunión, en claro y en oscuro. Abajo, fija, la barra `.vista-bar` con el nombre y la tarjeta, puntitos (`aria-current`) y "Cancelar" (`.neutro`) / "Aplicar" (principal). Datos fijos en `js/vista-tema.js` (Sublime Gracia [F] y una reunión de ejemplo de 5 canciones), sin motor ni conexión.
 
 ### Movimiento
 Curva `--ease-out` cubic-bezier(.32,.72,0,1) (= `EASE` en `js/app.js`), 0,16–0,28 s, solo transform y opacidad, cerrar más rápido que abrir; todo detrás de `ANIMACIONES` y apagado con `prefers-reduced-motion`.
 
-## Temas de prueba
+## Temas
 
-Para comparar en el celular, en Ajustes → "Tema (prueba)" (solo ese dispositivo; por defecto Zafiro). Viven en `css/temas-prueba.css` (`:root[data-estilo="…"]`, solo tokens) y en `window.TEMAS_PRUEBA` de `index.html` (nombre, fuentes que se cargan solo si se elige, color de la barra). La impresión no cambia con ninguno.
+Desde la v82 son una función para el usuario: en Ajustes → "Tema" se elige Zafiro, Escenario o Cuaderno; al tocar uno distinto del actual se abre la vista previa (ver Componentes) y "Aplicar" lo cambia, con el ✓ de guardado. La elección queda en cada dispositivo (`P.estilo`); por defecto Zafiro. **Zafiro es el principal:** los cambios visuales se diseñan sobre Zafiro y en los otros dos solo se revisa que nada se rompa.
+
+Viven en `css/temas.css` (solo tokens) y en `window.TEMAS` de `index.html` (nombre, fuentes que se cargan solo si se elige o se ve en la vista previa, color de la barra). Cada bloque vale para `:root[data-estilo="…"]` (la app) y para `.tema[data-estilo="…"]` (una tarjeta de la vista previa; `data-esq="light|dark"` hace de claro u oscuro). Zafiro también: `:root, .tema` y `:root[data-theme="dark"], .tema[data-esq="dark"]`. La impresión no cambia con ninguno.
 
 - **Escenario** — alto contraste para leer de lejos y con poca luz. Fondo #fbfbf8 / #0b0c10, tinta #0d1020 / #f4f1e8, acorde #0050b3 / #6cc4ff, naranja #b23b00 / #ffb347. Fuentes: **Atkinson Hyperlegible** (interfaz, títulos, letra) e **IBM Plex Mono** (tonos, acordes, renglones). Títulos de parte en mayúsculas espaciadas, radios 6–12, hero con borde 2 px en vez de azul, sello con borde.
 - **Cuaderno** — papel, como la hoja impresa. Fondo #f6f2e9 / #191714, tinta #22201c / #ece6d8, acorde #1f4fa3 / #8db3f0, naranja #b0471f / #f0946a. Fuentes: **Source Sans 3** (interfaz, letra, tonos), **Newsreader** (títulos y partes en cursiva) y **Source Code Pro** (acordes y renglones, para mantener el ancho fijo). Chips con corchetes, sello sin caja en Newsreader 40 px.
 
-**Para sacar uno:** borrar su bloque en `css/temas-prueba.css` y su entrada en `TEMAS_PRUEBA`. **Para sacar los dos:** borrar `css/temas-prueba.css`, su `<link>` y `TEMAS_PRUEBA` en `index.html`, y su línea en `FILES` de `sw.js`; el selector desaparece solo.
+**Para sacar uno:** borrar su bloque en `css/temas.css` y su entrada en `TEMAS`. **Para sacar los dos:** borrar `css/temas.css`, su `<link>` y `TEMAS` en `index.html`, y su línea en `FILES` de `sw.js`; el selector desaparece solo.
 
 ## Do's and Don'ts
 
@@ -273,7 +276,7 @@ Para comparar en el celular, en Ajustes → "Tema (prueba)" (solo ese dispositiv
 - `--ch` solo para lo musical y `--acc` para acciones; naranja solo para títulos de parte.
 - Acordes en mono y en azul; la letra en sans.
 - 44 px en principales, 40 px en controles.
-- Probar a 375 px y en tablet horizontal, claro y oscuro, y con los temas de prueba.
+- Diseñar sobre Zafiro y probar a 375 px y en tablet horizontal, claro y oscuro; en Escenario y Cuaderno, revisar que nada se rompa.
 
 **Don't**
 - No usar una fuente proporcional en `--f-renglon`.

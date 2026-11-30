@@ -7,6 +7,7 @@ import { KEYS, keyAt, shiftTo, keyOption, showKey, transposer, tonosDelItem, ton
 import { lineasATexto, textoALineas } from './texto.js';
 import { prepare, blocksOf, contenidoDe, SUBA, defArr, isDefArr, mismoOrden, variantesDe, blockText, norm, base, rOf, labOf, summary, historyOf, search, fmt, isoOf } from './songs.js';
 import { CONSERVA, OCULTAS, TITULOS } from './grupos.js';
+import { VISTA_CANCIONES, VISTA_REUNION } from './vista-tema.js';
 
 // Motor real si hay iglesia (?c= o config) y no se pidió ?demo=1; si no, modo demo local.
 const qs = new URLSearchParams(location.search);
@@ -17,21 +18,28 @@ const ds = DEMO ? new LocalDataSource({ seedFn: demoSeed }) : new ApiDataSource(
 // ---------- Estado ----------
 const prefs = (() => { try { return JSON.parse(localStorage.getItem('cancionero:prefs') || '{}'); } catch (e) { return {}; } })();
 const P = { not: prefs.not || 0, adj: prefs.adj || 0, sadj: prefs.sadj || 0, modos: prefs.modos || {}, tema: prefs.tema || '', estilo: prefs.estilo || '', nombre: prefs.nombre || '' };
-/** Modo claro / oscuro de este dispositivo ('' = el del sistema) y tema de prueba ('' = Zafiro).
- *  Lo aplica también index.html antes de pintar (TEMAS_PRUEBA está ahí: nombre, fuentes y color de la barra de cada uno). */
-const TEMAS_PRUEBA = window.TEMAS_PRUEBA || {};
+// A− / A+ (v82): P.adj (Músico) y P.sadj (Cantante) son px de más o de menos sobre el tamaño que entra a lo ancho. Lo
+// guardado de antes podía quedar muy lejos (el contador seguía de largo en los topes): al abrir se acota a lo que alguna
+// hoja puede mostrar. Músico: final 9–40 px, partida 11–18; Cantante: final 10–44, partida 12–28 (ver TAM y topesTam).
+const ADJ_RANGO = { adj: [-9, 29], sadj: [-18, 32] };
+let ADJ_CORREGIDO = false;
+for (const k in ADJ_RANGO) { const [lo, hi] = ADJ_RANGO[k], v = Math.max(lo, Math.min(hi, Math.round(+P[k] || 0))); if (v !== P[k]) { P[k] = v; ADJ_CORREGIDO = true; } }
+/** Modo claro / oscuro de este dispositivo ('' = el del sistema) y tema ('' = Zafiro, el principal).
+ *  Lo aplica también index.html antes de pintar (TEMAS está ahí: nombre, fuentes y color de la barra de cada uno). */
+const TEMAS = window.TEMAS || {};
 function aplicarTema() {
-  const t = P.tema === 'light' || P.tema === 'dark' ? P.tema : '', e = TEMAS_PRUEBA[P.estilo] ? P.estilo : '', R = document.documentElement;
+  const t = P.tema === 'light' || P.tema === 'dark' ? P.tema : '', e = TEMAS[P.estilo] ? P.estilo : '', R = document.documentElement;
   if (t) R.dataset.theme = t; else delete R.dataset.theme;
   if (e) { R.dataset.estilo = e; window.cargarFuentesTema?.(e); } else delete R.dataset.estilo;
   const metas = document.querySelectorAll('meta[name="theme-color"]');
   // Los colores salen de las etiquetas de index.html (una por esquema): sin tema forzado, cada una vuelve a su color.
   metas.forEach(m => { if (!m.dataset.orig) m.dataset.orig = m.content; });
-  const de = esq => e ? TEMAS_PRUEBA[e].barra[esq === 'dark' ? 1 : 0] : [...metas].find(m => m.media.includes(esq))?.dataset.orig;
+  const de = esq => e ? TEMAS[e].barra[esq === 'dark' ? 1 : 0] : [...metas].find(m => m.media.includes(esq))?.dataset.orig;
   metas.forEach(m => { m.content = de(t || (m.media.includes('dark') ? 'dark' : 'light')); });
 }
 aplicarTema();
 const savePrefs = () => { try { localStorage.setItem('cancionero:prefs', JSON.stringify(P)); } catch (e) {} };
+if (ADJ_CORREGIDO) savePrefs();
 
 let SONGS = [], REG = [], SES = [], PERS = [], INFO = {}, SWREG = null, ACTUALIZANDO = false;
 const unlocked = {};             // id de reunión → clave verificada (solo en memoria)
@@ -41,7 +49,9 @@ let lastQ = '';
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = s => app.querySelector(s), $$ = s => [...app.querySelectorAll(s)];
-const songBy = id => SONGS.find(s => s.id === id);
+// Canciones fijas de la vista previa de temas (id "vista-…", nunca están en la lista).
+const VISTA_SONGS = prepare(VISTA_CANCIONES.map(x => ({ ...x })));
+const songBy = id => SONGS.find(s => s.id === id) || (String(id).startsWith('vista-') ? VISTA_SONGS.find(s => s.id === id) : undefined);
 const sesBy = id => SES.find(r => r.id === id);
 // Canciones y versiones (SPEC §0, regla cerrada el 28-11-2026): mismo título = misma canción; sus Word son la misma
 // canción en otro tono (no se comparan acordes ni partes). Hay versiones distintas solo si cambia el intérprete o si el
@@ -88,6 +98,7 @@ function armarGrupos() {
 // Etiqueta del tono en el encabezado (mismas reglas que la agrupación): "Tono original X" (del intérprete),
 // si no "Tono habitual X" (el que más se repite en el Registro; empate: el más reciente), si no "Tono registrado X" (el del Word).
 function tonoMeta(s) {
+  if (s.metaVista) return esc(s.metaVista);     // canción fija de la vista previa: lo mismo que se ve en la lista
   if (s.tonoOriginal) return 'Tono original ' + esc(s.tonoOriginal);
   const T = tonoHabitual(s);
   return T ? 'Tono habitual ' + esc(T) : 'Tono registrado ' + esc(s.tono);
@@ -528,7 +539,7 @@ const songItem = ({ s, snip, who, ver }, attr) => `<li><button type="button" ${a
   <span class="key">${esc(tonoInicial(s))}</span></button></li>`;
 
 // Flecha de volver: sube un nivel, al padre de la pantalla actual, y dice adónde ("← Inicio", "← Reuniones").
-const back = () => { const h = padre(location.hash) || INICIO;
+const back = (h = padre(location.hash) || INICIO) => {
   return `<a class="back" href="${esc(h)}" data-back><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg><span>${esc(nombreDe(h))}</span></a>`; };
 
 function personSelect(attr, val) {
@@ -806,8 +817,9 @@ function sheetRows(item, mus, vari, ed) {
   return { rows, kd, info, arr: R.arr };
 }
 
-function drawSheet(anim) {
-  const { song: s, mode, shift, ctx } = view, mus = mode === 'm';
+/** HTML de la pantalla de una canción (v: { song, mode, shift, ctx, editAc }); atras: la flecha de arriba. */
+function hojaHTML(v, atras = back()) {
+  const { song: s, mode, shift, ctx } = v, mus = mode === 'm';
   const c = ctx && ctx.item;
   const item = c ? conDelta(c, shift - shiftTo(s, c.tono)) : { id: s.id, tono: keyAt(s, shift), arr: defArr(s) };
   // Variantes: solo en Músico dentro de una reunión, si el orden difiere del Word o es un medley.
@@ -815,7 +827,7 @@ function drawSheet(anim) {
   // Acordes compartidos: en Músico, dentro de una reunión, el ✎ junto al nombre de la canción abre el modo edición
   // (vale solo para esta canción de esta reunión: al pasar a otra, se sale).
   const puedeEd = !!(mus && c && ctx.ses), claveEd = puedeEd ? ctx.ses.id + '#' + ctx.i : '';
-  const ed = puedeEd && view.editAc === claveEd;
+  const ed = puedeEd && v.editAc === claveEd;
   const { rows, kd, info, arr: arrUsado } = sheetRows(item, mus, vari, ed);
 
   // Grupos (.grp) solo para cómo se ven: −½ · tono · +½ y A− · A+ van juntos y no se separan si la barra pasa a dos filas.
@@ -841,8 +853,7 @@ function drawSheet(anim) {
   // Encabezado: intérprete · tono original (y BPM) en un renglón; "Dirige X" abajo, solo si hay director.
   const meta = [esc(interp(s)), s.medley ? 'Medley' : `${tonoMeta(s)}${s.bpm ? ' · ' + esc(s.bpm) + ' BPM' : ''}`].filter(Boolean).join(' · ')
     + (ctx && ctx.quien ? `</p><p class="meta"><b>Dirige ${esc(ctx.quien)}</b>` : '');
-  const selloViejo = anim && !reduced() ? $('.stamp') : null, selloRect = selloViejo?.getBoundingClientRect();
-  app.innerHTML = `${back()}
+  const html = `${atras}
   <article class="sheet">
     <header class="songhead"><div><h2 class="title">${esc(s.titulo)}${puedeEd ? `<button type="button" class="edm${ed ? ' on' : ''}" id="edm" aria-pressed="${ed}" aria-label="${ed ? 'Salir del modo edición' : 'Editar letra y acordes'}" title="Editar letra y acordes">✎</button>` : ''}</h2><p class="meta">${meta}</p></div>
       ${!mus ? '' : !c ? stamp(kd, shift !== shOrig(s) ? 'Ahora' : 'Tono') : enReu ? stamp(kd, 'Reunión')
@@ -852,8 +863,15 @@ function drawSheet(anim) {
     <div class="lines ${mus ? '' : 'singer'}${ed ? ' editando' : ''}">${rows}</div>
     ${nav ? '' : fin}
   </article>${nav ? nav + fin : ''}`;
+  return { html, s, mus, c, item, vari, puedeEd, claveEd, ed, info, arrUsado, r, i, shReu, kd };
+}
 
-  if (mus) fitSheet(); else fitSinger();
+function drawSheet(anim) {
+  const shift = view.shift;
+  const selloViejo = anim && !reduced() ? $('.stamp') : null, selloRect = selloViejo?.getBoundingClientRect();
+  const { html, s, mus, item, vari, puedeEd, claveEd, ed, info, arrUsado, r, i, shReu, kd } = hojaHTML(view);
+  app.innerHTML = html;
+  TOPE = mus ? fitSheet() : fitSinger();
   anchorMixes();
   // Transportar: los acordes que se ven cambian con un fundido rápido.
   if (anim && !reduced()) {
@@ -869,8 +887,10 @@ function drawSheet(anim) {
     if ($('#vreu')) $('#vreu').onclick = keep(() => { view.shift = shReu; drawSheet(1); });
     $('#not').onclick = keep(() => { P.not = (P.not + 1) % 3; savePrefs(); drawSheet(); });
   }
-  $('#sm').onclick = keep(() => { mus ? P.adj-- : P.sadj--; savePrefs(); drawSheet(); });
-  $('#bg').onclick = keep(() => { mus ? P.adj++ : P.sadj++; savePrefs(); drawSheet(); });
+  const tam = d => keep(() => { const t = TOPE; if (!t) return; const v = Math.max(t.lo, Math.min(t.hi, t.ef + d)); if (v === t.ef) return;
+    if (mus) P.adj = v; else P.sadj = v; savePrefs(); drawSheet(); });
+  $('#sm').onclick = tam(-1);
+  $('#bg').onclick = tam(1);
   $('#sw').onclick = () => {
     view.mode = mus ? 'c' : 'm';
     if (r) { P.modos[r.id] = view.mode; savePrefs(); } else replaceHash(`#/cancion/${s.id}/${view.mode}`);
@@ -1069,8 +1089,8 @@ function hojaAcordes(r, i, k, inf, arrUsado) {
   abrirHoja(w);
 }
 
-function anchorMixes() {
-  $$('.mix[data-anchor]').forEach(m => {
+function anchorMixes(raiz = app) {
+  raiz.querySelectorAll('.mix[data-anchor]').forEach(m => {
     const p = m.previousElementSibling; if (!p) return;
     const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); let n;
     while ((n = w.nextNode())) {
@@ -1128,29 +1148,45 @@ function cortarAcordes(L, soloVolver) {
   });
 }
 // Un token del tema en px (css/app.css, :root), con un valor por si falta.
-const tokenPx = (n, d) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(n)) || d;
+const tokenPx = (n, d, el = document.documentElement) => parseFloat(getComputedStyle(el).getPropertyValue(n)) || d;
+// Topes de A− / A+ (v82): el tamaño final queda entre min y max px. El ajuste guardado se acota a lo que ESTA hoja puede
+// mostrar (depende del tamaño que entra a lo ancho, distinto en cada canción), así ningún toque queda "muerto": desde un
+// tope, el botón contrario cambia el tamaño al primer toque. En el tope, el botón queda desactivado.
+const TAM = { m: { min: 9, max: 40 }, c: { min: 10, max: 44 } };
+let TOPE = null;   // { lo, hi, ef } de la hoja abierta (ef: el ajuste que se está viendo)
+const topesTam = (modo, fs, adj) => { const t = TAM[modo], lo = Math.ceil(t.min - fs - 1e-6), hi = Math.floor(t.max - fs + 1e-6);
+  return { lo, hi, ef: Math.max(lo, Math.min(hi, Math.round(adj))) }; };
+function marcarTopes(box, t) {
+  const h = box.closest('.sheet'); if (!h) return;
+  const sm = h.querySelector('#sm'), bg = h.querySelector('#bg');
+  if (sm) sm.disabled = t.ef <= t.lo; if (bg) bg.disabled = t.ef >= t.hi;
+}
 // Ajuste automático: achica hasta que entre la línea más larga (mín. 11 px); un renglón de solo acordes que aun así
 // no entra pasa abajo cortado en una "|"; si sigue sin entrar, la letra se corta entre palabras.
-function fitSheet() {
-  const box = $('.lines'); if (!box) return; box.classList.remove('wrap'); cortarAcordes(box, true);
+function fitSheet(box = $('.lines')) {
+  if (!box) return null; box.classList.remove('wrap'); cortarAcordes(box, true);
   // En modo edición cada parte tiene 10 px de sangría a la izquierda (más 2 de margen).
   const avail = box.clientWidth - (box.classList.contains('editando') ? 12 : 0), clear =() => box.querySelectorAll('.sg').forEach(s => s.style.marginLeft = '');
   const widest = () => { let w = 0; box.querySelectorAll('.pair,.ch:not(.sec .ch),.mix:not(.sec .mix),.sec.inl').forEach(r => { w = Math.max(w, r.scrollWidth); }); return w; };
   const set = f => { box.style.setProperty('--fs', f + 'px'); clear(); fixChords(box); };
-  let fs = tokenPx('--fs-hoja', 17);
+  let fs = tokenPx('--fs-hoja', 17, box);
   for (let k = 0; k < 12; k++) { set(fs); const w = widest(); if (w <= avail + 1 || fs <= 11) break; fs = Math.max(11, Math.floor(fs * Math.min(.97, avail / w) * 10) / 10); }
-  set(Math.max(9, Math.min(40, fs + P.adj)));
+  const t = topesTam('m', fs, P.adj);
+  set(Math.round((fs + t.ef) * 10) / 10);
   cortarAcordes(box);
   if (widest() > avail + 1) { box.classList.add('wrap'); clear(); fixChords(box); }
+  marcarTopes(box, t); return t;
 }
-function fitSinger() {
-  const box = $('.lines.singer'); if (!box) return; box.classList.add('measure');
+function fitSinger(box = $('.lines.singer')) {
+  if (!box) return null; box.classList.add('measure');
   const avail = box.clientWidth, widest = () => { let w = 0; box.querySelectorAll('div').forEach(r => { w = Math.max(w, r.scrollWidth); }); return w; };
-  let fs = tokenPx('--fs-cantante', 26);
+  let fs = tokenPx('--fs-cantante', 26, box);
   for (let k = 0; k < 14; k++) { box.style.setProperty('--fs', fs + 'px'); const w = widest(); if (w <= avail + 1 || fs <= 12) break; fs = Math.max(12, Math.floor(fs * Math.min(.97, avail / w) * 10) / 10); }
-  box.style.setProperty('--fs', Math.max(10, Math.min(44, fs + P.sadj)) + 'px'); box.classList.remove('measure');
+  const t = topesTam('c', fs, P.sadj);
+  box.style.setProperty('--fs', Math.round((fs + t.ef) * 10) / 10 + 'px'); box.classList.remove('measure');
+  marcarTopes(box, t); return t;
 }
-let rz; const reajustar = () => { clearTimeout(rz); rz = setTimeout(() => { if (view.song && $('.lines')) { view.mode === 'm' ? fitSheet() : fitSinger(); anchorMixes(); } }, 150); };
+let rz; const reajustar = () => { clearTimeout(rz); rz = setTimeout(() => { if (view.song && $('.lines')) { TOPE = view.mode === 'm' ? fitSheet() : fitSinger(); anchorMixes(); } VISTA_AJUSTE?.(); }, 150); };
 addEventListener('resize', reajustar);
 // Si una fuente termina de llegar después de medir (primera vez, o al cambiar de tema), se vuelve a medir la hoja.
 document.fonts?.addEventListener?.('loadingdone', reajustar);
@@ -1209,6 +1245,21 @@ function newSes() {
   };
 }
 
+/** HTML de la pantalla de una reunión ya con modo elegido (modo: 'm' | 'c'); atras: la flecha de arriba. */
+function sesHTML(r, modo, atras = back()) {
+  const rows = r.canciones.map((c, i) => { if (!itemOk(c)) return '';
+    const sc = songBy(c.id), arr = c.arr || [];
+    const extra = c.tipo === 'medley' ? ' · medley' : !arr.length || isDefArr(sc, arr) ? ''
+      : !mismoOrden(sc, arr) ? ' · orden modificado' : arr.some(e => e.tono) ? ' · tonos por parte' : ' · arreglo modificado';
+    return `<li><button type="button" class="row" data-o="${i}"><span class="num">${i + 1}</span><span class="row-main"><b>${esc(tituloItem(c))}</b>
+      <small>Dirige ${esc(c.quien)}${extra}</small></span><span class="key">${esc(c.tono)}</span></button></li>`; }).join('');
+  return `${atras}<h2 class="title">${esc(nombreSes(r))}</h2><p class="meta">Dirige ${esc(r.director)}</p>
+  <div class="ctl"><button type="button" id="sm2" class="modebtn" title="Cambiar modo">${modo === 'm' ? ICON.piano : ICON.mic}Modo: ${modo === 'm' ? 'Músico' : 'Cantante'} ⇄</button><span class="sp"></span>
+    <button type="button" id="pr" title="Imprimir o guardar como PDF"${r.canciones.length ? '' : ' disabled'}>Imprimir</button><button type="button" id="ed">Editar</button><button type="button" id="del">Borrar</button></div>
+  <div id="ask" class="askwrap"></div>
+  <ol class="list setlist">${rows || '<li class="empty">Sin canciones todavía. Tocá “Editar” para agregarlas.</li>'}</ol>
+  ${r.registrada ? '<p class="hint reg">✓ Anotada en el historial de la planilla.</p>' : ''}`;
+}
 function openSes(r) {
   setTabs(null);
   const head = `${back()}<h2 class="title">${esc(nombreSes(r))}</h2><p class="meta">Dirige ${esc(r.director)}</p>`;
@@ -1218,18 +1269,7 @@ function openSes(r) {
     $$('[data-mode]').forEach(b => b.onclick = () => { P.modos[r.id] = b.dataset.mode; savePrefs(); transition(() => openSes(r)); });
     return;
   }
-  const rows = r.canciones.map((c, i) => { if (!itemOk(c)) return '';
-    const sc = songBy(c.id), arr = c.arr || [];
-    const extra = c.tipo === 'medley' ? ' · medley' : !arr.length || isDefArr(sc, arr) ? ''
-      : !mismoOrden(sc, arr) ? ' · orden modificado' : arr.some(e => e.tono) ? ' · tonos por parte' : ' · arreglo modificado';
-    return `<li><button type="button" class="row" data-o="${i}"><span class="num">${i + 1}</span><span class="row-main"><b>${esc(tituloItem(c))}</b>
-      <small>Dirige ${esc(c.quien)}${extra}</small></span><span class="key">${esc(c.tono)}</span></button></li>`; }).join('');
-  app.innerHTML = `${head}
-  <div class="ctl"><button type="button" id="sm2" class="modebtn" title="Cambiar modo">${P.modos[r.id] === 'm' ? ICON.piano : ICON.mic}Modo: ${P.modos[r.id] === 'm' ? 'Músico' : 'Cantante'} ⇄</button><span class="sp"></span>
-    <button type="button" id="pr" title="Imprimir o guardar como PDF"${r.canciones.length ? '' : ' disabled'}>Imprimir</button><button type="button" id="ed">Editar</button><button type="button" id="del">Borrar</button></div>
-  <div id="ask" class="askwrap"></div>
-  <ol class="list setlist">${rows || '<li class="empty">Sin canciones todavía. Tocá “Editar” para agregarlas.</li>'}</ol>
-  ${r.registrada ? '<p class="hint reg">✓ Anotada en el historial de la planilla.</p>' : ''}`;
+  app.innerHTML = sesHTML(r, P.modos[r.id]);
   $$('[data-o]').forEach(b => b.onclick = () => go(`#/reunion/${r.id}/${b.dataset.o}`));
   $('#pr').onclick = () => {
     const mus = P.modos[r.id] === 'm';
@@ -1841,14 +1881,18 @@ function settings() {
     <section class="adm"><h3>Pantalla</h3><p class="hint">Solo en este dispositivo.</p>
       <div class="seg" role="radiogroup" aria-label="Modo de pantalla">${[['', 'Automático'], ['light', 'Claro'], ['dark', 'Oscuro']].map(([v, t]) =>
         `<button type="button" role="radio" data-tema="${v}" aria-checked="${(P.tema || '') === v}">${t}</button>`).join('')}</div>
-      ${Object.keys(TEMAS_PRUEBA).length ? `<h3>Tema (prueba)</h3><p class="hint">Para comparar en el celular. Zafiro es el elegido.</p>
-      <div class="seg" role="radiogroup" aria-label="Tema de prueba">${[['', 'Zafiro'], ...Object.entries(TEMAS_PRUEBA).map(([v, x]) => [v, x.nombre])].map(([v, t]) =>
-        `<button type="button" role="radio" data-estilo="${v}" aria-checked="${(TEMAS_PRUEBA[P.estilo] ? P.estilo : '') === v}">${esc(t)}</button>`).join('')}</div>` : ''}</section>
+      ${Object.keys(TEMAS).length ? `<h3>Tema</h3><p class="hint">Al tocar otro, se ve antes de aplicarlo.</p>
+      <div class="seg" role="radiogroup" aria-label="Tema">${[['', 'Zafiro'], ...Object.entries(TEMAS).map(([v, x]) => [v, x.nombre])].map(([v, t]) =>
+        `<button type="button" role="radio" data-estilo="${v}" aria-checked="${(TEMAS[P.estilo] ? P.estilo : '') === v}">${esc(t)}</button>`).join('')}</div>` : ''}</section>
     <section class="adm"><h3>Administración</h3><div id="adm"></div></section>`;
   $$('[data-tema]').forEach(b => b.onclick = () => { P.tema = b.dataset.tema; savePrefs(); aplicarTema();
     $$('[data-tema]').forEach(x => x.setAttribute('aria-checked', String(x === b))); });
-  $$('[data-estilo]').forEach(b => b.onclick = () => { P.estilo = b.dataset.estilo; savePrefs(); aplicarTema();
-    $$('[data-estilo]').forEach(x => x.setAttribute('aria-checked', String(x === b))); });
+  // Tema (v82): el que está puesto no hace nada; otro abre la vista previa, y "Aplicar" lo deja guardado en este dispositivo.
+  $$('[data-estilo]').forEach(b => b.onclick = () => {
+    const e = b.dataset.estilo; if (e === (TEMAS[P.estilo] ? P.estilo : '')) return;
+    abrirVista(e, b, () => { P.estilo = e; savePrefs(); aplicarTema();
+      $$('[data-estilo]').forEach(x => x.setAttribute('aria-checked', String(x.dataset.estilo === e))); listo(); });
+  });
   const box = $('#adm');
   if (DEMO || !ds.importar) { box.innerHTML = '<p class="hint">En modo demo no hay acciones de administrador.</p>'; return; }
   if (!CONFIG.googleClientId) { box.innerHTML = '<p class="hint">El ingreso de administrador todavía no está configurado.</p>'; return; }
@@ -1901,6 +1945,67 @@ function settings() {
       res.innerHTML = `<p class="err">${esc(x.message)}</p>`;
     } finally { b.disabled = false; }
   };
+}
+
+// ---------- Vista previa de un tema (Ajustes → Tema, v82) ----------
+// Pantalla completa que crece desde el botón tocado. Adentro, 6 tarjetas que se pasan deslizando, cada una con la
+// PANTALLA REAL (mismo HTML que la app: hojaHTML y sesHTML) dibujada con los tokens del tema (.tema, css/app.css y
+// css/temas.css): canción en Músico y en Cantante y una reunión, en claro y en oscuro. Datos fijos (js/vista-tema.js).
+// Las pantallas no se tocan (inert). Abajo, siempre a la vista, "Cancelar" (cierra sin cambiar) y "Aplicar".
+const TARJETAS = [['m', 'light', 'Canción en Músico, claro'], ['m', 'dark', 'Canción en Músico, oscuro'], ['c', 'light', 'Canción en Cantante, claro'],
+  ['c', 'dark', 'Canción en Cantante, oscuro'], ['r', 'light', 'Reunión, claro'], ['r', 'dark', 'Reunión, oscuro']];
+let VISTA_AJUSTE = null;   // vuelve a medir las hojas de la vista previa abierta (al girar o al llegar una fuente)
+function abrirVista(e, desde, alAplicar) {
+  document.querySelector('.vista')?.remove();
+  window.cargarFuentesTema?.(e);
+  const nombre = e ? TEMAS[e].nombre : 'Zafiro', s = songBy('vista-sublime-gracia');
+  const pantalla = ([m, esq]) => m === 'r' ? sesHTML(VISTA_REUNION, 'm', back('#/reuniones'))
+    : hojaHTML({ song: s, mode: m, shift: shOrig(s), ctx: null }, back('#/canciones')).html;
+  const w = document.createElement('div');
+  w.className = 'vista'; w.tabIndex = -1;
+  w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', `Vista previa del tema ${nombre}`);
+  w.innerHTML = `<div class="vista-c" aria-roledescription="carrusel">${TARJETAS.map((t, k) =>
+      `<div class="vista-t" role="group" aria-roledescription="tarjeta" aria-label="${k + 1} de ${TARJETAS.length}: ${t[2]}">
+        <div class="vista-p tema" data-esq="${t[1]}"${e ? ` data-estilo="${e}"` : ''} inert><div class="vista-main">${pantalla(t)}</div></div></div>`).join('')}</div>
+    <div class="vista-bar">
+      <p class="vista-cap" aria-live="polite"><b>${esc(nombre)}</b> · <span>${TARJETAS[0][2]}</span></p>
+      <div class="vista-puntos">${TARJETAS.map((t, k) => `<button type="button" data-k="${k}" aria-label="Ver ${t[2]}"${k ? '' : ' aria-current="true"'}><i></i></button>`).join('')}</div>
+      <div class="vista-bot"><button type="button" class="neutro" id="vista-no">Cancelar</button><button type="button" class="primary" id="vista-si">Aplicar</button></div>
+    </div>`;
+  document.body.append(w); document.body.classList.add('con-vista');
+  const C = w.querySelector('.vista-c'), puntos = [...w.querySelectorAll('.vista-puntos button')], cap = w.querySelector('.vista-cap span');
+  // Cada hoja se ajusta al ancho de su tarjeta con las letras del tema (igual que en la app).
+  const ajustar = () => w.querySelectorAll('.vista-p').forEach(p => { const L = p.querySelector('.lines'); if (!L) return;
+    L.classList.contains('singer') ? fitSinger(L) : fitSheet(L); anchorMixes(p); });
+  ajustar(); VISTA_AJUSTE = ajustar; document.fonts?.ready.then(() => { if (w.isConnected) ajustar(); });
+  let k0 = 0;
+  const marcar = () => { const k = Math.max(0, Math.min(TARJETAS.length - 1, Math.round(C.scrollLeft / Math.max(1, C.clientWidth)))); if (k === k0) return; k0 = k;
+    puntos.forEach((b, i) => { if (i === k) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }); cap.textContent = TARJETAS[k][2]; };
+  C.addEventListener('scroll', marcar, { passive: true });
+  const ir = k => C.scrollTo({ left: k * C.clientWidth, behavior: reduced() ? 'auto' : 'smooth' });
+  puntos.forEach((b, i) => b.onclick = () => ir(i));
+  // Crece desde el botón tocado (como abrir una canción); al cerrar se achica hacia él.
+  const rDesde = () => enPantalla(desde);
+  const r0 = rDesde();
+  if (!reduced() && r0) w.animate([{ transform: aCaja(r0), opacity: 0 }, { opacity: 1, offset: .45 }, { transform: 'none', opacity: 1 }], { duration: T.abrir, easing: EASE });
+  w.focus({ preventScroll: true });
+  let cerrada = false;
+  const cerrar = aplicar => {
+    if (cerrada) return; cerrada = true; VISTA_AJUSTE = null;
+    removeEventListener('hashchange', alNavegar); w.removeEventListener('keydown', teclas);
+    document.body.classList.remove('con-vista');
+    if (aplicar) alAplicar();
+    const r = rDesde(), fin = () => { w.remove(); if (desde.isConnected) desde.focus({ preventScroll: true }); };
+    if (reduced()) return fin();
+    w.getAnimations().forEach(a => a.cancel()); w.style.pointerEvents = 'none';
+    w.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: .35 }, { transform: r ? aCaja(r) : 'scale(.96)', opacity: 0 }], { duration: T.volver, easing: EASE, fill: 'forwards' }).finished.then(fin, fin);
+  };
+  const alNavegar = () => cerrar(false);
+  const teclas = ev => { if (ev.key === 'Escape') cerrar(false);
+    else if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') { ev.preventDefault(); ir(Math.max(0, Math.min(TARJETAS.length - 1, k0 + (ev.key === 'ArrowRight' ? 1 : -1)))); } };
+  addEventListener('hashchange', alNavegar); w.addEventListener('keydown', teclas);
+  w.querySelector('#vista-no').onclick = () => cerrar(false);
+  w.querySelector('#vista-si').onclick = () => cerrar(true);
 }
 
 // ---------- Inicio ----------

@@ -173,6 +173,7 @@ Map: referencia/propuestas/maqueta.html
 Map: css/app.css
 Map: index.html
 Map: js/app.js
-Map: css/temas-prueba.css
+Map: css/temas.css
+Map: js/vista-tema.js
 Map: sw.js
 Full: .impeccable/design-full.md (read a section when you need its detail)

@@ -1,9 +1,9 @@
 /* Cancionero — tema "Zafiro afinado" (elegido por Lautaro el 30-11-2026; DESIGN.md).
    Todo lo que define cómo se ve está en tokens acá arriba: colores (claro y oscuro), fuentes, tamaños, espacios,
-   formas y sombras. Los temas de prueba (css/temas-prueba.css) cambian solo estos valores.
+   formas y sombras. Los temas Escenario y Cuaderno (css/temas.css) cambian solo estos valores.
    --acc: acciones (botones, enlaces, foco). --ch: acordes y tonos. --sec: títulos de las partes de la canción.
    La impresión no usa el tema: #print fija sus propios valores (abajo, "Imprimir / PDF"). */
-:root {
+:root, .tema {   /* .tema: cada pantalla de la vista previa de temas (Ajustes → Tema) lleva sus propios tokens */
   color-scheme: light;
   /* Color: superficies y texto */
   --bg: #f2f5fa; --card: #ffffff; --ink: #1d2236; --mute: #566380; --line: #d8e0ec;
@@ -68,7 +68,7 @@
     --sh-hero: 0 12px 28px -18px rgba(0, 0, 0, .8);
   }
 }
-:root[data-theme="dark"] {
+:root[data-theme="dark"], .tema[data-esq="dark"] {
   color-scheme: dark;
   --bg: #1c2031; --card: #262b40; --ink: #e8ecf5; --mute: #9aa6c0; --line: #353d58;
   --ch: #7fb6f2; --ch-soft: #243655; --acc: #c9d9f2; --acc-soft: #323a57; --sec: #ff9a5c; --danger: #ff6b5e;
@@ -504,6 +504,28 @@ button.stamp.volver .stamp-l { opacity: 1; white-space: nowrap; }
 .listo { position: fixed; left: 0; right: 0; top: calc(12px + env(safe-area-inset-top)); z-index: 40; width: 40px; height: 40px; margin: 0 auto; display: grid; place-items: center; border-radius: 50%; background: var(--ok); color: var(--on-ok); box-shadow: var(--sh-listo); opacity: 0; pointer-events: none; }
 .listo svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .setlist.k-in .key { animation: k-in .16s var(--ease-out); }
+
+/* ---------- Vista previa de un tema (Ajustes → Tema, v82) ----------
+   Pantalla completa (crece desde el botón tocado). Tarjetas que se pasan deslizando; cada una es una pantalla real con
+   los tokens del tema (.tema). La barra de abajo (puntitos, Cancelar, Aplicar) usa el tema que está puesto. */
+body.con-vista { overflow: hidden; }
+.vista { position: fixed; inset: 0; z-index: 35; display: flex; flex-direction: column; background: var(--bg); transform-origin: 0 0; outline: none; }
+.vista-c { flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior: contain; scrollbar-width: none; }
+.vista-c::-webkit-scrollbar { display: none; }
+.vista-t { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; overflow-y: auto; overscroll-behavior: contain; }
+.vista-p { min-height: 100%; background: var(--bg); color: var(--ink); font: var(--fs-body)/1.5 var(--f-ui); }
+.vista-main { width: 100%; max-width: 900px; margin: 0 auto; padding: calc(12px + env(safe-area-inset-top)) var(--gut) 24px; }
+.vista-bar { flex: none; display: grid; gap: 8px; padding: 8px var(--gut) calc(12px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); }
+.vista-cap { margin: 0; text-align: center; font-size: var(--fs-sm); color: var(--mute); }
+.vista-cap b { color: var(--ink); font-weight: 600; }
+.vista-puntos { display: flex; justify-content: center; }
+.vista-puntos button { width: 28px; height: 24px; padding: 0; border: 0; background: none; display: grid; place-items: center; }
+.vista-puntos i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); transition: transform .16s var(--ease-out), background-color .16s var(--ease-out); }
+.vista-puntos [aria-current] i { background: var(--acc); transform: scale(1.35); }
+.vista-bot { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 560px; width: 100%; margin: 0 auto; }
+.vista-bot button { min-height: 48px; margin: 0; font-weight: 600; font-size: var(--fs-md); border-radius: var(--r-btn); }
+.vista-bot .neutro { border: 1px solid var(--line); background: var(--bg); color: var(--ink); transition: transform .1s var(--ease-out); }
+.vista-bot .neutro:active { transform: scale(.98); }
 /* Cantante ⇄ Músico: cada renglón se acomoda desde su base (el tamaño de letra cambia entre los modos). */
 .lines [data-l], .lines .parte > .sec { transform-origin: 0 100%; }
 
