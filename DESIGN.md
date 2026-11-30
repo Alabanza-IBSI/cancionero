@@ -169,7 +169,7 @@ Fonts: Fraunces (brand, headline, title); Inter (body, label, lyric); JetBrains 
 Spacing: gutter max(4.5vw, 16px), sp-1 4px, sp-2 8px, sp-3 12px, sp-4 16px, sp-5 24px, row 60px, control 40px, max-width 900px
 Radius: in 8px, btn 12px, card 14px, big 20px, pill 99px
 North Star: "El atril del culto".
-Map: referencia/propuestas/maqueta.html
+Map: referencia/archivo/propuestas/maqueta.html
 Map: css/app.css
 Map: index.html
 Map: js/app.js

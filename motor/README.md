@@ -14,7 +14,7 @@ Un solo motor multi-iglesia publicado como Web App. Cada iglesia se identifica p
 | `Config.js` | Registro de iglesias, `crearIglesiaPrueba()`, `registrarIBSI()`, `configurarClientId()` |
 | `Store.js` | Datos/ (JSON), planilla, CacheService (lecturas) y LockService (escrituras) |
 | `Seguridad.js` | PIN de 4 dígitos con hash SHA‑256 + sal, bloqueo 10 min tras 5 intentos, verificación de admin con Google |
-| `Convertir.js` | Port de `referencia/convert.py`: lee el `.docx` como ZIP, sin archivos temporales |
+| `Convertir.js` | Port de `referencia/archivo/convert.py`: lee el `.docx` como ZIP, sin archivos temporales |
 | `Tonos.js` | Tono por parte, transiciones, acordes puente, Modulante, correcciones del admin y tonos tocados por ítem de reunión (se puede probar con Node) |
 | `Importar.js` | Word de "Letra y Acordes" → `Datos/canciones/<id>.json` + `Datos/cancionero.json` + `Datos/import-log.json` |
 

@@ -164,7 +164,7 @@ components:
 
 # Design System: Cancionero
 
-> Tema **Zafiro afinado**, elegido por Lautaro el 30-11-2026 (v81) entre las tres propuestas de `referencia/propuestas/maqueta.html`. Describe la app como está en la rama `desarrollo`; la fuente de verdad son los tokens de `:root` en `css/app.css`.
+> Tema **Zafiro afinado**, elegido por Lautaro el 30-11-2026 (v81) entre las tres propuestas de `referencia/archivo/propuestas/maqueta.html`. Describe la app como está en la rama `desarrollo`; la fuente de verdad son los tokens de `:root` en `css/app.css`.
 
 ## Overview
 
