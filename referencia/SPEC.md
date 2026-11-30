@@ -6,6 +6,7 @@ Todo lo definido con Lautaro durante el prototipo. La referencia visual y funcio
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2026-11-30 · Decisiones de Lautaro: los 42 links dudosos de ▶ Escuchar quedan sin link (se cargan a mano más adelante); `IMPRESION_GRANDE` queda prendida; Agnus Dei [G] se iguala a [A] llevado a G; "(Sube a X)" y las aclaraciones entre paréntesis se ven bien; los renglones largos de Al que está sentado en el trono (Edgar) y Alabaré al Señor (Anástasis) siguen en revisión. `ANIMACIONES` queda prendida como interruptor interno.
 - 2026-11-30 · Tests: `node pruebas/conversor.test.mjs` (reglas de paréntesis, acordes reconocidos, títulos, tono del primer renglón) y `node pruebas/tonos.test.mjs`; correr los dos antes de tocar el conversor o el motor. Archivos de referencia que ya no se usan (prototipo, convert.py, songs.json viejo, propuestas de diseño) en `referencia/archivo/`.
 - 2026-11-30 · **Candado del motor de PRUEBA (@54):** `SOLO_PRUEBA = true` en `motor/Config.js`; el motor rechaza toda iglesia sin `prueba: true` y la carpeta de IBSI (código `solo-prueba`). Se apaga solo al pasar a estable con IBSI, con aprobación.
 - 2026-11-30 · PENDIENTES limpio: lo terminado pasa a "Cerrado" en una línea; las mediciones de animaciones y velocidad (v75-v80) van a `referencia/mediciones.md`.
