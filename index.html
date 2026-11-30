@@ -17,11 +17,26 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css">
-<script>/* Modo claro u oscuro elegido en Ajustes (solo este dispositivo); antes de pintar, para que no parpadee. */
-try { var t = JSON.parse(localStorage.getItem("cancionero:prefs") || "{}").tema; if (t === "light" || t === "dark") { document.documentElement.dataset.theme = t;
-  var ms = document.querySelectorAll('meta[name="theme-color"]'), c = "";
-  ms.forEach(function (m) { m.setAttribute("data-orig", m.content); if (m.media.indexOf(t) >= 0) c = m.content; });
-  ms.forEach(function (m) { m.content = c; }); } } catch (e) {}</script>
+<link rel="stylesheet" href="css/temas-prueba.css">
+<script>/* Temas de prueba (Ajustes → "Tema (prueba)"; css/temas-prueba.css): nombre, sus fuentes (se cargan solo si se elige)
+   y el color de la barra del sistema en claro y oscuro. Para sacar uno, borrarlo de acá y su bloque en ese archivo. */
+window.TEMAS_PRUEBA = {
+  escenario: { nombre: "Escenario", barra: ["#fbfbf8", "#0b0c10"],
+    fuentes: "https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Mono:wght@500;700&display=swap" },
+  cuaderno: { nombre: "Cuaderno", barra: ["#f6f2e9", "#191714"],
+    fuentes: "https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,500;1,6..72,600&family=Source+Code+Pro:wght@500;700&family=Source+Sans+3:wght@400;500;600;700&display=swap" }
+};
+window.cargarFuentesTema = function (e) { var x = window.TEMAS_PRUEBA[e]; if (!x || document.getElementById("f-" + e)) return;
+  var l = document.createElement("link"); l.id = "f-" + e; l.rel = "stylesheet"; l.href = x.fuentes; document.head.appendChild(l); };
+/* Modo claro u oscuro y tema elegidos en Ajustes (solo este dispositivo); antes de pintar, para que no parpadee. */
+try { var pr = JSON.parse(localStorage.getItem("cancionero:prefs") || "{}"), t = pr.tema === "light" || pr.tema === "dark" ? pr.tema : "",
+    e = window.TEMAS_PRUEBA[pr.estilo] ? pr.estilo : "", R = document.documentElement;
+  if (t) R.dataset.theme = t;
+  if (e) { R.dataset.estilo = e; window.cargarFuentesTema(e); }
+  var ms = document.querySelectorAll('meta[name="theme-color"]'), orig = {};
+  ms.forEach(function (m) { var esq = m.media.indexOf("dark") >= 0 ? "dark" : "light"; m.setAttribute("data-orig", m.content); orig[esq] = m.content; });
+  ms.forEach(function (m) { var esq = t || (m.media.indexOf("dark") >= 0 ? "dark" : "light");
+    m.content = e ? window.TEMAS_PRUEBA[e].barra[esq === "dark" ? 1 : 0] : orig[esq]; }); } catch (x) {}</script>
 </head>
 <body data-screen="inicio">
 <header class="top">

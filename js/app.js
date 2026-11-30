@@ -16,16 +16,19 @@ const ds = DEMO ? new LocalDataSource({ seedFn: demoSeed }) : new ApiDataSource(
 
 // ---------- Estado ----------
 const prefs = (() => { try { return JSON.parse(localStorage.getItem('cancionero:prefs') || '{}'); } catch (e) { return {}; } })();
-const P = { not: prefs.not || 0, adj: prefs.adj || 0, sadj: prefs.sadj || 0, modos: prefs.modos || {}, tema: prefs.tema || '', nombre: prefs.nombre || '' };
-/** Modo claro / oscuro de este dispositivo ('' = el del sistema). Lo aplica también index.html antes de pintar. */
+const P = { not: prefs.not || 0, adj: prefs.adj || 0, sadj: prefs.sadj || 0, modos: prefs.modos || {}, tema: prefs.tema || '', estilo: prefs.estilo || '', nombre: prefs.nombre || '' };
+/** Modo claro / oscuro de este dispositivo ('' = el del sistema) y tema de prueba ('' = Zafiro).
+ *  Lo aplica también index.html antes de pintar (TEMAS_PRUEBA está ahí: nombre, fuentes y color de la barra de cada uno). */
+const TEMAS_PRUEBA = window.TEMAS_PRUEBA || {};
 function aplicarTema() {
-  const t = P.tema === 'light' || P.tema === 'dark' ? P.tema : '';
-  if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+  const t = P.tema === 'light' || P.tema === 'dark' ? P.tema : '', e = TEMAS_PRUEBA[P.estilo] ? P.estilo : '', R = document.documentElement;
+  if (t) R.dataset.theme = t; else delete R.dataset.theme;
+  if (e) { R.dataset.estilo = e; window.cargarFuentesTema?.(e); } else delete R.dataset.estilo;
   const metas = document.querySelectorAll('meta[name="theme-color"]');
   // Los colores salen de las etiquetas de index.html (una por esquema): sin tema forzado, cada una vuelve a su color.
   metas.forEach(m => { if (!m.dataset.orig) m.dataset.orig = m.content; });
-  const de = esq => [...metas].find(m => m.media.includes(esq))?.dataset.orig;
-  metas.forEach(m => { m.content = t ? de(t) : m.dataset.orig; });
+  const de = esq => e ? TEMAS_PRUEBA[e].barra[esq === 'dark' ? 1 : 0] : [...metas].find(m => m.media.includes(esq))?.dataset.orig;
+  metas.forEach(m => { m.content = de(t || (m.media.includes('dark') ? 'dark' : 'light')); });
 }
 aplicarTema();
 const savePrefs = () => { try { localStorage.setItem('cancionero:prefs', JSON.stringify(P)); } catch (e) {} };
@@ -815,12 +818,13 @@ function drawSheet(anim) {
   const ed = puedeEd && view.editAc === claveEd;
   const { rows, kd, info, arr: arrUsado } = sheetRows(item, mus, vari, ed);
 
-  const ctl = (mus ? `<button type="button" id="dn" aria-label="Bajar medio tono">−½</button>
+  // Grupos (.grp) solo para cómo se ven: −½ · tono · +½ y A− · A+ van juntos y no se separan si la barra pasa a dos filas.
+  const ctl = (mus ? `<span class="grp"><button type="button" id="dn" aria-label="Bajar medio tono">−½</button>
       <span class="now" id="now" title="Tono actual" aria-live="polite">${esc(kd)}</span>
-      <button type="button" id="up" aria-label="Subir medio tono">+½</button>
+      <button type="button" id="up" aria-label="Subir medio tono">+½</button></span>
       <button type="button" id="orig" title="Volver al tono original"${shift !== shOrig(s) ? '' : ' disabled'}>Orig.</button>
       <button type="button" id="not" title="Cambiar cifrado: C / Do / grados">${['C', 'Do', 'I'][P.not]}</button><span class="sp"></span>` : '<span class="sp"></span>')
-    + `<button type="button" id="sm" aria-label="Achicar letra">A−</button><button type="button" id="bg" aria-label="Agrandar letra">A+</button>
+    + `<span class="grp"><button type="button" id="sm" aria-label="Achicar letra">A−</button><button type="button" id="bg" aria-label="Agrandar letra">A+</button></span>
        <button type="button" id="sw">${mus ? 'Cantante' : 'Músico'}</button>`;
 
   const r = ctx && ctx.ses, i = ctx && ctx.i;
@@ -1123,6 +1127,8 @@ function cortarAcordes(L, soloVolver) {
     el.dataset.orig = t; el.textContent = out.join('\n');
   });
 }
+// Un token del tema en px (css/app.css, :root), con un valor por si falta.
+const tokenPx = (n, d) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(n)) || d;
 // Ajuste automático: achica hasta que entre la línea más larga (mín. 11 px); un renglón de solo acordes que aun así
 // no entra pasa abajo cortado en una "|"; si sigue sin entrar, la letra se corta entre palabras.
 function fitSheet() {
@@ -1131,7 +1137,7 @@ function fitSheet() {
   const avail = box.clientWidth - (box.classList.contains('editando') ? 12 : 0), clear =() => box.querySelectorAll('.sg').forEach(s => s.style.marginLeft = '');
   const widest = () => { let w = 0; box.querySelectorAll('.pair,.ch:not(.sec .ch),.mix:not(.sec .mix),.sec.inl').forEach(r => { w = Math.max(w, r.scrollWidth); }); return w; };
   const set = f => { box.style.setProperty('--fs', f + 'px'); clear(); fixChords(box); };
-  let fs = 17;
+  let fs = tokenPx('--fs-hoja', 17);
   for (let k = 0; k < 12; k++) { set(fs); const w = widest(); if (w <= avail + 1 || fs <= 11) break; fs = Math.max(11, Math.floor(fs * Math.min(.97, avail / w) * 10) / 10); }
   set(Math.max(9, Math.min(40, fs + P.adj)));
   cortarAcordes(box);
@@ -1140,11 +1146,14 @@ function fitSheet() {
 function fitSinger() {
   const box = $('.lines.singer'); if (!box) return; box.classList.add('measure');
   const avail = box.clientWidth, widest = () => { let w = 0; box.querySelectorAll('div').forEach(r => { w = Math.max(w, r.scrollWidth); }); return w; };
-  let fs = 26;
+  let fs = tokenPx('--fs-cantante', 26);
   for (let k = 0; k < 14; k++) { box.style.setProperty('--fs', fs + 'px'); const w = widest(); if (w <= avail + 1 || fs <= 12) break; fs = Math.max(12, Math.floor(fs * Math.min(.97, avail / w) * 10) / 10); }
   box.style.setProperty('--fs', Math.max(10, Math.min(44, fs + P.sadj)) + 'px'); box.classList.remove('measure');
 }
-let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (view.song && $('.lines')) { view.mode === 'm' ? fitSheet() : fitSinger(); anchorMixes(); } }, 150); });
+let rz; const reajustar = () => { clearTimeout(rz); rz = setTimeout(() => { if (view.song && $('.lines')) { view.mode === 'm' ? fitSheet() : fitSinger(); anchorMixes(); } }, 150); };
+addEventListener('resize', reajustar);
+// Si una fuente termina de llegar después de medir (primera vez, o al cambiar de tema), se vuelve a medir la hoja.
+document.fonts?.addEventListener?.('loadingdone', reajustar);
 
 // ---------- Reuniones ----------
 const filaSes = r => `<li><button type="button" class="row cal" data-r="${esc(r.id)}">${dateBlock(r.fecha)}<span class="row-main"><b>${esc(nombreSes(r))}</b>
@@ -1314,9 +1323,19 @@ function imprimir(html, titulo, arriba) {
   tituloPrevio = document.title; document.title = titulo || tituloPrevio;
   // Se mide en pantalla con el ancho de la hoja ('imprimiendo') y después la copia queda lista para el diálogo ('pcopia').
   document.body.classList.add('imprimiendo');
-  ajustarHojas(box);
-  document.body.classList.replace('imprimiendo', 'pcopia');
-  setTimeout(() => print(), 50);
+  fuentesHoja().then(() => {
+    ajustarHojas(box);
+    document.body.classList.replace('imprimiendo', 'pcopia');
+    setTimeout(() => print(), 50);
+  });
+}
+// Las fuentes de la hoja tienen que estar cargadas antes de medir: con un tema de prueba que no usa Inter en pantalla
+// todavía no bajaron, y los acordes se separaban midiendo con otra letra. Si tardan (sin conexión), a los 1,5 s sigue igual.
+const FUENTES_HOJA = ['400 11pt Inter', '600 11pt Inter', '700 11pt Inter', '600 15pt Fraunces', '500 11pt "JetBrains Mono"', '700 11pt "JetBrains Mono"'];
+function fuentesHoja() {
+  const f = document.fonts;
+  if (!f || FUENTES_HOJA.every(x => f.check(x))) return Promise.resolve();
+  return Promise.race([Promise.all(FUENTES_HOJA.map(x => f.load(x))), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
 }
 
 const openAnim = el => { if (!reduced()) el.animate([{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }], { duration: 180, easing: EASE }); };
@@ -1821,10 +1840,15 @@ function settings() {
     <p class="meta">${esc(INFO.nombre || (DEMO ? 'Modo demo' : ''))}${INFO.actualizado ? ' · canciones importadas el ' + esc(fmt(INFO.actualizado.slice(0, 10))) : ''}</p>
     <section class="adm"><h3>Pantalla</h3><p class="hint">Solo en este dispositivo.</p>
       <div class="seg" role="radiogroup" aria-label="Modo de pantalla">${[['', 'Automático'], ['light', 'Claro'], ['dark', 'Oscuro']].map(([v, t]) =>
-        `<button type="button" role="radio" data-tema="${v}" aria-checked="${(P.tema || '') === v}">${t}</button>`).join('')}</div></section>
+        `<button type="button" role="radio" data-tema="${v}" aria-checked="${(P.tema || '') === v}">${t}</button>`).join('')}</div>
+      ${Object.keys(TEMAS_PRUEBA).length ? `<h3>Tema (prueba)</h3><p class="hint">Para comparar en el celular. Zafiro es el elegido.</p>
+      <div class="seg" role="radiogroup" aria-label="Tema de prueba">${[['', 'Zafiro'], ...Object.entries(TEMAS_PRUEBA).map(([v, x]) => [v, x.nombre])].map(([v, t]) =>
+        `<button type="button" role="radio" data-estilo="${v}" aria-checked="${(TEMAS_PRUEBA[P.estilo] ? P.estilo : '') === v}">${esc(t)}</button>`).join('')}</div>` : ''}</section>
     <section class="adm"><h3>Administración</h3><div id="adm"></div></section>`;
   $$('[data-tema]').forEach(b => b.onclick = () => { P.tema = b.dataset.tema; savePrefs(); aplicarTema();
     $$('[data-tema]').forEach(x => x.setAttribute('aria-checked', String(x === b))); });
+  $$('[data-estilo]').forEach(b => b.onclick = () => { P.estilo = b.dataset.estilo; savePrefs(); aplicarTema();
+    $$('[data-estilo]').forEach(x => x.setAttribute('aria-checked', String(x === b))); });
   const box = $('#adm');
   if (DEMO || !ds.importar) { box.innerHTML = '<p class="hint">En modo demo no hay acciones de administrador.</p>'; return; }
   if (!CONFIG.googleClientId) { box.innerHTML = '<p class="hint">El ingreso de administrador todavía no está configurado.</p>'; return; }
