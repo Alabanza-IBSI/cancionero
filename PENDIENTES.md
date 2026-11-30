@@ -1,6 +1,6 @@
 # Pendientes
 
-Estado al 29-11-2026: rama `desarrollo`, app v78; motor de PRUEBA @51, conversor 17; PRUEBA reimportada el 29-11 por Lautaro, con los Word corregidos (290 canciones, títulos de la planilla aplicados). Nada en `main` ni en IBSI.
+Estado al 30-11-2026: rama `desarrollo`, app v79; motor de PRUEBA @51, conversor 17; PRUEBA reimportada el 29-11 por Lautaro, con los Word corregidos (290 canciones, títulos de la planilla aplicados). Nada en `main` ni en IBSI.
 Antes de empezar: leer `referencia/SPEC.md` §0 (Registro de decisiones).
 
 ## 1. En curso / sin terminar (estado real)
@@ -27,6 +27,7 @@ Antes de empezar: leer `referencia/SPEC.md` §0 (Registro de decisiones).
 - v75: las 35 canciones de la lista de §4 en el celular, en Músico.
 - v77: abrir la PWA por segunda vez → el Inicio aparece al instante. Cambiar algo de una reunión desde otro celular y abrir la app en esa reunión → a los 1–2 s se ve el cambio sin moverse de lugar.
 - v77: con una versión nueva publicada, "Actualizar" en Ajustes la trae en el momento (la app se recarga en Ajustes).
+- v79 (en el Samsung, Chrome y la PWA instalada): volver con la flecha y con el botón atrás desde una canción a la lista, de la lista al Inicio, de una canción a la reunión y de la reunión al Historial → al terminar no tiene que aparecer ni un instante la pantalla que se cierra. Que se sientan suaves (sobre todo abrir y volver). Si no convencen: `const ANIMACIONES = false;` arriba de todo en js/app.js las apaga todas.
 - v78 (animaciones, en el celular y en la tablet): abrir una canción desde la lista o desde la reunión y los accesos del Inicio → crece desde lo tocado; volver → se achica hacia la misma fila y la lista queda donde estaba. Entrar a una reunión y Siguiente / Anterior → de costado. Cantante ⇄ Músico → los acordes se funden y la letra se acomoda sin salto. Transportar → fundido rápido de los acordes. Tocar rápido dos veces seguidas (por ejemplo, volver apenas abre) no tiene que trabar ni cerrar la app. Con "reducir movimiento" activado en el teléfono no se mueve nada.
 - Ingreso con Google desde "Iniciar sesión" en Ajustes.
 - ✎ de admin en datos que ya tienen valor (intérprete, tono original, BPM).
@@ -38,6 +39,7 @@ Antes de empezar: leer `referencia/SPEC.md` §0 (Registro de decisiones).
 - Pendiente de decisión: Agnus Dei [G], ¿igualarlo a [A] llevado a G?
 
 ## 4. Próximo
+- **Animaciones (v79), cuadros con CPU 4x (celular simulado, 375 px, mediana de 3, trace de Chrome):** cuadros que salieron incompletos porque el hilo principal no llegó (antes → después): abrir desde la lista 49 → 1, volver a la lista 38 → 6, volver al Inicio 42 → 1, abrir desde la reunión 41 → 1, volver a la reunión 41 → 1, Inicio → Canciones 42 → 5. Cuadros caídos del todo: sin cambio claro (lo marca el propio Chromium sin pantalla, igual en v78 y v79). De costado, Siguiente / Anterior, Cantante ⇄ Músico y transportar: sin cambio claro (ya eran transform). Huecos del hilo principal (requestAnimationFrame): muy variables entre corridas, sin diferencia clara.
 - **En espera (decisión de Lautaro, 29-11):** deslizar el dedo para pasar de canción dentro de la reunión.
 - **Animaciones (v78), velocidad:** mismo celular simulado, mediana de 6 (contenido / fin / cuadro más largo, en ms): transportar 251/533/251 → 255/480/255; Siguiente 222/544/219 → 179/472/175; Anterior 333/658/330 → 310/604/306; a Músico 183/220/183 → 215/505/215; a Cantante 28/59/28 → 137/352/50 (espera a propósito 0,09 s el fundido de los acordes). Abrir y volver, igual que antes (la animación vieja duraba lo mismo). Apertura en caliente sin cambios (0,48–0,6 s). Nota: en Chromium, empezar una transición mientras otra de estas corre cerraba la página; ahora se corta la que corre.
 - Base visual: `DESIGN.md` hecho; 3 direcciones en `referencia/propuestas/` (Zafiro afinado, Escenario, Cuaderno). Falta que Lautaro elija una y aplicarla.

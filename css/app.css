@@ -9,7 +9,7 @@
   --r-sm: 8px; --r: 12px;
   --gut: max(4.5vw, 16px);
   --ease: cubic-bezier(.2, .7, .2, 1);
-  --ease-out: cubic-bezier(.23, 1, .32, 1);   /* animaciones (29-11-2026): salida fuerte, sin rebote */
+  --ease-out: cubic-bezier(.32, .72, 0, 1);   /* animaciones (30-11-2026): salida fuerte, sin rebote; igual que EASE en app.js */
   --on-acc: #fff; --on-danger: #fff; --on-hero-chip: #06457f; --hero-line: rgba(255, 255, 255, .14); --hero-chip-bg: rgba(168, 196, 236, .2);
   --key-up: #0474c4; --on-key-up: #fff; --key-dn: #06457f; --on-key-dn: #fff; --sel: #0474c4; --on-sel: #fff;
   --ok: #2f9e5b; --swipe: #c0392b; --veil: rgba(20, 24, 40, .38);
@@ -59,7 +59,7 @@ main { flex: 1; width: 100%; max-width: 900px; margin: 0 auto; padding: 12px var
 
 /* ---------- Inicio: dos accesos grandes y, abajo, la próxima reunión ---------- */
 .home { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0 18px; }
-.tile { display: grid; gap: 4px; justify-items: start; align-content: start; padding: 18px 16px 16px; min-height: 140px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--ink); text-decoration: none; transition: border-color .15s, transform .16s var(--ease-out); -webkit-tap-highlight-color: transparent; }
+.tile { display: grid; gap: 4px; justify-items: start; align-content: start; padding: 18px 16px 16px; min-height: 140px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--ink); text-decoration: none; transition: transform .16s var(--ease-out); -webkit-tap-highlight-color: transparent; }
 .tile svg { width: 30px; height: 30px; padding: 9px; box-sizing: content-box; border-radius: 14px; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 8px; stroke: var(--acc); background: var(--acc-soft); }
 .tile[href="#/reuniones"] svg { stroke: var(--ch); background: var(--ch-soft); }
 .tile-t { font: 600 22px/1.15 Fraunces, Georgia, serif; }
@@ -95,7 +95,7 @@ a.row { color: inherit; text-decoration: none; }
 input[type=search] { width: 100%; font-size: 16px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
 input[type=search]::placeholder { color: var(--mute); }
 .list { list-style: none; padding: 0; margin: 8px 0; }
-.row { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 4px; min-height: 56px; border-bottom: 1px solid var(--line); transition: background-color .15s; }
+.row { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 4px; min-height: 56px; border-bottom: 1px solid var(--line); }
 .row:hover { background: color-mix(in srgb, var(--card) 70%, transparent); }
 .row:focus-visible { outline: 3px solid var(--acc); outline-offset: -3px; }
 .row-main { flex: 1; display: grid; }
@@ -124,13 +124,13 @@ input[type=search]::placeholder { color: var(--mute); }
 .title { font: 600 clamp(24px, 4.6vw, 34px)/1.1 Fraunces, Georgia, serif; margin: 4px 0 4px; letter-spacing: -.01em; text-wrap: balance; }
 .meta { color: var(--mute); font-size: 14px; margin: 0 0 4px; }
 .meta b { color: var(--ink); font-weight: 600; }
-.stamp { flex: none; display: grid; justify-items: center; align-content: center; min-width: 64px; padding: 6px 10px 5px; border: 2px solid var(--ch); border-radius: 10px; color: var(--ch); background: var(--ch-soft); view-transition-name: stamp; }
+.stamp { flex: none; display: grid; justify-items: center; align-content: center; min-width: 64px; padding: 6px 10px 5px; border: 2px solid var(--ch); border-radius: 10px; color: var(--ch); background: var(--ch-soft); }
 .stamp-k { font: 600 30px/1 Fraunces, Georgia, serif; font-variant-numeric: lining-nums; }
 .stamp-l { font-size: 11px; font-weight: 600; margin-top: 2px; opacity: .85; }
 
 .ask { margin: 18px 0 6px; font-weight: 500; }
 .mode { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 8px 0 18px; }
-.mode button { display: grid; gap: 4px; justify-items: start; text-align: left; padding: 18px 16px; min-height: 132px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); transition: border-color .15s, transform .12s var(--ease); }
+.mode button { display: grid; gap: 4px; justify-items: start; text-align: left; padding: 18px 16px; min-height: 132px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); transition: transform .12s var(--ease-out); }
 .mode svg { width: 34px; height: 34px; padding: 7px; box-sizing: content-box; border-radius: 14px; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 6px; }
 .mode [data-mode="c"] svg { stroke: var(--acc); background: var(--acc-soft); }
 .mode [data-mode="m"] svg { stroke: var(--ch); background: var(--ch-soft); }
@@ -152,7 +152,7 @@ input[type=search]::placeholder { color: var(--mute); }
 /* ---------- Controles compactos (una fila, no fijos) ---------- */
 .ctl { display: flex; gap: 3px; align-items: center; flex-wrap: nowrap; overflow-x: auto; margin: 0 0 14px; padding: 2px 0; scrollbar-width: none; }
 .ctl::-webkit-scrollbar { display: none; }
-.ctl button { flex: none; font-weight: 600; font-size: 12.5px; height: 36px; min-width: 34px; padding: 0 6px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--card); transition: background-color .12s, transform .1s; }
+.ctl button { flex: none; font-weight: 600; font-size: 12.5px; height: 36px; min-width: 34px; padding: 0 6px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--card); transition: transform .1s var(--ease-out); }
 .ctl button:active:not(:disabled) { transform: scale(.94); background: var(--ch-soft); }
 .ctl .now { flex: none; font: 700 15px "JetBrains Mono", monospace; color: var(--ch); min-width: 32px; text-align: center; }
 .ctl .sp { flex: 1 0 2px; }
@@ -193,14 +193,14 @@ input[type=search]::placeholder { color: var(--mute); }
 .sheetend { margin-top: 24px; }
 .sheetend button { font-weight: 600; font-size: 14px; min-height: 44px; padding: 0 16px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--card); color: var(--ink); }
 .snav { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 32px 0 8px; }
-.snav button { display: grid; gap: 2px; align-content: center; text-align: left; padding: 14px; min-height: 72px; border-radius: var(--r); border: 1px solid var(--line); background: var(--card); font-weight: 600; transition: transform .12s var(--ease), border-color .15s; }
+.snav button { display: grid; gap: 2px; align-content: center; text-align: left; padding: 14px; min-height: 72px; border-radius: var(--r); border: 1px solid var(--line); background: var(--card); font-weight: 600; transition: transform .12s var(--ease-out); }
 .snav button:active { transform: scale(.98); }
 .snav small { font-size: 13px; font-weight: 500; color: var(--mute); }
 .snav .nx { text-align: right; border-color: var(--acc); }
 .snav .nx small { color: var(--acc); }
 
 /* ---------- Botones y formularios ---------- */
-.primary { font-weight: 600; font-size: 15px; min-height: 44px; padding: 0 18px; border-radius: 10px; border: 0; background: var(--acc); color: var(--on-acc); margin: 12px 0; transition: transform .1s, filter .15s; }
+.primary { font-weight: 600; font-size: 15px; min-height: 44px; padding: 0 18px; border-radius: 10px; border: 0; background: var(--acc); color: var(--on-acc); margin: 12px 0; transition: transform .1s var(--ease-out); }
 .primary:active { transform: scale(.98); }
 .danger { font-weight: 600; font-size: 14px; min-height: 40px; padding: 0 12px; border-radius: var(--r-sm); border: 0; background: var(--danger); color: var(--on-danger); }
 .err { color: var(--danger); font-size: 14px; margin: 0; }
@@ -416,26 +416,28 @@ button.stamp.volver .stamp-l { opacity: 1; white-space: nowrap; }
 @keyframes out-fwd { to   { opacity: 0; transform: translateX(-24px); } }
 @keyframes in-back { from { opacity: 0; transform: translateX(-24px); } }
 @keyframes out-back{ to   { opacity: 0; transform: translateX(24px); } }
-::view-transition-old(main) { animation: out-fwd .16s ease-in both; }
-::view-transition-new(main) { animation: in-fwd .26s var(--ease) both; }
+::view-transition-old(main) { animation: out-fwd .2s var(--ease-out) both; }
+::view-transition-new(main) { animation: in-fwd .26s var(--ease-out) both; }
+::view-transition-group(main) { animation: none; }   /* sin estirar el tamaño: solo se mueven y funden las fotos */
+:root[data-dir="back"]::view-transition-old(main) { animation-duration: .18s; }
+:root[data-dir="back"]::view-transition-new(main) { animation-duration: .22s; }
 :root[data-dir="back"]::view-transition-old(main) { animation-name: out-back; }
 :root[data-dir="back"]::view-transition-new(main) { animation-name: in-back; }
-::view-transition-group(stamp) { animation-duration: .3s; animation-timing-function: var(--ease); }
 /* Abrir / volver / de costado (data-vt, js/app.js "Movimiento entre pantallas"): la pantalla entera es una sola imagen
    y la anima el JS; acá se apagan las animaciones de siempre y la mezcla de colores del fundido. */
-:root[data-vt] main, :root[data-vt] .stamp { view-transition-name: none; }
-:root[data-vt]::view-transition-old(root), :root[data-vt]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-:root[data-vt="volver"]::view-transition-old(root) { z-index: 1; }
+:root[data-vt] main { view-transition-name: none; }
+/* Sin la animación propia del navegador sobre el grupo: la transición dura exactamente lo que duran las de app.js.
+   Con ella duraba 250 ms y "volver" (220–240 ms) terminaba antes: la foto vieja volvía a verse entera (flash). */
+:root[data-vt]::view-transition-group(root) { animation: none; }
+:root[data-vt]::view-transition-old(root), :root[data-vt]::view-transition-new(root) { animation: none; mix-blend-mode: normal; transform-origin: 0 0; }
+/* La que sale va arriba al volver; hasta que empieza la animación, la nueva de "abrir" y "izq" no se ve de golpe. */
+:root[data-vt="volver"]::view-transition-old(root), :root[data-vt="der"]::view-transition-old(root) { z-index: 1; }
+:root[data-vt="abrir"]::view-transition-new(root) { opacity: 0; }
+:root[data-vt="izq"]::view-transition-new(root) { transform: translateX(100%); }
 
 /* Cantante ⇄ Músico y transportar: fundidos cortos de los acordes (los dispara una clase en .lines). */
-@keyframes ac-in  { from { opacity: 0; } }
-@keyframes ac-tr  { from { opacity: .25; } }
-@keyframes ac-out { to { opacity: 0; } }
 @keyframes k-in   { from { opacity: 0; } }
-.lines.ac-in :is(.sg > b, .ch, .mix) { animation: ac-in .2s ease-out .06s backwards; }
-.lines.ac-tr :is(.sg > b, .ch, .mix) { animation: ac-tr .16s ease-out; }
-.lines.ac-out :is(.sg > b, .ch, .mix) { animation: ac-out .09s ease-out forwards; }
-.setlist.k-in .key { animation: k-in .16s ease-out; }
+.setlist.k-in .key { animation: k-in .16s var(--ease-out); }
 /* Cantante ⇄ Músico: cada renglón se acomoda desde su base (el tamaño de letra cambia entre los modos). */
 .lines [data-l], .lines .parte > .sec { transform-origin: 0 100%; }
 
@@ -458,6 +460,8 @@ button.stamp.volver .stamp-l { opacity: 1; white-space: nowrap; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
+/* Interruptor ANIMACIONES = false en js/app.js: lo mismo que "reducir movimiento". */
+.sin-animaciones *, .sin-animaciones *::before, .sin-animaciones *::after { transition: none !important; animation: none !important; }
 
 /* Teclas negras del ícono de piano */
 svg .bk { fill: currentColor; stroke: none; }

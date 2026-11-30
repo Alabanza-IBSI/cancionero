@@ -109,7 +109,12 @@ const buscar = q => { const vistos = new Set();
 const versiones = id => { const s = songBy(id); if (!s) return [id]; const t = s.titulo.toLowerCase();
   return [...new Set([...SONGS.filter(x => x.titulo.toLowerCase() === t).map(x => x.id), ...(GR[id] || [])])]; };
 const perOf = id => summary(versiones(id), REG, SES, songBy).per;
-const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// ===== INTERRUPTOR DE ANIMACIONES =====
+// false = ninguna animación en toda la app (cambios de pantalla, Cantante/Músico, transportar, hojas que suben,
+// botones que se achican). Con "reducir movimiento" en el teléfono pasa lo mismo aunque esté en true.
+const ANIMACIONES = true;
+if (!ANIMACIONES) document.documentElement.classList.add('sin-animaciones');
+const reduced = () => !ANIMACIONES || matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Tono con que se muestra y abre una canción (misma regla que el encabezado): original del intérprete;
 // si no, el habitual (el que más se repite en el Registro; empate: el más reciente); si no, el del Word.
 const tonoHabitual = s => { const n = {}, ult = {};
@@ -232,13 +237,15 @@ document.addEventListener('click', e => {
   e.preventDefault(); a.hasAttribute('data-back') ? atras() : go(a.getAttribute('href'));
 });
 
-// ---------- Movimiento entre pantallas (29-11-2026; SPEC §8) ----------
+// ---------- Movimiento entre pantallas (SPEC §10; v78 29-11-2026, v79 30-11-2026) ----------
 // Abrir un elemento (canción de la lista, canción de la reunión, accesos del Inicio): la pantalla nueva crece desde lo
 // que se tocó; al volver, se achica hacia el mismo lugar. Entrar a una reunión y Siguiente / Anterior: de costado.
-// En esos casos la pantalla entera es una sola imagen (data-vt saca el nombre "main") y se anima con WAAPI sobre las
-// imágenes de la transición: solo transform, opacity y clip-path, nada que vuelva a calcular la página. El resto de
-// los cambios de pantalla, como antes (corrimiento corto y fundido). Nada dura más de 0,3 s; sin "reducir movimiento".
-const EASE_OUT = 'cubic-bezier(.23, 1, .32, 1)', EASE_LADO = 'cubic-bezier(.32, .72, 0, 1)';
+// Usa las View Transitions del navegador (Chrome / Android y Safari 18+; sin ellas, el cambio es instantáneo): el
+// navegador saca una foto de la pantalla vieja y de la nueva, y acá se mueven esas fotos solo con transform y opacity,
+// que las mueve la placa de video aunque el teléfono esté ocupado armando la pantalla. Nada de recortes, tamaños ni
+// sombras animadas. Ir: 0,28 s; volver: 0,22 s (más rápido). Una sola curva, sin rebote.
+const EASE = 'cubic-bezier(.32, .72, 0, 1)';
+const T = { abrir: 280, volver: 220, izq: 260, der: 220, modo: 220, fundido: 160 };
 let PREV = '';
 const SCROLLS = {};   // dónde estaba cada lista al abrir algo: al volver, la lista queda igual y la pantalla se achica hacia la fila
 const num = x => /^\d+$/.test(x || '');
@@ -260,22 +267,25 @@ function movimiento(de, a) {
 }
 // Rectángulo de un elemento si se ve (aunque sea una parte) en la pantalla.
 const enPantalla = el => { if (!el) return null; const r = el.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight ? r : null; };
+// Transform que lleva la pantalla entera (origen arriba a la izquierda, ver CSS) a ocupar el rectángulo r.
+const aCaja = r => `translate(${r.left}px, ${r.top}px) scale(${r.width / innerWidth}, ${r.height / innerHeight})`;
 function animarVt(t, r) {
-  const R = document.documentElement, A = [], W = innerWidth, H = innerHeight, img = n => `::view-transition-${n}(root)`;
-  const caja = r && `inset(${Math.max(0, r.top)}px ${Math.max(0, W - r.right)}px ${Math.max(0, H - r.bottom)}px ${Math.max(0, r.left)}px round 14px)`;
-  const toda = 'inset(0px 0px 0px 0px round 0px)';
+  const R = document.documentElement, A = [], img = n => `::view-transition-${n}(root)`;
+  // fill "both": cada imagen queda en su estado final hasta que el navegador saca la transición. Sin eso, la pantalla
+  // vieja volvía a verse entera uno a tres cuadros al final de "volver" (el flash de la v78).
+  const anim = (n, kf, ms) => A.push(R.animate(kf, { duration: ms, easing: EASE, fill: 'both', pseudoElement: img(n) }));
   if (t === 'abrir') {
-    // Crece desde lo que se tocó; el contenido se termina de ver a mitad de camino.
-    A.push(R.animate([{ clipPath: caja, opacity: .35 }, { opacity: 1, offset: .5 }, { clipPath: toda, opacity: 1 }], { duration: 280, easing: EASE_OUT, pseudoElement: img('new') }));
+    // Crece desde lo que se tocó; se termina de ver a mitad de camino.
+    anim('new', [{ transform: aCaja(r), opacity: 0 }, { opacity: 1, offset: .45 }, { transform: 'none', opacity: 1 }], T.abrir);
   } else if (t === 'volver') {
-    // Se achica hacia el mismo lugar (más rápido que al abrir) y se funde al final. Si ese lugar no se ve, solo se aleja.
-    if (caja) A.push(R.animate([{ clipPath: toda, opacity: 1 }, { opacity: 1, offset: .6 }, { clipPath: caja, opacity: 0 }], { duration: 240, easing: EASE_OUT, pseudoElement: img('old') }));
-    else A.push(R.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.96)' }], { duration: 200, easing: EASE_OUT, pseudoElement: img('old') }));
+    // Se achica hacia el mismo lugar y se funde en la segunda mitad. Si ese lugar no se ve, se aleja apenas y se funde.
+    const fin = r ? aCaja(r) : `translate(${innerWidth * .02}px, ${innerHeight * .02}px) scale(.96)`;
+    anim('old', [{ transform: 'none', opacity: 1 }, { opacity: 1, offset: .35 }, { transform: fin, opacity: 0 }], T.volver);
   } else {
-    // De costado: la nueva entra por un lado y la actual sale por el otro, juntas, como páginas.
-    const s = t === 'izq' ? 1 : -1;
-    A.push(R.animate([{ transform: `translateX(${s * 100}%)` }, { transform: 'none' }], { duration: 280, easing: EASE_LADO, pseudoElement: img('new') }));
-    A.push(R.animate([{ transform: 'none' }, { transform: `translateX(${-s * 100}%)` }], { duration: 280, easing: EASE_LADO, pseudoElement: img('old') }));
+    // De costado, como las páginas del teléfono: la que va arriba se mueve entera y la de abajo solo un 30 %.
+    const ida = t === 'izq', ms = T[t];
+    anim('new', [{ transform: `translateX(${ida ? 100 : -30}%)` }, { transform: 'none' }], ms);
+    anim('old', [{ transform: 'none' }, { transform: `translateX(${ida ? -30 : 100}%)` }], ms);
   }
   return A;
 }
@@ -304,41 +314,49 @@ function transition(fn) {
   const once = () => { if (done) return; done = true; dibujar(); if (m && m.t === 'volver') rect = enPantalla(document.querySelector(m.sel)); };
   const vt = VT = document.startViewTransition(once);
   vt.ready.then(() => { if (m && VT === vt) VT_ANIMS = animarVt(m.t, rect); }).catch(() => {});   // saltearla no es un error
-  vt.finished.catch(() => {}).finally(() => { if (VT === vt) { VT = null; VT_ANIMS = []; if (R.dataset.vt === (m && m.t)) delete R.dataset.vt; } });
+  // Al terminar (las fotos ya no existen) se cancelan las animaciones: con fill "both" quedarían colgadas en el documento.
+  vt.finished.catch(() => {}).finally(() => { if (VT === vt) { VT_ANIMS.forEach(x => x.cancel()); VT = null; VT_ANIMS = []; if (R.dataset.vt === (m && m.t)) delete R.dataset.vt; } });
   setTimeout(() => { if (!done) { vt.skipTransition?.(); once(); } }, 300);
 }
 
-// Cantante ⇄ Músico en una canción: los renglones de acordes se funden y la letra se acomoda suave (FLIP: cada
-// renglón de letra y cada título de parte sale de donde estaba). El renglón de arriba de todo queda en su lugar.
-// Solo se animan los que se ven. A Cantante: primero se funden los acordes (90 ms) y después se acomoda (200 ms).
+// Fundido de opacidad solo en los elementos que se ven (no en los cientos de acordes de la hoja: cada elemento animado
+// es una capa más para la placa de video). Devuelve las animaciones.
+const fundirVisibles = (els, kf, o) => els.filter(enPantalla).map(el => el.animate(kf, { duration: T.fundido, easing: EASE, ...o }));
+const ACORDES = '.lines .sg > b:not(:empty), .lines .ch, .lines .mix';
+
+// Cantante ⇄ Músico en una canción: los acordes se funden y la letra se acomoda suave (FLIP: cada renglón de letra y
+// cada título de parte sale de donde estaba, solo con transform). El renglón de arriba de todo queda en su lugar.
+// Solo se animan los que se ven. A Cantante: primero se apagan los acordes (0,1 s, esperando a que terminen) y recién
+// después se arma la hoja nueva, para que el trabajo de armarla no frene el fundido a la mitad.
 function morphModo(dibujar, aMusico) {
   if (reduced()) { dibujar(); return; }
   const marcas = () => { const m = new Map(); $$('.lines [data-l], .lines .parte > .sec').forEach(el => m.set(el.dataset.l || 's' + el.parentElement.dataset.k, el)); return m; };
-  const acordes = () => $$('.lines .sg > b:not(:empty), .lines .ch, .lines .mix');
   // Tamaño de letra por tipo de renglón (todos los de una clase tienen el mismo): una sola lectura de estilo por tipo.
   const fsDe = (c => el => { const k = el.className + el.tagName; return c[k] ??= parseFloat(getComputedStyle(el).fontSize); });
   const paso = () => {
     const antes = new Map(), fs0 = fsDe({}); let ancla = null;
     marcas().forEach((el, k) => { const r = enPantalla(el); if (r) { antes.set(k, { b: r.bottom, l: r.left, fs: fs0(el) }); if (!ancla && r.top >= 0) ancla = k; } });
     dibujar();
-    const despues = marcas(), lines = $('.lines'), fs1 = fsDe({});
+    const despues = marcas(), fs1 = fsDe({});
     if (ancla && despues.get(ancla)) scrollBy(0, despues.get(ancla).getBoundingClientRect().bottom - antes.get(ancla).b);
     despues.forEach((el, k) => {
       const r = enPantalla(el); if (!r) return;
       const o = antes.get(k);
-      if (!o) { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' }); return; }
+      if (!o) { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: T.fundido, easing: EASE }); return; }
       const dx = o.l - r.left, dy = o.b - r.bottom, s = o.fs / fs1(el);
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(s - 1) < .01) return;
-      el.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${s})` }, { transform: 'none' }], { duration: aMusico ? 220 : 200, easing: EASE_OUT });
+      el.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${s})` }, { transform: 'none' }], { duration: T.modo, easing: EASE });
     });
-    if (aMusico && lines) lines.classList.add('ac-in');   // los acordes aparecen con un fundido (CSS)
+    // Los acordes aparecen con un fundido, apenas después de que la letra empieza a moverse.
+    if (aMusico) fundirVisibles($$(ACORDES), [{ opacity: 0 }, { opacity: 1 }], { delay: 40, fill: 'backwards' });
   };
   if (aMusico) { paso(); return; }
-  const lines = $('.lines'); if (!lines || !acordes().some(enPantalla)) { paso(); return; }
-  lines.classList.add('ac-out'); setTimeout(paso, 90);
+  const out = fundirVisibles($$(ACORDES), [{ opacity: 1 }, { opacity: 0 }], { duration: 100, fill: 'forwards' });
+  if (!out.length) { paso(); return; }
+  Promise.all(out.map(a => a.finished)).then(paso, paso);
 }
-// Feedback de un cambio en el lugar: una clase que dispara un fundido corto en CSS (sin JS por elemento). Siempre sobre
-// un elemento recién dibujado (la hoja o la lista se arman de nuevo), así que no hace falta reiniciar la animación.
+// Feedback de un cambio en el lugar: una clase que dispara un fundido corto en CSS. Siempre sobre un elemento recién
+// dibujado (la lista se arma de nuevo), así que no hace falta reiniciar la animación.
 const fundir = (el, c) => { if (el && !reduced()) el.classList.add(c); };
 
 
@@ -474,7 +492,7 @@ function songList() {
     lastQ = q.value;
     const f = buscar(q.value);
     res.innerHTML = f.map(x => songItem(x, 'data-id')).join('') || '<li class="empty">No hay canciones con ese nombre, frase ni director. Probá con otra palabra.</li>';
-    if (!reduced()) res.animate([{ opacity: .35 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' });
+    if (!reduced()) res.animate([{ opacity: .35 }, { opacity: 1 }], { duration: 160, easing: EASE });
   };
   q.oninput = paint; paint();
   res.onclick = e => { const b = e.target.closest('[data-id]'); if (b) go('#/cancion/' + b.dataset.id); };
@@ -726,10 +744,10 @@ function drawSheet(anim) {
 
   if (mus) fitSheet(); else fitSinger();
   anchorMixes();
-  // Transportar: los acordes cambian con un fundido rápido (una clase y CSS: no se crea una animación por acorde).
+  // Transportar: los acordes que se ven cambian con un fundido rápido.
   if (anim && !reduced()) {
-    $('.stamp')?.animate([{ transform: `translateY(${anim > 0 ? 6 : -6}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: EASE_OUT });
-    fundir($('.lines'), 'ac-tr');
+    $('.stamp')?.animate([{ transform: `translateY(${anim > 0 ? 6 : -6}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: EASE });
+    fundirVisibles($$(ACORDES), [{ opacity: .25 }, { opacity: 1 }]);
   }
 
   const keep = f => () => { const y = scrollY; f(); scrollTo(0, y); };
@@ -802,7 +820,7 @@ function hojaVariante(r, i, k) {
     catch (x) { Object.assign(e, antes); if (!antes.variante) delete e.variante; const y2 = scrollY; drawSheet(); scrollTo(0, y2); toast(x.message || 'No se pudo guardar.'); }
   });
   (w.querySelector('[aria-pressed="true"]') || w.querySelector('.ok')).focus({ preventScroll: true });
-  if (!reduced()) { w.querySelector('.tsheet').animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.7,.2,1)' });
+  if (!reduced()) { w.querySelector('.tsheet').animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 240, easing: EASE });
                     w.querySelector('.veil').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 }); }
 }
 
@@ -856,7 +874,7 @@ function hojaComoUltima(s, ult, base, agregar) {
   w.querySelector('.veil').onclick = cerrar; w.querySelector('.ok').onclick = cerrar;
   w.querySelectorAll('[data-cu]').forEach(b => b.onclick = () => { cerrar(); agregar(b.dataset.cu === 'u' ? copia : base); });
   w.querySelector('[data-cu]').focus({ preventScroll: true });
-  if (!reduced()) { w.querySelector('.tsheet').animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.7,.2,1)' });
+  if (!reduced()) { w.querySelector('.tsheet').animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 240, easing: EASE });
                     w.querySelector('.veil').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 }); }
 }
 
@@ -939,7 +957,7 @@ function hojaAcordes(r, i, k, inf, arrUsado) {
   w.querySelectorAll('[data-rs]').forEach(b => { b.dataset.t = b.textContent; b.onclick = () => guardar(b.dataset.rs === 'ult' ? ult.lineas : null, b); });
   w.querySelectorAll('[data-hi]').forEach(b => { b.dataset.t = b.textContent; b.onclick = () => guardar(prev[+b.dataset.hi].lineas, b); });
   tx.focus({ preventScroll: true });
-  if (!reduced()) { q('.tsheet').animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.7,.2,1)' });
+  if (!reduced()) { q('.tsheet').animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 240, easing: EASE });
                     q('.veil').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 }); }
 }
 
@@ -1197,7 +1215,7 @@ function imprimir(html, titulo, arriba) {
   setTimeout(() => print(), 50);
 }
 
-const openAnim = el => { if (!reduced()) el.animate([{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }], { duration: 180, easing: 'ease-out' }); };
+const openAnim = el => { if (!reduced()) el.animate([{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }], { duration: 180, easing: EASE }); };
 
 function openSesSong(r, i) {
   const c = r.canciones[i];
@@ -1288,7 +1306,7 @@ function hojaDatos(r) {
     } catch (x) { er.textContent = x.message || 'No se pudo guardar.'; }
   };
   drn.focus({ preventScroll: true });
-  if (!reduced()) { q('.tsheet').animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.7,.2,1)' });
+  if (!reduced()) { q('.tsheet').animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 240, easing: EASE });
                     q('.veil').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 }); }
 }
 
@@ -1547,10 +1565,9 @@ function parts(r, i, abrirTono) {
   $$('[data-v]').forEach(b => b.onclick = () => {
     const li = b.closest('li'), box = li.querySelector('.pvb'), open = li.classList.toggle('open');
     b.setAttribute('aria-expanded', String(open));
-    if (reduced()) { box.hidden = !open; return; }
-    box.hidden = false; const h = box.scrollHeight;
-    const a = box.animate(open ? [{ height: 0, opacity: 0 }, { height: h + 'px', opacity: 1 }] : [{ height: h + 'px', opacity: 1 }, { height: 0, opacity: 0 }], { duration: 220, easing: 'cubic-bezier(.2,.7,.2,1)' });
-    a.onfinish = () => { box.hidden = !li.classList.contains('open'); };
+    // Se abre y se cierra en el acto (sin animar el alto, que recalcula la página); al abrir, la vista previa aparece con un fundido corto.
+    box.hidden = !open;
+    if (open && !reduced()) box.animate([{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }], { duration: 160, easing: EASE });
   });
   $('#ap').onchange = e => { const [id, n] = e.target.value.split('|'), b = ABde(id)[+n];
     if (b) { const x = { src: b.id, label: b.label, rep: 1 }; if (medley) x.cancion = id; c.arr.push(x); re(); } };
@@ -1623,7 +1640,7 @@ function parts(r, i, abrirTono) {
     w.querySelectorAll('[data-n]').forEach(b => b.onclick = () => poner(tonoMas(a.tono, +b.dataset.n)));
     w.querySelectorAll('[data-tk]').forEach(b => b.onclick = () => poner(b.dataset.tk));
     (w.querySelector('.tsheet [aria-pressed="true"]') || w.querySelector('.ok')).focus({ preventScroll: true });
-    if (!reduced()) { w.querySelector('.tsheet').animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: sinAnim ? 0 : 240, easing: 'cubic-bezier(.2,.7,.2,1)' });
+    if (!reduced()) { w.querySelector('.tsheet').animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: sinAnim ? 0 : 240, easing: EASE });
                       w.querySelector('.veil').animate([{ opacity: 0 }, { opacity: 1 }], { duration: sinAnim ? 0 : 200 }); }
   };
   $$('[data-k]').forEach(b => b.onclick = () => hoja(+b.dataset.k));
