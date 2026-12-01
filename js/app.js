@@ -1258,7 +1258,10 @@ function fitSheet(box = $('.lines')) {
   if (!box) return null; box.classList.remove('wrap'); cortarAcordes(box, true);
   // En modo edición cada parte tiene 10 px de sangría a la izquierda (más 2 de margen).
   const avail = box.clientWidth - (box.classList.contains('editando') ? 12 : 0), clear =() => box.querySelectorAll('.sg').forEach(s => s.style.marginLeft = '');
-  const widest = () => { let w = 0; box.querySelectorAll('.pair,.ch:not(.sec .ch),.mix:not(.sec .mix),.sec.inl').forEach(r => { w = Math.max(w, r.scrollWidth); }); return w; };
+  // Los renglones de acordes con "|" no cuentan para el tamaño: después se cortan en los "|" (cortarAcordes). Antes
+  // contaban enteros y un interludio largo achicaba toda la hoja (v111).
+  const cortable = r => { const c = r.classList.contains('ch') ? r : r.querySelector(':scope > .ch'); return !!c && c.textContent.includes('|'); };
+  const widest = () => { let w = 0; box.querySelectorAll('.pair,.ch:not(.sec .ch),.mix:not(.sec .mix),.sec.inl').forEach(r => { if (!cortable(r)) w = Math.max(w, r.scrollWidth); }); return w; };
   const set = f => { box.style.setProperty('--fs', f + 'px'); clear(); fixChords(box); };
   let fs = tokenPx('--fs-hoja', 17, box);
   for (let k = 0; k < 12; k++) { set(fs); const w = widest(); if (w <= avail + 1 || fs <= 11) break; fs = Math.max(11, Math.floor(fs * Math.min(.97, avail / w) * 10) / 10); }
