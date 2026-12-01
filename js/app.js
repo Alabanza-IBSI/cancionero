@@ -2233,7 +2233,7 @@ function revisiones() {
     });
     $$('[data-apr]').forEach(b => b.onclick = async () => {
       b.disabled = true; err('');
-      try { const r2 = await ds.aprobarCarga(ADMIN.token, b.dataset.apr); actualizarCancion(r2.cancion); toast('Aprobada.'); recargar(); }
+      try { const r2 = await ds.aprobarCarga(ADMIN.token, b.dataset.apr); actualizarCancion(r2.cancion); toast(r2.word ? 'Aprobada. Word: ' + r2.word : 'Aprobada.'); recargar(); }
       catch (x) { b.disabled = false; if (x.code === 'admin') setAdmin(null); err(x.message); }
     });
     $$('[data-rec]').forEach(b => b.onclick = () => {
@@ -2611,7 +2611,7 @@ function cargar() {
     if (rev) {
       b.disabled = true; b.textContent = 'Guardando…'; out.innerHTML = '';
       try { const r = await ds.aprobarCarga(ADMIN.token, C.revisa, { datos: { ...d }, texto: textoCanonico(C) });
-        actualizarCancion(r.cancion); CORRIGE = null; REV_AT = 0; toast('Corregida y aprobada.'); go('#/ajustes/revisiones'); }
+        actualizarCancion(r.cancion); CORRIGE = null; REV_AT = 0; toast(r.word ? 'Corregida y aprobada. Word: ' + r.word : 'Corregida y aprobada.'); go('#/ajustes/revisiones'); }
       catch (x) { b.disabled = false; b.textContent = 'Guardar y aprobar'; if (x.code === 'admin') { setAdmin(null); } out.innerHTML = `<p class="err">${esc(x.message)}</p>`; }
       return;
     }

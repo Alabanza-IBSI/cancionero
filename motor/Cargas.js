@@ -16,7 +16,8 @@ function cargas_(ig) {
 }
 /** Canciones de las cargas publicadas, para sumar al cancionero. */
 function cancionesCargadas_(ig) {
-  return cargas_(ig).filter(x => x.song && (x.estado === 'publicada' || x.estado === 'solo-letra' || x.estado === 'aprobada')).map(x => x.song);
+  // Las aprobadas con Word (fase 8) ya están en cancionero.json como cualquier Word importado.
+  return cargas_(ig).filter(x => x.song && !x.word && (x.estado === 'publicada' || x.estado === 'solo-letra' || x.estado === 'aprobada')).map(x => x.song);
 }
 
 /** Texto con el formato de los Word → { estado, song?, motivo? } (publicar y aprobar con corrección). */
@@ -69,7 +70,7 @@ function publicarCarga_(ig, email, nombre, b) {
 // ---- Revisiones pendientes (fase 7, SPEC §13.4; decisiones de Lautaro del 01-12-2026) ----
 // Dueño y Administrador ven las cargas sin revisar (publicadas, solo letra y guardadas) y las aprueban o rechazan.
 //   Aprobar: deja de decir "Nueva · sin revisar" (estado 'aprobada'). Con texto corregido (desde el armador), se vuelve a
-//            convertir; tiene que quedar con letra. El Word en "Letra y Acordes" llega en la fase 8.
+//            convertir; tiene que quedar con letra. Se genera el Word en "Letra y Acordes" (fase 8, Word.js).
 //   Rechazar: deja de verse (como borrarla); motivo opcional, que ve quien la cargó en Ajustes ("Mis canciones cargadas").
 const SIN_REVISAR_ = ['publicada', 'solo-letra', 'guardada'];
 
@@ -90,10 +91,13 @@ function aprobarCarga_(ig, id, email, b) {
     c.datos = datos; c.texto = texto; c.song = r.song; c.motivo = r.motivo || '';
   }
   if (!c.song) throw apiError_('No tiene letra: corregila antes de aprobarla.', 'formato');
-  delete c.song.estado; c.estado = 'aprobada'; c.revision = { quien: email, fecha: new Date().toISOString() };
+  delete c.song.estado;
+  // Fase 8: el Word en "Letra y Acordes" (Word.js). Si falla, no se aprueba (nada queda a medias).
+  const cancion = wordDeCarga_(ig, c);
+  c.estado = 'aprobada'; c.revision = { quien: email, fecha: new Date().toISOString() };
   escribirJson_(datos_(ig), 'cargas.json', L);
   cacheDel_(ck_(ig, 'cargas'));
-  return { id, cancion: c.song };
+  return { id, cancion, word: c.word.nombre };
 }
 
 function rechazarCarga_(ig, id, email, motivo) {

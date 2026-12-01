@@ -20,13 +20,14 @@ function borrarCancion_(ig, id, email) {
   const s = cancionero_(ig).find(x => x.id === id);
   if (!s) throw apiError_('No existe esa canción (quizás ya se borró).', 'no-existe');
   const datos = datos_(ig);
-  if (/^n-/.test(id)) {
-    const L = cargas_(ig).slice(), c = L.find(x => x.id === id);
-    if (!c) throw apiError_('No existe esa canción.', 'no-existe');
+  const L = /^n-/.test(id) ? cargas_(ig).slice() : [], c = L.find(x => x.id === id);
+  if (c) {   // cargada desde la app: queda como borrada (si ya tenía Word por haberse aprobado, sigue abajo)
     c.estado = 'borrada'; c.borrada = { quien: email, fecha: new Date().toISOString() };
     escribirJson_(datos, 'cargas.json', L);
     cacheDel_(ck_(ig, 'cargas'));
-  } else {
+  }
+  if (/^n-/.test(id) && !c) throw apiError_('No existe esa canción.', 'no-existe');
+  if (!c || c.word) {
     const estado = leerJson_(datos, 'import-estado.json', { archivos: {}, canciones: {} });
     const fid = Object.keys(estado.archivos || {}).find(k => estado.archivos[k].id === id);
     if (fid) {
