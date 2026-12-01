@@ -61,7 +61,7 @@ function rolDe_(ig, email) {
 /** Verifica un ID token de Google (de esta app, con email verificado). Devuelve el email. No mira el rol. */
 function verificarCuenta_(idToken) {
   if (!idToken) throw apiError_('Esta acción necesita ingresar con Google.', 'cuenta');
-  return emailDeToken_(idToken, 'cuenta');
+  return tokenInfo_(idToken, 'cuenta');
 }
 /** Dueño o Administrador. Devuelve el email. */
 function verificarAdmin_(ig, idToken) {
@@ -77,7 +77,9 @@ function verificarDuenio_(ig, idToken) {
   if (rolDe_(ig, email) !== 'duenio') throw apiError_('Solo el dueño del cancionero puede hacer esto.', 'duenio');
   return email;
 }
-function emailDeToken_(idToken, code) {
+function emailDeToken_(idToken, code) { return tokenInfo_(idToken, code).email; }
+/** Datos verificados del ID token de Google: { email, nombre }. */
+function tokenInfo_(idToken, code) {
   const r = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(idToken), { muteHttpExceptions: true });
   if (r.getResponseCode() !== 200) throw apiError_('El ingreso con Google no es válido o venció.', code);
   const t = JSON.parse(r.getContentText());
@@ -85,5 +87,5 @@ function emailDeToken_(idToken, code) {
   const clientId = PropertiesService.getScriptProperties().getProperty('GOOGLE_CLIENT_ID') || GOOGLE_CLIENT_ID_;
   if (!clientId || t.aud !== clientId) throw apiError_('El ingreso con Google no corresponde a esta app.', code);
   if (t.email_verified !== 'true' && t.email_verified !== true) throw apiError_('El email de Google no está verificado.', code);
-  return String(t.email).toLowerCase();
+  return { email: String(t.email).toLowerCase(), nombre: String(t.name || '').trim() };
 }

@@ -88,6 +88,10 @@ export class ApiDataSource {
   editarDatos({ cancion, campos, idToken }) { return this._post('editarDatos', { cancion, campos, idToken }); }
   /** Rol de la cuenta de Google en esta iglesia (SPEC §13.1). → { email, rol: 'duenio' | 'admin' | 'usuario' } */
   miRol(idToken) { return this._post('miRol', { idToken }); }
+  /** Solo Dueño: cuentas que iniciaron sesión, con su rol. */
+  cuentas(idToken) { return this._post('cuentas', { idToken }); }
+  /** Solo Dueño: marca o saca Administrador. Devuelve las cuentas. */
+  nombrarAdmin(idToken, email, admin) { return this._post('nombrarAdmin', { idToken, email, admin }); }
   registrarUso(id, clave) { return this._post('registrarUso', { id, clave }); }
 
   info() { return this._get('info'); }

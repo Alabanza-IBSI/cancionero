@@ -2061,7 +2061,9 @@ function settings() {
   box.innerHTML = `<button type="button" class="primary" id="imp">Importar canciones de Drive</button>
     <p class="hint">Convierte los Word de “Letra y Acordes”. Solo procesa los nuevos o modificados; si son muchos puede tardar varios minutos.</p>
     <div id="res" role="status"></div>
+    ${ADMIN.rol === 'duenio' ? '<h3 class="ctah">Cuentas</h3><div id="ctas"><p class="hint">Cargando…</p></div>' : ''}
     ${sesion}`;
+  if (ADMIN.rol === 'duenio') cuentasDuenio();
   $('#out').onclick = () => { setAdmin(null); window.google?.accounts?.id?.disableAutoSelect(); settings(); };
   $('#imp').onclick = async () => {
     const b = $('#imp'), res = $('#res'); b.disabled = true;
@@ -2094,6 +2096,24 @@ function settings() {
       res.innerHTML = `<p class="err">${esc(x.message)}</p>`;
     } finally { b.disabled = false; }
   };
+}
+
+// ---------- Cuentas (solo Dueño, SPEC §13.5, fase 2) ----------
+// Cada cuenta que inició sesión: nombre, mail, canciones cargadas y la marca de Administrador (el Dueño no se toca).
+function cuentasDuenio() {
+  const box = $('#ctas'); if (!box) return;
+  const pintar = L => {
+    box.innerHTML = `<ul class="ctas">${L.map(c => `<li><div class="ctan"><b>${esc(c.nombre || c.email)}</b>${c.nombre ? `<span>${esc(c.email)}</span>` : ''}
+      <span>${c.cargadas === 1 ? '1 canción cargada' : (c.cargadas || 0) + ' canciones cargadas'}</span></div>
+      ${c.rol === 'duenio' ? '<span class="ctar">Dueño</span>' : `<label class="ctar"><input type="checkbox" data-cta="${esc(c.email)}"${c.rol === 'admin' ? ' checked' : ''}> Administrador</label>`}</li>`).join('')}</ul>
+      <p class="err" id="ctae" role="alert"></p>`;
+    $$('[data-cta]').forEach(i => i.onchange = async () => {
+      $$('[data-cta]').forEach(x => x.disabled = true); $('#ctae').textContent = '';
+      try { pintar(await ds.nombrarAdmin(ADMIN.token, i.dataset.cta, i.checked)); listo(); }
+      catch (x) { i.checked = !i.checked; $$('[data-cta]').forEach(x => x.disabled = false); $('#ctae').textContent = x.message; }
+    });
+  };
+  ds.cuentas(ADMIN.token).then(pintar).catch(x => { box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
 }
 
 // ---------- Vista previa de un tema (Ajustes → Tema, v82) ----------

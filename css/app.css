@@ -606,6 +606,14 @@ svg .bk { fill: currentColor; stroke: none; }
 .seg button { min-height: 40px; padding: 0 14px; border: 0; border-radius: var(--r-in); background: none; color: var(--mute); font-weight: 600; font-size: 14px; }
 .seg button[aria-checked="true"] { background: var(--acc-soft); color: var(--acc); }
 .adm .ok { color: var(--ok); font-weight: 600; }
+.adm .ctah { margin-top: 14px; }
+.ctas { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: 8px; }
+.ctas li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-btn); background: var(--card); }
+.ctan { display: grid; gap: 2px; min-width: 0; }
+.ctan b, .ctan span { overflow-wrap: anywhere; }
+.ctan span { font-size: 13px; color: var(--mute); }
+.ctar { flex: none; font-size: 14px; display: flex; align-items: center; gap: 6px; min-height: 40px; }
+.ctar input { width: 20px; height: 20px; accent-color: var(--acc); }
 .adm .fails { margin: 0; padding-left: 18px; font-size: 13px; color: var(--mute); }
 
 /* ---------- Imprimir / PDF ----------

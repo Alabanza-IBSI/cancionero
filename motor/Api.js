@@ -19,6 +19,9 @@
 //   a=elegirVariante { id, item, parte, src, label }          (sin clave ni nombre; músicos; otra variante de la parte)
 //   a=editarDatos    { cancion, campos: { interprete?, tonoOriginal?, bpm? }, idToken? } (vacío: cualquiera; con valor: admin. Datos/datos-canciones.json)
 //   a=miRol          { idToken } → { email, rol: 'duenio' | 'admin' | 'usuario' }  (cualquier cuenta de Google; SPEC §13.1)
+//                    (además anota la cuenta en la pestaña Cuentas de la planilla: primera y última vez)
+//   a=cuentas        { idToken } → [{ email, nombre, rol, primera, ultima, cargadas }]  (solo Dueño)
+//   a=nombrarAdmin   { idToken, email, admin: bool } → cuentas  (solo Dueño; el Dueño no se puede quitar)
 //   a=importar       { idToken }                         (admin)
 //   a=corregir       { idToken, cancion, correccion|null } (admin; Datos/correcciones.json)
 //
@@ -124,7 +127,9 @@ function doPost(e) {
         if (r.registrada) return 0;
         const n = registrarUso_(ig, r); r.registrada = true; guardarReunion_(ig, r); return n;
       });
-      case 'miRol': { const email = verificarCuenta_(b.idToken); return { email, rol: rolDe_(ig, email) }; }
+      case 'miRol': { const t = verificarCuenta_(b.idToken); conLock_(() => anotarCuenta_(ig, t.email, t.nombre)); return { email: t.email, rol: rolDe_(ig, t.email) }; }
+      case 'cuentas': verificarDuenio_(ig, b.idToken); return cuentas_(ig);
+      case 'nombrarAdmin': { verificarDuenio_(ig, b.idToken); return conLock_(() => nombrarAdmin_(ig, String(b.email || ''), !!b.admin)); }
       case 'importar': {
         verificarAdmin_(ig, b.idToken);
         // Sin el lock general (la tanda dura ~4,5 min y bloquearía las reuniones): marca propia por iglesia.
