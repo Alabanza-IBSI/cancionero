@@ -768,3 +768,9 @@ body:not([data-screen="ajustes"]) .status { display: none; }
 .rvorig { margin: .3em 0; }
 .rvorig summary { cursor: pointer; color: var(--acc); font-size: .9em; }
 .rvorig pre { max-height: 50vh; overflow: auto; white-space: pre; font: .8rem/1.35 ui-monospace, monospace; background: var(--acc-soft); padding: .6em; border-radius: 8px; }
+
+/* Aviso de canción que ya no está en el cancionero (fase 9, v123), arriba de la reunión; se cierra con ✕. */
+.faltan { display: flex; align-items: flex-start; gap: 8px; margin: 10px 0; padding: 10px 12px; border: 1px solid var(--line); border-left: 4px solid var(--acc); border-radius: var(--r-card); background: var(--card); }
+.faltan p { margin: 0; flex: 1; font-size: var(--fs-sm, 14px); color: var(--ink); }
+.faltanx { flex: none; width: 32px; height: 32px; margin: -6px -6px -6px 0; border: 0; border-radius: 50%; background: none; color: var(--mute); font-size: 16px; }
+.faltanx:hover, .faltanx:focus-visible { background: var(--acc-soft); color: var(--acc); }

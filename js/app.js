@@ -178,6 +178,20 @@ const tonoInicial = s => shOrig(s) ? keyOption({ ...s, tono: keyAt(s, shOrig(s))
 const corch = l => { const m = /^(.*?)(\s+[x×]\d+)$/.exec(l); return m ? `[${esc(m[1])}]${esc(m[2])}` : `[${esc(l)}]`; };
 const interp = s => s.interprete && s.interprete !== '-' ? s.interprete : '';
 // Ítems de reunión: canción ({ id }) o medley ({ tipo: 'medley', nombre, canciones: [{ id }] }).
+// Canciones que ya no están en el cancionero (borradas o rechazadas, fase 9; pedido por Lautaro, 01-12-2026): se
+// quitan de la reunión y arriba aparece un aviso que se cierra con ✕ ("La canción X ya no se encuentra…").
+// El nombre sale de los que este teléfono ya vio (NOMBRES_VISTOS); cerrado, no vuelve a aparecer para esa reunión.
+let NOMBRES_VISTOS = (() => { try { return JSON.parse(localStorage.getItem('cancionero.vistos')) || {}; } catch (e) { return {}; } })();
+let AVISOS_X = (() => { try { return JSON.parse(localStorage.getItem('cancionero.faltanX')) || []; } catch (e) { return []; } })();
+function avisoFaltan(r) {
+  if (!SONGS.length) return '';
+  const ids = [].concat(...(r.canciones || []).map(c => c.tipo === 'medley' ? (c.canciones || []).map(x => x.id) : [c.id]));
+  const faltan = [...new Set(ids)].filter(id => id && !songBy(id) && !AVISOS_X.includes(r.id + ':' + id));
+  return faltan.map(id => `<div class="faltan" role="status"><p>${NOMBRES_VISTOS[id] ? `La canción “${esc(NOMBRES_VISTOS[id])}”` : 'Una canción'} ya no se encuentra en el cancionero: se quitó de esta reunión.</p><button type="button" class="faltanx" data-fx="${esc(r.id + ':' + id)}" aria-label="Cerrar aviso">✕</button></div>`).join('');
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-fx]'); if (!b) return;
+  AVISOS_X = AVISOS_X.concat(b.dataset.fx).slice(-300); try { localStorage.setItem('cancionero.faltanX', JSON.stringify(AVISOS_X)); } catch (x) {}
+  b.closest('.faltan').remove(); });
 const itemOk = c => c.tipo === 'medley' ? (c.canciones || []).some(x => songBy(x.id)) : !!songBy(c.id);
 const tituloItem = c => c.tipo === 'medley' ? (c.nombre || (c.canciones || []).map(x => (songBy(x.id) || {}).titulo).filter(Boolean).join(' + '))
   : ((songBy(c.id) || {}).titulo || '');
@@ -1353,13 +1367,13 @@ function newSes() {
 
 /** HTML de la pantalla de una reunión ya con modo elegido (modo: 'm' | 'c'); atras: la flecha de arriba. */
 function sesHTML(r, modo, atras = back()) {
-  const rows = r.canciones.map((c, i) => { if (!itemOk(c)) return '';
+  let nv = 0; const rows = r.canciones.map((c, i) => { if (!itemOk(c)) return ''; nv++;
     const sc = songBy(c.id), arr = c.arr || [];
     const extra = c.tipo === 'medley' ? ' · medley' : !arr.length || isDefArr(sc, arr) ? ''
       : !mismoOrden(sc, arr) ? ' · orden modificado' : arr.some(e => e.tono) ? ' · tonos por parte' : ' · arreglo modificado';
-    return `<li><button type="button" class="row" data-o="${i}"><span class="num">${i + 1}</span><span class="row-main"><b>${esc(tituloItem(c))}</b>
+    return `<li><button type="button" class="row" data-o="${i}"><span class="num">${nv}</span><span class="row-main"><b>${esc(tituloItem(c))}</b>
       <small>Dirige ${esc(c.quien)}${extra}</small></span><span class="key">${esc(c.tono)}</span></button></li>`; }).join('');
-  return `${atras}<h2 class="title">${esc(nombreSes(r))}</h2><p class="meta">Dirige ${esc(r.director)}</p>
+  return `${atras}<h2 class="title">${esc(nombreSes(r))}</h2><p class="meta">Dirige ${esc(r.director)}</p>${avisoFaltan(r)}
   <div class="ctl"><button type="button" id="sm2" class="modebtn" title="Cambiar modo">${modo === 'm' ? ICON.piano : ICON.mic}Modo: ${modo === 'm' ? 'Músico' : 'Cantante'} ⇄</button><span class="sp"></span>
     <button type="button" id="pr" title="Imprimir o guardar como PDF"${r.canciones.length ? '' : ' disabled'}>Imprimir</button><button type="button" id="ed">Editar</button><button type="button" id="del">Borrar</button></div>
   <div id="ask" class="askwrap"></div>
@@ -1592,13 +1606,13 @@ function editSes(r) {
     const N = (c.canciones || []).map(x => (songBy(x.id) || {}).titulo).filter(Boolean);
     return `<span class="edt med">${N.map((n, k) => `<span class="nm">${k ? '+ ' : ''}${esc(n)}</span>`).join('')}<small class="medtag">Medley</small></span>`;
   };
-  const rows = r.canciones.map((c, i) => { if (!itemOk(c)) return '';
+  let nv = 0; const rows = r.canciones.map((c, i) => { if (!itemOk(c)) return ''; nv++;
     // Tocar el nombre abre el editor de partes (el renglón de tono y Dirige no abre nada).
-    return `<li class="ed"><div class="edh"><button type="button" class="edn" data-pa="${i}" aria-label="${esc(tituloItem(c))}: ordenar partes"><span class="num">${i + 1}</span>${nombreFila(c)}${ICON.chev}</button><span class="tools">
+    return `<li class="ed"><div class="edh"><button type="button" class="edn" data-pa="${i}" aria-label="${esc(tituloItem(c))}: ordenar partes"><span class="num">${nv}</span>${nombreFila(c)}${ICON.chev}</button><span class="tools">
       <button type="button" data-up="${i}" aria-label="Subir"${i ? '' : ' disabled'}>▲</button><button type="button" data-dn="${i}" aria-label="Bajar"${i < r.canciones.length - 1 ? '' : ' disabled'}>▼</button><button type="button" data-rm="${i}" aria-label="Quitar">✕</button></span></div>
       <div class="edr una"><label>Tono<select data-k="${i}">${KEYS.map(k => `<option${k === c.tono ? ' selected' : ''}>${k}</option>`).join('')}</select></label>
       <label>Dirige${personSelect(`data-q="${i}"`, c.quien)}</label></div></li>`; }).join('');
-  app.innerHTML = `${back()}<div class="edtit"><h2 class="title">Editar reunión</h2><button type="button" class="cfg" id="cfg" aria-haspopup="dialog" aria-label="Fecha, nombre y director" title="Fecha, nombre y director"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div><p class="meta">${esc(nombreSes(r))} · Dirige ${esc(r.director)}</p>
+  app.innerHTML = `${back()}<div class="edtit"><h2 class="title">Editar reunión</h2><button type="button" class="cfg" id="cfg" aria-haspopup="dialog" aria-label="Fecha, nombre y director" title="Fecha, nombre y director"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div><p class="meta">${esc(nombreSes(r))} · Dirige ${esc(r.director)}</p>${avisoFaltan(r)}
   <ol class="list">${rows || '<li class="empty">Agregá la primera canción con el buscador.</li>'}</ol>
   <div class="form"><label>Agregar canción<input id="ad" type="search" autocomplete="off" placeholder="Buscar por nombre, frase o director"></label>
     <ul class="list sugg" id="sg"></ul>
@@ -2728,6 +2742,7 @@ async function traer(force) {
   return [songs, ...resto];
 }
 function aplicar(songs, reg, ses, pers) {
+  if (songs.length) { songs.forEach(s => { NOMBRES_VISTOS[s.id] = TITULOS[s.id] || s.titulo; }); try { localStorage.setItem('cancionero.vistos', JSON.stringify(NOMBRES_VISTOS)); } catch (e) {} }
   songs.forEach(s => { if (TITULOS[s.id]) s.titulo = TITULOS[s.id]; s.oculta = OCULTAS.includes(s.id); });
   SONGS = prepare(songs);
   REG = reg; SES = ses; PERS = pers;
