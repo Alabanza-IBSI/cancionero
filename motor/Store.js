@@ -363,7 +363,8 @@ function itemsPlanos_(ig, r) {
 // ---------- Datos de cada canción editados por los músicos (Datos/datos-canciones.json) ----------
 // { [id]: { interprete?, tonoOriginal?, bpm?, cambios: [{ campo, antes, despues, quien, fecha }] } }
 // Se aplican encima del cancionero importado (sin reimportar). Vacío: lo completa cualquiera; con valor: solo el admin (SPEC §5).
-const CAMPOS_DATOS_ = ['interprete', 'tonoOriginal', 'bpm'];
+// link (YouTube) y spotify: v126 / motor @69, desde la ficha de la canción; ganan sobre la columna Link de la planilla.
+const CAMPOS_DATOS_ = ['interprete', 'tonoOriginal', 'bpm', 'link', 'spotify'];
 function datosCanciones_(ig) {
   const k = ck_(ig, 'datos-canciones');
   let d = cacheGet_(k); if (d) return d;
@@ -459,8 +460,8 @@ function conPlanilla_(songs, P) {
     if (x.i) { o.interprete = x.i; o.interpreteDePlanilla = true; }
     if (x.t && !s.tonoOriginal) o.tonoOriginal = x.t;
     if (x.b && !s.bpm) o.bpm = x.b;
-    if (x.l) o.link = x.l;
-    if (x.sp) o.spotify = x.sp;
+    if (x.l && !s.link) o.link = x.l;          // lo cargado en la app gana sobre la planilla
+    if (x.sp && !s.spotify) o.spotify = x.sp;
     return o;
   });
 }
@@ -481,8 +482,13 @@ function editarDatos_(ig, id, campos, admin) {
     if (!campos || !(c in campos)) return;
     let v = campos[c];
     if (c === 'bpm') { v = v === '' || v == null ? null : Math.round(+v); if (v != null && !(v >= 20 && v <= 400)) throw apiError_('BPM inválido (20 a 400).', 'formato'); }
+    else if (c === 'link' || c === 'spotify') {
+      const t = String(v == null ? '' : v).trim(); v = t ? (c === 'link' ? linkYoutube_(t) : linkSpotify_(t)) : '';
+      if (t && !v) throw apiError_(c === 'link' ? 'No es un link de YouTube.' : 'No es un link de Spotify.', 'formato');
+    }
     else v = String(v == null ? '' : v).trim().slice(0, 80);
-    const antes = actual[c] == null || actual[c] === '-' ? (c === 'bpm' ? null : '') : actual[c];
+    const a0 = c === 'link' || c === 'spotify' ? (vista() || {})[c] : actual[c];   // el link puede venir de la planilla
+    const antes = a0 == null || a0 === '-' ? (c === 'bpm' ? null : '') : a0;
     if (v === antes) return;
     // Un dato vacío lo completa cualquiera; uno que ya tiene valor, solo el admin (SPEC §5).
     if (antes !== '' && antes != null && !admin) throw apiError_('Ese dato ya está cargado: solo el admin lo puede cambiar.', 'admin');

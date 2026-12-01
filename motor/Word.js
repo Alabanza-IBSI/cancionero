@@ -116,7 +116,8 @@ function wordDeCarga_(ig, c) {
     escribirJson_(datos, 'cancionero.json', todas);
     // Datos de la carga (intérprete, tono original, BPM): solo los que no tenga ya.
     const d = leerJson_(datos, 'datos-canciones.json', {}), x = d[c.id] || { cambios: [] };
-    const val = { interprete: c.datos.interprete || '', tonoOriginal: c.datos.tono || '', bpm: c.datos.bpm || null };
+    const val = { interprete: c.datos.interprete || '', tonoOriginal: c.datos.tono || '', bpm: c.datos.bpm || null,
+      link: linkYoutube_(c.datos.link), spotify: linkSpotify_(c.datos.link) };
     let hay = false;
     CAMPOS_DATOS_.forEach(k => { if (val[k] && x[k] === undefined) { x[k] = val[k]; hay = true; } });
     if (hay) { d[c.id] = x; escribirJson_(datos, 'datos-canciones.json', d); cacheDel_(ck_(ig, 'datos-canciones')); }

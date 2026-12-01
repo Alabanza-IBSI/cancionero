@@ -758,12 +758,17 @@ function pickMode(s) {
 
 // ---------- Datos de la canción (intérprete, tono original, BPM), globales: si está vacío lo completa cualquiera
 // (sin nombre ni clave); si ya tiene valor, solo el admin con la sesión iniciada. Historial con fecha y hora. ----------
-const CAMPOS = { interprete: 'Intérprete', tonoOriginal: 'Tono original', bpm: 'BPM' };
+// Links para "▶ Escuchar" (v126, pedido por Lautaro): YouTube (s.link) y Spotify (s.spotify), con las mismas reglas.
+const CAMPOS = { interprete: 'Intérprete', tonoOriginal: 'Tono original', bpm: 'BPM', link: 'YouTube', spotify: 'Spotify' };
+const ES_LINK = c => c === 'link' || c === 'spotify';
 const valorDato = (s, c) => c === 'interprete' ? interp(s) : s[c] == null ? '' : String(s[c]);
+// En la ficha, el link se ve corto y se puede tocar ("youtu.be/abc…"); el completo queda en el ✎.
+const verDato = (s, c) => { const v = valorDato(s, c); if (!ES_LINK(c)) return esc(v);
+  return `<a class="dlink" href="${esc(v)}" target="_blank" rel="noopener noreferrer">${esc(v.replace(/^https?:\/\/(www\.)?/, ''))}</a>`; };
 function fichaDatos(s) {
   const h = s.datosCambios || [];
   return `<section class="datos" aria-label="Datos de la canción"><h3>Datos de la canción</h3><dl>${Object.entries(CAMPOS).map(([c, n]) =>
-    `<div class="dato"><dt>${n}</dt><dd>${valorDato(s, c) ? esc(valorDato(s, c)) : '<i>sin cargar</i>'}</dd>${c === 'interprete' && s.interpreteDePlanilla ? '' : !valorDato(s, c) || esAdmin() ? `<button type="button" class="edd" data-dato="${c}" aria-haspopup="dialog" aria-label="${valorDato(s, c) ? 'Cambiar' : 'Completar'} ${n.toLowerCase()}" title="${valorDato(s, c) ? 'Cambiar (admin)' : 'Completar'}">✎</button>` : ''}</div>`).join('')}</dl>
+    `<div class="dato"><dt>${n}</dt><dd>${valorDato(s, c) ? verDato(s, c) : '<i>sin cargar</i>'}</dd>${c === 'interprete' && s.interpreteDePlanilla ? '' : !valorDato(s, c) || esAdmin() ? `<button type="button" class="edd" data-dato="${c}" aria-haspopup="dialog" aria-label="${valorDato(s, c) ? 'Cambiar' : 'Completar'} ${n.toLowerCase()}" title="${valorDato(s, c) ? 'Cambiar (admin)' : 'Completar'}">✎</button>` : ''}</div>`).join('')}</dl>
     ${h.length ? `<details class="ach"><summary>Historial de cambios (${h.length})</summary><ul>${h.map(x => `<li>${esc(fechaHora(x.fecha))}${x.admin ? ' · admin' : x.quien ? ' · ' + esc(x.quien) : ''}:${esc(CAMPOS[x.campo] || x.campo)} «${esc(x.antes ?? '') || '—'}» → «${esc(x.despues ?? '') || '—'}»</li>`).join('')}</ul></details>` : ''}</section>`;
 }
 function editarDato(s, c) {
@@ -771,8 +776,8 @@ function editarDato(s, c) {
   const w = document.createElement('div'); w.className = 'tsheetw';
   w.innerHTML = `<div class="veil"></div><div class="tsheet" role="dialog" aria-modal="true" aria-labelledby="dd-t"><div class="bar"></div>
     <h3 id="dd-t">${n} de ${esc(s.titulo)}</h3>
-    <p>${antes ? 'Lo cambiás como admin.' : 'Lo completás para todos.'} Queda en el historial con la fecha y la hora.${c === 'tonoOriginal' ? ' Es el tono del intérprete; si modula, separalo con guiones (E-F).' : ''}</p>
-    <label class="acn">${n}<input id="dd-v" value="${esc(antes)}" ${c === 'bpm' ? 'inputmode="numeric" maxlength="3"' : 'maxlength="80"'} autocomplete="off"></label>
+    <p>${antes ? 'Lo cambiás como admin.' : 'Lo completás para todos.'} Queda en el historial con la fecha y la hora.${c === 'tonoOriginal' ? ' Es el tono del intérprete; si modula, separalo con guiones (E-F).' : c === 'link' ? ' Pegá el link del video (youtube.com o youtu.be).' : c === 'spotify' ? ' Pegá el link de la canción (open.spotify.com).' : ''}</p>
+    <label class="acn">${n}<input id="dd-v" value="${esc(antes)}" ${c === 'bpm' ? 'inputmode="numeric" maxlength="3"' : ES_LINK(c) ? 'type="url" inputmode="url" maxlength="300"' : 'maxlength="80"'} autocomplete="off"></label>
     <p class="err" id="dd-err" hidden></p><p id="dd-c" hidden></p>
     <button type="button" class="ok primary" id="dd-ok">Guardar</button>
     <button type="button" class="ok" id="dd-x">Cancelar</button></div>`;
@@ -789,19 +794,21 @@ function editarDato(s, c) {
     const val = v.value.trim();
     if (c === 'bpm' && val && !(+val >= 20 && +val <= 400)) return fallo('El BPM va de 20 a 400.');
     if (c === 'tonoOriginal' && val && !/^[A-G][#b]?m?(\s*[-–]\s*[A-G][#b]?m?)*$/.test(val)) return fallo('Escribí el tono en cifrado americano (por ejemplo Eb, F#m o E-F).');
+    if (c === 'link' && val && !LINK_YT.test(val)) return fallo('No es un link de YouTube (por ejemplo https://youtu.be/… o https://www.youtube.com/watch?v=…).');
+    if (c === 'spotify' && val && !LINK_SP.test(val)) return fallo('No es un link de Spotify (por ejemplo https://open.spotify.com/track/…).');
     if (val === antes) { cerrar(); toast('No cambiaste nada.'); return; }
     if (antes && !esAdmin()) { fallo('Ese dato ya está cargado: solo el admin lo puede cambiar.'); return; }
     // Confirmación antes de guardar (lo ven todos).
-    const nom = c === 'bpm' ? 'BPM' : n.toLowerCase();
+    const nom = c === 'bpm' ? 'BPM' : ES_LINK(c) ? 'link de ' + n : n.toLowerCase();
     if (!paso) { paso = 1; v.disabled = true; ok.hidden = q('#dd-x').hidden = true;
       conf.hidden = false; conf.innerHTML = confirmHTML(antes ? `¿Cambiar el ${nom} de <b>${esc(antes)}</b> a <b>${esc(val || '(vacío)')}</b>?` : `¿Guardar <b>${esc(val)}</b> como ${nom}?`, 'Sí, guardar');
       q('#n').onclick = cerrar; q('#y').onclick = ok.onclick; q('#y').focus(); abrirAviso(conf); return; }
     w.querySelectorAll('button').forEach(b => b.disabled = true); ok.textContent = 'Guardando…'; if (q('#y')) q('#y').textContent = 'Guardando…';
     try {
       const x = await ds.editarDatos({ cancion: s.id, campos: { [c]: c === 'bpm' ? (val ? +val : null) : val }, idToken: antes ? ADMIN.token : undefined });
-      Object.assign(s, { interprete: x.interprete, tonoOriginal: x.tonoOriginal, bpm: x.bpm, datosCambios: x.datosCambios });
+      Object.assign(s, { interprete: x.interprete, tonoOriginal: x.tonoOriginal, bpm: x.bpm, link: x.link, spotify: x.spotify, datosCambios: x.datosCambios });
       if (c === 'tonoOriginal' || c === 'interprete') armarGrupos();
-      cerrar(); pickMode(s); toast(n + ' guardado.'); listo();
+      cerrar(); pickMode(s); toast((ES_LINK(c) ? 'Link de ' + n : n) + ' guardado.'); listo();
     } catch (x) { w.querySelectorAll('button').forEach(b => b.disabled = false); if (q('#y')) q('#y').textContent = 'Sí, guardar'; fallo(x.message || 'No se pudo guardar.'); }
   };
 }

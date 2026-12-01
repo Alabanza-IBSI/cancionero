@@ -718,8 +718,10 @@ body.imprimiendo #print { display: block; width: 210mm; max-width: none; margin:
 .datos dt { flex: 0 0 7.5em; color: var(--mute); font-size: 14px; }
 .datos dd { flex: 1; margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .datos dd i { font-weight: 400; color: var(--mute); }
+.datos dd .dlink { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--acc); }
+.datos dd:has(.dlink) { min-width: 0; }
 .datos .edd { min-width: 44px; min-height: 44px; border: 0; background: none; color: var(--mute); font-size: 18px; cursor: pointer; }
-.datos .ach { margin-top: 8px; font-size: 14px; }
+.datos .ach { margin-top: 8px; font-size: 14px; overflow-wrap: anywhere; }
 .datos .ach summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; color: var(--mute); font-weight: 600; font-size: 13px; }
 .datos .ach ul { margin: 0; padding-left: 18px; }
 #dd-c { font-size: 15px; }

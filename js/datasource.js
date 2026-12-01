@@ -156,15 +156,15 @@ export class LocalDataSource {
     this._save(list); return structuredClone(p);
   }
 
-  /** Músicos, sin clave: intérprete, tono original y BPM (igual que el motor: historial con quién y cuándo). */
+  /** Músicos, sin clave: intérprete, tono original, BPM y links de YouTube / Spotify (igual que el motor: historial con quién y cuándo). */
   async editarDatos({ cancion, campos, idToken }) {
     const s = (this.songs || []).find(x => x.id === cancion); if (!s) throw new Error('No existe esa canción.');
     const d = read('datosCanciones', {}), x = d[cancion] || { v: {}, cambios: [] }, fecha = new Date().toISOString();
-    for (const c of ['interprete', 'tonoOriginal', 'bpm']) {
+    for (const c of ['interprete', 'tonoOriginal', 'bpm', 'link', 'spotify']) {
       if (!campos || !(c in campos)) continue;
       let v = campos[c];
       if (c === 'bpm') { v = v === '' || v == null ? null : Math.round(+v); if (v != null && !(v >= 20 && v <= 400)) throw new Error('BPM inválido (20 a 400).'); }
-      else v = String(v ?? '').trim().slice(0, 80);
+      else v = String(v ?? '').trim().slice(0, c === 'link' || c === 'spotify' ? 300 : 80);
       const antes = s[c] == null || s[c] === '-' ? (c === 'bpm' ? null : '') : s[c];
       if (v === antes) continue;
       if (antes !== '' && antes != null && !idToken) throw new Error('Ese dato ya está cargado: solo el admin lo puede cambiar.');
