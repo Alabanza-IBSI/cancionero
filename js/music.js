@@ -166,10 +166,14 @@ function mejorTono(ac) {
  * Devuelve { tono, secuencia: ['G', 'A'] } o null. Una parte con 3 acordes o más que encaja claramente en otro tono
  * (2 puntos más y 60 % de acordes de la escala, como en el motor) cambia el tono desde ahí: canción que modula.
  */
+const INICIO_AC = 30;
 export function sugerirTono(partes) {
   const P = partes.map(acordesDeTexto), todos = [].concat(...P);
   const R = mejorTono(todos); if (!R) return null;
-  const tono = R[0].t, sec = [];
+  // Tono de inicio: el de las primeras partes (hasta juntar INICIO_AC acordes), no el de todos juntos. En una canción
+  // que modula (D y después Eb), todos juntos dan un tono que no es ninguno de los dos (G); se ve con "Cara a cara".
+  const ini = []; for (const ac of P) { if (ini.length >= INICIO_AC) break; ini.push(...ac); }
+  const tono = (ini.length >= 4 ? mejorTono(ini) : R)[0].t, sec = [];
   let prev = tono;
   P.forEach(ac => {
     if (ac.length >= 3) {

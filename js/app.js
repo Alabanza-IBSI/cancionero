@@ -2414,16 +2414,19 @@ function cargar() {
     const sug = tonoSugerido(C), eleg = d.tono.trim();
     if (eleg && sug && !mismoTonoOrelativo(sug, eleg) && C._tonoOk !== eleg && !$('#cg-tq')) {
       const a = document.createElement('div'); a.id = 'cg-tq'; $('#cg-pres').before(a);
-      const nuevo = keyAt({ tono: sug, tonos: [sug], lineas: [] }, intervalo(sug, eleg));
-      a.innerHTML = `<div class="askf confirm" role="alertdialog" aria-label="Revisar el tono"><p class="cq">Detectamos que el tono elegido (<b>${esc(eleg)}</b>) podría no ser el de los acordes cargados: parecen estar en <b>${esc(sug)}</b>.</p>
-        <div class="cbtn cgtq"><button type="button" class="primary" id="tq-pasar">Pasar los acordes a ${esc(nuevo)} y publicar</button><button type="button" id="tq-igual">Publicar igualmente</button><button type="button" class="neutro" id="tq-rev">Seguir revisando</button></div></div>`;
+      const sh = intervalo(sug, eleg), mover = k => keyAt({ tono: k, tonos: [k], lineas: [] }, sh), nuevo = mover(sug);
+      // Si modula, se dice el recorrido ("empiezan en D y suben a Eb") y adónde queda todo al pasarlos ("Eb → E").
+      const sec = (tonoSugerido(C, true) || { secuencia: [sug] }).secuencia, b2 = t => `<b>${esc(t)}</b>`;
+      const dice = sec.length > 1 ? `parecen empezar en ${b2(sec[0])} y pasar a ${sec.slice(1).map(b2).join(' y después a ')}` : `parecen estar en ${b2(sug)}`;
+      a.innerHTML = `<div class="askf confirm" role="alertdialog" aria-label="Revisar el tono"><p class="cq">Detectamos que el tono elegido (<b>${esc(eleg)}</b>) podría no ser el de los acordes cargados: ${dice}.</p>
+        <div class="cbtn cgtq"><button type="button" class="primary" id="tq-pasar">Pasar los acordes a ${esc(sec.map(mover).join(' → '))} y publicar</button><button type="button" id="tq-igual">Publicar igualmente</button><button type="button" class="neutro" id="tq-rev">Seguir revisando</button></div></div>`;
       abrirAviso(a); a.scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' });
       const fuera = () => { cerrarAviso(a); setTimeout(() => a.remove(), 400); };
       a.querySelector('#tq-rev').onclick = () => { fuera(); $('#cg-tono').focus(); };
       a.querySelector('#tq-igual').onclick = () => { a.remove(); C._tonoOk = eleg; b.click(); };
       a.querySelector('#tq-pasar').onclick = () => {
-        C.partes.forEach(p => { if (!p.de && p.texto) p.texto = transponerTexto(p.texto, sug, nuevo); });
-        if (C.pegado) C.pegado = transponerTexto(C.pegado, sug, nuevo);
+        // Cada parte con los nombres de su propio tono: la parte que queda en E dice C#m, no Dbm.
+        C.partes.forEach(p => { if (p.de || !p.texto) return; const k = tonoSugerido({ partes: [p] }) || sug; p.texto = transponerTexto(p.texto, k, mover(k)); });
         d.tono = nuevo; $('#cg-tono').value = nuevo; guardarCarga(); pintarPartes(); cambio();
         a.remove(); b.click();
       };

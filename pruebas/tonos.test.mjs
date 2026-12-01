@@ -203,6 +203,14 @@ if (process.argv[2]) {
   igual(sug(['Am  Dm  E  Am', 'F  G  E  Am']), 'Am', 'sugerido: menor con dominante mayor');
   igual(sug(['D  A/C#  Bm  G', 'G  A  D']), 'D', 'sugerido: D con bajos');
   igual(sug(['G  C  D  G', 'C  D  G', 'A  D  E  A', 'D  E  A']), 'G→A', 'sugerido: modula de G a A');
+  // "Cara a cara" pegada medio tono abajo: D y el interludio sube a Eb. Todos los acordes juntos daban G (ninguno de los dos).
+  igual(sug(['D  G  Em7  D/F#  G  A4  D  Bm11  G  D/F#  A/E  A  D',
+             'D D2 D Bm7(11) B7 Em7 C#º F#4 F#7 Bm A G D/F# Em7 A4 A7(4) D D2 D Bm7(11) B7 Em7 C# F#4 F#7 Bm A G D/F# Em7 A4 A7',
+             'Em7 A F#m Fº Em7 F#7 Bm7 G A/G F#4 F#7 Bm7 G D/F# Em7 D/A A4 A7 Em7 A F#m Fº Em7 F#7 Bm7 A G A/G F#4 F#7 Bm7 G D/F# Em7 A4 D7M D',
+             'Bb Eb Cm Fm Dº G4 G7 Cm Bb Ab Eb/G Fm Bb4 Bb7',
+             'Eb Cm C7 Fm Dm7(b5) G4 G7 Cm Bb Ab Eb/G Fm Bb4 Bb',
+             'Fm Bb7 Gm Gbº Fm G7 Cm Bb Ab Bb/Ab G4 G Cm Ab Eb/G Fm Eb7M/Bb Bb4 Bb7 Fm Bb Gm Gbº Fm G7 Cm Bb Ab Bb/Ab G4 G Cm Ab Eb/G Cm Bb Bb7 Eb',
+             'Ab Bb/Ab G4 G Cm Ab Eb/G Cm Bb Bb7 Eb']), 'D→Eb', 'sugerido: arranca en D y modula a Eb (Cara a cara)');
   igual(sug(['G  (Em)  C  D  G']), 'G', 'sugerido: los opcionales entre paréntesis no cuentan');
   igual(sug(['', 'sin acordes']), null, 'sugerido: sin acordes, nada');
 }
