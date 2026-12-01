@@ -8,7 +8,7 @@ import { chordy, limpiarPegado } from './texto.js';
 // Además de las del motor: los nombres que traen las páginas de acordes (Parte, Estribillo, Ponte, Refrão, "Primera
 // parte"…); al armar las partes se pasan a los nuestros (tipoDe, 01-12-2026).
 const ORDINAL = 'primera|primer|primero|segunda|segundo|tercera|tercer|tercero|cuarta|cuarto|quinta|quinto|sexta|sexto';
-const PARTES = '(?:' + ORDINAL + ')\\s+parte|pre[- ]?estribillo|pre[- ]?coro|precoro|post[- ]?coro|interludio|instrumental|estrofa|verso|estribillo|coro|' +
+const PARTES = '(?:' + ORDINAL + ')\\s+(?:parte|estrofa|verso)|pre[- ]?estribillo|pre[- ]?coro|precoro|post[- ]?coro|interludio|instrumental|estrofa|verso|estribillo|coro|' +
   'refr[aã]o|refrain|puente|ponte|introducci[oó]n|introdu[cç][aã]o|intro|inter|final|parte|tag|chorus|verse|bridge|outro';
 const LIBRE_RE = new RegExp('^((?:' + PARTES + ')(?:\\s*(?:\\d+|[IVX]+)\\b)?)\\b\\s*(.*)$', 'i');
 const VECES_RE = /^(?:[xX×]\s*(\d+)|\(\s*(\d+)\s*[xX×]\s*\)|\(\s*[xX×]\s*(\d+)\s*\))\s*/;
@@ -70,7 +70,7 @@ export function tituloSuelto(s, prevTitulo) {
 const TIPOS = [[/^pre ?(coro|estribillo|chorus)$/, 'Precoro'], [/^(coro|estribillo|chorus|refrao|refrain)$/, 'Coro'],
   [/^(estrofa|verso|verse|parte)$/, 'Estrofa'], [/^(puente|ponte|bridge)$/, 'Puente'], [/^(interludio|inter)$/, 'Inter'],
   [/^(intro|introduccion|introducao)$/, 'Intro'], [/^(final|outro)$/, 'Final']];
-const ORD_RE = new RegExp('^(?:' + ORDINAL + ') parte$');
+const ORD_RE = new RegExp('^(?:' + ORDINAL + ') (parte|estrofa|verso)$');
 const sinTildes = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ç/g, 'c').replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
 /** "Estribillo 2 x3" → { tipo: 'Coro', nombre: '', rep: 3, base: 'coro' }; con aclaración ("Coro (Dm)") queda como Otro con su nombre. */
 function tipoDe(label) {
