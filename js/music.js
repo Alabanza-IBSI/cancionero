@@ -175,6 +175,7 @@ export function sugerirTono(partes) {
   const ini = []; for (const ac of P) { if (ini.length >= INICIO_AC) break; ini.push(...ac); }
   const tono = (ini.length >= 4 ? mejorTono(ini) : R)[0].t, sec = [];
   let prev = tono;
+  const porParte = [];
   P.forEach(ac => {
     if (ac.length >= 3) {
       const r = mejorTono(ac), m = r[0], pPrev = (r.find(x => x.t === prev) || { p: -Infinity }).p;
@@ -183,8 +184,10 @@ export function sugerirTono(partes) {
       if (m.t !== prev && mismoModo && salto >= 1 && salto <= 3 && m.p - pPrev >= 2 && m.fit >= ac.length * 0.6) prev = m.t;
     }
     if (ac.length && sec[sec.length - 1] !== prev) sec.push(prev);
+    porParte.push(prev);
   });
-  return { tono: sec[0] || tono, secuencia: sec.length ? sec : [tono] };
+  // porParte: el tono de cada parte, en el orden recibido (para la flecha "↑ Eb (+½)" en el título que cambia).
+  return { tono: sec[0] || tono, secuencia: sec.length ? sec : [tono], porParte };
 }
 
 /** Semitonos en tonos para el indicador: 3 → "+1½", −1 → "−½", 2 → "+1". */

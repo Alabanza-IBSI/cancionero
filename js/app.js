@@ -2184,16 +2184,21 @@ function nombresPartes(L) {
 function armarCancion(C) {
   const nom = nombresPartes(C.partes), lineas = [], avisos = [];
   const tono0 = C.datos.tono.trim() || tonoSugerido(C) || 'C';
+  // Tono de cada parte (canción que modula): el detectado, corrido si el Tono escrito es otro. Una repetición va en el
+  // tono de su original. Con más de un tono la canción es Modulante y el título que cambia muestra "↑ Eb (+½)".
+  const sg = tonoSugerido(C, true), dif = sg ? intervalo(sg.tono, tono0) : 0, tp = {};
+  C.partes.filter(p => !p.de).forEach((p, k) => { tp[p.id] = sg && sg.porParte[k] ? tonoMas(sg.porParte[k], dif) : tono0; });
+  const tonos = [...new Set(C.partes.map(p => tp[p.de || p.id]).filter(Boolean))];
   C.partes.forEach(p => {
     const v = nom[p.id] + (p.rep > 1 ? ' x' + p.rep : '');
-    lineas.push({ t: 'blank' }, { t: 'sec', v, tono: tono0 }, { t: 'blank' });
+    lineas.push({ t: 'blank' }, { t: 'sec', v, tono: tp[p.de || p.id] || tono0 }, { t: 'blank' });
     if (p.de) return;
     const r = textoALineas(juntarAcordes(p.texto), c => c, l => l, false);
     r.avisos.forEach(a => avisos.push(nom[p.id] + ': ' + a));
     r.lineas.forEach(l => lineas.push(l));
   });
   return { song: { id: 'vista-carga', titulo: C.datos.titulo.trim() || 'Canción nueva', interprete: C.datos.interprete.trim(), tono: tono0,
-    tonoOriginal: C.datos.tono.trim(), bpm: +C.datos.bpm || null, lineas, tonos: [tono0], modulante: false }, avisos };
+    tonoOriginal: C.datos.tono.trim(), bpm: +C.datos.bpm || null, lineas, tonos: tonos.length ? tonos : [tono0], modulante: tonos.length > 1 }, avisos };
 }
 
 /**
@@ -2202,7 +2207,11 @@ function armarCancion(C) {
  * y en la fase 8 es el contenido del Word al aprobar. Las partes repetidas van solo con su título.
  */
 function textoCanonico(C) {
-  const nom = nombresPartes(C.partes), d = C.datos, tono = d.tono.trim() || tonoSugerido(C);
+  const nom = nombresPartes(C.partes), d = C.datos, t0 = d.tono.trim() || tonoSugerido(C);
+  // Si modula, la secuencia en el título como en los Word ("[D - Eb]"): el motor la usa para marcar el tono de cada
+  // parte y la canción como Modulante. Con un Tono escrito distinto, la secuencia se corre igual.
+  const sg = tonoSugerido(C, true), dif = sg && t0 ? intervalo(sg.tono, t0) : 0;
+  const tono = sg && sg.secuencia.length > 1 ? sg.secuencia.map(k => tonoMas(k, dif)).join(' - ') : t0;
   const out = [(d.titulo.trim() || 'Canción nueva') + (tono ? ' [' + tono + ']' : '')];
   C.partes.forEach(p => {
     out.push('', '[' + nom[p.id] + ']' + (p.rep > 1 ? ' x' + p.rep : ''));
