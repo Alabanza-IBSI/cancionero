@@ -198,6 +198,13 @@ const tituloItem = c => c.tipo === 'medley' ? (c.nombre || (c.canciones || []).m
 /** Ítem con el transporte personal del músico (d semitonos): tono de inicio y tonos por parte. */
 // Cambiar el tono de inicio corre también los tonos elegidos por parte, así se conservan las subidas.
 const cambiarInicio = (c, t) => { const d = intervalo(c.tono, t); c.tono = t; (c.arr || []).forEach(p => { if (p.tono) p.tono = tonoMas(p.tono, d); }); };
+// Tono sugerido por persona (SPEC §0, 01-12-2026): la última vez que esa persona dirigió la canción (sin contar la
+// reunión que se está armando). → { t, f, q } o null. Solo sugiere: el tono elegido no cambia si después cambia quién dirige.
+const tonoPersona = (r, id, quien) => { const s = songBy(id); if (!s || !quien) return null;
+  const x = summary(versiones(id), REG, SES.filter(z => z !== r && z.id !== r.id && !z.borrada), songBy).per[quien];
+  const t0 = x && String(x.t || '').split(/\s*[-→]\s*/)[0].trim(); if (!t0) return null;
+  return { t: keyOption({ ...s, tono: t0 }), f: x.f || '', q: quien }; };
+const txtPersona = g => g ? `${esc(g.q)} la hizo en ${esc(g.t)}${g.f ? ' <span class="nw">(' + fmt(g.f) + ')</span>' : ''}` : '';
 const conDelta = (c, d) => !d ? c : { ...c, tono: tonoMas(c.tono, d), arr: (c.arr || []).map(p => p.tono ? { ...p, tono: tonoMas(p.tono, d) } : p) };
 
 // ---------- Fechas (siempre en español; la fecha de una reunión es solo día: AAAA-MM-DD) ----------
@@ -1093,7 +1100,7 @@ function ultimaVezItem(r, id) {
   return null;
 }
 /** Hoja al agregar una canción que ya se tocó: "Como la última vez" o "Versión base". */
-function hojaComoUltima(s, ult, base, agregar) {
+function hojaComoUltima(s, ult, base, agregar, tono) {
   const { r: x, it } = ult;
   // Copia del arreglo: partes, orden, xN, tonos, "mostrar", partes nuevas y acordes editados (sin pids ni historial).
   const copia = { id: s.id, tono: it.tono || base.tono, quien: base.quien, desde: x.id + '#' + (it.pid || ''),
@@ -1103,6 +1110,7 @@ function hojaComoUltima(s, ult, base, agregar) {
       return o;
     }) };
   if (it.modulante != null) copia.modulante = it.modulante;
+  if (tono && copia.tono !== tono) cambiarInicio(copia, tono);   // tono sugerido por la persona que dirige
   let sec = ''; try { sec = tonosDelItem(copia, { [s.id]: s }).secuencias[0].tonos.join('→'); } catch (e) { sec = copia.tono; }
   const w = document.createElement('div'); w.className = 'tsheetw';
   w.innerHTML = `<div class="veil"></div><div class="tsheet" role="dialog" aria-modal="true" aria-labelledby="cu-t"><div class="bar"></div>
@@ -1600,6 +1608,8 @@ function hojaDatos(r) {
 const esAdmin = () => !DEMO && !!ADMIN && ADMIN.exp * 1000 > Date.now() + 60000 && (ADMIN.rol === 'duenio' || ADMIN.rol === 'admin');
 function editSes(r) {
   setTabs(null);
+  // En un medley, la sugerencia es la de su primera canción (la del tono de inicio).
+  const sugItem = c => txtPersona(tonoPersona(r, c.tipo === 'medley' ? ((c.canciones || [])[0] || {}).id : c.id, c.quien || r.director));
   // Medley: un renglón por canción ("Digno de adorar  Medley" / "+ Hermoso nombre"); los nombres largos se cortan con "…".
   const nombreFila = c => {
     if (c.tipo !== 'medley') return `<span class="edt">${esc(tituloItem(c))}</span>`;
@@ -1611,7 +1621,7 @@ function editSes(r) {
     return `<li class="ed"><div class="edh"><button type="button" class="edn" data-pa="${i}" aria-label="${esc(tituloItem(c))}: ordenar partes"><span class="num">${nv}</span>${nombreFila(c)}${ICON.chev}</button><span class="tools">
       <button type="button" data-up="${i}" aria-label="Subir"${i ? '' : ' disabled'}>▲</button><button type="button" data-dn="${i}" aria-label="Bajar"${i < r.canciones.length - 1 ? '' : ' disabled'}>▼</button><button type="button" data-rm="${i}" aria-label="Quitar">✕</button></span></div>
       <div class="edr una"><label>Tono<select data-k="${i}">${KEYS.map(k => `<option${k === c.tono ? ' selected' : ''}>${k}</option>`).join('')}</select></label>
-      <label>Dirige${personSelect(`data-q="${i}"`, c.quien)}</label></div></li>`; }).join('');
+      <label>Dirige${personSelect(`data-q="${i}"`, c.quien)}</label></div><p class="sugp" data-sp="${i}">${sugItem(c)}</p></li>`; }).join('');
   app.innerHTML = `${back()}<div class="edtit"><h2 class="title">Editar reunión</h2><button type="button" class="cfg" id="cfg" aria-haspopup="dialog" aria-label="Fecha, nombre y director" title="Fecha, nombre y director"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div><p class="meta">${esc(nombreSes(r))} · Dirige ${esc(r.director)}</p>${avisoFaltan(r)}
   <ol class="list">${rows || '<li class="empty">Agregá la primera canción con el buscador.</li>'}</ol>
   <div class="form"><label>Agregar canción<input id="ad" type="search" autocomplete="off" placeholder="Buscar por nombre, frase o director"></label>
@@ -1639,7 +1649,8 @@ function editSes(r) {
   $$('[data-dn]').forEach(b => b.onclick = () => swap(+b.dataset.dn, +b.dataset.dn + 1));
   $$('[data-rm]').forEach(b => b.onclick = () => { r.canciones.splice(+b.dataset.rm, 1); re(); });
   $$('[data-k]').forEach(x => x.onchange = () => { cambiarInicio(r.canciones[+x.dataset.k], x.value); persist(r); });
-  $$('[data-q]').forEach(x => wirePerson(x, v => { r.canciones[+x.dataset.q].quien = v; persist(r); }));
+  $$('[data-q]').forEach(x => wirePerson(x, v => { const c = r.canciones[+x.dataset.q]; c.quien = v; persist(r);
+    const p = $(`[data-sp="${x.dataset.q}"]`); if (p) p.innerHTML = sugItem(c); }));
   $$('[data-pa]').forEach(b => b.onclick = () => go(`#/reunion/${r.id}/editar/${b.dataset.pa}`));
   const ad = $('#ad'), sg = $('#sg');
   // Al tocar el buscador aparece la lista completa; al escribir se va filtrando.
@@ -1654,12 +1665,13 @@ function editSes(r) {
   // Al elegirla: "Como la última vez" (copia el arreglo de la última reunión donde se tocó) o "Versión base".
   sg.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return;
     const s = songBy(b.dataset.a); if (!s) return;
-    const agregar = it => { r.canciones.push(it); re(); $('#ad')?.focus(); };
-    const base = { id: s.id, tono: tonoInicial(s), quien: r.director, desde: 'base', arr: defArr(s) };
+    const g = tonoPersona(r, s.id, r.director);
+    const agregar = it => { if (g && it.tono !== g.t) cambiarInicio(it, g.t); r.canciones.push(it); re(); $('#ad')?.focus(); };
+    const base = { id: s.id, tono: g ? g.t : tonoInicial(s), quien: r.director, desde: 'base', arr: defArr(s) };
     const ult = ultimaVezItem(r, s.id);
     if (!ult) return agregar(base);
     ad.blur(); sg.innerHTML = '';
-    hojaComoUltima(s, ult, base, agregar);
+    hojaComoUltima(s, ult, base, agregar, g && g.t);
   };
   // ---- Crear medley: canciones (búsqueda en vivo) y tono de inicio; después se abre el editor de partes.
   const med = [], mbx = $('#mbx'), mbq = $('#mbq'), mbs = $('#mbs'), mbt = $('#mbt');
@@ -1667,7 +1679,7 @@ function editSes(r) {
   let pintados = [];
   const pintaMed = sinAnim => {
     const A = sinAnim ? new Map() : medirFilas($('#mbl'), (li, k) => pintados[k]);
-    $('#mbl').innerHTML = med.map((s, k) => `<li>${med.length > 1 ? `<button type="button" class="sh" data-mh="${k}" aria-label="Mover ${esc(s.titulo)} (flechas arriba y abajo)"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h12"/></svg></button>` : ''}<span class="num">${k + 1}</span><b>${esc(s.titulo)}</b><span class="key">${esc(tonoInicial(s))}</span></li>`).join('');
+    $('#mbl').innerHTML = med.map((s, k) => `<li>${med.length > 1 ? `<button type="button" class="sh" data-mh="${k}" aria-label="Mover ${esc(s.titulo)} (flechas arriba y abajo)"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h12"/></svg></button>` : ''}<span class="num">${k + 1}</span>${(g => `<span class="mbn"><b>${esc(s.titulo)}</b>${g ? `<small class="sugp">${txtPersona(g)}</small>` : ''}</span><span class="key">${esc(g ? g.t : tonoInicial(s))}</span>`)(tonoPersona(r, s.id, r.director))}</li>`).join('');
     moverFilas(A, $('#mbl'), (li, k) => med[k]); pintados = med.slice();
     const L = [...$('#mbl').children];
     // Deslizar a la izquierda (o Suprimir en la manija) la quita; "Deshacer" la vuelve a su lugar.
@@ -1677,7 +1689,7 @@ function editSes(r) {
     arrastrar($('#mbl'), L.map(li => [li]), L.map(li => li.querySelector('[data-mh]')), (a, b, tecla) => {
       const [x] = med.splice(a, 1); med.splice(b, 0, x); pintaMed(tecla); if (tecla) { const f = $(`[data-mh="${b}"]`); if (f) f.focus(); }
     });
-    if (!tonoElegido) { const t = med[0] ? tonoInicial(med[0]) : ''; mbt.innerHTML = KEYS.map(k => `<option${k === t ? ' selected' : ''}>${k}</option>`).join(''); }
+    if (!tonoElegido) { const t = med[0] ? ((tonoPersona(r, med[0].id, r.director) || {}).t || tonoInicial(med[0])) : ''; mbt.innerHTML = KEYS.map(k => `<option${k === t ? ' selected' : ''}>${k}</option>`).join(''); }
     $('#mbok').disabled = med.length < 2;
   };
   $('#mb').onclick = () => { const abre = mbx.hidden; mbx.hidden = !abre; $('#mb').setAttribute('aria-expanded', String(abre)); if (abre) { pintaMed(); mbq.focus(); } };

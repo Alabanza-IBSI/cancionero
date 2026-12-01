@@ -1,6 +1,6 @@
 # Pendientes
 
-Estado al 01-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibsi.github.io/cancionero/, rama `desarrollo`, app v123, motor de PRUEBA @68 (candado `SOLO_PRUEBA`: solo iglesias de prueba), motor estable @2 sin tocar, conversor 17; PRUEBA reimportada el 29-11 (290 canciones). Nada en `main` ni en IBSI. Tests: `node pruebas/conversor.test.mjs` y `node pruebas/tonos.test.mjs`.
+Estado al 01-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibsi.github.io/cancionero/, rama `desarrollo`, app v124, motor de PRUEBA @68 (candado `SOLO_PRUEBA`: solo iglesias de prueba), motor estable @2 sin tocar, conversor 17; PRUEBA reimportada el 29-11 (290 canciones). Nada en `main` ni en IBSI. Tests: `node pruebas/conversor.test.mjs` y `node pruebas/tonos.test.mjs`.
 
 **Etapa cerrada (30-11): pulido en PRUEBA.** Todo lo del celular confirmado por Lautaro.
 
@@ -46,6 +46,8 @@ Antes de empezar: leer `referencia/SPEC.md` §0 (Registro de decisiones).
 - **Clamo a Cristo en la reunión Bautismo (28-11)** — Hecho (motor @43/@44): la reunión guardaba sus partes de la conversión vieja; el motor las pone al día al leer (SPEC §5). Conversor 14 corrige 7 Word (títulos con acordes seguidos de otro título; títulos con espacios adelante). Revisión de todas las canciones contra sus Word: `referencia/revision-canciones-2026-11-28.md`. **Falta (Lautaro):** reimportar PRUEBA. (Los acordes como texto: ver la entrada de arriba.)
 
 ## Cerrado (sin nada pendiente)
+
+- v124 (01-12-2026): tono sugerido por persona al armar una reunión ("Virgi la hizo en G (23-08-2026)"); probado en demo a 375 y 412 px. Falta verlo en el celular con una reunión de PRUEBA.
 - Confirmado por Lautaro en el celular (30-11): v94-v92 ▶ Escuchar con YouTube y Spotify; v91 Ajustes; v90 crear reunión; v86 instalar desde el link nuevo y entrar con Google; v85/v83 controles en una fila; v84 atrás; v82 temas y A−/A+; v81 lectura en el atril ("si alguien ve menos, A+"); v80-v78 animaciones; v77 apertura y cambios por detrás; v76 renglones cortados en el guion; v75 niveles, PDF, impresión y las 35 canciones; v56/v57 editor de parte, también en medley; ✎ de admin, impresión sin encabezado ni pie y PWA que abre en Inicio.
 - v89 Historial como botón flotante (visto en el celular por Lautaro, 30-11).
 - v87 Versión junto a "Actualizado…" (visto en el celular por Lautaro, 30-11).

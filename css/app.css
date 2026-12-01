@@ -774,3 +774,10 @@ body:not([data-screen="ajustes"]) .status { display: none; }
 .faltan p { margin: 0; flex: 1; font-size: var(--fs-sm, 14px); color: var(--ink); }
 .faltanx { flex: none; width: 32px; height: 32px; margin: -6px -6px -6px 0; border: 0; border-radius: 50%; background: none; color: var(--mute); font-size: 16px; }
 .faltanx:hover, .faltanx:focus-visible { background: var(--acc-soft); color: var(--acc); }
+
+/* Tono sugerido por persona al armar una reunión: "Virgi la hizo en G (23-08-2026)". */
+.sugp { margin: 4px 0 0; font-size: 12px; color: var(--mute); }
+.sugp:empty { display: none; }
+.medsel .mbn { flex: 1 1 auto; min-width: 0; display: grid; }
+.medsel .mbn .sugp { margin: 0; }
+.sugp .nw { white-space: nowrap; }
