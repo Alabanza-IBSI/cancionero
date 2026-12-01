@@ -173,7 +173,7 @@ export class LocalDataSource {
       if (lk && antes !== '' && (((s.linkDe || {})[c] || {}).h || 'demo') !== 'demo') throw new Error('Ese link lo cargó otra persona: podés pedir que lo cambien.');
       if (!lk && antes !== '' && antes != null && !idToken) throw new Error('Ese dato ya está cargado: solo el admin lo puede cambiar.');
       if (lk) { const L = { ...(s.linkDe || {}) }; if (v) L[c] = { h: 'demo', n: 'Vos' }; else delete L[c]; x.v.linkDe = s.linkDe = L; }
-      x.v[c] = v; x.cambios = [{ campo: c, antes, despues: v, fecha, admin: idToken ? 'admin' : null }].concat(x.cambios).slice(0, 30);
+      x.v[c] = v; x.cambios = [{ campo: c, antes, despues: v, fecha, admin: idToken ? 'admin' : null, quien: lk ? 'Vos' : undefined }].concat(x.cambios).slice(0, 30);
       s[c] = v;
     }
     s.datosCambios = x.cambios; d[cancion] = x; write('datosCanciones', d);

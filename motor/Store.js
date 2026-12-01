@@ -502,7 +502,7 @@ function editarDatos_(ig, id, campos, admin, cuenta, opt) {
     }
     // Un dato vacío lo completa cualquiera; uno que ya tiene valor, solo el admin (SPEC §5).
     else if (antes !== '' && antes != null && !admin) throw apiError_('Ese dato ya está cargado: solo el admin lo puede cambiar.', 'admin');
-    x[c] = v; x.cambios = [{ campo: c, antes, despues: v, fecha, admin: admin || null, quien: esCampoLink_(c) && !admin ? (cuenta.nombre || '') : undefined }].concat(x.cambios || []).slice(0, LIM_ACORDES_.cambios);
+    x[c] = v; x.cambios = [{ campo: c, antes, despues: v, fecha, admin: admin || null, quien: esCampoLink_(c) ? (cuenta.nombre || '') : undefined }].concat(x.cambios || []).slice(0, LIM_ACORDES_.cambios);
     if (antes !== '' && antes != null && admin && rolDe_(ig, admin) === 'admin') avisos.push({ campo: c, antes, despues: v });
     n++;
   });

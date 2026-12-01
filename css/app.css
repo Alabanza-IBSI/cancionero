@@ -432,8 +432,8 @@ button.stamp.volver .stamp-l { opacity: 1; white-space: nowrap; }
 .tsheet .vars a { display: grid; gap: 2px; text-align: left; min-height: 52px; padding: 8px 12px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--bg); color: var(--ink); text-decoration: none; justify-content: start; align-content: center; }
 .tsheet .vars a b { font-weight: 600; }
 .tsheet .vars a small { font-size: 13px; color: var(--mute); }
-.tsheet .vars a.dest { display: flex; align-items: center; gap: 12px; }
-.tsheet .vars a.dest svg { flex: none; width: 28px; height: 28px; }
+.tsheet .vars .dest { display: flex; align-items: center; gap: 12px; }
+.tsheet .vars .dest svg { flex: none; width: 28px; height: 28px; }
 .tsheet .vars button { display: grid; gap: 2px; text-align: left; min-height: 52px; padding: 8px 12px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
 .tsheet .vars button b { font-weight: 600; }
 .tsheet .vars button small { font: 500 13px var(--f-key); color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -718,10 +718,6 @@ body.imprimiendo #print { display: block; width: 210mm; max-width: none; margin:
 .datos dt { flex: 0 0 7.5em; color: var(--mute); font-size: 14px; }
 .datos dd { flex: 1; margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .datos dd i { font-weight: 400; color: var(--mute); }
-.datos dd .dlink { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--acc); }
-.datos dd:has(.dlink) { min-width: 0; }
-.datos .dpor { display: block; font-size: 12px; font-weight: 400; color: var(--mute); }
-.datos .pcl { flex: none; min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r-btn); background: var(--card); color: var(--ink); font-size: 13px; font-weight: 600; cursor: pointer; }
 .datos .edd { min-width: 44px; min-height: 44px; border: 0; background: none; color: var(--mute); font-size: 18px; cursor: pointer; }
 .datos .ach { margin-top: 8px; font-size: 14px; overflow-wrap: anywhere; }
 .datos .ach summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; color: var(--mute); font-weight: 600; font-size: 13px; }
@@ -785,3 +781,11 @@ body:not([data-screen="ajustes"]) .status { display: none; }
 .medsel .mbn { flex: 1 1 auto; min-width: 0; display: grid; }
 .medsel .mbn .sugp { margin: 0; }
 .sugp .nw { white-space: nowrap; }
+
+/* v128: hoja de "▶ Escuchar" / "+ Link": cada servicio con su link y "Cambiar" o "Pedir cambio" al lado; sin link, "Cargar link de …". */
+.destr { display: flex; gap: 8px; align-items: stretch; }
+.destr .dest { flex: 1 1 auto; min-width: 0; }
+.tsheet .vars .destx { display: flex; align-items: center; flex: none; min-height: 52px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-btn); background: var(--card); color: var(--ink); font-size: 14px; font-weight: 600; cursor: pointer; }
+.tsheet .vars .dest.add { width: 100%; border-style: dashed; font: inherit; cursor: pointer; }
+.tsheet .vars .dest.add b { font-weight: 600; }
+.escuchar.vacio { opacity: .85; }

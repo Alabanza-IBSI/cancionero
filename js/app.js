@@ -105,9 +105,10 @@ const LINK_YT = /^https?:\/\/(www\.|m\.|music\.)?(youtube\.com\/(watch\?v=|short
 const LINK_SP = /^https:\/\/open\.spotify\.com\/(intl-[a-z-]+\/)?(track|album|playlist)\/[A-Za-z0-9]{22}([?#][\w=&%.:-]*)?$/;
 const linksDe = s => ({ yt: s && LINK_YT.test(String(s.link || '').trim()) ? String(s.link).trim() : '',
   sp: s && LINK_SP.test(String(s.spotify || '').trim()) ? String(s.spotify).trim() : '' });
-const escuchar = s => { const L = linksDe(s), u = L.yt || L.sp; if (!u) return '';
-  return L.yt && L.sp ? ` <button type="button" class="escuchar" data-escuchar="${esc(s.id)}" aria-haspopup="dialog">▶ Escuchar</button>`
-    : ` <a class="escuchar" href="${esc(u)}" target="_blank" rel="noopener noreferrer" aria-label="Escuchar ${esc(s.titulo)} en ${L.yt ? 'YouTube' : 'Spotify'}">▶ Escuchar</a>`; };
+// v128 (pedido por Lautaro): los links se cargan y se cambian desde este mismo botón, al lado del BPM (o de lo último
+// del renglón), no en "Datos de la canción". Sin links dice "+ Link"; con alguno, "▶ Escuchar". Siempre abre la hoja.
+const escuchar = s => { if (!s || s.medley) return ''; const L = linksDe(s), hay = L.yt || L.sp;
+  return ` <button type="button" class="escuchar${hay ? '' : ' vacio'}" data-escuchar="${esc(s.id)}" aria-haspopup="dialog">${hay ? '▶ Escuchar' : '+ Link'}</button>`; };
 // Logos de YouTube y Spotify (sus colores en --yt / --sp de css/app.css).
 const LOGO = {
   yt: '<svg viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="var(--yt)"/><path d="M11 5.5v9l8-4.5z" fill="#fff"/></svg>',
@@ -116,12 +117,15 @@ const LOGO = {
 // Hoja "¿Dónde la escuchás?" (YouTube / Spotify). Cada opción es un link: lo abre el navegador y la hoja se cierra.
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-escuchar]'); if (!b) return;
-  const s = songBy(b.dataset.escuchar), L = linksDe(s); if (!L.yt || !L.sp) return;
+  const s = songBy(b.dataset.escuchar); if (!s) return; const L = linksDe(s);
+  // Cada servicio: con link, se abre (y al lado "Cambiar" o "Pedir cambio"); sin link, "Cargar link de …".
+  const fila = (c, u, nom, logo) => u
+    ? `<div class="destr"><a class="dest" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${logo}<b>${nom}</b></a><button type="button" class="destx" data-dx="${c}">${puedeLink(s, c) ? 'Cambiar' : 'Pedir cambio'}</button></div>`
+    : `<button type="button" class="dest add" data-dx="${c}">${logo}<b>Cargar link de ${nom}</b></button>`;
   const w = document.createElement('div'); w.className = 'tsheetw';
   w.innerHTML = `<div class="veil"></div><div class="tsheet" role="dialog" aria-modal="true" aria-labelledby="esc-t"><div class="bar"></div>
-    <h3 id="esc-t">¿Dónde la escuchás?</h3><p>${esc(s.titulo)}</p>
-    <div class="vars"><a class="dest" href="${esc(L.yt)}" target="_blank" rel="noopener noreferrer">${LOGO.yt}<b>YouTube</b></a>
-      <a class="dest" href="${esc(L.sp)}" target="_blank" rel="noopener noreferrer">${LOGO.sp}<b>Spotify</b></a></div>
+    <h3 id="esc-t">${L.yt || L.sp ? '¿Dónde la escuchás?' : 'Link para escuchar'}</h3><p>${esc(s.titulo)}</p>
+    <div class="vars">${fila('link', L.yt, 'YouTube', LOGO.yt)}${fila('spotify', L.sp, 'Spotify', LOGO.sp)}</div>
     <button type="button" class="ok">Cancelar</button></div>`;
   app.append(w);
   const cerrar = () => { cerrarHoja(w); document.removeEventListener('keydown', tecla); b.focus({ preventScroll: true, focusVisible: false }); };
@@ -129,7 +133,10 @@ document.addEventListener('click', e => {
   document.addEventListener('keydown', tecla);
   w.querySelector('.veil').onclick = cerrar; w.querySelector('.ok').onclick = cerrar;
   w.querySelectorAll('.vars a').forEach(a => a.addEventListener('click', () => setTimeout(cerrar, 50)));
-  w.querySelector('.vars a').focus({ preventScroll: true });
+  w.querySelectorAll('[data-dx]').forEach(x => x.onclick = () => { const c = x.dataset.dx; cerrar();
+    if (!sesionG()) { toast('Para cargar o cambiar un link, iniciá sesión con Google en Ajustes.'); return; }
+    setTimeout(() => puedeLink(s, c) ? editarDato(s, c) : pedirCambioLink(s, c), 250); });
+  w.querySelector('.vars a, .vars button').focus({ preventScroll: true });
   abrirHoja(w);
 });
 function tonoMeta(s) {
@@ -748,10 +755,7 @@ function pickMode(s) {
   <p class="ask">¿Cómo la vas a usar?</p>${modeChooser()}${hist}${fichaDatos(s)}${zonaBorrar(s)}`;
   activarBorrar(s);
   $$('[data-mode]').forEach(b => b.onclick = () => go(`#/cancion/${s.id}/${b.dataset.mode}`));
-  // Links: hace falta la sesión de Google (para saber de quién es el link).
-  const conSesion = fn => () => sesionG() ? fn() : toast('Para cargar o cambiar un link, iniciá sesión con Google en Ajustes.');
-  $$('[data-dato]').forEach(b => b.onclick = ES_LINK(b.dataset.dato) ? conSesion(() => editarDato(s, b.dataset.dato)) : () => editarDato(s, b.dataset.dato));
-  $$('[data-pcl]').forEach(b => b.onclick = conSesion(() => pedirCambioLink(s, b.dataset.pcl)));
+  $$('[data-dato]').forEach(b => b.onclick = () => editarDato(s, b.dataset.dato));
   const pp = $('#pp');
   if (pp) pp.onchange = () => {
     const x = per[pp.value];
@@ -765,29 +769,24 @@ function pickMode(s) {
 // v127 (Lautaro: "cualquiera puede agregar, no cualquiera puede modificar"): cargar un link pide la sesión de Google y queda a
 // nombre de esa cuenta (s.linkDe[c] = { h: hash corto del email, n: nombre }). Solo esa cuenta o un admin lo cambia;
 // los demás tocan "Pedir cambio" y el pedido le llega a quien lo cargó (Ajustes) y a los admins (Revisiones pendientes).
+// v128: todo eso desde el botón "▶ Escuchar" / "+ Link" del encabezado; quién lo cargó se ve solo en el historial.
 const CAMPOS = { interprete: 'Intérprete', tonoOriginal: 'Tono original', bpm: 'BPM', link: 'YouTube', spotify: 'Spotify' };
 const ES_LINK = c => c === 'link' || c === 'spotify';
 const valorDato = (s, c) => c === 'interprete' ? interp(s) : s[c] == null ? '' : String(s[c]);
-// En la ficha, el link se ve corto y se puede tocar ("youtu.be/abc…"); el completo queda en el ✎.
-const verDato = (s, c) => { const v = valorDato(s, c); if (!ES_LINK(c)) return esc(v);
-  return `<a class="dlink" href="${esc(v)}" target="_blank" rel="noopener noreferrer">${esc(v.replace(/^https?:\/\/(www\.)?/, ''))}</a>`; };
 const sesionG = () => DEMO || (!!ADMIN && ADMIN.exp * 1000 > Date.now() + 60000);
 const esMioLink = (s, c) => !!(s.linkDe && s.linkDe[c] && MI_H && s.linkDe[c].h === MI_H);
 const puedeLink = (s, c) => !valorDato(s, c) || esAdmin() || esMioLink(s, c);
 function botonDato(s, c, n) {
   const v = valorDato(s, c);
-  if (ES_LINK(c) && !puedeLink(s, c))
-    return `<button type="button" class="pcl" data-pcl="${c}" aria-haspopup="dialog" aria-label="Pedir cambio del link de ${n}">Pedir cambio</button>`;
   if (c === 'interprete' && s.interpreteDePlanilla) return '';
-  if (v && !esAdmin() && !(ES_LINK(c) && esMioLink(s, c))) return '';
-  return `<button type="button" class="edd" data-dato="${c}" aria-haspopup="dialog" aria-label="${v ? 'Cambiar' : 'Completar'} ${n.toLowerCase()}" title="${v ? (ES_LINK(c) && esMioLink(s, c) ? 'Cambiar (lo cargaste vos)' : 'Cambiar (admin)') : 'Completar'}">✎</button>`;
+  if (v && !esAdmin()) return '';
+  return `<button type="button" class="edd" data-dato="${c}" aria-haspopup="dialog" aria-label="${v ? 'Cambiar' : 'Completar'} ${n.toLowerCase()}" title="${v ? 'Cambiar (admin)' : 'Completar'}">✎</button>`;
 }
-const porLink = (s, c) => ES_LINK(c) && valorDato(s, c) && s.linkDe && s.linkDe[c] ? `<small class="dpor">${esMioLink(s, c) ? 'Lo cargaste vos' : 'Cargado por ' + esc(s.linkDe[c].n || 'otra persona')}</small>` : '';
 function fichaDatos(s) {
   const h = s.datosCambios || [];
-  return `<section class="datos" aria-label="Datos de la canción"><h3>Datos de la canción</h3><dl>${Object.entries(CAMPOS).map(([c, n]) =>
-    `<div class="dato"><dt>${n}</dt><dd>${valorDato(s, c) ? verDato(s, c) + porLink(s, c) : '<i>sin cargar</i>'}</dd>${botonDato(s, c, n)}</div>`).join('')}</dl>
-    ${h.length ? `<details class="ach"><summary>Historial de cambios (${h.length})</summary><ul>${h.map(x => `<li>${esc(fechaHora(x.fecha))}${x.admin ? ' · admin' : x.quien ? ' · ' + esc(x.quien) : ''}:${esc(CAMPOS[x.campo] || x.campo)} «${esc(x.antes ?? '') || '—'}» → «${esc(x.despues ?? '') || '—'}»</li>`).join('')}</ul></details>` : ''}</section>`;
+  return `<section class="datos" aria-label="Datos de la canción"><h3>Datos de la canción</h3><dl>${Object.entries(CAMPOS).filter(([c]) => !ES_LINK(c)).map(([c, n]) =>
+    `<div class="dato"><dt>${n}</dt><dd>${valorDato(s, c) ? esc(valorDato(s, c)) : '<i>sin cargar</i>'}</dd>${botonDato(s, c, n)}</div>`).join('')}</dl>
+    ${h.length ? `<details class="ach"><summary>Historial de cambios (${h.length})</summary><ul>${h.map(x => `<li>${esc(fechaHora(x.fecha))}${x.quien ? ' · ' + esc(x.quien) : ''}${x.admin ? ' · admin' : ''}:${esc(CAMPOS[x.campo] || x.campo)} «${esc(x.antes ?? '') || '—'}» → «${esc(x.despues ?? '') || '—'}»</li>`).join('')}</ul></details>` : ''}</section>`;
 }
 function editarDato(s, c) {
   const n = CAMPOS[c], antes = valorDato(s, c);
@@ -802,7 +801,7 @@ function editarDato(s, c) {
   app.append(w);
   const q = x => w.querySelector(x), err = q('#dd-err'), v = q('#dd-v'), ok = q('#dd-ok'), conf = q('#dd-c');
   const fallo = m => { err.textContent = m; err.hidden = false; };
-  const cerrar = () => { cerrarHoja(w); document.removeEventListener('keydown', tecla); const b = $(`[data-dato="${c}"]`); if (b) b.focus(); };
+  const cerrar = () => { cerrarHoja(w); document.removeEventListener('keydown', tecla); const b = $(ES_LINK(c) ? '[data-escuchar]' : `[data-dato="${c}"]`); if (b) b.focus({ preventScroll: true }); };
   const tecla = ev => { if (ev.key === 'Escape') cerrar(); };
   document.addEventListener('keydown', tecla);
   q('.veil').onclick = cerrar; q('#dd-x').onclick = cerrar; v.focus(); abrirHoja(w);
@@ -826,7 +825,7 @@ function editarDato(s, c) {
       const x = await ds.editarDatos({ cancion: s.id, campos: { [c]: c === 'bpm' ? (val ? +val : null) : val }, idToken: (antes || ES_LINK(c)) && ADMIN ? ADMIN.token : undefined });
       Object.assign(s, { interprete: x.interprete, tonoOriginal: x.tonoOriginal, bpm: x.bpm, link: x.link, spotify: x.spotify, linkDe: x.linkDe, datosCambios: x.datosCambios });
       if (c === 'tonoOriginal' || c === 'interprete') armarGrupos();
-      cerrar(); pickMode(s); toast((ES_LINK(c) ? 'Link de ' + n : n) + ' guardado.'); listo();
+      cerrar(); if (ES_LINK(c)) { const y = scrollY; render(); scrollTo(0, y); } else pickMode(s); toast((ES_LINK(c) ? 'Link de ' + n : n) + ' guardado.'); listo();
     } catch (x) { w.querySelectorAll('button').forEach(b => b.disabled = false); if (q('#y')) q('#y').textContent = 'Sí, guardar'; fallo(x.message || 'No se pudo guardar.'); }
   };
 }
@@ -846,7 +845,7 @@ function pedirCambioLink(s, c) {
   app.append(w);
   const q = x => w.querySelector(x), err = q('#pc-err'), v = q('#pc-v'), ok = q('#pc-ok');
   const fallo = m => { err.textContent = m; err.hidden = false; };
-  const cerrar = () => { cerrarHoja(w); document.removeEventListener('keydown', tecla); const b = $(`[data-pcl="${c}"]`); if (b) b.focus(); };
+  const cerrar = () => { cerrarHoja(w); document.removeEventListener('keydown', tecla); const b = $('[data-escuchar]'); if (b) b.focus({ preventScroll: true }); };
   const tecla = ev => { if (ev.key === 'Escape') cerrar(); };
   document.addEventListener('keydown', tecla);
   q('.veil').onclick = cerrar; q('#pc-x').onclick = cerrar; v.focus(); abrirHoja(w);

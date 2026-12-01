@@ -1,6 +1,6 @@
 # Pendientes
 
-Estado al 01-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibsi.github.io/cancionero/, rama `desarrollo`, app v127, motor de PRUEBA @70 (candado `SOLO_PRUEBA`: solo iglesias de prueba), motor estable @2 sin tocar, conversor 17; PRUEBA reimportada el 29-11 (290 canciones). Nada en `main` ni en IBSI. Tests: `node pruebas/conversor.test.mjs`, `node pruebas/tonos.test.mjs` y `node pruebas/links.test.cjs`.
+Estado al 01-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibsi.github.io/cancionero/, rama `desarrollo`, app v128, motor de PRUEBA @71 (candado `SOLO_PRUEBA`: solo iglesias de prueba), motor estable @2 sin tocar, conversor 17; PRUEBA reimportada el 29-11 (290 canciones). Nada en `main` ni en IBSI. Tests: `node pruebas/conversor.test.mjs`, `node pruebas/tonos.test.mjs` y `node pruebas/links.test.cjs`.
 
 **Etapa cerrada (30-11): pulido en PRUEBA.** Todo lo del celular confirmado por Lautaro.
 
@@ -47,6 +47,7 @@ Antes de empezar: leer `referencia/SPEC.md` §0 (Registro de decisiones).
 
 ## Cerrado (sin nada pendiente)
 
+- v128 / motor @71 (01-12-2026): links desde el botón "▶ Escuchar" / "+ Link" del encabezado; fuera de Datos de la canción. Probado en demo a 375 y 412 px.
 - v127 / motor @70 (01-12-2026): links con dueño y "Pedir cambio"; motor probado en node y la ficha en demo a 375 y 412 px. Falta probar en el celular con dos cuentas: cargar un link con una, pedir el cambio con la otra, aceptarlo desde Ajustes (y desde Revisiones como admin).
 - v126 / motor @69 (01-12-2026): links de YouTube y Spotify desde Datos de la canción; probado en demo a 375 y 412 px. Falta pegar un link real en PRUEBA desde el celular.
 - v124-v125 (01-12-2026): tono sugerido por persona al armar una reunión ("Última vez en G (23-08-2026)"); probado en demo a 375 y 412 px. Falta verlo en el celular con una reunión de PRUEBA.
