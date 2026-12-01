@@ -757,3 +757,4 @@ body:not([data-screen="ajustes"]) .status { display: none; }
 .pdb { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
 .pdb button { min-height: 36px; padding: 0 12px; font-size: 14px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--card); color: var(--ink); }
 .pdb .danger-l { color: var(--danger); }
+.cgintro { margin: 4px 0 6px; padding: 12px 14px; border-radius: var(--r-in); background: var(--card); border: 1px solid var(--line); font-size: 15px; line-height: 1.45; color: var(--ink); }

@@ -5,7 +5,11 @@
 // El texto de cada parte queda tal cual (acordes arriba de la letra); lo convierte textoALineas (js/texto.js).
 import { chordy, limpiarPegado } from './texto.js';
 
-const PARTES = 'pre[- ]?coro|precoro|post[- ]?coro|interludio|instrumental|estrofa|verso|coro|puente|intro|inter|final|parte|tag|chorus|verse|bridge|outro';
+// Además de las del motor: los nombres que traen las páginas de acordes (Parte, Estribillo, Ponte, Refrão, "Primera
+// parte"…); al armar las partes se pasan a los nuestros (tipoDe, 01-12-2026).
+const ORDINAL = 'primera|primer|primero|segunda|segundo|tercera|tercer|tercero|cuarta|cuarto|quinta|quinto|sexta|sexto';
+const PARTES = '(?:' + ORDINAL + ')\\s+parte|pre[- ]?estribillo|pre[- ]?coro|precoro|post[- ]?coro|interludio|instrumental|estrofa|verso|estribillo|coro|' +
+  'refr[aã]o|refrain|puente|ponte|introducci[oó]n|introdu[cç][aã]o|intro|inter|final|parte|tag|chorus|verse|bridge|outro';
 const LIBRE_RE = new RegExp('^((?:' + PARTES + ')(?:\\s*(?:\\d+|[IVX]+)\\b)?)\\b\\s*(.*)$', 'i');
 const VECES_RE = /^(?:[xX×]\s*(\d+)|\(\s*(\d+)\s*[xX×]\s*\)|\(\s*[xX×]\s*(\d+)\s*\))\s*/;
 const LAB_RE = /^\s*((?:\[[^\]]+\]:?\s*(?:[xX×]\d+)?\s*)+)/;
@@ -59,15 +63,22 @@ export function tituloSuelto(s, prevTitulo) {
   return { v: h.charAt(0).toUpperCase() + h.slice(1).toLowerCase() };
 }
 
-// Tipo del armador según el nombre del título.
-const TIPOS = [[/^pre[- ]?coro|^precoro/i, 'Precoro'], [/^(coro|chorus)/i, 'Coro'], [/^(estrofa|verso|verse)/i, 'Estrofa'],
-  [/^(puente|bridge)/i, 'Puente'], [/^(interludio|inter|instrumental)/i, 'Interludio'], [/^intro/i, 'Intro'], [/^(final|outro)/i, 'Final']];
-/** "Coro 2 x3" → { tipo: 'Coro', nombre: '', rep: 3, base: 'coro' }; con aclaración ("Coro (Dm)") queda como Otro con su nombre. */
+// Tipo del armador según el nombre del título. Nombres unificados (pedido por Lautaro, 01-12-2026): usamos Estrofa y
+// Coro. Parte / Verso / Verse / "Primera parte" → Estrofa; Estribillo / Chorus / Refrão → Coro; Pre-estribillo /
+// Pre-coro → Precoro; Ponte / Bridge → Puente; Introducción → Intro; Interludio → Inter; Outro → Final. El número lo
+// pone la numeración automática (Estrofa 1, Estrofa 2…). Lo demás (Tag, "Coro (Dm)") queda tal cual, como Otro.
+const TIPOS = [[/^pre ?(coro|estribillo|chorus)$/, 'Precoro'], [/^(coro|estribillo|chorus|refrao|refrain)$/, 'Coro'],
+  [/^(estrofa|verso|verse|parte)$/, 'Estrofa'], [/^(puente|ponte|bridge)$/, 'Puente'], [/^(interludio|inter)$/, 'Inter'],
+  [/^(intro|introduccion|introducao)$/, 'Intro'], [/^(final|outro)$/, 'Final']];
+const ORD_RE = new RegExp('^(?:' + ORDINAL + ') parte$');
+const sinTildes = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ç/g, 'c').replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
+/** "Estribillo 2 x3" → { tipo: 'Coro', nombre: '', rep: 3, base: 'coro' }; con aclaración ("Coro (Dm)") queda como Otro con su nombre. */
 function tipoDe(label) {
   const mv = /\s*[xX×]\s*(\d+)\s*$/.exec(label), rep = mv ? Math.max(1, Math.min(99, +mv[1])) : 1;
   const v = (mv ? label.slice(0, mv.index) : label).trim();
-  const simple = /^([A-Za-zÁÉÍÓÚáéíóú][\wÁÉÍÓÚáéíóú -]*?)(?:\s+(\d+[a-z]?|[IVX]+))?$/.exec(v);
-  const t = simple && TIPOS.find(([re]) => re.test(simple[1]) && !/\s/.test(simple[1].replace(/^pre[- ]/i, '')));
+  const n = sinTildes(v), sinNum = n.replace(/\s+(\d+[a-z]?|[ivx]+)$/, '');
+  if (ORD_RE.test(n)) return { tipo: 'Estrofa', nombre: '', rep, base: 'estrofa' };
+  const t = TIPOS.find(([re]) => re.test(sinNum));
   if (t) return { tipo: t[1], nombre: '', rep, base: t[1].toLowerCase() };
   return { tipo: 'Otro', nombre: v, rep, base: v.toLowerCase() };
 }

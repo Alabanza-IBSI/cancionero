@@ -2238,7 +2238,7 @@ function cuentasDuenio() {
 // muestra el contenido de la primera parte con ese nombre. Vista previa en vivo con la pantalla real (hojaHTML).
 // El borrador queda en este teléfono (localStorage) hasta publicarlo o borrarlo. Publicar (fase 6): ver textoCanonico.
 const CARGA_KEY = 'cancionero.carga';
-const TIPOS_PARTE = ['Intro', 'Estrofa', 'Precoro', 'Coro', 'Puente', 'Interludio', 'Final'];
+const TIPOS_PARTE = ['Intro', 'Estrofa', 'Precoro', 'Coro', 'Puente', 'Inter', 'Final'];
 const cargaNueva = () => ({ datos: { titulo: '', interprete: '', tono: '', bpm: '', link: '' }, partes: [], modo: 'm', forma: 'pegar', pegado: '', reconocido: false });
 let BORRADOR = null;
 const leerCarga = () => { if (BORRADOR) return BORRADOR; try { BORRADOR = JSON.parse(localStorage.getItem(CARGA_KEY)); } catch (e) {} if (!BORRADOR || !Array.isArray(BORRADOR.partes)) BORRADOR = cargaNueva(); return BORRADOR; };
@@ -2250,7 +2250,7 @@ function nombresPartes(L) {
   const cuenta = {}, n = {}, out = {};
   L.forEach(p => { if (!p.de) cuenta[p.tipo] = (cuenta[p.tipo] || 0) + 1; });
   L.forEach(p => { if (p.de) return;
-    const base = p.tipo === 'Otro' ? (p.nombre || '').trim() || 'Otro' : p.tipo;
+    const base = p.tipo === 'Otro' ? (p.nombre || '').trim() || 'Otro' : p.tipo === 'Interludio' ? 'Inter' : p.tipo;   // borradores de antes de la v115
     n[p.tipo] = (n[p.tipo] || 0) + 1;
     out[p.id] = p.tipo !== 'Otro' && cuenta[p.tipo] > 1 ? base + ' ' + n[p.tipo] : base; });
   L.forEach(p => { if (p.de) out[p.id] = out[p.de] || '(parte borrada)'; });
@@ -2334,6 +2334,7 @@ function cargar() {
   }
   const C = leerCarga(), d = C.datos;
   app.innerHTML = `${back()}<h2 class="title">Cargar canción</h2>
+    <p class="cgintro">Cargala con ganas y sin apuro: revisá que la letra, los acordes y las partes queden bien antes de publicar. Una canción bien cargada le ahorra trabajo a todo el equipo y es parte del crecimiento del ministerio.</p>
     <form class="form cgdat" id="cgf" novalidate autocomplete="off">
       <label>Nombre<input id="cg-titulo" value="${esc(d.titulo)}" maxlength="120"></label>
       <p class="hint cgver" id="cg-ver" role="status" hidden></p>
