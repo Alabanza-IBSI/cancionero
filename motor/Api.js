@@ -134,7 +134,13 @@ function doPost(e) {
         const n = registrarUso_(ig, r); r.registrada = true; guardarReunion_(ig, r); return n;
       });
       case 'miRol': { const t = verificarCuenta_(b.idToken); conLock_(() => anotarCuenta_(ig, t.email, t.nombre)); return { email: t.email, rol: rolDe_(ig, t.email) }; }
-      case 'borrarCancion': { const e = verificarAdmin_(ig, b.idToken); return conLock_(() => borrarCancion_(ig, b.id, e)); }
+      case 'borrarCancion': {
+        // Dueño o Administrador; o quien la cargó, mientras siga sin revisar (01-12-2026).
+        const t = verificarCuenta_(b.idToken), adm = ['duenio', 'admin'].includes(rolDe_(ig, t.email));
+        if (!adm && !esCargaPropia_(ig, String(b.id || ''), t.email)) throw apiError_('Solo un administrador o quien la cargó (mientras esté sin revisar) puede borrarla.', 'admin');
+        return conLock_(() => borrarCancion_(ig, b.id, t.email));
+      }
+      case 'misCargas': { const t = verificarCuenta_(b.idToken); return cargas_(ig).filter(x => x.email === t.email && x.song && (x.estado === 'publicada' || x.estado === 'solo-letra')).map(x => x.id); }
       case 'pedirBorrar': { const t = verificarCuenta_(b.idToken); return conLock_(() => pedirBorrar_(ig, b.id, t.email, t.nombre, b.motivo)); }
       case 'pedidos': verificarAdmin_(ig, b.idToken); return pedidos_(ig).filter(p => !p.resuelto);
       case 'descartarPedido': { const e = verificarAdmin_(ig, b.idToken); return conLock_(() => descartarPedido_(ig, String(b.pid || ''), e)); }

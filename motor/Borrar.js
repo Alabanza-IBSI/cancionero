@@ -6,6 +6,12 @@
 // - Un Usuario con cuenta pide que la borren: Datos/pedidos.json, que ven Dueño y Administradores en Ajustes; desde ahí
 //   se borra la canción o se descarta el pedido. (En la fase 7 pasa a "Revisiones pendientes".)
 
+/** La cargó esta cuenta y sigue sin revisar (publicada o solo letra). */
+function esCargaPropia_(ig, id, email) {
+  const c = /^n-/.test(id) && cargas_(ig).find(x => x.id === id);
+  return !!c && c.email === email && (c.estado === 'publicada' || c.estado === 'solo-letra');
+}
+
 function pedidos_(ig) { return leerJson_(datos_(ig), 'pedidos.json', []); }
 
 /** Borra la canción id. email: quien borra (ya verificado como Dueño o Administrador). */
@@ -37,7 +43,7 @@ function borrarCancion_(ig, id, email) {
   const P = pedidos_(ig); let cambia = false;
   P.forEach(p => { if (p.cancion === id && !p.resuelto) { p.resuelto = 'borrada'; p.por = email; cambia = true; } });
   if (cambia) escribirJson_(datos, 'pedidos.json', P);
-  if (rolDe_(ig, email) !== 'duenio') agregarAviso_(ig, { quien: email, que: 'borro', cancion: id, titulo: s.titulo, interprete: s.interprete || '' });
+  if (rolDe_(ig, email) === 'admin') agregarAviso_(ig, { quien: email, que: 'borro', cancion: id, titulo: s.titulo, interprete: s.interprete || '' });
   return { id, titulo: s.titulo };
 }
 

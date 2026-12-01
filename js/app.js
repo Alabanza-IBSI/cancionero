@@ -1967,7 +1967,8 @@ const ADM_KEY = 'cancionero.admin';
 const jwtDe = t => { try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch (e) { return {}; } };
 let ADMIN = (() => { try { const a = JSON.parse(localStorage.getItem(ADM_KEY)); return a && a.exp * 1000 > Date.now() + 60000 ? a : null; } catch (e) { return null; } })();
 const setAdmin = tok => {
-  if (!tok) { ADMIN = null; try { localStorage.removeItem(ADM_KEY); localStorage.removeItem('cancionero.cuentas'); } catch (e) {} return; }
+  if (!tok) { ADMIN = null; try { localStorage.removeItem(ADM_KEY); localStorage.removeItem('cancionero.cuentas'); localStorage.removeItem('cancionero.mias'); } catch (e) {}
+    try { MIAS = []; MIAS_PEDIDAS = false; } catch (e) {} return; }   // las cargas propias se vuelven a pedir al ingresar
   const j = jwtDe(tok); ADMIN = { token: tok, email: j.email || '', exp: j.exp || 0 };
   try { localStorage.setItem(ADM_KEY, JSON.stringify(ADMIN)); } catch (e) {}
 };
@@ -2120,9 +2121,15 @@ function settings() {
 // ---------- Borrar canción (01-12-2026, SPEC §13.1) ----------
 // Dueño y Administrador: "Borrar canción". La cargada desde la app deja de verse; la de un Word manda el Word a la
 // papelera del Drive (recuperable 30 días). Un Usuario con cuenta: "Pedir que la borren" (llega a Ajustes de los admins).
+// Quien cargó una canción la puede borrar mientras siga sin revisar (01-12-2026): cargó mal y la quiere volver a cargar.
+// Las suyas: las que publicó desde este teléfono, más las que dice el motor (misCargas, una vez por sesión).
+const MIAS_KEY = 'cancionero.mias';
+let MIAS = (() => { try { return JSON.parse(localStorage.getItem(MIAS_KEY)) || []; } catch (e) { return []; } })(), MIAS_PEDIDAS = false;
+const guardarMias = () => { try { localStorage.setItem(MIAS_KEY, JSON.stringify(MIAS.slice(-200))); } catch (e) {} };
+const esMia = s => /^n-/.test(s.id) && s.estado === 'nueva' && MIAS.includes(s.id);
 function zonaBorrar(s) {
   if (DEMO || !ADMIN || ADMIN.exp * 1000 < Date.now() + 60000 || !ADMIN.rol) return '';
-  return `<div class="borrarc" id="bzc">${esAdmin()
+  return `<div class="borrarc" id="bzc">${esAdmin() || esMia(s)
     ? '<button type="button" class="danger-l" id="bzb">Borrar canción</button>'
     : '<button type="button" class="danger-l" id="bzp">Pedir que la borren</button>'}<div id="bza"></div></div>`;
 }
@@ -2132,10 +2139,16 @@ function quitarCancion(id) {
 }
 function activarBorrar(s) {
   const a = $('#bza'); if (!a) return;
+  // Usuario en una canción nueva que no figura como suya: se pregunta al motor una vez y, si es suya, aparece Borrar.
+  if (!esAdmin() && !esMia(s) && /^n-/.test(s.id) && s.estado === 'nueva' && !MIAS_PEDIDAS && ds.misCargas) {
+    MIAS_PEDIDAS = true;
+    ds.misCargas(ADMIN.token).then(L => { MIAS = [...new Set(MIAS.concat(L || []))]; guardarMias();
+      const z = $('#bzc'); if (z && esMia(s)) { z.outerHTML = zonaBorrar(s); activarBorrar(s); } }).catch(() => {});
+  }
   const b = $('#bzb'), p = $('#bzp');
   if (b) b.onclick = () => {
     const word = !/^n-/.test(s.id);
-    a.innerHTML = confirmHTML(`¿Borrar “${esc(s.titulo)}”? ${word ? 'El Word va a la papelera del Drive (se puede recuperar durante 30 días) y la canción deja de verse en la app.' : 'Deja de verse en la app.'}`, 'Sí, borrar', true);
+    a.innerHTML = confirmHTML(`¿Borrar “${esc(s.titulo)}”? ${word ? 'El Word va a la papelera del Drive (se puede recuperar durante 30 días) y la canción deja de verse en la app.' : 'Deja de verse en la app.' + (esMia(s) ? ' Después la podés volver a cargar.' : '')}`, 'Sí, borrar', true);
     abrirAviso(a); a.scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' });
     a.querySelector('#n').onclick = () => cerrarAviso(a);
     a.querySelector('#y').onclick = async e => {
@@ -2510,6 +2523,7 @@ function cargar() {
     try {
       const r = await ds.publicar(ADMIN.token, { datos: { ...d }, original, texto: textoCanonico(C) });
       BORRADOR = cargaNueva(); guardarCarga();
+      if (r.cancion) { MIAS.push(r.id); guardarMias(); }
       if (r.estado === 'guardada') {
         app.innerHTML = `${back()}<h2 class="title">Cargar canción</h2><section class="adm"><p>No pudimos leer la letra de la canción, así que todavía no se publicó.</p><p class="hint">Tu intento quedó guardado y un administrador lo va a revisar.</p><button type="button" class="primary" id="cg-volver">Volver a Canciones</button></section>`;
         $('#cg-volver').onclick = () => go('#/canciones');
