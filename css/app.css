@@ -619,6 +619,14 @@ svg .bk { fill: currentColor; stroke: none; }
 #avl { font-weight: 600; font-size: 14px; min-height: 40px; padding: 0 14px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--card); color: var(--ink); }
 .cargarb { margin: 0 0 10px; font-weight: 600; font-size: 14px; min-height: 44px; padding: 0 14px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--card); color: var(--acc); }
 .cgdat { margin-top: 8px; }
+.cgforma { margin: 18px 0 4px; }
+#cg-pegar { display: grid; gap: 10px; justify-items: start; margin-top: 10px; }
+#cg-pegar[hidden], #cg-armar[hidden] { display: none; }
+#cg-pegar .hint { margin: 0; }
+.cgtodo { width: 100%; box-sizing: border-box; }
+#cg-res { display: grid; gap: 8px; justify-items: start; }
+#cg-res .hint { margin: 0; }
+#cg-corr { font-weight: 600; font-size: 14px; min-height: 40px; padding: 0 14px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--card); color: var(--acc); }
 .cgdat .hint { margin: -6px 0 0; }
 .cgver { color: var(--ink); background: var(--acc-soft); padding: 8px 10px; border-radius: var(--r-btn); margin: 0 !important; }
 .cgfila { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }

@@ -8,6 +8,7 @@ import { lineasATexto, textoALineas } from './texto.js';
 import { prepare, blocksOf, contenidoDe, SUBA, defArr, isDefArr, mismoOrden, variantesDe, blockText, norm, base, rOf, labOf, summary, historyOf, search, fmt, isoOf } from './songs.js';
 import { CONSERVA, OCULTAS, TITULOS } from './grupos.js';
 import { VISTA_CANCIONES, VISTA_REUNION } from './vista-tema.js';
+import { partirCancion } from './pegar.js';
 
 // Motor real si hay iglesia (?c= o config) y no se pidió ?demo=1; si no, modo demo local.
 const qs = new URLSearchParams(location.search);
@@ -2161,7 +2162,7 @@ function cuentasDuenio() {
 // El borrador queda en este teléfono (localStorage) hasta publicarlo o borrarlo. Publicar llega en la fase 6.
 const CARGA_KEY = 'cancionero.carga';
 const TIPOS_PARTE = ['Intro', 'Estrofa', 'Precoro', 'Coro', 'Puente', 'Interludio', 'Final'];
-const cargaNueva = () => ({ datos: { titulo: '', interprete: '', tono: '', bpm: '', link: '' }, partes: [], modo: 'm' });
+const cargaNueva = () => ({ datos: { titulo: '', interprete: '', tono: '', bpm: '', link: '' }, partes: [], modo: 'm', forma: 'pegar', pegado: '', reconocido: false });
 let BORRADOR = null;
 const leerCarga = () => { if (BORRADOR) return BORRADOR; try { BORRADOR = JSON.parse(localStorage.getItem(CARGA_KEY)); } catch (e) {} if (!BORRADOR || !Array.isArray(BORRADOR.partes)) BORRADOR = cargaNueva(); return BORRADOR; };
 const guardarCarga = () => { try { localStorage.setItem(CARGA_KEY, JSON.stringify(BORRADOR)); } catch (e) {} };
@@ -2225,10 +2226,19 @@ function cargar() {
       <label>Link (YouTube o Spotify)<input id="cg-link" value="${esc(d.link)}" type="url" inputmode="url"></label>
       <p class="hint">Todo opcional.</p>
     </form>
+    <div class="seg cgforma" role="radiogroup" aria-label="Cómo cargarla">${[['pegar', 'Pegar todo'], ['armar', 'Armar por partes']].map(([v, t]) => `<button type="button" role="radio" data-forma="${v}" aria-checked="${(C.forma || 'pegar') === v}">${t}</button>`).join('')}</div>
+    <div id="cg-pegar"${(C.forma || 'pegar') === 'pegar' ? '' : ' hidden'}>
+      <p class="hint">Pegá la canción entera, con los títulos de las partes ([Coro], Estrofa 1:, CORO…) y los acordes arriba de la letra. Si el primer renglón es “Título [Tono]”, se usa como nombre y tono.</p>
+      <textarea class="actx cgtodo" id="cg-todo" rows="12" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Canción entera" placeholder="Pegá acá la canción">${esc(C.pegado || '')}</textarea>
+      <button type="button" class="primary" id="cg-rec">Ver cómo queda</button>
+      <div id="cg-res" role="status"></div>
+    </div>
+    <div id="cg-armar"${(C.forma || 'pegar') === 'armar' ? '' : ' hidden'}>
     <h3 class="cgh">Partes</h3>
     <ol class="cgpartes" id="cg-partes"></ol>
     <div class="cgadd" id="cg-add">${TIPOS_PARTE.map(t => `<button type="button" data-tipo="${t}">+ ${t}</button>`).join('')}<button type="button" data-tipo="Otro">+ Otro…</button><button type="button" id="cg-rep">Repetir parte</button></div>
     <div class="cgrepl" id="cg-repl" hidden></div>
+    </div>
     <h3 class="cgh">Vista previa</h3>
     <div class="seg" role="radiogroup" aria-label="Vista previa">${[['m', 'Músico'], ['c', 'Cantante']].map(([v, t]) => `<button type="button" role="radio" data-cgm="${v}" aria-checked="${C.modo === v}">${t}</button>`).join('')}</div>
     <ul class="acav" id="cg-av"></ul>
@@ -2320,7 +2330,39 @@ function cargar() {
     a.querySelector('#y').onclick = () => { BORRADOR = cargaNueva(); guardarCarga(); cargar(); };
     a.querySelector('#n').onclick = () => cerrarAviso(a);
   };
-  pintarPartes(); versiones(); pintarPrevia();
+  // ---- Pegar todo (fase 5): la canción entera → partes del armador (js/pegar.js, mismas reglas de títulos que el motor).
+  const forma = f => { C.forma = f; $$('[data-forma]').forEach(x => x.setAttribute('aria-checked', String(x.dataset.forma === f)));
+    $('#cg-pegar').hidden = f !== 'pegar'; $('#cg-armar').hidden = f !== 'armar'; guardarCarga(); };
+  $$('[data-forma]').forEach(b => b.onclick = () => forma(b.dataset.forma));
+  const resumen = () => {
+    const nom = nombresPartes(C.partes), res = $('#cg-res');
+    if (!C.reconocido || !C.partes.length) { res.innerHTML = ''; return; }
+    res.innerHTML = `<p class="hint">Reconocí ${C.partes.length === 1 ? '1 parte' : C.partes.length + ' partes'}: ${C.partes.map(p => esc(nom[p.id] + (p.rep > 1 ? ' x' + p.rep : '') + (p.de ? ' (repetida)' : ''))).join(' · ')}. Abajo, cómo queda.</p>
+      <button type="button" id="cg-corr">Corregir partes</button>`;
+    $('#cg-corr').onclick = () => { forma('armar'); $('#cg-armar').scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' }); };
+  };
+  const todo = $('#cg-todo');
+  todo.oninput = () => { C.pegado = todo.value; guardarCarga(); };
+  const reconocer = () => {
+    const r = partirCancion(todo.value);
+    if (!r.partes.length) { $('#cg-res').innerHTML = '<p class="err">No hay nada para reconocer: pegá la canción en el cuadro.</p>'; return; }
+    const ids = new Map(); r.partes.forEach(p => ids.set(p, idParte()));
+    C.partes = r.partes.map(p => ({ id: ids.get(p), tipo: p.tipo, nombre: p.nombre, texto: p.texto, rep: p.rep, ...(p.de ? { de: ids.get(p.de) } : {}) }));
+    C.reconocido = true;
+    if (r.titulo && !d.titulo.trim()) { d.titulo = r.titulo; $('#cg-titulo').value = r.titulo; versiones(); }
+    if (r.tono && !d.tono.trim()) { d.tono = r.tono; $('#cg-tono').value = r.tono; }
+    pintarPartes(); cambio(); resumen();
+    $('#cg-pv').scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' });
+  };
+  // Si ya hay partes armadas, reconocer otra vez las reemplaza: se pregunta antes.
+  $('#cg-rec').onclick = () => {
+    if (!C.partes.length || !todo.value.trim()) return reconocer();
+    const a = document.createElement('div'); a.className = 'cgask'; $('#cg-pegar').append(a);
+    a.innerHTML = confirmHTML('Ya hay partes armadas. ¿Reemplazarlas por lo que pegaste?', 'Sí, reemplazar'); abrirAviso(a);
+    a.querySelector('#y').onclick = () => { cerrarAviso(a); reconocer(); };
+    a.querySelector('#n').onclick = () => cerrarAviso(a);
+  };
+  pintarPartes(); versiones(); pintarPrevia(); resumen();
 }
 
 // ---------- Vista previa de un tema (Ajustes → Tema, v82) ----------

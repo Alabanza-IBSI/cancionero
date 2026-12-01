@@ -48,7 +48,7 @@ function parenLista(arr) {
 /** Un renglón de acordes (o un acorde) con la regla de los paréntesis; respeta los espacios y los "-" / "|". */
 const parentesis = t => parenLista([t])[0];
 const tokens = t => despegar(t).replace(/[()[\]{}]/g, '').replace(/\/\//g, '').split(/[\s\-–|]+/).filter(x => x && !/^\/+$/.test(x));
-const chordy = t => { const k = tokens(t); return k.length > 0 && k.every(x => CH_RE.test(x)); };
+export const chordy = t => { const k = tokens(t); return k.length > 0 && k.every(x => CH_RE.test(x)); };
 const NOTA_RE = /[[{]?\([^()]*\)[\]}]?/g;
 function esNota(m) {
   const x = m.replace(/^[[{]?\(|\)[\]}]?$/g, '').trim();

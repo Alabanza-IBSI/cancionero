@@ -6,8 +6,8 @@ import vm from 'node:vm';
 const dir = new URL('.', import.meta.url);
 const ctx = {}; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(new URL('../motor/Convertir.js', dir), 'utf8') +
-  ';this.f = { parentesis_, CH_RE, convertirParrafos_ };', ctx);
-const { parentesis_, CH_RE, convertirParrafos_ } = ctx.f;
+  ';this.f = { parentesis_, CH_RE, convertirParrafos_, labels_, tituloLibre_, tituloSuelto_, titAcordes_ };', ctx);
+const { parentesis_, CH_RE, convertirParrafos_, labels_, tituloLibre_, tituloSuelto_, titAcordes_ } = ctx.f;
 
 let fallas = 0, ok = 0;
 const igual = (a, b, msg) => {
@@ -51,6 +51,48 @@ Object.values(SONGS).forEach(s => {
   const malas = (s.lineas || []).filter(l => !TIPOS.has(l.t));
   igual(malas.length, 0, 'tipos de renglón en ' + s.id);
 });
+
+// "Pegar todo" (js/pegar.js): los títulos de parte se reconocen igual que en el conversor del motor.
+{
+  const P = await import('../js/pegar.js');
+  const lineas = ['Coro:', 'CORO', 'PRE-CORO', 'Coro x2', 'Estrofa 1:', 'PUENTE (Repite "cumple Señor")', 'CORO (Dm)',
+    'Inter: Bb F C - Gm Dm C', 'INTERLUDIO(2x): G - D', 'FINAL /B-E-F#/', 'Intro: (Primera parte de la estrofa)',
+    'Intro F# - C# - D#m-B – F#-C#  x2', 'Solo hay uno digno', 'Coro de ángeles que cantan', 'Verse 2', 'Bridge', 'Tag', 'Outro x4'];
+  lineas.forEach(l => igual(P.tituloLibre(l), tituloLibre_(l), 'pegar = motor, título ' + l));
+  ['(Coro)', '(Estrofa)', 'I)', 'II)', 'IV)', '(Chorus)', '(no es título)'].forEach(l => {
+    igual(P.tituloSuelto(l, false), tituloSuelto_(l, null), 'pegar = motor, suelto ' + l);
+    igual(P.tituloSuelto(l, true), tituloSuelto_(l, { t: 'sec' }), 'pegar = motor, suelto tras título ' + l); });
+  ['[Coro] x2', '[Coro][Repite final]', '[Puente 2a] [x2]', '[Parte 1]: x2'].forEach(l => igual(P.etiquetas(l), labels_(l), 'pegar = motor, corchetes ' + l));
+
+  const r = P.partirCancion(`Mi canción [G]
+
+Intro: G D Em C
+
+Estrofa 1:
+G         D
+Primera estrofa
+[Coro] x2
+C       G
+Hay poder
+ESTROFA 2
+Em      C
+Segunda estrofa
+CORO
+C       G
+Hay poder
+[Coro]
+PUENTE (Repite "cumple Señor")
+D
+Cumple Señor`);
+  igual([r.titulo, r.tono], ['Mi canción', 'G'], 'pegar: título y tono del primer renglón');
+  igual(r.partes.map(p => [p.tipo, p.nombre, p.rep, !!p.de]),
+    [['Intro', '', 1, false], ['Estrofa', '', 1, false], ['Coro', '', 2, false], ['Estrofa', '', 1, false], ['Coro', '', 1, true], ['Coro', '', 1, true], ['Otro', 'Puente (Repite "cumple Señor")', 1, false]],
+    'pegar: partes, veces y repeticiones (mismo texto o sin texto)');
+  igual(r.partes[0].texto, 'G D Em C', 'pegar: acordes del título quedan en la parte');
+  igual(r.partes[1].texto, 'G         D\nPrimera estrofa', 'pegar: el texto queda tal cual');
+  const s = P.partirCancion('Letra sin títulos\nsegundo renglón');
+  igual([s.titulo, s.partes.length, s.partes[0].tipo, s.partes[0].nombre], ['', 1, 'Otro', 'Letra'], 'pegar: sin títulos, una parte Letra');
+}
 
 console.log(`${ok} pruebas bien, ${fallas} fallas`);
 process.exit(fallas ? 1 : 0);
