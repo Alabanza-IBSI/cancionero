@@ -21,12 +21,23 @@ function docxDe_(texto, nombre) {
   const x = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const TNR = '<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>';
   const R = String(texto).replace(/\r/g, '').split('\n');
+  const run = (t, ac, sz) => '<w:r><w:rPr>' + TNR + (ac ? '<w:b/><w:bCs/><w:color w:val="FF7700"/>' : '<w:color w:val="212121"/>') +
+    '<w:sz w:val="' + sz + '"/><w:szCs w:val="' + sz + '"/><w:lang w:val="es-AR"/></w:rPr><w:t xml:space="preserve">' + x(t) + '</w:t></w:r>';
+  const esAc = l => !/^\s*\[/.test(l) && !!l.trim() && chordy_(l);
   const ps = R.map((l, i) => {
-    const tit = i === 0, ac = !tit && !/^\s*\[/.test(l) && l.trim() && chordy_(l);
-    const sz = tit ? 32 : 21;
-    const rpr = '<w:rPr>' + TNR + (ac ? '<w:b/><w:bCs/><w:color w:val="FF7700"/>' : '<w:color w:val="212121"/>') + '<w:sz w:val="' + sz + '"/><w:szCs w:val="' + sz + '"/><w:lang w:val="es-AR"/></w:rPr>';
-    const ppr = '<w:pPr>' + (tit ? '<w:jc w:val="center"/>' : '<w:spacing w:after="0" w:line="240" w:lineRule="atLeast"/>') + '</w:pPr>';
-    return '<w:p>' + ppr + (l ? '<w:r>' + rpr + '<w:t xml:space="preserve">' + x(l) + '</w:t></w:r>' : '') + '</w:p>';
+    const tit = i === 0, ac = !tit && esAc(l), titulo = !tit && /^\s*\[/.test(l);
+    // Título con acordes al lado ("[Intro] Eb Ab | Fm7 (Sube a E)"): el título normal y los acordes en naranja.
+    let rs = '';
+    if (!l) rs = '';
+    else if (tit) rs = run(l, false, 32);
+    else if (titulo) {
+      const m = /^(\s*(?:\[[^\]]*\]\s*(?:[xX×]\d+)?\s*)+)(.*?)(\s*\((?:sube|baja)[^)]*\))?$/i.exec(l);
+      rs = m && m[2].trim() && chordy_(m[2]) ? run(m[1], false, 21) + run(m[2], true, 21) + (m[3] ? run(m[3], false, 21) : '') : run(l, false, 21);
+    } else rs = run(l, ac, 21);
+    // Un renglón de acordes no se separa de su letra al cambiar de hoja, ni un título de lo que le sigue (keepNext).
+    const sigue = !tit && (ac || titulo) && R[i + 1] && R[i + 1].trim();
+    const ppr = '<w:pPr>' + (tit ? '<w:jc w:val="center"/>' : (sigue ? '<w:keepNext/>' : '') + '<w:spacing w:after="0" w:line="240" w:lineRule="atLeast"/>') + '</w:pPr>';
+    return '<w:p>' + ppr + rs + '</w:p>';
   }).join('');
   const doc = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' + ps +
     '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>';
@@ -35,13 +46,46 @@ function docxDe_(texto, nombre) {
   return z.setContentType(DOCX).setName(nombre);
 }
 
-/** Primer renglón "Título [Tono]" con el título y el tono de la canción convertida. */
+/** Tono para el nombre y el primer renglón: "Eb" o, si modula, la secuencia como en los Word ("Eb-E"). */
+const tonoWord_ = s => (s.tonos && s.tonos.length > 1 ? s.tonos.join('-') : s.tono) || 'C';
+const INSTR_RE_ = /^\s*\[\s*(intro|introducci[oó]n|inter|interludio|instrumental|final|outro)\b[^\]]*\]\s*(?:[xX×]\d+)?\s*$/i;
+
+/**
+ * Texto del Word (pedidos de Lautaro, 01-12-2026):
+ * - primer renglón "Título [Tono]", con la secuencia si modula ("Cara a cara [Eb-E]");
+ * - Intro, Inter y Final con los acordes al lado del título ("[Intro] Eb Ab | Fm7"), como en los Word;
+ * - en la parte que cambia de tono, "(Sube a E)" o "(Baja a D)" después del título, como en los Word.
+ */
 function textoParaWord_(c) {
-  const R = String(c.texto || '').replace(/\r/g, '').split('\n'), i0 = R.findIndex(l => l.trim());
-  const tit = (c.song.titulo || c.datos.titulo || 'Canción nueva').replace(/[\[\]]/g, '').trim(), tono = c.song.tono || 'C';
-  const primera = tit + ' [' + tono + ']';
-  if (i0 < 0) R.unshift(primera); else R[i0] = primera;
-  return R.join('\n').replace(/^\s*\n/, '');
+  let R = String(c.texto || '').replace(/\r/g, '').split('\n');
+  const i0 = R.findIndex(l => l.trim());
+  const tit = (c.song.titulo || c.datos.titulo || 'Canción nueva').replace(/[\[\]]/g, '').trim();
+  const primera = tit + ' [' + tonoWord_(c.song) + ']';
+  if (i0 < 0) R.unshift(primera); else { R = R.slice(i0); R[0] = primera; }
+  // Intro / Inter / Final: sus renglones de solo acordes suben al lado del título.
+  const out = [];
+  for (let i = 0; i < R.length; i++) {
+    const l = R[i];
+    if (i > 0 && INSTR_RE_.test(l)) {
+      let j = i + 1; const ac = [];
+      while (j < R.length && R[j].trim() && !/^\s*\[/.test(R[j]) && chordy_(R[j])) ac.push(R[j++].trim());
+      if (ac.length && !(j < R.length && R[j].trim() && !/^\s*\[/.test(R[j]))) { out.push(l.trimEnd() + ' ' + ac.join(' | ')); i = j - 1; continue; }
+    }
+    out.push(l);
+  }
+  R = out;
+  // "(Sube a X)": los títulos del texto y las partes de la canción convertida van en el mismo orden.
+  const secs = (c.song.lineas || []).filter(l => l.t === 'sec'), tits = [];
+  R.forEach((l, i) => { if (i > 0 && /^\s*\[/.test(l)) tits.push(i); });
+  if (c.song.tonos && c.song.tonos.length > 1 && secs.length === tits.length) {
+    let prev = c.song.tonos[0];
+    tits.forEach((i, k) => {
+      const t = secs[k].tono; if (!t || t === prev) return;
+      if (!/\((?:sube|baja)/i.test(R[i])) R[i] = R[i].trimEnd() + ' (' + (intervalo_(prev, t) < 0 ? 'Baja' : 'Sube') + ' a ' + t + ')';
+      prev = t;
+    });
+  }
+  return R.join('\n');
 }
 
 /** Crea el Word de una carga aprobada y la registra como canción importada. Devuelve la canción. */
@@ -49,7 +93,7 @@ function wordDeCarga_(ig, c) {
   if (!ig.letrasId) throw apiError_('Falta configurar la carpeta "Letra y Acordes" de esta iglesia.', 'config');
   const carpeta = DriveApp.getFolderById(ig.letrasId), texto = textoParaWord_(c);
   const limpio = s => s.replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim();
-  const tit = limpio(c.song.titulo || 'Canción nueva'), tono = limpio(c.song.tono || 'C');
+  const tit = limpio(c.song.titulo || 'Canción nueva'), tono = limpio(tonoWord_(c.song));
   let nombre = tit + ' [' + tono + '].docx';
   // Ya hay un Word con ese nombre (otra versión): se agrega el intérprete o un número.
   const existe = n => carpeta.getFilesByName(n).hasNext();
