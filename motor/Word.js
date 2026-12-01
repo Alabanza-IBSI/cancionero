@@ -1,5 +1,5 @@
 // Word al aprobar (fase 8, SPEC §13.4): la canción aprobada se guarda como .docx en "Letra y Acordes", con el formato
-// de los Word actuales ("Título [Tono]" en el primer renglón, "[Coro]" en negrita, acordes en el renglón de arriba de
+// de los Word actuales ("Título [Tono]" centrado, "[Coro]", acordes naranja en negrita en el renglón de arriba de
 // la letra), y entra a la base como cualquier Word importado: mismo id que tenía (n-…), en import-estado.json y en
 // cancionero.json. La próxima importación la lee del Word como a las demás.
 // Lautaro autorizó (01-12-2026) que se escriba en la carpeta "Letra y Acordes" real que usa PRUEBA: lo que se aprueba
@@ -12,17 +12,24 @@ const DOCX_CT_ = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types 
 const DOCX_RELS_ = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
   '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>';
 
-/** Texto (formato de los Word) → blob .docx. Fuente de ancho fijo para que los acordes queden sobre su sílaba. */
+/**
+ * Texto (formato de los Word) → blob .docx, con el formato de los Word actuales (medido en los de Songs, 01-12-2026):
+ * Times New Roman; título centrado en 16 pt; letra y títulos de parte en 10,5 pt, gris oscuro (212121), sin negrita;
+ * renglones de acordes en negrita y naranja (FF7700); renglones pegados (sin espacio después) y márgenes de 1,27 cm.
+ */
 function docxDe_(texto, nombre) {
   const x = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const TNR = '<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>';
   const R = String(texto).replace(/\r/g, '').split('\n');
   const ps = R.map((l, i) => {
-    const b = i === 0 || /^\s*\[/.test(l);
-    const rpr = '<w:rPr><w:rFonts w:ascii="Courier New" w:hAnsi="Courier New" w:cs="Courier New"/>' + (b ? '<w:b/>' : '') + '<w:sz w:val="22"/></w:rPr>';
-    return '<w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr>' + (l ? '<w:r>' + rpr + '<w:t xml:space="preserve">' + x(l) + '</w:t></w:r>' : '') + '</w:p>';
+    const tit = i === 0, ac = !tit && !/^\s*\[/.test(l) && l.trim() && chordy_(l);
+    const sz = tit ? 32 : 21;
+    const rpr = '<w:rPr>' + TNR + (ac ? '<w:b/><w:bCs/><w:color w:val="FF7700"/>' : '<w:color w:val="212121"/>') + '<w:sz w:val="' + sz + '"/><w:szCs w:val="' + sz + '"/><w:lang w:val="es-AR"/></w:rPr>';
+    const ppr = '<w:pPr>' + (tit ? '<w:jc w:val="center"/>' : '<w:spacing w:after="0" w:line="240" w:lineRule="atLeast"/>') + '</w:pPr>';
+    return '<w:p>' + ppr + (l ? '<w:r>' + rpr + '<w:t xml:space="preserve">' + x(l) + '</w:t></w:r>' : '') + '</w:p>';
   }).join('');
   const doc = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' + ps +
-    '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr></w:body></w:document>';
+    '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>';
   const z = Utilities.zip([Utilities.newBlob(DOCX_CT_, 'application/xml', '[Content_Types].xml'), Utilities.newBlob(DOCX_RELS_, 'application/xml', '_rels/.rels'),
     Utilities.newBlob(doc, 'application/xml', 'word/document.xml')], nombre);
   return z.setContentType(DOCX).setName(nombre);
@@ -50,9 +57,9 @@ function wordDeCarga_(ig, c) {
   for (let k = 2; existe(nombre); k++) nombre = tit + ' ' + k + ' [' + tono + '].docx';
   const f = carpeta.createFile(docxDe_(texto, nombre));
   try {
-    // Se lee como cualquier Word importado: así queda igual a como la va a ver la próxima importación.
-    const ps = compactar_(leerDocx_(f.getBlob()));
-    const r = cancionDe_(nombre, ps, c.id, catalogo_(ig), []);
+    // Se convierte con los mismos párrafos que tiene el Word (sin volver a bajarlo ni leer la planilla: más rápido).
+    const ps = texto.split('\n').map((l, i) => ({ runs: l ? [{ text: l, bold: i > 0 && !/^\s*\[/.test(l) && !!l.trim() && chordy_(l) }] : [] }));
+    const r = cancionDe_(nombre, ps, c.id, {}, []);
     r.song.id = c.id;
     const datos = datos_(ig);
     const estado = leerJson_(datos, 'import-estado.json', { archivos: {}, canciones: {} });
