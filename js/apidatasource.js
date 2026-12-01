@@ -92,6 +92,10 @@ export class ApiDataSource {
   cuentas(idToken) { return this._post('cuentas', { idToken }); }
   /** Solo Dueño: avisos (por ejemplo, un Administrador cambió un dato con valor). */
   avisos(idToken) { return this._post('avisos', { idToken }); }
+  borrarCancion(idToken, id) { return this._post('borrarCancion', { idToken, id }); }
+  pedirBorrar(idToken, id, motivo) { return this._post('pedirBorrar', { idToken, id, motivo }); }
+  pedidos(idToken) { return this._post('pedidos', { idToken }); }
+  descartarPedido(idToken, pid) { return this._post('descartarPedido', { idToken, pid }); }
   avisosLeidos(idToken) { return this._post('avisosLeidos', { idToken }); }
   /** Solo Dueño: marca o saca Administrador. Devuelve las cuentas. */
   nombrarAdmin(idToken, email, admin) { return this._post('nombrarAdmin', { idToken, email, admin }); }

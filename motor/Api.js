@@ -134,6 +134,10 @@ function doPost(e) {
         const n = registrarUso_(ig, r); r.registrada = true; guardarReunion_(ig, r); return n;
       });
       case 'miRol': { const t = verificarCuenta_(b.idToken); conLock_(() => anotarCuenta_(ig, t.email, t.nombre)); return { email: t.email, rol: rolDe_(ig, t.email) }; }
+      case 'borrarCancion': { const e = verificarAdmin_(ig, b.idToken); return conLock_(() => borrarCancion_(ig, b.id, e)); }
+      case 'pedirBorrar': { const t = verificarCuenta_(b.idToken); return conLock_(() => pedirBorrar_(ig, b.id, t.email, t.nombre, b.motivo)); }
+      case 'pedidos': verificarAdmin_(ig, b.idToken); return pedidos_(ig).filter(p => !p.resuelto);
+      case 'descartarPedido': { const e = verificarAdmin_(ig, b.idToken); return conLock_(() => descartarPedido_(ig, String(b.pid || ''), e)); }
       case 'publicar': { const t = verificarCuenta_(b.idToken); return conLock_(() => publicarCarga_(ig, t.email, t.nombre, b)); }
       case 'cuentas': verificarDuenio_(ig, b.idToken); return cuentas_(ig);
       case 'avisos': verificarDuenio_(ig, b.idToken); return avisos_(ig);

@@ -751,3 +751,9 @@ body:not([data-screen="ajustes"]) .status { display: none; }
 .cgav { margin-top: 10px; font-size: 13px; color: var(--ink2, inherit); }
 .cgav summary { cursor: pointer; color: var(--danger); font-weight: 600; min-height: 36px; display: flex; align-items: center; }
 .cgav .acav { margin: 6px 0 0; padding-left: 18px; color: var(--danger); }
+.borrarc { margin-top: 22px; display: grid; gap: 10px; justify-items: start; }
+.borrarc textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 8px; border: 1px solid var(--line); border-radius: var(--r-in); background: var(--card); color: var(--ink); }
+.danger-l { font-weight: 600; font-size: 14px; min-height: 40px; padding: 0 14px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--card); color: var(--danger); }
+.pdb { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.pdb button { min-height: 36px; padding: 0 12px; font-size: 14px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+.pdb .danger-l { color: var(--danger); }

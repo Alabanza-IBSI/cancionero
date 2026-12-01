@@ -1,0 +1,66 @@
+// Borrar canciones y pedidos de borrar (pedido por Lautaro, 01-12-2026; SPEC §13.1).
+// - Dueño y Administrador borran:
+//     · una canción cargada desde la app (id "n-…"): queda en Datos/cargas.json con estado 'borrada' y deja de verse;
+//     · una canción de un Word: el Word va a la papelera del Drive (recuperable 30 días) y sale del cancionero.
+//   Si borra un Administrador, al Dueño le llega un aviso (Avisos.js).
+// - Un Usuario con cuenta pide que la borren: Datos/pedidos.json, que ven Dueño y Administradores en Ajustes; desde ahí
+//   se borra la canción o se descarta el pedido. (En la fase 7 pasa a "Revisiones pendientes".)
+
+function pedidos_(ig) { return leerJson_(datos_(ig), 'pedidos.json', []); }
+
+/** Borra la canción id. email: quien borra (ya verificado como Dueño o Administrador). */
+function borrarCancion_(ig, id, email) {
+  id = String(id || '');
+  const s = cancionero_(ig).find(x => x.id === id);
+  if (!s) throw apiError_('No existe esa canción (quizás ya se borró).', 'no-existe');
+  const datos = datos_(ig);
+  if (/^n-/.test(id)) {
+    const L = cargas_(ig).slice(), c = L.find(x => x.id === id);
+    if (!c) throw apiError_('No existe esa canción.', 'no-existe');
+    c.estado = 'borrada'; c.borrada = { quien: email, fecha: new Date().toISOString() };
+    escribirJson_(datos, 'cargas.json', L);
+    cacheDel_(ck_(ig, 'cargas'));
+  } else {
+    const estado = leerJson_(datos, 'import-estado.json', { archivos: {}, canciones: {} });
+    const fid = Object.keys(estado.archivos || {}).find(k => estado.archivos[k].id === id);
+    if (fid) {
+      try { DriveApp.getFileById(fid).setTrashed(true); }
+      catch (e) { throw apiError_('No se pudo mandar el Word a la papelera del Drive: ' + (e && e.message || e), 'drive'); }
+      delete estado.archivos[fid];
+    }
+    delete (estado.canciones || {})[id];
+    escribirJson_(datos, 'import-estado.json', estado);
+    escribirJson_(datos, 'cancionero.json', leerJson_(datos, 'cancionero.json', []).filter(x => x.id !== id));
+    cacheDel_(ck_(ig, 'cancionero'));
+  }
+  // Los pedidos de borrar esa canción quedan resueltos.
+  const P = pedidos_(ig); let cambia = false;
+  P.forEach(p => { if (p.cancion === id && !p.resuelto) { p.resuelto = 'borrada'; p.por = email; cambia = true; } });
+  if (cambia) escribirJson_(datos, 'pedidos.json', P);
+  if (rolDe_(ig, email) !== 'duenio') agregarAviso_(ig, { quien: email, que: 'borro', cancion: id, titulo: s.titulo, interprete: s.interprete || '' });
+  return { id, titulo: s.titulo };
+}
+
+/** Un Usuario pide que se borre una canción. Un pedido abierto por canción y cuenta. */
+function pedirBorrar_(ig, id, email, nombre, motivo) {
+  id = String(id || '');
+  const s = cancionero_(ig).find(x => x.id === id);
+  if (!s) throw apiError_('No existe esa canción.', 'no-existe');
+  const P = pedidos_(ig);
+  if (P.some(p => p.cancion === id && p.quien === email && !p.resuelto)) return { ya: true };
+  if (P.filter(p => p.quien === email && !p.resuelto).length >= 20) throw apiError_('Ya tenés muchos pedidos esperando.', 'limite');
+  P.unshift({ id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), cancion: id, titulo: s.titulo, interprete: s.interprete || '',
+              quien: email, nombre: nombre || '', motivo: String(motivo || '').trim().slice(0, 300), fecha: new Date().toISOString() });
+  if (P.length > 300) P.length = 300;
+  escribirJson_(datos_(ig), 'pedidos.json', P);
+  return { ok: true };
+}
+
+/** Descartar un pedido (Dueño o Administrador). */
+function descartarPedido_(ig, pid, email) {
+  const P = pedidos_(ig), p = P.find(x => x.id === pid);
+  if (!p) throw apiError_('Ese pedido ya no está.', 'no-existe');
+  p.resuelto = 'descartado'; p.por = email;
+  escribirJson_(datos_(ig), 'pedidos.json', P);
+  return P.filter(x => !x.resuelto);
+}

@@ -718,7 +718,8 @@ function pickMode(s) {
        ${names.length ? `<div class="hist-row pp"><label><span>Tono por persona</span> <select id="pp"><option value="">Elegir…</option>${names.map(p => `<option>${esc(p)}</option>`).join('')}</select></label><span id="ppo" aria-live="polite"></span></div>` : ''}</div>`;
   app.innerHTML = `${back()}
   <header class="songhead"><div><h2 class="title">${esc(s.titulo)}</h2><p class="meta">${[esc(interp(s)), `${tonoMeta(s)}${s.bpm ? ' · ' + esc(s.bpm) + ' BPM' : ''}`].filter(Boolean).join(' · ')}${escuchar(s)}</p>${s.estado === 'nueva' ? `<p class="meta nueva-m"><span class="nueva">Nueva · sin revisar</span>${s.sinAcordes ? ' Sin acordes todavía.' : ''}</p>` : ''}</div>${stamp(shOrig(s) ? keyAt(s, shOrig(s)) : s.tono, shOrig(s) ? (s.tonoOriginal ? 'Tono original' : 'Tono habitual') : !REP[s.id] ? (s.tonoOriginal && s.tono === String(s.tonoOriginal).split(/\s*[-→]\s*/)[0] ? 'Tono original' : 'Tono') : REP[s.id].regla === 1 ? 'Tono original' : REP[s.id].regla === 2 ? 'Tono más usado' : 'Tono original no registrado')}</header>
-  <p class="ask">¿Cómo la vas a usar?</p>${modeChooser()}${hist}${fichaDatos(s)}`;
+  <p class="ask">¿Cómo la vas a usar?</p>${modeChooser()}${hist}${fichaDatos(s)}${zonaBorrar(s)}`;
+  activarBorrar(s);
   $$('[data-mode]').forEach(b => b.onclick = () => go(`#/cancion/${s.id}/${b.dataset.mode}`));
   $$('[data-dato]').forEach(b => b.onclick = () => editarDato(s, b.dataset.dato));
   const pp = $('#pp');
@@ -2076,9 +2077,11 @@ function settings() {
   box.innerHTML = `<button type="button" class="primary" id="imp">Importar canciones de Drive</button>
     <p class="hint">Convierte los Word de “Letra y Acordes”. Solo procesa los nuevos o modificados; si son muchos puede tardar varios minutos.</p>
     <div id="res" role="status"></div>
+    <h3 class="ctah" id="pdh">Pedidos de borrar</h3><div id="pds"><p class="hint">Cargando…</p></div>
     ${ADMIN.rol === 'duenio' ? '<h3 class="ctah" id="avh">Avisos</h3><div id="avs"><p class="hint">Cargando…</p></div>' : ''}
     ${ADMIN.rol === 'duenio' ? '<h3 class="ctah">Cuentas</h3><div id="ctas"><p class="hint">Cargando…</p></div>' : ''}
     ${sesion}`;
+  pedidosBorrar();
   if (ADMIN.rol === 'duenio') { avisosDuenio(); cuentasDuenio(); }
   $('#out').onclick = () => { setAdmin(null); window.google?.accounts?.id?.disableAutoSelect(); settings(); };
   $('#imp').onclick = async () => {
@@ -2114,6 +2117,63 @@ function settings() {
   };
 }
 
+// ---------- Borrar canción (01-12-2026, SPEC §13.1) ----------
+// Dueño y Administrador: "Borrar canción". La cargada desde la app deja de verse; la de un Word manda el Word a la
+// papelera del Drive (recuperable 30 días). Un Usuario con cuenta: "Pedir que la borren" (llega a Ajustes de los admins).
+function zonaBorrar(s) {
+  if (DEMO || !ADMIN || ADMIN.exp * 1000 < Date.now() + 60000 || !ADMIN.rol) return '';
+  return `<div class="borrarc" id="bzc">${esAdmin()
+    ? '<button type="button" class="danger-l" id="bzb">Borrar canción</button>'
+    : '<button type="button" class="danger-l" id="bzp">Pedir que la borren</button>'}<div id="bza"></div></div>`;
+}
+function quitarCancion(id) {
+  SONGS = SONGS.filter(x => x.id !== id); armarGrupos();
+  ds.refresh().catch(() => {});                      // la lista guardada se actualiza por detrás
+}
+function activarBorrar(s) {
+  const a = $('#bza'); if (!a) return;
+  const b = $('#bzb'), p = $('#bzp');
+  if (b) b.onclick = () => {
+    const word = !/^n-/.test(s.id);
+    a.innerHTML = confirmHTML(`¿Borrar “${esc(s.titulo)}”? ${word ? 'El Word va a la papelera del Drive (se puede recuperar durante 30 días) y la canción deja de verse en la app.' : 'Deja de verse en la app.'}`, 'Sí, borrar', true);
+    abrirAviso(a); a.scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' });
+    a.querySelector('#n').onclick = () => cerrarAviso(a);
+    a.querySelector('#y').onclick = async e => {
+      e.target.disabled = true; e.target.textContent = 'Borrando…';
+      try { await ds.borrarCancion(ADMIN.token, s.id); await quitarCancion(s.id); toast('Canción borrada.'); go('#/canciones'); }
+      catch (x) { if (x.code === 'admin' || x.code === 'cuenta') setAdmin(null); a.innerHTML = `<p class="err">${esc(x.message)}</p>`; }
+    };
+  };
+  if (p) p.onclick = () => {
+    a.innerHTML = `<div class="askf confirm" role="dialog" aria-label="Pedir que la borren"><p class="cq">Se lo pedimos a los administradores. ¿Por qué habría que borrarla? (opcional)</p>
+      <textarea id="bzm" rows="2" maxlength="300" placeholder="Por ejemplo: está repetida"></textarea>
+      <div class="cbtn"><button type="button" class="neutro" id="n">Cancelar</button><button type="button" class="primary" id="y">Enviar pedido</button></div></div>`;
+    abrirAviso(a); $('#bzm').focus();
+    a.querySelector('#n').onclick = () => cerrarAviso(a);
+    a.querySelector('#y').onclick = async e => {
+      e.target.disabled = true;
+      try { const r = await ds.pedirBorrar(ADMIN.token, s.id, $('#bzm').value); a.innerHTML = `<p class="hint">${r && r.ya ? 'Ya lo habías pedido: está esperando que lo vea un administrador.' : 'Listo: un administrador lo va a revisar.'}</p>`; }
+      catch (x) { if (x.code === 'cuenta') setAdmin(null); a.innerHTML = `<p class="err">${esc(x.message)}</p>`; }
+    };
+  };
+}
+// Pedidos de borrar, para Dueño y Administradores (en Ajustes → Administración).
+function pedidosBorrar() {
+  const box = $('#pds'); if (!box) return;
+  const pintar = L => {
+    $('#pdh').textContent = L.length ? `Pedidos de borrar (${L.length})` : 'Pedidos de borrar';
+    if (!L.length) { box.innerHTML = '<p class="hint">Sin pedidos.</p>'; return; }
+    box.innerHTML = `<ul class="ctas avs">${L.map(p => `<li class="nuevo"><div class="ctan">
+      <b>${esc(p.titulo)}${p.interprete ? ' · ' + esc(p.interprete) : ''}</b>
+      <span>${esc(p.nombre || p.quien)}${p.motivo ? ': «' + esc(p.motivo) + '»' : ''} · ${esc(fechaHora(p.fecha))}</span>
+      <span class="pdb"><button type="button" class="danger-l" data-pb="${esc(p.cancion)}">Ver canción</button><button type="button" data-pd="${esc(p.id)}">Descartar</button></span></div></li>`).join('')}</ul><p class="err" id="pde" role="alert"></p>`;
+    $$('[data-pd]').forEach(b => b.onclick = async () => { b.disabled = true;
+      try { pintar(await ds.descartarPedido(ADMIN.token, b.dataset.pd)); } catch (x) { b.disabled = false; $('#pde').textContent = x.message; } });
+    $$('[data-pb]').forEach(b => b.onclick = () => { const s = songBy(b.dataset.pb); if (s) go('#/cancion/' + s.id); else $('#pde').textContent = 'Esa canción ya no está.'; });
+  };
+  ds.pedidos(ADMIN.token).then(pintar).catch(x => { box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
+}
+
 // ---------- Avisos (solo Dueño, SPEC §13.5, fase 3) ----------
 // Lo que hicieron los Administradores y el Dueño tiene que saber (hoy: cambiar un dato de canción que ya tenía valor).
 const CAMPO_AVISO = { interprete: 'el intérprete', tonoOriginal: 'el tono original', bpm: 'el BPM' };
@@ -2124,8 +2184,9 @@ function avisosDuenio() {
     $('#avh').textContent = nuevos ? `Avisos (${nuevos} nuevo${nuevos > 1 ? 's' : ''})` : 'Avisos';
     if (!L.length) { box.innerHTML = '<p class="hint">Sin avisos.</p>'; return; }
     box.innerHTML = `<ul class="ctas avs">${L.slice(0, 30).map(a => `<li class="${a.leido ? '' : 'nuevo'}"><div class="ctan">
-      <b>${esc(a.quien)} cambió ${esc(CAMPO_AVISO[a.campo] || a.campo)} de ${esc(a.titulo || a.cancion)}</b>
-      <span>«${esc(a.antes ?? '') || '—'}» → «${esc(a.despues ?? '') || '—'}» · ${esc(fechaHora(a.fecha))}</span></div></li>`).join('')}</ul>
+      ${a.que === 'borro' ? `<b>${esc(a.quien)} borró ${esc(a.titulo || a.cancion)}${a.interprete ? ' · ' + esc(a.interprete) : ''}</b>
+      <span>${esc(fechaHora(a.fecha))}</span>` : `<b>${esc(a.quien)} cambió ${esc(CAMPO_AVISO[a.campo] || a.campo)} de ${esc(a.titulo || a.cancion)}</b>
+      <span>«${esc(a.antes ?? '') || '—'}» → «${esc(a.despues ?? '') || '—'}» · ${esc(fechaHora(a.fecha))}</span>`}</div></li>`).join('')}</ul>
       ${nuevos ? '<button type="button" id="avl">Marcar como leídos</button>' : ''}<p class="err" id="ave" role="alert"></p>`;
     const b = $('#avl');
     if (b) b.onclick = async () => { b.disabled = true;
