@@ -99,7 +99,7 @@ function wordDeCarga_(ig, c) {
   const existe = n => carpeta.getFilesByName(n).hasNext();
   if (existe(nombre) && c.datos.interprete) nombre = tit + ' (' + limpio(c.datos.interprete) + ') [' + tono + '].docx';
   for (let k = 2; existe(nombre); k++) nombre = tit + ' ' + k + ' [' + tono + '].docx';
-  const f = carpeta.createFile(docxDe_(texto, nombre));
+  const f = medir_('word-crear', () => carpeta.createFile(docxDe_(texto, nombre)));
   try {
     // Se convierte con los mismos párrafos que tiene el Word (sin volver a bajarlo ni leer la planilla: más rápido).
     const ps = texto.split('\n').map((l, i) => ({ runs: l ? [{ text: l, bold: i > 0 && !/^\s*\[/.test(l) && !!l.trim() && chordy_(l) }] : [] }));

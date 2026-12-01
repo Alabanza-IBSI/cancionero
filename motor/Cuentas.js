@@ -54,7 +54,9 @@ function cuentas_(ig) {
   out.forEach(x => { vistos[x.email] = 1; });
   [duenioDe_(ig)].concat(ig.admins || []).forEach(a => { a = String(a).toLowerCase();
     if (a && !vistos[a]) { vistos[a] = 1; out.push({ email: a, nombre: '', primera: '', ultima: '', cargadas: 0 }); } });
-  out.forEach(x => { x.rol = rolDe_(ig, x.email); });
+  // Canciones cargadas: las de cargas.json de cada cuenta (antes, una columna de la planilla que se sumaba al publicar).
+  const n = {}; cargas_(ig).forEach(c => { if (c.email) n[c.email] = (n[c.email] || 0) + 1; });
+  out.forEach(x => { x.rol = rolDe_(ig, x.email); x.cargadas = Math.max(x.cargadas || 0, n[x.email] || 0); });
   const orden = { duenio: 0, admin: 1, usuario: 2 };
   return out.sort((a, b) => orden[a.rol] - orden[b.rol] || (a.nombre || a.email).localeCompare(b.nombre || b.email, 'es'));
 }

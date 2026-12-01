@@ -59,11 +59,11 @@ function publicarCarga_(ig, email, nombre, b) {
   const d = b.datos || {}, txt = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
   const datos = { titulo: txt(d.titulo, 120), interprete: txt(d.interprete, 80), tono: txt(d.tono, 12), bpm: Math.max(0, Math.min(400, Math.round(+d.bpm || 0))) || null, link: txt(d.link, 300) };
   const id = 'n-' + Utilities.getUuid().slice(0, 8);
-  const carga = Object.assign({ id, email, nombre: nombre || '', fecha: new Date().toISOString(), datos, original, texto }, convertirCarga_(id, datos, texto));
+  const carga = Object.assign({ id, email, nombre: nombre || '', fecha: new Date().toISOString(), datos, original, texto }, medir_('convertir', () => convertirCarga_(id, datos, texto)));
   L.unshift(carga);
-  escribirJson_(datos_(ig), 'cargas.json', L);
+  medir_('escribir', () => escribirJson_(datos_(ig), 'cargas.json', L));
   cacheDel_(ck_(ig, 'cargas'));
-  try { sumarCargada_(ig, email); } catch (e) { /* la cuenta se cuenta la próxima vez */ }
+  // "Canciones cargadas" (Cuentas) se cuenta de cargas.json: ya no se abre la planilla al publicar (tardaba 1-2 s).
   return { id, estado: carga.estado, motivo: carga.motivo || '', cancion: carga.song || null };
 }
 
