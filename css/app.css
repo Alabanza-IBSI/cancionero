@@ -632,7 +632,7 @@ svg .bk { fill: currentColor; stroke: none; }
 .cgasa { cursor: grab; touch-action: none; user-select: none; color: var(--mute); font-weight: 700; padding: 8px 6px; letter-spacing: -2px; }
 .cgrep { font-size: 12px; color: var(--mute); }
 .cgx { display: flex; align-items: center; gap: 2px; font-size: 14px; color: var(--mute); }
-.cgx select { font-size: 15px; min-height: 36px; border: 1px solid var(--line); border-radius: var(--r-in); background: var(--card); color: var(--ink); }
+.cgx input { width: 3.2em; text-align: center; font-size: 16px; min-height: 36px; padding: 0 4px; border: 1px solid var(--line); border-radius: var(--r-in); background: var(--card); color: var(--ink); }
 .cgdel { min-width: 36px; min-height: 36px; border: 0; background: none; color: var(--mute); font-size: 16px; }
 .cgparte .actx { width: 100%; box-sizing: border-box; }
 .cgparte .hint { margin: 0; }

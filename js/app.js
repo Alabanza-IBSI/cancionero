@@ -3,7 +3,7 @@ import { LocalDataSource, ClaveError } from './datasource.js';
 import { ApiDataSource } from './apidatasource.js';
 import { CONFIG } from './config.js';
 import { demoSeed } from './demo.js';
-import { KEYS, keyAt, shiftTo, keyOption, showKey, transposer, tonosDelItem, tonoMas, intervalo, enTonos, tituloTransportado, CHORD } from './music.js';
+import { KEYS, keyAt, shiftTo, keyOption, showKey, transposer, tonosDelItem, tonoMas, intervalo, enTonos, tituloTransportado, CHORD, sugerirTono } from './music.js';
 import { lineasATexto, textoALineas } from './texto.js';
 import { prepare, blocksOf, contenidoDe, SUBA, defArr, isDefArr, mismoOrden, variantesDe, blockText, norm, base, rOf, labOf, summary, historyOf, search, fmt, isoOf } from './songs.js';
 import { CONSERVA, OCULTAS, TITULOS } from './grupos.js';
@@ -2195,18 +2195,12 @@ function armarCancion(C) {
     tonoOriginal: C.datos.tono.trim(), bpm: +C.datos.bpm || null, lineas, tonos: [tono0], modulante: false }, avisos };
 }
 
-/** Tono sugerido por los acordes: el primer acorde de la canción (sin bajo ni extensiones). */
-function tonoSugerido(C) {
-  for (const p of C.partes) {
-    if (p.de) continue;
-    const r = textoALineas(p.texto || '', c => c, l => l, false).lineas;
-    for (const l of r) {
-      const c = l.t === 'pair' ? (l.segs.find(s => s[0]) || [])[0] : l.t === 'ch' ? l.v.split(/[\s|–-]+/).find(x => CHORD.test(x)) : null;
-      const m = c && /([A-G][#b]?)(m(?!aj))?/.exec(c.replace(/[()[\]{}]/g, ''));
-      if (m) return m[1] + (m[2] || '');
-    }
-  }
-  return '';
+/** Tono sugerido por todos los acordes (sugerirTono en js/music.js, el puntaje del motor): "G", o "G → A" si modula. */
+function tonoSugerido(C, todo) {
+  const ac = L => L.map(l => l.t === 'pair' ? l.segs.map(x => x[0]).filter(Boolean).join(' ') : l.t === 'ch' ? l.v : '').join(' ');
+  const r = sugerirTono(C.partes.filter(p => !p.de).map(p => ac(textoALineas(p.texto || '', c => c, l => l, false).lineas)));
+  if (!r) return todo ? null : '';
+  return todo ? r : r.tono;
 }
 
 function cargar() {
@@ -2257,8 +2251,8 @@ function cargar() {
   let tPv = 0;
   const previa = () => { clearTimeout(tPv); tPv = setTimeout(pintarPrevia, 250); };
   const pintarPrevia = () => {
-    const sug = tonoSugerido(C);
-    $('#cg-sug').textContent = sug ? `Tono sugerido por los acordes: ${sug}${d.tono.trim() ? '' : ' (se usa ese mientras no completes el Tono)'}.` : '';
+    const sug = tonoSugerido(C, true);
+    $('#cg-sug').textContent = sug ? `Tono sugerido por los acordes: ${sug.secuencia.join(' → ')}${d.tono.trim() ? '' : ' (se usa mientras no completes el Tono)'}.` : '';
     const pv = $('#cg-pv'), av = $('#cg-av');
     if (!C.partes.length) { pv.innerHTML = '<p class="hint">Agregá una parte para ver cómo queda.</p>'; av.innerHTML = ''; return; }
     const { song, avisos } = armarCancion(C);
@@ -2281,12 +2275,17 @@ function cargar() {
     ol.innerHTML = C.partes.map((p, k) => `<li class="cgparte" data-k="${k}">
       <div class="cgph"><span class="cgasa" tabindex="0" role="button" aria-label="Mover ${esc(nom[p.id])} (flechas o arrastrar)" title="Arrastrar para mover">⋮⋮</span>
         ${p.tipo === 'Otro' && !p.de ? `<input class="cgnom" data-nom="${k}" value="${esc(p.nombre || '')}" placeholder="Nombre de la parte" aria-label="Nombre de la parte" maxlength="40">` : `<b>${esc(nom[p.id])}</b>${p.de ? '<span class="cgrep">repetida</span>' : ''}`}
-        <label class="cgx" title="Veces seguidas">x<select data-rep="${k}" aria-label="Veces seguidas">${[1, 2, 3, 4].map(n => `<option${(p.rep || 1) === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+        <label class="cgx" title="Veces seguidas">x<input data-rep="${k}" value="${p.rep || 1}" inputmode="numeric" maxlength="2" aria-label="Veces seguidas"></label>
         <button type="button" class="cgdel" data-del="${k}" aria-label="Quitar ${esc(nom[p.id])}">✕</button></div>
       ${p.de ? `<p class="hint">Repite “${esc(nom[p.de])}” sin volver a pegarla.</p>` : `<textarea class="actx" data-tx="${k}" rows="${Math.min(14, Math.max(4, (p.texto || '').split('\n').length + 1))}" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="Pegá la parte: acordes arriba de la letra, como en el Word" aria-label="Letra y acordes de ${esc(nom[p.id])}">${esc(p.texto || '')}</textarea>`}</li>`).join('');
     $$('[data-tx]').forEach(t => t.oninput = () => { C.partes[+t.dataset.tx].texto = t.value; t.rows = Math.min(14, Math.max(4, t.value.split('\n').length + 1)); cambio(); });
     $$('[data-nom]').forEach(t => t.oninput = () => { C.partes[+t.dataset.nom].nombre = t.value; cambio(); });
-    $$('[data-rep]').forEach(s => s.onchange = () => { C.partes[+s.dataset.rep].rep = +s.value; cambio(); });
+    // Veces seguidas, a mano (1 a 99): vacío mientras se escribe cuenta como 1; al salir del campo se corrige lo que se ve.
+    $$('[data-rep]').forEach(s => {
+      s.oninput = () => { s.value = s.value.replace(/\D/g, '').slice(0, 2); C.partes[+s.dataset.rep].rep = Math.max(1, +s.value || 1); cambio(); };
+      s.onblur = () => { s.value = C.partes[+s.dataset.rep].rep; };
+      s.onfocus = () => s.select();
+    });
     $$('[data-del]').forEach(b => b.onclick = () => {
       const p = C.partes[+b.dataset.del];
       C.partes = C.partes.filter(x => x !== p && x.de !== p.id);   // con la parte se van sus repeticiones

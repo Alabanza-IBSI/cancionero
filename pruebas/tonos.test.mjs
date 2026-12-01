@@ -194,5 +194,18 @@ if (process.argv[2]) {
   console.log(`(${n} arreglos al azar comparados con el motor)`);
 }
 
+// Tono sugerido al cargar una canción (sugerirTono, js/music.js): con todos los acordes, no solo el primero.
+{
+  const { sugerirTono } = await import('../js/music.js');
+  const sug = p => { const r = sugerirTono(p); return r && r.secuencia.join('→'); };
+  igual(sug(['Em  C  G  D', 'C  D  G  Em', 'C  D  G']), 'G', 'sugerido: arranca en Em, está en G');
+  igual(sug(['Am  F  C  G', 'F  G  C']), 'C', 'sugerido: vi-IV-I-V termina en C');
+  igual(sug(['Am  Dm  E  Am', 'F  G  E  Am']), 'Am', 'sugerido: menor con dominante mayor');
+  igual(sug(['D  A/C#  Bm  G', 'G  A  D']), 'D', 'sugerido: D con bajos');
+  igual(sug(['G  C  D  G', 'C  D  G', 'A  D  E  A', 'D  E  A']), 'G→A', 'sugerido: modula de G a A');
+  igual(sug(['G  (Em)  C  D  G']), 'G', 'sugerido: los opcionales entre paréntesis no cuentan');
+  igual(sug(['', 'sin acordes']), null, 'sugerido: sin acordes, nada');
+}
+
 console.log(`${ok} pruebas bien, ${fallas} fallas`);
 process.exit(fallas ? 1 : 0);

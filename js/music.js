@@ -113,6 +113,76 @@ export function intervalo(a, b) {
   if (!x || !y || idx(x[1]) < 0 || idx(y[1]) < 0) return 0;
   let d = ((idx(y[1]) - idx(x[1])) % 12 + 12) % 12; if (d > 5) d -= 12; return d;
 }
+// ---------- Tono sugerido por los acordes (Cargar canción, SPEC §13.2) ----------
+// Mismo puntaje que el motor al importar (puntaje_ en motor/Tonos.js): cada acorde suma si es de la escala del tono
+// (los menores se miden por su relativo mayor). Como acá no hay tono en el título, se prueba contra los 24 tonos y se
+// desempata con la tónica (último y primer acorde, cuántas veces aparece) y con la dominante mayor (V).
+const ACORDE_T = /^\(?([A-G])([#b]?)((?:maj|min|m|sus|add|dim|aug|M|º|°)?)[^/()]*?(?:\/[A-G][#b]?)?\)?[,.]?$/;
+const PC_NOTA = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+/** Acordes de un texto ("G  D/F#  (Em)  C"): [{ pc, cal: 'M'|'m'|'dim' }]. Los opcionales entre paréntesis no cuentan. */
+export function acordesDeTexto(t) {
+  const out = [];
+  String(t || '').replace(/\[[^\]]*\]|\{[^}]*\}/g, ' ').split(/[\s\-–|]+/).filter(Boolean).forEach(c => {
+    if (/^\(.*\)$/.test(c)) return;
+    const m = ACORDE_T.exec(c); if (!m) return;
+    out.push({ pc: (PC_NOTA[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + 12) % 12,
+               cal: /dim|º|°/.test(m[3]) ? 'dim' : (m[3] === 'm' || m[3] === 'min') ? 'm' : 'M' });
+  });
+  return out;
+}
+const DIAT = { 0: 'M', 2: 'm', 4: 'm', 5: 'M', 7: 'M', 9: 'm', 11: 'dim' };
+function puntajeTono(ac, pc, menor) {
+  const t = menor ? (pc + 3) % 12 : pc;
+  let p = 0;
+  ac.forEach(a => {
+    const g = ((a.pc - t) % 12 + 12) % 12;
+    if (DIAT[g] === a.cal) p += 1;
+    else if (g in DIAT) p += 0.5;
+    else if (g === 10 || (g === 2 && a.cal === 'M') || (g === 4 && a.cal === 'M') || (g === 9 && a.cal === 'M')) p += 0.25;
+    else p -= 1;
+  });
+  return p;
+}
+function mejorTono(ac) {
+  if (!ac.length) return null;
+  const C = [];
+  for (let pc = 0; pc < 12; pc++) for (const menor of [false, true]) {
+    const cal = menor ? 'm' : 'M', esT = a => a.pc === pc && a.cal === cal;
+    let p = puntajeTono(ac, pc, menor);
+    if (esT(ac[ac.length - 1])) p += 2;
+    if (esT(ac[0])) p += 1;
+    p += 0.3 * ac.filter(esT).length;
+    const V = ac.filter(a => a.pc === (pc + 7) % 12 && a.cal === 'M').length;  // dominante mayor (V)
+    if (V) p += 1 + 0.2 * V;
+    // El IV del tono (en menor, el iv): si nunca aparece, probablemente el tono es otro (I y IV comparten casi todo).
+    if (!ac.some(a => a.pc === (pc + 5) % 12)) p -= 1;
+    if (!menor) p += 0.25;                                                  // empate exacto: mayor
+    C.push({ t: menor ? NOM_MEN[pc] : NOM_MAY[pc], p, fit: puntajeTono(ac, pc, menor) });
+  }
+  return C.sort((a, b) => b.p - a.p);
+}
+/**
+ * Tono sugerido para una canción nueva, a partir de los acordes de cada parte (partes: [string con sus acordes]).
+ * Devuelve { tono, secuencia: ['G', 'A'] } o null. Una parte con 3 acordes o más que encaja claramente en otro tono
+ * (2 puntos más y 60 % de acordes de la escala, como en el motor) cambia el tono desde ahí: canción que modula.
+ */
+export function sugerirTono(partes) {
+  const P = partes.map(acordesDeTexto), todos = [].concat(...P);
+  const R = mejorTono(todos); if (!R) return null;
+  const tono = R[0].t, sec = [];
+  let prev = tono;
+  P.forEach(ac => {
+    if (ac.length >= 3) {
+      const r = mejorTono(ac), m = r[0], pPrev = (r.find(x => x.t === prev) || { p: -Infinity }).p;
+      // Solo como modulación de verdad: mismo modo y un salto chico (½ a 1½ tono, arriba o abajo), no a la cuarta o quinta.
+      const salto = Math.abs(intervalo(prev, m.t)), mismoModo = /m$/.test(prev) === /m$/.test(m.t);
+      if (m.t !== prev && mismoModo && salto >= 1 && salto <= 3 && m.p - pPrev >= 2 && m.fit >= ac.length * 0.6) prev = m.t;
+    }
+    if (ac.length && sec[sec.length - 1] !== prev) sec.push(prev);
+  });
+  return { tono: sec[0] || tono, secuencia: sec.length ? sec : [tono] };
+}
+
 /** Semitonos en tonos para el indicador: 3 → "+1½", −1 → "−½", 2 → "+1". */
 export function enTonos(n) {
   const a = Math.abs(n), e = Math.floor(a / 2), h = a % 2 ? '½' : '';
