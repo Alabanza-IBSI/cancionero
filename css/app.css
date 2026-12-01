@@ -256,7 +256,7 @@ input[type=search]::placeholder { color: var(--mute); }
 .lines .sec.inl { display: flex; flex-wrap: nowrap; gap: .2em 1em; align-items: baseline; white-space: nowrap; width: max-content; max-width: none; }
 .lines .sec.inl .ch, .lines .sec.inl .mix { font-family: var(--f-renglon); font-style: normal; text-transform: none; letter-spacing: 0; font-size: calc(1em / .85); white-space: pre; }
 .lines .modi { font-family: var(--f-ui); font-weight: 700; font-size: .95em; color: var(--acc); }
-.lines .sec .modi { font-size: 1em; }
+.lines .sec .modi { font-size: .9em; margin-left: .6em; padding: .1em .55em; border: 1.5px solid currentColor; border-radius: 999px; white-space: nowrap; vertical-align: .1em; }
 .lines .sec.cacl { display: flex; flex-wrap: wrap; gap: 0 .6em; align-items: baseline; white-space: normal; }
 .lines .sec.cacl .tit { display: inline-flex; gap: 1em; align-items: baseline; white-space: nowrap; }
 .lines .sec .acl { font-family: var(--f-renglon); font-weight: 400; font-size: .74em; color: var(--ink); white-space: pre-wrap; min-width: 0; }
