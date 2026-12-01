@@ -4,7 +4,7 @@ import { ApiDataSource } from './apidatasource.js';
 import { CONFIG } from './config.js';
 import { demoSeed } from './demo.js';
 import { KEYS, keyAt, shiftTo, keyOption, showKey, transposer, tonosDelItem, tonoMas, intervalo, enTonos, tituloTransportado, CHORD, sugerirTono } from './music.js';
-import { lineasATexto, textoALineas, chordy } from './texto.js';
+import { lineasATexto, textoALineas, chordy, juntarAcordes } from './texto.js';
 import { prepare, blocksOf, contenidoDe, SUBA, defArr, isDefArr, mismoOrden, variantesDe, blockText, norm, base, rOf, labOf, summary, historyOf, search, fmt, isoOf } from './songs.js';
 import { CONSERVA, OCULTAS, TITULOS } from './grupos.js';
 import { VISTA_CANCIONES, VISTA_REUNION } from './vista-tema.js';
@@ -2188,7 +2188,7 @@ function armarCancion(C) {
     const v = nom[p.id] + (p.rep > 1 ? ' x' + p.rep : '');
     lineas.push({ t: 'blank' }, { t: 'sec', v, tono: tono0 }, { t: 'blank' });
     if (p.de) return;
-    const r = textoALineas(p.texto || '', c => c, l => l, false);
+    const r = textoALineas(juntarAcordes(p.texto), c => c, l => l, false);
     r.avisos.forEach(a => avisos.push(nom[p.id] + ': ' + a));
     r.lineas.forEach(l => lineas.push(l));
   });
@@ -2206,7 +2206,7 @@ function textoCanonico(C) {
   const out = [(d.titulo.trim() || 'Canción nueva') + (tono ? ' [' + tono + ']' : '')];
   C.partes.forEach(p => {
     out.push('', '[' + nom[p.id] + ']' + (p.rep > 1 ? ' x' + p.rep : ''));
-    if (!p.de) { const t = (p.texto || '').replace(/\r/g, '').replace(/^\s*\n|\s+$/g, ''); if (t) out.push(t); }
+    if (!p.de) { const t = juntarAcordes(p.texto).replace(/\r/g, '').replace(/^\s*\n|\s+$/g, ''); if (t) out.push(t); }
   });
   return out.join('\n');
 }

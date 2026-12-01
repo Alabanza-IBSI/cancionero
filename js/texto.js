@@ -104,6 +104,25 @@ export const limpiarPegado = t => String(t || '').replace(/[​-‍⁠﻿­]/g, 
   // "Dm7(5-)" / "C(5+)" → "Dm7(b5)" / "C(#5)": mismo acorde, en la forma que entienden las reglas de guiones y paréntesis.
   .replace(/([A-G][#b]?[^\s()]*)\((\d+)([+-])\)/g, (m, a, n, s) => a + '(' + (s === '-' ? 'b' : '#') + n + ')');
 
+/**
+ * Cargar canción: renglones seguidos de solo acordes (intro, interludio, final copiados en varios renglones) van en
+ * uno, separados con " | ". Si el último de la tanda tiene letra abajo, queda aparte: son los acordes de esa letra.
+ * Al mostrarse, un renglón largo pasa abajo cortando en los "|".
+ */
+export function juntarAcordes(texto) {
+  const R = limpiarPegado(texto).replace(/\r/g, '').split('\n'), out = [];
+  const esAc = l => l.trim() && chordy(l), letra = l => l != null && l.trim() && !chordy(l) && !/^\s*\[/.test(l);
+  for (let i = 0; i < R.length;) {
+    if (!esAc(R[i])) { out.push(R[i]); i++; continue; }
+    let j = i; while (j < R.length && esAc(R[j])) j++;
+    const fin = letra(R[j]) && j - i > 1 ? j - 1 : j;
+    if (fin - i > 1) out.push(R.slice(i, fin).map(l => l.trim()).join('  |  ')); else if (fin > i) out.push(R[i]);
+    for (let k = fin; k < j; k++) out.push(R[k]);
+    i = j;
+  }
+  return out.join('\n');
+}
+
 export function textoALineas(texto, chord, line, conPuente) {
   const R = limpiarPegado(texto).replace(/\r/g, '').replace(/♭/g, 'b').replace(/♯/g, '#').replace(/\t/g, '    ').split('\n').map(x => x.replace(/\s+$/, ''));
   const L = [], avisos = [];
