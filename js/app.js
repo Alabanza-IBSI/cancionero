@@ -1564,7 +1564,8 @@ function hojaDatos(r) {
 }
 
 /** Admin con sesión de Google vigente (no en el modo demo). */
-const esAdmin = () => !DEMO && !!ADMIN && ADMIN.exp * 1000 > Date.now() + 60000;
+// Dueño o Administrador (SPEC §13.1). El rol lo dice el motor (miRol) al ingresar; un Usuario con cuenta no es admin.
+const esAdmin = () => !DEMO && !!ADMIN && ADMIN.exp * 1000 > Date.now() + 60000 && (ADMIN.rol === 'duenio' || ADMIN.rol === 'admin');
 function editSes(r) {
   setTabs(null);
   // Medley: un renglón por canción ("Digno de adorar  Medley" / "+ Hermoso nombre"); los nombres largos se cortan con "…".
@@ -1948,8 +1949,8 @@ function parts(r, i, abrirTono) {
   });
 }
 
-// ---------- Ajustes (admin con Google) ----------
-// { token, email, exp }: se guarda en este dispositivo hasta que vence el token de Google (~1 h);
+// ---------- Ajustes (cuenta de Google y administración) ----------
+// { token, email, exp, rol }: rol = 'duenio' | 'admin' | 'usuario', lo dice el motor (miRol, SPEC §13.1). se guarda en este dispositivo hasta que vence el token de Google (~1 h);
 // después Google vuelve a ingresar solo (auto_select) o pregunta con un toque.
 const ADM_KEY = 'cancionero.admin';
 const jwtDe = t => { try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch (e) { return {}; } };
@@ -1959,6 +1960,14 @@ const setAdmin = tok => {
   const j = jwtDe(tok); ADMIN = { token: tok, email: j.email || '', exp: j.exp || 0 };
   try { localStorage.setItem(ADM_KEY, JSON.stringify(ADMIN)); } catch (e) {}
 };
+const ROLES = { duenio: 'Dueño', admin: 'Administrador', usuario: 'Usuario' };
+/** Pide al motor el rol de la cuenta y lo guarda con la sesión. Si el token no sirve, cierra la sesión. */
+async function pedirRol() {
+  if (!ADMIN || !ds.miRol) return;
+  try { const x = await ds.miRol(ADMIN.token); if (!ADMIN) return; ADMIN.rol = x.rol; ADMIN.email = x.email || ADMIN.email;
+    try { localStorage.setItem(ADM_KEY, JSON.stringify(ADMIN)); } catch (e) {} }
+  catch (x) { if (x.code === 'cuenta') setAdmin(null); else throw x; }
+}
 const GSI = 'https://accounts.google.com/gsi/client';
 const loadGsi = () => window.google?.accounts?.id ? Promise.resolve() : new Promise((ok, ko) => {
   const s = document.createElement('script'); s.src = GSI; s.async = true; s.onload = ok; s.onerror = () => ko(new Error('No se pudo cargar el ingreso de Google.')); document.head.appendChild(s);
@@ -2010,7 +2019,7 @@ function settings() {
       ${Object.keys(TEMAS).length ? `<h3>Tema</h3><p class="hint">Al tocar otro, se ve antes de aplicarlo.</p>
       <div class="seg" role="radiogroup" aria-label="Tema">${[['', 'Zafiro'], ...Object.entries(TEMAS).map(([v, x]) => [v, x.nombre])].map(([v, t]) =>
         `<button type="button" role="radio" data-estilo="${v}" aria-checked="${(TEMAS[P.estilo] ? P.estilo : '') === v}">${esc(t)}</button>`).join('')}</div>` : ''}</section>
-    <section class="adm"><h3>Administración</h3><div id="adm"></div></section>
+    <section class="adm"><h3 id="admt">${esAdmin() ? 'Administración' : 'Cuenta'}</h3><div id="adm"></div></section>
 `;
   activarInstalar();
   if (!VER) versionApp().then(v => { VER = [v, CONFIG.versionMotor?.[CONFIG.entorno] && 'motor ' + CONFIG.versionMotor[CONFIG.entorno]].filter(Boolean).join(' · '); paintStatus(); });
@@ -2030,7 +2039,7 @@ function settings() {
   if (!ADMIN) {
     // Botón propio "Iniciar sesión" (estilo de la app, sin el nombre de la cuenta): el botón de Google va encima,
     // invisible, así el toque lo recibe Google (es la única forma de abrir su ingreso sin el cartel emergente).
-    box.innerHTML = '<p class="hint">Solo para quien administra el cancionero de la iglesia.</p><div class="glog"><button type="button" class="primary" id="glog" tabindex="-1" aria-hidden="true">Iniciar sesión</button><div id="gbtn" class="gbtn"></div></div><p class="err" id="er" role="alert"></p>';
+    box.innerHTML = '<p class="hint">Con tu cuenta de Google. Si administrás el cancionero, ves además sus opciones.</p><div class="glog"><button type="button" class="primary" id="glog" tabindex="-1" aria-hidden="true">Iniciar sesión</button><div id="gbtn" class="gbtn"></div></div><p class="err" id="er" role="alert"></p>';
     loadGsi().then(() => {
       google.accounts.id.initialize({ client_id: CONFIG.googleClientId, callback: r => { setAdmin(r.credential); settings(); } });
       const g = $('#gbtn');
@@ -2038,11 +2047,21 @@ function settings() {
     }).catch(e => { $('#er').textContent = e.message; });
     return;
   }
+  // Sin rol todavía (recién ingresó, o sesión guardada de antes de los roles): se lo pide al motor y vuelve a armar.
+  if (!ADMIN.rol) { box.innerHTML = '<p class="hint">Revisando tu cuenta…</p><p class="err" id="er" role="alert"></p>';
+    pedirRol().then(() => { if (document.body.dataset.screen === 'ajustes') settings(); }).catch(e => { const er = $('#er'); if (er) er.textContent = e.message; });
+    return; }
+  const sesion = `<div class="sesion"><p class="hint">Ingresaste como <b>${esc(ADMIN.email)}</b> · ${esc(ROLES[ADMIN.rol] || ADMIN.rol)}</p><button type="button" id="out">Cerrar sesión</button></div>`;
+  if (!esAdmin()) {
+    box.innerHTML = sesion;
+    $('#out').onclick = () => { setAdmin(null); window.google?.accounts?.id?.disableAutoSelect(); settings(); };
+    return;
+  }
   // v91: primero Importar (lo que se usa); la sesión y "Cerrar sesión" (en rojo) quedan abajo de todo.
   box.innerHTML = `<button type="button" class="primary" id="imp">Importar canciones de Drive</button>
     <p class="hint">Convierte los Word de “Letra y Acordes”. Solo procesa los nuevos o modificados; si son muchos puede tardar varios minutos.</p>
     <div id="res" role="status"></div>
-    <div class="sesion"><p class="hint">Ingresaste como <b>${esc(ADMIN.email)}</b></p><button type="button" id="out">Cerrar sesión</button></div>`;
+    ${sesion}`;
   $('#out').onclick = () => { setAdmin(null); window.google?.accounts?.id?.disableAutoSelect(); settings(); };
   $('#imp').onclick = async () => {
     const b = $('#imp'), res = $('#res'); b.disabled = true;
@@ -2235,6 +2254,8 @@ if (ds.info) {
   catch (e) { app.innerHTML = `<p class="err">${esc(e.message)} Revisá la conexión y recargá la página.</p>`; return; }
   navInit(); paintStatus(); render();
   if (guardado) porDetras();
+  // Sesión guardada de antes de los roles (v96): se pide el rol por detrás, así ✎ y lo de admin quedan bien.
+  if (ADMIN && !ADMIN.rol && !DEMO) pedirRol().catch(() => {});
   if ('serviceWorker' in navigator) {
     // Versión nueva: al abrir la app o al volver a ella (desde segundo plano) se busca un sw.js nuevo; cuando
     // toma el control, la página se recarga sola en la misma pantalla (después de terminar los guardados pendientes).

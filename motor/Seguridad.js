@@ -30,7 +30,6 @@ function verificarPin_(ig, r, pin) {
   throw apiError_('Clave incorrecta.', 'clave');
 }
 
-/** Verifica un ID token de Google y que el email sea admin de la iglesia. Devuelve el email. */
 /**
  * Permiso para editar una reunión: la clave del director o, con b.idToken, la sesión de admin (Google).
  * Lo que hace el admin queda en r.historial ({ fecha, quien, que }); devuelve el email del admin o null.
@@ -49,16 +48,42 @@ function anotarAdmin_(r, email, que) {
   if (h.length > 50) h.length = 50;
 }
 
+// Roles (SPEC §13.1, 30-11-2026): Dueño (ig.duenio; si falta, el primero de ig.admins; no se puede quitar),
+// Administrador (ig.admins) y Usuario con cuenta (cualquier cuenta de Google verificada). Viven en el registro
+// maestro (Script Properties del motor), no en la planilla de la iglesia: nadie se da permisos editándola.
+function duenioDe_(ig) { return String(ig.duenio || (ig.admins || [])[0] || '').toLowerCase(); }
+function rolDe_(ig, email) {
+  email = String(email || '').toLowerCase();
+  if (!email) return null;
+  if (email === duenioDe_(ig)) return 'duenio';
+  return (ig.admins || []).map(a => String(a).toLowerCase()).indexOf(email) >= 0 ? 'admin' : 'usuario';
+}
+/** Verifica un ID token de Google (de esta app, con email verificado). Devuelve el email. No mira el rol. */
+function verificarCuenta_(idToken) {
+  if (!idToken) throw apiError_('Esta acción necesita ingresar con Google.', 'cuenta');
+  return emailDeToken_(idToken, 'cuenta');
+}
+/** Dueño o Administrador. Devuelve el email. */
 function verificarAdmin_(ig, idToken) {
   if (!idToken) throw apiError_('Esta acción necesita ingresar con Google como admin.', 'admin');
+  const email = emailDeToken_(idToken, 'admin'), rol = rolDe_(ig, email);
+  if (rol !== 'duenio' && rol !== 'admin') throw apiError_('Esta cuenta no es admin de esta iglesia.', 'admin');
+  return email;
+}
+/** Solo el Dueño. Devuelve el email. */
+function verificarDuenio_(ig, idToken) {
+  if (!idToken) throw apiError_('Esta acción necesita ingresar con Google como dueño.', 'duenio');
+  const email = emailDeToken_(idToken, 'duenio');
+  if (rolDe_(ig, email) !== 'duenio') throw apiError_('Solo el dueño del cancionero puede hacer esto.', 'duenio');
+  return email;
+}
+function emailDeToken_(idToken, code) {
   const r = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(idToken), { muteHttpExceptions: true });
-  if (r.getResponseCode() !== 200) throw apiError_('El ingreso con Google no es válido o venció.', 'admin');
+  if (r.getResponseCode() !== 200) throw apiError_('El ingreso con Google no es válido o venció.', code);
   const t = JSON.parse(r.getContentText());
   // ID de cliente OAuth (público). Se puede reemplazar con configurarClientId() sin desplegar.
   const clientId = PropertiesService.getScriptProperties().getProperty('GOOGLE_CLIENT_ID') || GOOGLE_CLIENT_ID_;
-  if (!clientId || t.aud !== clientId) throw apiError_('El ingreso con Google no corresponde a esta app.', 'admin');
-  if (t.email_verified !== 'true' && t.email_verified !== true) throw apiError_('El email de Google no está verificado.', 'admin');
-  const email = String(t.email).toLowerCase();
-  if ((ig.admins || []).map(a => a.toLowerCase()).indexOf(email) < 0) throw apiError_('Esta cuenta no es admin de esta iglesia.', 'admin');
-  return email;
+  if (!clientId || t.aud !== clientId) throw apiError_('El ingreso con Google no corresponde a esta app.', code);
+  if (t.email_verified !== 'true' && t.email_verified !== true) throw apiError_('El email de Google no está verificado.', code);
+  return String(t.email).toLowerCase();
 }

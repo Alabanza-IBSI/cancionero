@@ -52,7 +52,7 @@ export class ApiDataSource {
       const r = await fetch(this.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ iglesia: this.c, a, ...body }), redirect: 'follow' });
       j = await r.json();
     } catch (e) { throw new ClaveError('No se pudo conectar con el servidor. Probá de nuevo.', 'red'); }
-    if (!j.ok) throw CLAVE_CODES.includes(j.code) ? new ClaveError(j.error, j.code) : new Error(j.error);
+    if (!j.ok) throw CLAVE_CODES.includes(j.code) ? new ClaveError(j.error, j.code) : Object.assign(new Error(j.error), { code: j.code });
     return j.data;
   }
 
@@ -86,6 +86,8 @@ export class ApiDataSource {
   editarAcordes({ id, item, parte, lineas }) { return this._post('editarAcordes', { id, item, parte, lineas }); }
   /** Intérprete, tono original y BPM: completar un vacío, cualquiera; cambiar uno con valor, con idToken de admin. Devuelve la canción. */
   editarDatos({ cancion, campos, idToken }) { return this._post('editarDatos', { cancion, campos, idToken }); }
+  /** Rol de la cuenta de Google en esta iglesia (SPEC §13.1). → { email, rol: 'duenio' | 'admin' | 'usuario' } */
+  miRol(idToken) { return this._post('miRol', { idToken }); }
   registrarUso(id, clave) { return this._post('registrarUso', { id, clave }); }
 
   info() { return this._get('info'); }

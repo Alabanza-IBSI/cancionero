@@ -1,7 +1,8 @@
 // Registro maestro de iglesias (multi-tenant), guardado en Script Properties del proyecto
 // (cuenta dueña del motor). Clave = id de la carpeta raíz de cada iglesia.
 //
-//   { "<rootId>": { nombre, planillaId, letrasId, datosId, admins: [email], version } }
+//   { "<rootId>": { nombre, planillaId, letrasId, datosId, duenio?: email, admins: [email], version } }
+//   duenio: el Dueño (SPEC §13.1); si falta, el primero de admins.
 //
 // El motor solo opera sobre iglesias registradas acá y cuya carpeta raíz la cuenta dueña puede abrir.
 
@@ -99,6 +100,15 @@ function registrarIBSI() {
 /** Para configurar el Client ID de Google Sign-In (acciones de admin). */
 function configurarClientId(clientId) {
   PropertiesService.getScriptProperties().setProperty('GOOGLE_CLIENT_ID', clientId);
+}
+
+/** Correr a mano desde el editor: fija el Dueño de una iglesia (queda también en admins). */
+function nombrarDuenio(rootId, email) {
+  const m = iglesias_(), ig = m[rootId]; email = String(email || '').trim().toLowerCase();
+  if (!ig || !email) throw new Error('Falta la iglesia o el email.');
+  ig.duenio = email;
+  if ((ig.admins || []).map(a => a.toLowerCase()).indexOf(email) < 0) ig.admins = [email].concat(ig.admins || []);
+  guardarIglesias_(m); Logger.log(JSON.stringify(ig, null, 2));
 }
 
 function verIglesias() { Logger.log(JSON.stringify(iglesias_(), null, 2)); }
