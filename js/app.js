@@ -1956,7 +1956,7 @@ const ADM_KEY = 'cancionero.admin';
 const jwtDe = t => { try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch (e) { return {}; } };
 let ADMIN = (() => { try { const a = JSON.parse(localStorage.getItem(ADM_KEY)); return a && a.exp * 1000 > Date.now() + 60000 ? a : null; } catch (e) { return null; } })();
 const setAdmin = tok => {
-  if (!tok) { ADMIN = null; try { localStorage.removeItem(ADM_KEY); } catch (e) {} return; }
+  if (!tok) { ADMIN = null; try { localStorage.removeItem(ADM_KEY); localStorage.removeItem('cancionero.cuentas'); } catch (e) {} return; }
   const j = jwtDe(tok); ADMIN = { token: tok, email: j.email || '', exp: j.exp || 0 };
   try { localStorage.setItem(ADM_KEY, JSON.stringify(ADMIN)); } catch (e) {}
 };
@@ -2102,7 +2102,7 @@ function settings() {
 // Cada cuenta que inició sesión: nombre, mail, canciones cargadas y la marca de Administrador (el Dueño no se toca).
 function cuentasDuenio() {
   const box = $('#ctas'); if (!box) return;
-  const pintar = L => {
+  let pintar = L => {
     box.innerHTML = `<ul class="ctas">${L.map(c => `<li><div class="ctan"><b>${esc(c.nombre || c.email)}</b>${c.nombre ? `<span>${esc(c.email)}</span>` : ''}
       <span>${c.cargadas === 1 ? '1 canción cargada' : (c.cargadas || 0) + ' canciones cargadas'}</span></div>
       ${c.rol === 'duenio' ? '<span class="ctar">Dueño</span>' : `<label class="ctar"><input type="checkbox" data-cta="${esc(c.email)}"${c.rol === 'admin' ? ' checked' : ''}> Administrador</label>`}</li>`).join('')}</ul>
@@ -2113,7 +2113,13 @@ function cuentasDuenio() {
       catch (x) { i.checked = !i.checked; $$('[data-cta]').forEach(x => x.disabled = false); $('#ctae').textContent = x.message; }
     });
   };
-  ds.cuentas(ADMIN.token).then(pintar).catch(x => { box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
+  // Rapidez: se muestra al instante la última lista guardada en el teléfono y se pide la nueva por detrás.
+  const K = 'cancionero.cuentas', guardar = L => { try { localStorage.setItem(K, JSON.stringify(L)); } catch (e) {} return L; };
+  let viejo = null; try { viejo = JSON.parse(localStorage.getItem(K)); } catch (e) {}
+  if (Array.isArray(viejo)) pintar(viejo);
+  const pintar0 = pintar; pintar = L => pintar0(guardar(L));
+  ds.cuentas(ADMIN.token).then(L => { if ($('#ctas') && !$$('[data-cta]').some(i => i.disabled)) pintar(L); })
+    .catch(x => { if (!viejo) box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
 }
 
 // ---------- Vista previa de un tema (Ajustes → Tema, v82) ----------

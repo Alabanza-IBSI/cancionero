@@ -79,7 +79,19 @@ function verificarDuenio_(ig, idToken) {
 }
 function emailDeToken_(idToken, code) { return tokenInfo_(idToken, code).email; }
 /** Datos verificados del ID token de Google: { email, nombre }. */
+// Rapidez (30-11-2026): el token ya verificado se recuerda en la caché del motor hasta que vence (máx. 1 h), así
+// cada pedido no vuelve a preguntarle a Google (~0,5 s). La clave es el hash del token, nunca el token.
 function tokenInfo_(idToken, code) {
+  const c = CacheService.getScriptCache();
+  const k = 'tok:' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(idToken)));
+  const g = c.get(k); if (g) return JSON.parse(g);
+  const x = tokenInfoGoogle_(idToken, code);
+  const seg = Math.min(3600, Math.floor(x.exp - Date.now() / 1000) - 60);
+  delete x.exp;
+  if (seg > 30) c.put(k, JSON.stringify(x), seg);
+  return x;
+}
+function tokenInfoGoogle_(idToken, code) {
   const r = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(idToken), { muteHttpExceptions: true });
   if (r.getResponseCode() !== 200) throw apiError_('El ingreso con Google no es válido o venció.', code);
   const t = JSON.parse(r.getContentText());
@@ -87,5 +99,5 @@ function tokenInfo_(idToken, code) {
   const clientId = PropertiesService.getScriptProperties().getProperty('GOOGLE_CLIENT_ID') || GOOGLE_CLIENT_ID_;
   if (!clientId || t.aud !== clientId) throw apiError_('El ingreso con Google no corresponde a esta app.', code);
   if (t.email_verified !== 'true' && t.email_verified !== true) throw apiError_('El email de Google no está verificado.', code);
-  return { email: String(t.email).toLowerCase(), nombre: String(t.name || '').trim() };
+  return { email: String(t.email).toLowerCase(), nombre: String(t.name || '').trim(), exp: +t.exp || 0 };
 }

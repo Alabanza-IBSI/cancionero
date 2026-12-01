@@ -21,17 +21,26 @@ function anotarCuenta_(ig, email, nombre) {
   const i = emails.indexOf(email);
   if (i < 0) sh.getRange(n + 1, 1, 1, 5).setValues([[email, nombre, ahora, ahora, 0]]);
   else { if (nombre) sh.getRange(i + 2, 2).setValue(nombre); sh.getRange(i + 2, 4).setValue(ahora); }
+  cacheDel_(ck_(ig, 'cuentas'));
   c.put(k, '1', 600);
 }
 
 /** Lista para el Dueño: las cuentas de la pestaña más los admins que todavía no iniciaron sesión. */
-function cuentas_(ig) {
+// Las filas de la pestaña se guardan en la caché del motor (abrir la planilla tarda 1-2 s); se borra al anotar una
+// cuenta. Así la lista sale rápido aunque haya cientos de cuentas.
+function filasCuentas_(ig) {
+  const k = ck_(ig, 'cuentas'), c = cacheGet_(k); if (c) return c;
   const sh = hojaCuentas_(planilla_(ig), false), out = [], vistos = {};
   const iso = v => v instanceof Date ? v.toISOString() : (v ? String(v) : '');
   if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 5).getValues().forEach(r => {
     const email = String(r[0]).trim().toLowerCase(); if (!email || vistos[email]) return; vistos[email] = 1;
     out.push({ email, nombre: String(r[1] || ''), primera: iso(r[2]), ultima: iso(r[3]), cargadas: +r[4] || 0 });
   });
+  cachePut_(k, out); return out;
+}
+function cuentas_(ig) {
+  const out = filasCuentas_(ig).map(x => Object.assign({}, x)), vistos = {};
+  out.forEach(x => { vistos[x.email] = 1; });
   [duenioDe_(ig)].concat(ig.admins || []).forEach(a => { a = String(a).toLowerCase();
     if (a && !vistos[a]) { vistos[a] = 1; out.push({ email: a, nombre: '', primera: '', ultima: '', cargadas: 0 }); } });
   out.forEach(x => { x.rol = rolDe_(ig, x.email); });
