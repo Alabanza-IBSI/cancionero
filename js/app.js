@@ -210,13 +210,16 @@ const segs = h => decodeURIComponent((h || '').replace(/^#/, '') || '/').split('
 const INICIO = '#/inicio';
 // Id de la reunión que se abrió desde el Inicio (dura en una recarga, como la ruta).
 let DESDE_INICIO = (() => { try { return sessionStorage.getItem('cancionero:desdeInicio') || ''; } catch (e) { return ''; } })();
+// Canción abierta desde Revisiones pendientes (01-12-2026, pedido por Lautaro): su flecha vuelve a Revisiones.
+let DESDE_REV = (() => { try { return sessionStorage.getItem('cancionero:desdeRev') || ''; } catch (e) { return ''; } })();
+const desdeRev = id => { DESDE_REV = id || ''; try { sessionStorage.setItem('cancionero:desdeRev', DESDE_REV); } catch (e) {} };
 const desdeInicio = id => { DESDE_INICIO = id || ''; try { sessionStorage.setItem('cancionero:desdeInicio', DESDE_INICIO); } catch (e) {} };
 const esPasada = r => !!r && !(r.fecha >= isoOf(new Date()));   // sin fecha cuenta como pasada (va al Historial)
 const padre = h => {
   const p = segs(h);
   if (!p.length || p[0] === 'inicio') return null;
   if (p.length === 1) return p[0] === 'historial' ? '#/reuniones' : INICIO;      // canciones, reuniones, ajustes
-  if (p[0] === 'cancion') return '#/canciones';                                  // la canción y su vista: mismo nivel
+  if (p[0] === 'cancion') return DESDE_REV && DESDE_REV === p[1] ? '#/ajustes/revisiones' : '#/canciones';                                  // la canción y su vista: mismo nivel
   if (p[0] === 'canciones') return '#/canciones';                                // cargar canción
   if (p[0] === 'ajustes') return p.length === 2 ? '#/ajustes' : '#/ajustes/revisiones';   // revisiones y corregir
   if (p[0] === 'reuniones') return '#/reuniones';                                // nueva reunión
@@ -263,7 +266,7 @@ function esRecarga() {
   return tipo === 'reload' && ruta != null;
 }
 function navInit() {
-  if (!esRecarga()) { desdeInicio(''); history.replaceState(null, '', location.pathname + location.search + INICIO); }
+  if (!esRecarga()) { desdeInicio(''); desdeRev(''); history.replaceState(null, '', location.pathname + location.search + INICIO); }
   const h = location.hash || INICIO;
   if (history.state && history.state.nav) { NIVEL = history.state.d;   // recarga: el historial ya está armado
     if (history.state.capa) { IGNORAR++; history.back(); }               // se recargó con una ventana abierta: ya no está
@@ -709,7 +712,7 @@ function songList() {
     if (!reduced()) res.animate([{ opacity: .35 }, { opacity: 1 }], { duration: 160, easing: EASE });
   };
   q.oninput = paint; paint();
-  res.onclick = e => { const b = e.target.closest('[data-id]'); if (b) go('#/cancion/' + b.dataset.id); };
+  res.onclick = e => { const b = e.target.closest('[data-id]'); if (b) { desdeRev(''); } if (b) go('#/cancion/' + b.dataset.id); };
 }
 
 function pickMode(s) {
@@ -2224,7 +2227,7 @@ function revisiones() {
     const err = m => { $('#rve').textContent = m; };
     const carga = id => C.find(x => x.id === id);
     const zona = id => box.querySelector(`li[data-c="${CSS.escape(id)}"] .rva`);
-    $$('[data-ver]').forEach(b => b.onclick = () => { const s = songBy(b.dataset.ver); if (s) go('#/cancion/' + s.id); else err('Esa canción todavía no está en la lista: actualizá y probá de nuevo.'); });
+    $$('[data-ver]').forEach(b => b.onclick = () => { const s = songBy(b.dataset.ver); if (s) desdeRev(s.id); if (s) go('#/cancion/' + s.id); else err('Esa canción todavía no está en la lista: actualizá y probá de nuevo.'); });
     $$('[data-cor]').forEach(b => b.onclick = () => {
       const c = carga(b.dataset.cor), d = c.datos || {};
       CORRIGE = { revisa: c.id, datos: { titulo: d.titulo || '', interprete: d.interprete || '', tono: d.tono || '', bpm: d.bpm ? String(d.bpm) : '', link: d.link || '' },
@@ -2251,7 +2254,7 @@ function revisiones() {
     });
     $$('[data-pd]').forEach(b => b.onclick = async () => { b.disabled = true;
       try { await ds.descartarPedido(ADMIN.token, b.dataset.pd); recargar(); } catch (x) { b.disabled = false; err(x.message); } });
-    $$('[data-pb]').forEach(b => b.onclick = () => { const s = songBy(b.dataset.pb); if (s) go('#/cancion/' + s.id); else err('Esa canción ya no está.'); });
+    $$('[data-pb]').forEach(b => b.onclick = () => { const s = songBy(b.dataset.pb); if (s) { desdeRev(s.id); go('#/cancion/' + s.id); } else err('Esa canción ya no está.'); });
   };
   const recargar = () => ds.revisiones(ADMIN.token).then(r => { if (document.body.dataset.screen === 'revisiones') pintar(r); })
     .catch(x => { if (x.code === 'admin') setAdmin(null); box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
@@ -2628,7 +2631,7 @@ function cargar() {
       }
       if (r.cancion) { ds.refresh && ds.refresh(); aplicar([...SONGS.filter(s => s.id !== r.cancion.id), r.cancion], REG, SES, PERS); }
       toast(r.estado === 'solo-letra' ? 'Publicada solo con la letra: no se reconocieron los acordes.' : 'Publicada. Se ve como “Nueva · sin revisar”.');
-      go('#/cancion/' + r.id);
+      desdeRev(''); go('#/cancion/' + r.id);
     } catch (x) {
       b.disabled = false; b.textContent = 'Publicar';
       if (x.code === 'cuenta' || x.code === 'admin') { setAdmin(null); cargar(); return; }
