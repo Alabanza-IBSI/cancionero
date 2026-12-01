@@ -758,3 +758,13 @@ body:not([data-screen="ajustes"]) .status { display: none; }
 .pdb button { min-height: 36px; padding: 0 12px; font-size: 14px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--card); color: var(--ink); }
 .pdb .danger-l { color: var(--danger); }
 .cgintro { margin: 4px 0 6px; padding: 12px 14px; border-radius: var(--r-in); background: var(--card); border: 1px solid var(--line); font-size: 15px; line-height: 1.45; color: var(--ink); }
+
+/* Revisiones pendientes (fase 7, v118): numerito en Ajustes y en el engranaje del Inicio; lista de cargas. */
+.rvn { display: inline-grid; place-items: center; min-width: 1.4em; height: 1.4em; padding: 0 .35em; border-radius: 999px; background: var(--acc); color: var(--on-acc); font: 700 .75rem/1 var(--f-ui); }
+.pdb .primary { margin: 0; min-height: 36px; background: var(--acc); color: var(--on-acc); border: 0; font-size: 14px; }
+.gear .rvn { position: absolute; top: 4px; right: 2px; font-size: .65rem; }
+.rvbtn { display: flex; align-items: center; gap: .5em; margin-top: 1rem; }
+.rvl .pdb { flex-wrap: wrap; }
+.rvorig { margin: .3em 0; }
+.rvorig summary { cursor: pointer; color: var(--acc); font-size: .9em; }
+.rvorig pre { max-height: 50vh; overflow: auto; white-space: pre; font: .8rem/1.35 ui-monospace, monospace; background: var(--acc-soft); padding: .6em; border-radius: 8px; }

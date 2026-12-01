@@ -97,6 +97,10 @@ export class ApiDataSource {
   pedirBorrar(idToken, id, motivo) { return this._post('pedirBorrar', { idToken, id, motivo }); }
   pedidos(idToken) { return this._post('pedidos', { idToken }); }
   descartarPedido(idToken, pid) { return this._post('descartarPedido', { idToken, pid }); }
+  revisiones(idToken) { return this._post('revisiones', { idToken }); }
+  aprobarCarga(idToken, id, cambio) { return this._post('aprobarCarga', { idToken, id, ...(cambio || {}) }); }
+  rechazarCarga(idToken, id, motivo) { return this._post('rechazarCarga', { idToken, id, motivo }); }
+  misCargasDetalle(idToken) { return this._post('misCargas', { idToken, detalle: true }); }
   avisosLeidos(idToken) { return this._post('avisosLeidos', { idToken }); }
   /** Solo Dueño: marca o saca Administrador. Devuelve las cuentas. */
   nombrarAdmin(idToken, email, admin) { return this._post('nombrarAdmin', { idToken, email, admin }); }

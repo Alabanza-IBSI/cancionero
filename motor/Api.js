@@ -140,10 +140,13 @@ function doPost(e) {
         if (!adm && !esCargaPropia_(ig, String(b.id || ''), t.email)) throw apiError_('Solo un administrador o quien la cargó (mientras esté sin revisar) puede borrarla.', 'admin');
         return conLock_(() => borrarCancion_(ig, b.id, t.email));
       }
-      case 'misCargas': { const t = verificarCuenta_(b.idToken); return cargas_(ig).filter(x => x.email === t.email && x.song && (x.estado === 'publicada' || x.estado === 'solo-letra')).map(x => x.id); }
+      case 'misCargas': { const t = verificarCuenta_(b.idToken); if (b.detalle) return misCargasDetalle_(ig, t.email); return cargas_(ig).filter(x => x.email === t.email && x.song && (x.estado === 'publicada' || x.estado === 'solo-letra')).map(x => x.id); }
       case 'pedirBorrar': { const t = verificarCuenta_(b.idToken); return conLock_(() => pedirBorrar_(ig, b.id, t.email, t.nombre, b.motivo)); }
       case 'pedidos': verificarAdmin_(ig, b.idToken); return pedidos_(ig).filter(p => !p.resuelto);
       case 'descartarPedido': { const e = verificarAdmin_(ig, b.idToken); return conLock_(() => descartarPedido_(ig, String(b.pid || ''), e)); }
+      case 'revisiones': verificarAdmin_(ig, b.idToken); return { cargas: revisiones_(ig), pedidos: pedidos_(ig).filter(p => !p.resuelto) };
+      case 'aprobarCarga': { const e = verificarAdmin_(ig, b.idToken); return conLock_(() => aprobarCarga_(ig, String(b.id || ''), e, b)); }
+      case 'rechazarCarga': { const e = verificarAdmin_(ig, b.idToken); return conLock_(() => rechazarCarga_(ig, String(b.id || ''), e, b.motivo)); }
       case 'publicar': { const t = verificarCuenta_(b.idToken); return conLock_(() => publicarCarga_(ig, t.email, t.nombre, b)); }
       case 'cuentas': verificarDuenio_(ig, b.idToken); return cuentas_(ig);
       case 'avisos': verificarDuenio_(ig, b.idToken); return avisos_(ig);

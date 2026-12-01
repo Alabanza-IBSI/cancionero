@@ -218,6 +218,7 @@ const padre = h => {
   if (p.length === 1) return p[0] === 'historial' ? '#/reuniones' : INICIO;      // canciones, reuniones, ajustes
   if (p[0] === 'cancion') return '#/canciones';                                  // la canción y su vista: mismo nivel
   if (p[0] === 'canciones') return '#/canciones';                                // cargar canción
+  if (p[0] === 'ajustes') return p.length === 2 ? '#/ajustes' : '#/ajustes/revisiones';   // revisiones y corregir
   if (p[0] === 'reuniones') return '#/reuniones';                                // nueva reunión
   if (p[0] === 'reunion' && p.length === 2) return DESDE_INICIO === p[1] ? INICIO : esPasada(sesBy(p[1])) ? '#/historial' : '#/reuniones';
   if (p[0] === 'reunion') return '#/' + p.slice(0, -1).join('/');
@@ -231,6 +232,7 @@ const nombreDe = h => {
   if (p[0] === 'canciones') return 'Canciones';
   if (p[0] === 'reuniones') return 'Reuniones';
   if (p[0] === 'historial') return 'Historial';
+  if (p[0] === 'ajustes') return p.length === 1 ? 'Ajustes' : 'Revisiones';
   if (p[0] === 'reunion') { const r = sesBy(p[1]); return p[2] === 'editar' ? 'Editar reunión' : r ? nombreSes(r) : 'Reunión'; }
   return 'Volver';
 };
@@ -581,7 +583,7 @@ function pantalla() {
   {
     if (!p.length || p[0] === 'inicio') return inicio();
     if (p[0] === 'canciones') return p[1] === 'cargar' ? cargar() : songList();
-    if (p[0] === 'ajustes') return settings();
+    if (p[0] === 'ajustes') return p[1] !== 'revisiones' ? settings() : p[2] === 'corregir' && CORRIGE ? cargar() : revisiones();
     if (p[0] === 'reuniones') return p[1] === 'nueva' ? newSes() : sesList();
     if (p[0] === 'historial') return historial();
     if (p[0] === 'cancion') { const s = songBy(p[1]); if (!s) return songList(); return p[2] ? openSheet(s, p[2], null) : pickMode(s); }
@@ -672,6 +674,7 @@ const modeChooser = () => `<div class="mode">
 // Arriba, dos accesos grandes (Canciones y Reuniones); abajo, la próxima reunión, que se toca y entra directo.
 const proxima = () => { const today = isoOf(new Date()); return [...SES].filter(r => r.fecha >= today).sort((a, b) => a.fecha.localeCompare(b.fecha))[0]; };
 function inicio() {
+  contarRevisiones();
   setTabs('inicio');
   const today = isoOf(new Date()), next = proxima();
   const daysTo = next ? Math.round((new Date(next.fecha + 'T00:00') - new Date(today + 'T00:00')) / 864e5) : 0;
@@ -2071,7 +2074,8 @@ function settings() {
     return; }
   const sesion = `<div class="sesion"><p class="hint">Ingresaste como <b>${esc(ADMIN.email)}</b> · ${esc(ROLES[ADMIN.rol] || ADMIN.rol)}</p><button type="button" id="out">Cerrar sesión</button></div>`;
   if (!esAdmin()) {
-    box.innerHTML = sesion;
+    box.innerHTML = '<h3 class="ctah">Mis canciones cargadas</h3><div id="mcs"><p class="hint">Cargando…</p></div>' + sesion;
+    misCargasUI();
     $('#out').onclick = () => { setAdmin(null); window.google?.accounts?.id?.disableAutoSelect(); settings(); };
     return;
   }
@@ -2079,11 +2083,12 @@ function settings() {
   box.innerHTML = `<button type="button" class="primary" id="imp">Importar canciones de Drive</button>
     <p class="hint">Convierte los Word de “Letra y Acordes”. Solo procesa los nuevos o modificados; si son muchos puede tardar varios minutos.</p>
     <div id="res" role="status"></div>
-    <h3 class="ctah" id="pdh">Pedidos de borrar</h3><div id="pds"><p class="hint">Cargando…</p></div>
+    <button type="button" class="rvbtn" id="rvb">Revisiones pendientes${REV_N ? ` <span class="rvn">${REV_N}</span>` : ''}</button>
     ${ADMIN.rol === 'duenio' ? '<h3 class="ctah" id="avh">Avisos</h3><div id="avs"><p class="hint">Cargando…</p></div>' : ''}
     ${ADMIN.rol === 'duenio' ? '<h3 class="ctah">Cuentas</h3><div id="ctas"><p class="hint">Cargando…</p></div>' : ''}
     ${sesion}`;
-  pedidosBorrar();
+  $('#rvb').onclick = () => go('#/ajustes/revisiones');
+  contarRevisiones(true);
   if (ADMIN.rol === 'duenio') { avisosDuenio(); cuentasDuenio(); }
   $('#out').onclick = () => { setAdmin(null); window.google?.accounts?.id?.disableAutoSelect(); settings(); };
   $('#imp').onclick = async () => {
@@ -2171,21 +2176,102 @@ function activarBorrar(s) {
     };
   };
 }
-// Pedidos de borrar, para Dueño y Administradores (en Ajustes → Administración).
-function pedidosBorrar() {
-  const box = $('#pds'); if (!box) return;
-  const pintar = L => {
-    $('#pdh').textContent = L.length ? `Pedidos de borrar (${L.length})` : 'Pedidos de borrar';
-    if (!L.length) { box.innerHTML = '<p class="hint">Sin pedidos.</p>'; return; }
-    box.innerHTML = `<ul class="ctas avs">${L.map(p => `<li class="nuevo"><div class="ctan">
-      <b>${esc(p.titulo)}${p.interprete ? ' · ' + esc(p.interprete) : ''}</b>
-      <span>${esc(p.nombre || p.quien)}${p.motivo ? ': «' + esc(p.motivo) + '»' : ''} · ${esc(fechaHora(p.fecha))}</span>
-      <span class="pdb"><button type="button" class="danger-l" data-pb="${esc(p.cancion)}">Ver canción</button><button type="button" data-pd="${esc(p.id)}">Descartar</button></span></div></li>`).join('')}</ul><p class="err" id="pde" role="alert"></p>`;
+// ---------- Revisiones pendientes (fase 7, SPEC §13.4) ----------
+// Dueño y Administrador: las cargas sin revisar (publicadas, solo letra y no publicadas) y los pedidos de borrar.
+// Cada carga: ver la canción, ver el texto como se pegó, Corregir (abre el armador con lo pegado), Aprobar o Rechazar
+// (motivo opcional, que ve quien la cargó). Aprobar saca "Nueva · sin revisar"; rechazar la saca de la app.
+// El numerito (cuántas hay) va en el botón de Ajustes del Inicio y en Ajustes.
+let REV_N = 0, REV_AT = 0, CORRIGE = null;
+const ESTADO_CARGA = { publicada: 'Publicada', 'solo-letra': 'Publicada solo con la letra', guardada: 'No publicada (no se leyó la letra)' };
+function pintarNumerito() {
+  const g = document.querySelector('.gear'); if (!g) return;
+  let n = g.querySelector('.rvn');
+  if (!REV_N) { n && n.remove(); return; }
+  if (!n) { n = document.createElement('span'); n.className = 'rvn'; g.append(n); }
+  n.textContent = REV_N > 99 ? '99+' : REV_N;
+  g.setAttribute('aria-label', `Ajustes (${REV_N} revisiones pendientes)`);
+}
+function contarRevisiones(ya) {
+  if (DEMO || !ds.revisiones || !esAdmin() || !ADMIN || ADMIN.exp * 1000 < Date.now() + 60000) { REV_N = 0; pintarNumerito(); return; }
+  if (!ya && Date.now() - REV_AT < 120000) { pintarNumerito(); return; }
+  REV_AT = Date.now();
+  ds.revisiones(ADMIN.token).then(r => { REV_N = r.cargas.length + r.pedidos.length; pintarNumerito();
+    const b = $('#rvb'); if (b) b.innerHTML = `Revisiones pendientes${REV_N ? ` <span class="rvn">${REV_N}</span>` : ''}`; }).catch(() => {});
+}
+function revisiones() {
+  setTabs(null); document.body.dataset.screen = 'revisiones';
+  app.innerHTML = `${back()}<h2 class="title">Revisiones pendientes</h2><div id="rvs"><p class="hint">Cargando…</p></div>`;
+  if (DEMO || !esAdmin() || !ADMIN || ADMIN.exp * 1000 < Date.now() + 60000) { $('#rvs').innerHTML = '<p class="hint">Iniciá sesión como administrador en Ajustes.</p>'; return; }
+  const box = $('#rvs');
+  const pintar = r => {
+    REV_N = r.cargas.length + r.pedidos.length; REV_AT = Date.now(); pintarNumerito();
+    const C = r.cargas, Pd = r.pedidos;
+    box.innerHTML = `<h3 class="ctah">Canciones cargadas${C.length ? ` (${C.length})` : ''}</h3>
+      ${C.length ? `<ul class="ctas rvl">${C.map(c => `<li data-c="${esc(c.id)}"><div class="ctan">
+        <b>${esc(c.titulo)}${c.datos && c.datos.interprete ? ' · ' + esc(c.datos.interprete) : ''}</b>
+        <span>${esc(ESTADO_CARGA[c.estado] || c.estado)}${c.motivo && c.estado !== 'publicada' ? ' · ' + esc(c.motivo) : ''}</span>
+        <span>${esc(c.nombre || c.email)}${c.nombre ? ' (' + esc(c.email) + ')' : ''} · ${esc(fechaHora(c.fecha))}</span>
+        <details class="rvorig"><summary>Texto como se pegó</summary><pre>${esc(c.original || c.texto || '')}</pre></details>
+        <span class="pdb">${c.estado !== 'guardada' ? `<button type="button" data-ver="${esc(c.id)}">Ver canción</button>` : ''}<button type="button" data-cor="${esc(c.id)}">Corregir</button>
+          ${c.estado !== 'guardada' ? `<button type="button" class="primary" data-apr="${esc(c.id)}">Aprobar</button>` : ''}<button type="button" class="danger-l" data-rec="${esc(c.id)}">Rechazar</button></span>
+        <div class="rva"></div></div></li>`).join('')}</ul>` : '<p class="hint">No hay canciones para revisar.</p>'}
+      <h3 class="ctah">Pedidos de borrar${Pd.length ? ` (${Pd.length})` : ''}</h3>
+      ${Pd.length ? `<ul class="ctas avs">${Pd.map(p => `<li class="nuevo"><div class="ctan">
+        <b>${esc(p.titulo)}${p.interprete ? ' · ' + esc(p.interprete) : ''}</b>
+        <span>${esc(p.nombre || p.quien)}${p.motivo ? ': «' + esc(p.motivo) + '»' : ''} · ${esc(fechaHora(p.fecha))}</span>
+        <span class="pdb"><button type="button" class="danger-l" data-pb="${esc(p.cancion)}">Ver canción</button><button type="button" data-pd="${esc(p.id)}">Descartar</button></span></div></li>`).join('')}</ul>` : '<p class="hint">Sin pedidos.</p>'}
+      <p class="err" id="rve" role="alert"></p>`;
+    const err = m => { $('#rve').textContent = m; };
+    const carga = id => C.find(x => x.id === id);
+    const zona = id => box.querySelector(`li[data-c="${CSS.escape(id)}"] .rva`);
+    $$('[data-ver]').forEach(b => b.onclick = () => { const s = songBy(b.dataset.ver); if (s) go('#/cancion/' + s.id); else err('Esa canción todavía no está en la lista: actualizá y probá de nuevo.'); });
+    $$('[data-cor]').forEach(b => b.onclick = () => {
+      const c = carga(b.dataset.cor), d = c.datos || {};
+      CORRIGE = { revisa: c.id, datos: { titulo: d.titulo || '', interprete: d.interprete || '', tono: d.tono || '', bpm: d.bpm ? String(d.bpm) : '', link: d.link || '' },
+        partes: [], modo: 'm', forma: 'pegar', pegado: c.texto || c.original || '', reconocido: false };
+      go('#/ajustes/revisiones/corregir');
+    });
+    $$('[data-apr]').forEach(b => b.onclick = async () => {
+      b.disabled = true; err('');
+      try { const r2 = await ds.aprobarCarga(ADMIN.token, b.dataset.apr); actualizarCancion(r2.cancion); toast('Aprobada.'); recargar(); }
+      catch (x) { b.disabled = false; if (x.code === 'admin') setAdmin(null); err(x.message); }
+    });
+    $$('[data-rec]').forEach(b => b.onclick = () => {
+      const c = carga(b.dataset.rec), a = zona(c.id);
+      a.innerHTML = `<div class="askf confirm peligro" role="dialog" aria-label="Rechazar"><p class="cq">¿Rechazar “${esc(c.titulo)}”? Deja de verse en la app. ¿Por qué? (opcional; lo ve quien la cargó)</p>
+        <textarea id="rvm" rows="2" maxlength="300" placeholder="Por ejemplo: ya estaba cargada"></textarea>
+        <div class="cbtn"><button type="button" class="neutro" id="n">Cancelar</button><button type="button" class="danger" id="y">Rechazar</button></div></div>`;
+      abrirAviso(a); $('#rvm').focus();
+      a.querySelector('#n').onclick = () => cerrarAviso(a);
+      a.querySelector('#y').onclick = async e => {
+        e.target.disabled = true;
+        try { await ds.rechazarCarga(ADMIN.token, c.id, $('#rvm').value); SONGS = SONGS.filter(x => x.id !== c.id); armarGrupos(); ds.refresh && ds.refresh().catch(() => {}); toast('Rechazada.'); recargar(); }
+        catch (x) { e.target.disabled = false; if (x.code === 'admin') setAdmin(null); err(x.message); }
+      };
+    });
     $$('[data-pd]').forEach(b => b.onclick = async () => { b.disabled = true;
-      try { pintar(await ds.descartarPedido(ADMIN.token, b.dataset.pd)); } catch (x) { b.disabled = false; $('#pde').textContent = x.message; } });
-    $$('[data-pb]').forEach(b => b.onclick = () => { const s = songBy(b.dataset.pb); if (s) go('#/cancion/' + s.id); else $('#pde').textContent = 'Esa canción ya no está.'; });
+      try { await ds.descartarPedido(ADMIN.token, b.dataset.pd); recargar(); } catch (x) { b.disabled = false; err(x.message); } });
+    $$('[data-pb]').forEach(b => b.onclick = () => { const s = songBy(b.dataset.pb); if (s) go('#/cancion/' + s.id); else err('Esa canción ya no está.'); });
   };
-  ds.pedidos(ADMIN.token).then(pintar).catch(x => { box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
+  const recargar = () => ds.revisiones(ADMIN.token).then(r => { if (document.body.dataset.screen === 'revisiones') pintar(r); })
+    .catch(x => { if (x.code === 'admin') setAdmin(null); box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
+  recargar();
+}
+/** Canción aprobada o corregida: reemplaza a la de la lista (sin la marca "Nueva"). */
+function actualizarCancion(c) {
+  if (!c) return;
+  aplicar([...SONGS.filter(s => s.id !== c.id), c], REG, SES, PERS);
+  ds.refresh && ds.refresh().catch(() => {});
+}
+// "Mis canciones cargadas" (Usuario, en Ajustes → Cuenta): estado de cada una y, si la rechazaron, el motivo.
+const ESTADO_MIA = { publicada: 'Sin revisar', 'solo-letra': 'Sin revisar (solo la letra)', guardada: 'No publicada: la va a revisar un administrador', aprobada: 'Aprobada', rechazada: 'Rechazada' };
+function misCargasUI() {
+  const box = $('#mcs'); if (!box || !ds.misCargasDetalle) return;
+  ds.misCargasDetalle(ADMIN.token).then(L => {
+    box.innerHTML = L.length ? `<ul class="ctas">${L.map(c => `<li><div class="ctan"><b>${esc(c.titulo)}</b>
+      <span>${esc(ESTADO_MIA[c.estado] || c.estado)}${c.estado === 'rechazada' && c.rechazo ? ': «' + esc(c.rechazo) + '»' : ''} · ${esc(fechaHora(c.fecha))}</span></div></li>`).join('')}</ul>`
+      : '<p class="hint">Todavía no cargaste canciones.</p>';
+  }).catch(x => { box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
 }
 
 // ---------- Avisos (solo Dueño, SPEC §13.5, fase 3) ----------
@@ -2242,8 +2328,8 @@ const CARGA_KEY = 'cancionero.carga';
 const TIPOS_PARTE = ['Intro', 'Estrofa', 'Precoro', 'Coro', 'Puente', 'Inter', 'Final'];
 const cargaNueva = () => ({ datos: { titulo: '', interprete: '', tono: '', bpm: '', link: '' }, partes: [], modo: 'm', forma: 'pegar', pegado: '', reconocido: false });
 let BORRADOR = null;
-const leerCarga = () => { if (BORRADOR) return BORRADOR; try { BORRADOR = JSON.parse(localStorage.getItem(CARGA_KEY)); } catch (e) {} if (!BORRADOR || !Array.isArray(BORRADOR.partes)) BORRADOR = cargaNueva(); return BORRADOR; };
-const guardarCarga = () => { try { localStorage.setItem(CARGA_KEY, JSON.stringify(BORRADOR)); } catch (e) {} };
+const leerCarga = () => { if (CORRIGE) return CORRIGE; if (BORRADOR) return BORRADOR; try { BORRADOR = JSON.parse(localStorage.getItem(CARGA_KEY)); } catch (e) {} if (!BORRADOR || !Array.isArray(BORRADOR.partes)) BORRADOR = cargaNueva(); return BORRADOR; };
+const guardarCarga = () => { if (CORRIGE && location.hash.includes('/corregir')) return; try { localStorage.setItem(CARGA_KEY, JSON.stringify(BORRADOR)); } catch (e) {} };
 const idParte = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 
 /** Nombre de cada parte: numeración automática por tipo (Estrofa 1, Estrofa 2) si hay más de una; las repetidas, el de su original. */
@@ -2333,9 +2419,11 @@ function cargar() {
     botonGoogle(() => { pedirRol().catch(() => {}); cargar(); });
     return;
   }
+  const rev = /corregir/.test(location.hash) && CORRIGE;
+  if (!rev) CORRIGE = null;
   const C = leerCarga(), d = C.datos;
-  app.innerHTML = `${back()}<h2 class="title">Cargar canción</h2>
-    <p class="cgintro">Cargala con ganas y sin apuro: revisá que la letra, los acordes y las partes queden bien antes de publicar. Una canción bien cargada le ahorra trabajo a todo el equipo y es parte del crecimiento del ministerio.</p>
+  app.innerHTML = `${back()}<h2 class="title">${rev ? 'Corregir canción cargada' : 'Cargar canción'}</h2>
+    ${rev ? '<p class="hint">Corregí lo que haga falta y tocá “Guardar y aprobar”. No cambia nada hasta entonces.</p>' : '<p class="cgintro">Cargala con ganas y sin apuro: revisá que la letra, los acordes y las partes queden bien antes de publicar. Una canción bien cargada le ahorra trabajo a todo el equipo y es parte del crecimiento del ministerio.</p>'}
     <form class="form cgdat" id="cgf" novalidate autocomplete="off">
       <label>Nombre<input id="cg-titulo" value="${esc(d.titulo)}" maxlength="120"></label>
       <p class="hint cgver" id="cg-ver" role="status" hidden></p>
@@ -2363,10 +2451,10 @@ function cargar() {
     <div class="seg" role="radiogroup" aria-label="Vista previa">${[['m', 'Músico'], ['c', 'Cantante']].map(([v, t]) => `<button type="button" role="radio" data-cgm="${v}" aria-checked="${C.modo === v}">${t}</button>`).join('')}</div>
     <div class="cgpv" id="cg-pv"></div>
     <details class="cgav" id="cg-avd" hidden><summary id="cg-avs"></summary><ul class="acav" id="cg-av"></ul></details>
-    <div class="cgfin"><button type="button" class="primary" id="cg-pub">Publicar</button>
-      <p class="hint">Se ve al instante en la app con la marca “Nueva · sin revisar”, hasta que la revise un administrador. Mientras no la publiques, queda guardada en este teléfono.</p>
+    <div class="cgfin"><button type="button" class="primary" id="cg-pub">${rev ? 'Guardar y aprobar' : 'Publicar'}</button>
+      ${rev ? '' : `<p class="hint">Se ve al instante en la app con la marca “Nueva · sin revisar”, hasta que la revise un administrador. Mientras no la publiques, queda guardada en este teléfono.</p>`}
       <div id="cg-pres" role="status"></div>
-      <button type="button" class="cgborrar" id="cg-del">Empezar de nuevo</button></div>`;
+      ${rev ? '' : '<button type="button" class="cgborrar" id="cg-del">Empezar de nuevo</button>'}</div>`;
 
   const datos = () => { ['titulo', 'interprete', 'tono', 'bpm', 'link'].forEach(k => { d[k] = $('#cg-' + k).value; }); };
   // Nombre que ya existe: "¿Es otra versión?" (regla de versiones, SPEC §0: versión distinta solo con otro intérprete o
@@ -2452,7 +2540,7 @@ function cargar() {
   $('#cg-tono').addEventListener('input', e => { const t = e.target, v = t.value, n = v.charAt(0).toUpperCase() + v.slice(1);
     if (n !== v) { const p = t.selectionStart; t.value = n; t.setSelectionRange(p, p); datos(); } }, true);
   $$('[data-cgm]').forEach(b => b.onclick = () => { C.modo = b.dataset.cgm; $$('[data-cgm]').forEach(x => x.setAttribute('aria-checked', String(x === b))); cambio(); });
-  $('#cg-del').onclick = () => {
+  if ($('#cg-del')) $('#cg-del').onclick = () => {
     const a = document.createElement('div'); a.className = 'cgask'; $('.cgfin').append(a);
     a.innerHTML = confirmHTML('¿Borrar todo lo que armaste y empezar de nuevo?', 'Sí, borrar', true); abrirAviso(a);
     a.querySelector('#y').onclick = () => { BORRADOR = cargaNueva(); guardarCarga(); cargar(); };
@@ -2520,6 +2608,13 @@ function cargar() {
       };
       return;
     }
+    if (rev) {
+      b.disabled = true; b.textContent = 'Guardando…'; out.innerHTML = '';
+      try { const r = await ds.aprobarCarga(ADMIN.token, C.revisa, { datos: { ...d }, texto: textoCanonico(C) });
+        actualizarCancion(r.cancion); CORRIGE = null; REV_AT = 0; toast('Corregida y aprobada.'); go('#/ajustes/revisiones'); }
+      catch (x) { b.disabled = false; b.textContent = 'Guardar y aprobar'; if (x.code === 'admin') { setAdmin(null); } out.innerHTML = `<p class="err">${esc(x.message)}</p>`; }
+      return;
+    }
     const original = C.forma === 'pegar' && C.reconocido && (C.pegado || '').trim() ? C.pegado : textoCanonico(C);
     b.disabled = true; b.textContent = 'Publicando…'; out.innerHTML = '';
     try {
@@ -2541,6 +2636,7 @@ function cargar() {
     }
   };
   pintarPartes(); versiones(); pintarPrevia(); resumen();
+  if (rev && !C.reconocido && (C.pegado || '').trim()) reconocer();   // corregir: ya reconocida, lista para tocar
 }
 
 // ---------- Vista previa de un tema (Ajustes → Tema, v82) ----------
