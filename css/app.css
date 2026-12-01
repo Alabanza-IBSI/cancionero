@@ -620,6 +620,8 @@ svg .bk { fill: currentColor; stroke: none; }
 .cargarb { margin: 0 0 10px; font-weight: 600; font-size: 14px; min-height: 44px; padding: 0 14px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--card); color: var(--acc); }
 .cgdat { margin-top: 8px; }
 .cgforma { margin: 18px 0 4px; }
+.nueva { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .02em; padding: 1px 6px; border-radius: 99px; background: var(--acc); color: var(--card); vertical-align: 2px; }
+.nueva-m { margin-top: 4px; }
 #cg-pegar { display: grid; gap: 10px; justify-items: start; margin-top: 10px; }
 #cg-pegar[hidden], #cg-armar[hidden] { display: none; }
 #cg-pegar .hint { margin: 0; }

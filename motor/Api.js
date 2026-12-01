@@ -134,6 +134,7 @@ function doPost(e) {
         const n = registrarUso_(ig, r); r.registrada = true; guardarReunion_(ig, r); return n;
       });
       case 'miRol': { const t = verificarCuenta_(b.idToken); conLock_(() => anotarCuenta_(ig, t.email, t.nombre)); return { email: t.email, rol: rolDe_(ig, t.email) }; }
+      case 'publicar': { const t = verificarCuenta_(b.idToken); return conLock_(() => publicarCarga_(ig, t.email, t.nombre, b)); }
       case 'cuentas': verificarDuenio_(ig, b.idToken); return cuentas_(ig);
       case 'avisos': verificarDuenio_(ig, b.idToken); return avisos_(ig);
       case 'avisosLeidos': { verificarDuenio_(ig, b.idToken); return conLock_(() => avisosLeidos_(ig)); }

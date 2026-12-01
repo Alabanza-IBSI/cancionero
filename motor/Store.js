@@ -49,11 +49,14 @@ function escribirJson_(folder, nombre, data) {
 function cancionero_(ig) {
   const k = ck_(ig, 'cancionero');
   let c = medir_('cancionero-cache', () => cacheGet_(k));
-  if (c) return c;
-  c = medir_('cancionero-drive', () => leerJson_(datos_(ig), 'cancionero.json', null));
-  if (!c) throw apiError_('Todavía no se importaron las canciones de esta iglesia.', 'sin-canciones');
-  cachePut_(k, c);
-  return c;
+  if (!c) {
+    c = medir_('cancionero-drive', () => leerJson_(datos_(ig), 'cancionero.json', null));
+    if (!c) throw apiError_('Todavía no se importaron las canciones de esta iglesia.', 'sin-canciones');
+    cachePut_(k, c);
+  }
+  // Más las canciones cargadas desde la app y publicadas sin revisar (Cargas.js, SPEC §13.3).
+  const n = medir_('cargas', () => cancionesCargadas_(ig));
+  return n.length ? c.concat(n) : c;
 }
 
 // ---------- Planilla ----------

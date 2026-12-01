@@ -25,6 +25,17 @@ function anotarCuenta_(ig, email, nombre) {
   c.put(k, '1', 600);
 }
 
+/** Suma 1 a "canciones cargadas" de la cuenta (fase 6). Si la cuenta no está en la pestaña, la agrega. */
+function sumarCargada_(ig, email) {
+  respaldar_(ig);
+  const sh = hojaCuentas_(planilla_(ig), true), n = sh.getLastRow(), ahora = new Date();
+  const emails = n > 1 ? sh.getRange(2, 1, n - 1, 1).getValues().map(r => String(r[0]).toLowerCase()) : [];
+  const i = emails.indexOf(email);
+  if (i < 0) sh.getRange(n + 1, 1, 1, 5).setValues([[email, '', ahora, ahora, 1]]);
+  else { const c = sh.getRange(i + 2, 5); c.setValue((+c.getValue() || 0) + 1); }
+  cacheDel_(ck_(ig, 'cuentas'));
+}
+
 /** Lista para el Dueño: las cuentas de la pestaña más los admins que todavía no iniciaron sesión. */
 // Las filas de la pestaña se guardan en la caché del motor (abrir la planilla tarda 1-2 s); se borra al anotar una
 // cuenta. Así la lista sale rápido aunque haya cientos de cuentas.

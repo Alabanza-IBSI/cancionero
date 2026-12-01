@@ -622,7 +622,7 @@ addEventListener('online', paintStatus); addEventListener('offline', paintStatus
 // ---------- Componentes ----------
 // Una versión de un título con varias (otro intérprete o variante): el título sin variante y, abajo, cuál es.
 const songItem = ({ s, snip, who, ver }, attr) => `<li><button type="button" ${attr}="${esc(s.id)}" class="row${ver ? ' ver' : ''}">
-  <span class="row-main"><b>${esc(ver ? s.titulo.replace(VARIANTE, '') : s.titulo)}</b><small>${ver ? `<span class="vn">${esc(ver)}</span>` + (who ? ' · ' + esc(who) : snip ? ' · “' + esc(snip) + '”' : '') : who ? esc(who) : snip ? '“' + esc(snip) + '”' : esc(interp(s))}</small></span>
+  <span class="row-main"><b>${esc(ver ? s.titulo.replace(VARIANTE, '') : s.titulo)}${s.estado === 'nueva' ? ' <span class="nueva">Nueva</span>' : ''}</b><small>${ver ? `<span class="vn">${esc(ver)}</span>` + (who ? ' · ' + esc(who) : snip ? ' · “' + esc(snip) + '”' : '') : who ? esc(who) : snip ? '“' + esc(snip) + '”' : esc(interp(s))}</small></span>
   <span class="key">${esc(tonoInicial(s))}</span></button></li>`;
 
 // Flecha de volver: sube un nivel, al padre de la pantalla actual, y dice adónde ("← Inicio", "← Reuniones").
@@ -717,7 +717,7 @@ function pickMode(s) {
        <div class="hist-row"><span>Tono última vez</span><b class="kc">${esc(last.t)}</b></div>` : ''}
        ${names.length ? `<div class="hist-row pp"><label><span>Tono por persona</span> <select id="pp"><option value="">Elegir…</option>${names.map(p => `<option>${esc(p)}</option>`).join('')}</select></label><span id="ppo" aria-live="polite"></span></div>` : ''}</div>`;
   app.innerHTML = `${back()}
-  <header class="songhead"><div><h2 class="title">${esc(s.titulo)}</h2><p class="meta">${[esc(interp(s)), `${tonoMeta(s)}${s.bpm ? ' · ' + esc(s.bpm) + ' BPM' : ''}`].filter(Boolean).join(' · ')}${escuchar(s)}</p></div>${stamp(shOrig(s) ? keyAt(s, shOrig(s)) : s.tono, shOrig(s) ? (s.tonoOriginal ? 'Tono original' : 'Tono habitual') : !REP[s.id] ? (s.tonoOriginal && s.tono === String(s.tonoOriginal).split(/\s*[-→]\s*/)[0] ? 'Tono original' : 'Tono') : REP[s.id].regla === 1 ? 'Tono original' : REP[s.id].regla === 2 ? 'Tono más usado' : 'Tono original no registrado')}</header>
+  <header class="songhead"><div><h2 class="title">${esc(s.titulo)}</h2><p class="meta">${[esc(interp(s)), `${tonoMeta(s)}${s.bpm ? ' · ' + esc(s.bpm) + ' BPM' : ''}`].filter(Boolean).join(' · ')}${escuchar(s)}</p>${s.estado === 'nueva' ? `<p class="meta nueva-m"><span class="nueva">Nueva · sin revisar</span>${s.sinAcordes ? ' Sin acordes todavía.' : ''}</p>` : ''}</div>${stamp(shOrig(s) ? keyAt(s, shOrig(s)) : s.tono, shOrig(s) ? (s.tonoOriginal ? 'Tono original' : 'Tono habitual') : !REP[s.id] ? (s.tonoOriginal && s.tono === String(s.tonoOriginal).split(/\s*[-→]\s*/)[0] ? 'Tono original' : 'Tono') : REP[s.id].regla === 1 ? 'Tono original' : REP[s.id].regla === 2 ? 'Tono más usado' : 'Tono original no registrado')}</header>
   <p class="ask">¿Cómo la vas a usar?</p>${modeChooser()}${hist}${fichaDatos(s)}`;
   $$('[data-mode]').forEach(b => b.onclick = () => go(`#/cancion/${s.id}/${b.dataset.mode}`));
   $$('[data-dato]').forEach(b => b.onclick = () => editarDato(s, b.dataset.dato));
@@ -946,7 +946,7 @@ function hojaHTML(v, atras = back()) {
     + (ctx && ctx.quien ? `</p><p class="meta"><b>Dirige ${esc(ctx.quien)}</b>` : '');
   const html = `${atras}
   <article class="sheet">
-    <header class="songhead"><div><h2 class="title">${esc(s.titulo)}${puedeEd ? `<button type="button" class="edm${ed ? ' on' : ''}" id="edm" aria-pressed="${ed}" aria-label="${ed ? 'Salir del modo edición' : 'Editar letra y acordes'}" title="Editar letra y acordes">✎</button>` : ''}</h2><p class="meta">${meta}</p></div>
+    <header class="songhead"><div><h2 class="title">${esc(s.titulo)}${puedeEd ? `<button type="button" class="edm${ed ? ' on' : ''}" id="edm" aria-pressed="${ed}" aria-label="${ed ? 'Salir del modo edición' : 'Editar letra y acordes'}" title="Editar letra y acordes">✎</button>` : ''}</h2><p class="meta">${meta}</p>${s.estado === 'nueva' ? `<p class="meta nueva-m"><span class="nueva">Nueva · sin revisar</span>${mus && s.sinAcordes ? ' Sin acordes todavía.' : ''}</p>` : ''}</div>
       ${!mus ? '' : !c ? stamp(kd, shift !== shOrig(s) ? 'Ahora' : 'Tono') : enReu ? stamp(kd, 'Reunión')
         : `<button type="button" class="stamp volver" id="vreu" aria-label="Tono ${esc(kd)}. Volver al tono de la reunión, ${esc(kReu)}"><span class="stamp-k">${esc(kd)}</span><span class="stamp-l">↺ Volver a ${esc(kReu)}</span></button>`}</header>
     <div class="ctl ctl-c" role="toolbar" aria-label="Controles">${ctl}</div>
@@ -2159,7 +2159,7 @@ function cuentasDuenio() {
 // Con sesión de Google. Cada parte se pega como en los Word (acordes arriba de la letra) y se convierte con las mismas
 // reglas que el editor de partes (textoALineas). "Repetir parte" agrega solo el título ([Coro] x2), que en la app
 // muestra el contenido de la primera parte con ese nombre. Vista previa en vivo con la pantalla real (hojaHTML).
-// El borrador queda en este teléfono (localStorage) hasta publicarlo o borrarlo. Publicar llega en la fase 6.
+// El borrador queda en este teléfono (localStorage) hasta publicarlo o borrarlo. Publicar (fase 6): ver textoCanonico.
 const CARGA_KEY = 'cancionero.carga';
 const TIPOS_PARTE = ['Intro', 'Estrofa', 'Precoro', 'Coro', 'Puente', 'Interludio', 'Final'];
 const cargaNueva = () => ({ datos: { titulo: '', interprete: '', tono: '', bpm: '', link: '' }, partes: [], modo: 'm', forma: 'pegar', pegado: '', reconocido: false });
@@ -2194,6 +2194,21 @@ function armarCancion(C) {
   });
   return { song: { id: 'vista-carga', titulo: C.datos.titulo.trim() || 'Canción nueva', interprete: C.datos.interprete.trim(), tono: tono0,
     tonoOriginal: C.datos.tono.trim(), bpm: +C.datos.bpm || null, lineas, tonos: [tono0], modulante: false }, avisos };
+}
+
+/**
+ * Texto con el formato de los Word (SPEC §6): "Título [Tono]", cada parte con su título entre corchetes ("[Coro] x2")
+ * y los acordes arriba de la letra. Es lo que se publica: el motor lo convierte con el mismo conversor que los Word,
+ * y en la fase 8 es el contenido del Word al aprobar. Las partes repetidas van solo con su título.
+ */
+function textoCanonico(C) {
+  const nom = nombresPartes(C.partes), d = C.datos, tono = d.tono.trim() || tonoSugerido(C);
+  const out = [(d.titulo.trim() || 'Canción nueva') + (tono ? ' [' + tono + ']' : '')];
+  C.partes.forEach(p => {
+    out.push('', '[' + nom[p.id] + ']' + (p.rep > 1 ? ' x' + p.rep : ''));
+    if (!p.de) { const t = (p.texto || '').replace(/\r/g, '').replace(/^\s*\n|\s+$/g, ''); if (t) out.push(t); }
+  });
+  return out.join('\n');
 }
 
 /** Tono sugerido por todos los acordes (sugerirTono en js/music.js, el puntaje del motor): "G", o "G → A" si modula. */
@@ -2243,8 +2258,9 @@ function cargar() {
     <div class="seg" role="radiogroup" aria-label="Vista previa">${[['m', 'Músico'], ['c', 'Cantante']].map(([v, t]) => `<button type="button" role="radio" data-cgm="${v}" aria-checked="${C.modo === v}">${t}</button>`).join('')}</div>
     <ul class="acav" id="cg-av"></ul>
     <div class="cgpv" id="cg-pv"></div>
-    <div class="cgfin"><button type="button" class="primary" disabled>Publicar</button>
-      <p class="hint">Publicar llega en la próxima fase. Mientras tanto, lo que armes queda guardado en este teléfono.</p>
+    <div class="cgfin"><button type="button" class="primary" id="cg-pub">Publicar</button>
+      <p class="hint">Se ve al instante en la app con la marca “Nueva · sin revisar”, hasta que la revise un administrador. Mientras no la publiques, queda guardada en este teléfono.</p>
+      <div id="cg-pres" role="status"></div>
       <button type="button" class="cgborrar" id="cg-del">Empezar de nuevo</button></div>`;
 
   const datos = () => { ['titulo', 'interprete', 'tono', 'bpm', 'link'].forEach(k => { d[k] = $('#cg-' + k).value; }); };
@@ -2361,6 +2377,33 @@ function cargar() {
     a.innerHTML = confirmHTML('Ya hay partes armadas. ¿Reemplazarlas por lo que pegaste?', 'Sí, reemplazar'); abrirAviso(a);
     a.querySelector('#y').onclick = () => { cerrarAviso(a); reconocer(); };
     a.querySelector('#n').onclick = () => cerrarAviso(a);
+  };
+  // ---- Publicar (fase 6, SPEC §13.3): el motor convierte el texto con el formato de los Word y decide:
+  // bien → publicada; sin acordes → solo letra; sin letra → guardada para el administrador (no se publica).
+  $('#cg-pub').onclick = async () => {
+    const b = $('#cg-pub'), out = $('#cg-pres');
+    if (C.forma === 'pegar' && !C.reconocido && (C.pegado || '').trim()) reconocer();
+    if (!C.partes.length) { out.innerHTML = '<p class="err">No hay nada para publicar: pegá la canción o armá las partes.</p>'; return; }
+    if (!ADMIN || ADMIN.exp * 1000 < Date.now() + 60000) { setAdmin(null); cargar(); return; }
+    datos();
+    const original = C.forma === 'pegar' && C.reconocido && (C.pegado || '').trim() ? C.pegado : textoCanonico(C);
+    b.disabled = true; b.textContent = 'Publicando…'; out.innerHTML = '';
+    try {
+      const r = await ds.publicar(ADMIN.token, { datos: { ...d }, original, texto: textoCanonico(C) });
+      BORRADOR = cargaNueva(); guardarCarga();
+      if (r.estado === 'guardada') {
+        app.innerHTML = `${back()}<h2 class="title">Cargar canción</h2><section class="adm"><p>No pudimos leer la letra de la canción, así que todavía no se publicó.</p><p class="hint">Tu intento quedó guardado y un administrador lo va a revisar.</p><button type="button" class="primary" id="cg-volver">Volver a Canciones</button></section>`;
+        $('#cg-volver').onclick = () => go('#/canciones');
+        return;
+      }
+      if (r.cancion) { ds.refresh && ds.refresh(); aplicar([...SONGS.filter(s => s.id !== r.cancion.id), r.cancion], REG, SES, PERS); }
+      toast(r.estado === 'solo-letra' ? 'Publicada solo con la letra: no se reconocieron los acordes.' : 'Publicada. Se ve como “Nueva · sin revisar”.');
+      go('#/cancion/' + r.id);
+    } catch (x) {
+      b.disabled = false; b.textContent = 'Publicar';
+      if (x.code === 'cuenta' || x.code === 'admin') { setAdmin(null); cargar(); return; }
+      out.innerHTML = `<p class="err">${esc(x.message)}</p>`;
+    }
   };
   pintarPartes(); versiones(); pintarPrevia(); resumen();
 }

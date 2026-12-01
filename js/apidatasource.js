@@ -95,6 +95,7 @@ export class ApiDataSource {
   avisosLeidos(idToken) { return this._post('avisosLeidos', { idToken }); }
   /** Solo Dueño: marca o saca Administrador. Devuelve las cuentas. */
   nombrarAdmin(idToken, email, admin) { return this._post('nombrarAdmin', { idToken, email, admin }); }
+  publicar(idToken, carga) { return this._post('publicar', { idToken, ...carga }); }
   registrarUso(id, clave) { return this._post('registrarUso', { id, clave }); }
 
   info() { return this._get('info'); }
