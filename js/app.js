@@ -2039,7 +2039,7 @@ function settings() {
   if (!ADMIN) {
     // Botón propio "Iniciar sesión" (estilo de la app, sin el nombre de la cuenta): el botón de Google va encima,
     // invisible, así el toque lo recibe Google (es la única forma de abrir su ingreso sin el cartel emergente).
-    box.innerHTML = '<p class="hint">Con tu cuenta de Google. Si administrás el cancionero, ves además sus opciones.</p><div class="glog"><button type="button" class="primary" id="glog" tabindex="-1" aria-hidden="true">Iniciar sesión</button><div id="gbtn" class="gbtn"></div></div><p class="err" id="er" role="alert"></p>';
+    box.innerHTML = '<div class="glog"><button type="button" class="primary" id="glog" tabindex="-1" aria-hidden="true">Iniciar sesión</button><div id="gbtn" class="gbtn"></div></div><p class="err" id="er" role="alert"></p>';
     loadGsi().then(() => {
       google.accounts.id.initialize({ client_id: CONFIG.googleClientId, callback: r => { setAdmin(r.credential); settings(); } });
       const g = $('#gbtn');
