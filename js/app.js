@@ -216,6 +216,7 @@ const padre = h => {
   if (!p.length || p[0] === 'inicio') return null;
   if (p.length === 1) return p[0] === 'historial' ? '#/reuniones' : INICIO;      // canciones, reuniones, ajustes
   if (p[0] === 'cancion') return '#/canciones';                                  // la canción y su vista: mismo nivel
+  if (p[0] === 'canciones') return '#/canciones';                                // cargar canción
   if (p[0] === 'reuniones') return '#/reuniones';                                // nueva reunión
   if (p[0] === 'reunion' && p.length === 2) return DESDE_INICIO === p[1] ? INICIO : esPasada(sesBy(p[1])) ? '#/historial' : '#/reuniones';
   if (p[0] === 'reunion') return '#/' + p.slice(0, -1).join('/');
@@ -578,7 +579,7 @@ function pantalla() {
   const p = h.split('/').filter(Boolean);
   {
     if (!p.length || p[0] === 'inicio') return inicio();
-    if (p[0] === 'canciones') return songList();
+    if (p[0] === 'canciones') return p[1] === 'cargar' ? cargar() : songList();
     if (p[0] === 'ajustes') return settings();
     if (p[0] === 'reuniones') return p[1] === 'nueva' ? newSes() : sesList();
     if (p[0] === 'historial') return historial();
@@ -693,7 +694,9 @@ function inicio() {
 function songList() {
   setTabs('c');
   app.innerHTML = `${back()}<h2 class="title">Canciones</h2><div class="searchbox">${ICON.search}<input type="search" id="q" placeholder="Buscar canción, frase o director" value="${esc(lastQ)}" aria-label="Buscar canciones" autocomplete="off"></div>
+  ${DEMO ? '' : '<button type="button" class="cargarb" id="cg">+ Cargar canción</button>'}
   <ul class="list" id="res"></ul>`;
+  if ($('#cg')) $('#cg').onclick = () => go('#/canciones/cargar');
   const q = $('#q'), res = $('#res');
   const paint = () => {
     lastQ = q.value;
@@ -1964,6 +1967,15 @@ const setAdmin = tok => {
   try { localStorage.setItem(ADM_KEY, JSON.stringify(ADMIN)); } catch (e) {}
 };
 const ROLES = { duenio: 'Dueño', admin: 'Administrador', usuario: 'Usuario' };
+const GLOG_HTML = '<div class="glog"><button type="button" class="primary" id="glog" tabindex="-1" aria-hidden="true">Iniciar sesión</button><div id="gbtn" class="gbtn"></div></div><p class="err" id="er" role="alert"></p>';
+/** Arma el ingreso de Google sobre GLOG_HTML (ya en la página); al entrar guarda la sesión y llama a alEntrar. */
+function botonGoogle(alEntrar) {
+  loadGsi().then(() => {
+    google.accounts.id.initialize({ client_id: CONFIG.googleClientId, callback: r => { setAdmin(r.credential); alEntrar(); } });
+    const g = $('#gbtn'); if (!g) return;
+    google.accounts.id.renderButton(g, { type: 'standard', size: 'large', text: 'signin', locale: 'es', width: Math.max(200, Math.min(400, Math.round($('#glog').getBoundingClientRect().width))) });
+  }).catch(e => { const er = $('#er'); if (er) er.textContent = e.message; });
+}
 /** Pide al motor el rol de la cuenta y lo guarda con la sesión. Si el token no sirve, cierra la sesión. */
 async function pedirRol() {
   if (!ADMIN || !ds.miRol) return;
@@ -2042,12 +2054,8 @@ function settings() {
   if (!ADMIN) {
     // Botón propio "Iniciar sesión" (estilo de la app, sin el nombre de la cuenta): el botón de Google va encima,
     // invisible, así el toque lo recibe Google (es la única forma de abrir su ingreso sin el cartel emergente).
-    box.innerHTML = '<p class="hint">Con tu cuenta de Google.</p><div class="glog"><button type="button" class="primary" id="glog" tabindex="-1" aria-hidden="true">Iniciar sesión</button><div id="gbtn" class="gbtn"></div></div><p class="err" id="er" role="alert"></p>';
-    loadGsi().then(() => {
-      google.accounts.id.initialize({ client_id: CONFIG.googleClientId, callback: r => { setAdmin(r.credential); settings(); } });
-      const g = $('#gbtn');
-      google.accounts.id.renderButton(g, { type: 'standard', size: 'large', text: 'signin', locale: 'es', width: Math.max(200, Math.min(400, Math.round($('#glog').getBoundingClientRect().width))) });
-    }).catch(e => { $('#er').textContent = e.message; });
+    box.innerHTML = '<p class="hint">Con tu cuenta de Google.</p>' + GLOG_HTML;
+    botonGoogle(() => settings());
     return;
   }
   // Sin rol todavía (recién ingresó, o sesión guardada de antes de los roles): se lo pide al motor y vuelve a armar.
@@ -2144,6 +2152,176 @@ function cuentasDuenio() {
   const pintar0 = pintar; pintar = L => pintar0(guardar(L));
   ds.cuentas(ADMIN.token).then(L => { if ($('#ctas') && !$$('[data-cta]').some(i => i.disabled)) pintar(L); })
     .catch(x => { if (!viejo) box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
+}
+
+// ---------- Cargar canción: armador por partes (SPEC §13.2, fase 4) ----------
+// Con sesión de Google. Cada parte se pega como en los Word (acordes arriba de la letra) y se convierte con las mismas
+// reglas que el editor de partes (textoALineas). "Repetir parte" agrega solo el título ([Coro] x2), que en la app
+// muestra el contenido de la primera parte con ese nombre. Vista previa en vivo con la pantalla real (hojaHTML).
+// El borrador queda en este teléfono (localStorage) hasta publicarlo o borrarlo. Publicar llega en la fase 6.
+const CARGA_KEY = 'cancionero.carga';
+const TIPOS_PARTE = ['Intro', 'Estrofa', 'Precoro', 'Coro', 'Puente', 'Interludio', 'Final'];
+const cargaNueva = () => ({ datos: { titulo: '', interprete: '', tono: '', bpm: '', link: '' }, partes: [], modo: 'm' });
+let BORRADOR = null;
+const leerCarga = () => { if (BORRADOR) return BORRADOR; try { BORRADOR = JSON.parse(localStorage.getItem(CARGA_KEY)); } catch (e) {} if (!BORRADOR || !Array.isArray(BORRADOR.partes)) BORRADOR = cargaNueva(); return BORRADOR; };
+const guardarCarga = () => { try { localStorage.setItem(CARGA_KEY, JSON.stringify(BORRADOR)); } catch (e) {} };
+const idParte = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+
+/** Nombre de cada parte: numeración automática por tipo (Estrofa 1, Estrofa 2) si hay más de una; las repetidas, el de su original. */
+function nombresPartes(L) {
+  const cuenta = {}, n = {}, out = {};
+  L.forEach(p => { if (!p.de) cuenta[p.tipo] = (cuenta[p.tipo] || 0) + 1; });
+  L.forEach(p => { if (p.de) return;
+    const base = p.tipo === 'Otro' ? (p.nombre || '').trim() || 'Otro' : p.tipo;
+    n[p.tipo] = (n[p.tipo] || 0) + 1;
+    out[p.id] = p.tipo !== 'Otro' && cuenta[p.tipo] > 1 ? base + ' ' + n[p.tipo] : base; });
+  L.forEach(p => { if (p.de) out[p.id] = out[p.de] || '(parte borrada)'; });
+  return out;
+}
+
+/** Canción armada (mismo formato que las importadas) y avisos de lo que no se pudo leer. */
+function armarCancion(C) {
+  const nom = nombresPartes(C.partes), lineas = [], avisos = [];
+  const tono0 = C.datos.tono.trim() || tonoSugerido(C) || 'C';
+  C.partes.forEach(p => {
+    const v = nom[p.id] + (p.rep > 1 ? ' x' + p.rep : '');
+    lineas.push({ t: 'blank' }, { t: 'sec', v, tono: tono0 }, { t: 'blank' });
+    if (p.de) return;
+    const r = textoALineas(p.texto || '', c => c, l => l, false);
+    r.avisos.forEach(a => avisos.push(nom[p.id] + ': ' + a));
+    r.lineas.forEach(l => lineas.push(l));
+  });
+  return { song: { id: 'vista-carga', titulo: C.datos.titulo.trim() || 'Canción nueva', interprete: C.datos.interprete.trim(), tono: tono0,
+    tonoOriginal: C.datos.tono.trim(), bpm: +C.datos.bpm || null, lineas, tonos: [tono0], modulante: false }, avisos };
+}
+
+/** Tono sugerido por los acordes: el primer acorde de la canción (sin bajo ni extensiones). */
+function tonoSugerido(C) {
+  for (const p of C.partes) {
+    if (p.de) continue;
+    const r = textoALineas(p.texto || '', c => c, l => l, false).lineas;
+    for (const l of r) {
+      const c = l.t === 'pair' ? (l.segs.find(s => s[0]) || [])[0] : l.t === 'ch' ? l.v.split(/[\s|–-]+/).find(x => CHORD.test(x)) : null;
+      const m = c && /([A-G][#b]?)(m(?!aj))?/.exec(c.replace(/[()[\]{}]/g, ''));
+      if (m) return m[1] + (m[2] || '');
+    }
+  }
+  return '';
+}
+
+function cargar() {
+  setTabs(null); document.body.dataset.screen = 'cargar';
+  if (DEMO) { app.innerHTML = `${back()}<h2 class="title">Cargar canción</h2><p class="hint">En modo demo no se cargan canciones.</p>`; return; }
+  if (ADMIN && ADMIN.exp * 1000 < Date.now() + 60000) setAdmin(null);
+  if (!ADMIN) {
+    app.innerHTML = `${back()}<h2 class="title">Cargar canción</h2><section class="adm"><p class="hint">Para cargar una canción, iniciá sesión con tu cuenta de Google.</p>${GLOG_HTML}</section>`;
+    if (!CONFIG.googleClientId) { $('#er').textContent = 'El ingreso con Google todavía no está configurado.'; return; }
+    botonGoogle(() => { pedirRol().catch(() => {}); cargar(); });
+    return;
+  }
+  const C = leerCarga(), d = C.datos;
+  app.innerHTML = `${back()}<h2 class="title">Cargar canción</h2>
+    <form class="form cgdat" id="cgf" novalidate autocomplete="off">
+      <label>Nombre<input id="cg-titulo" value="${esc(d.titulo)}" maxlength="120"></label>
+      <p class="hint cgver" id="cg-ver" role="status" hidden></p>
+      <label>Intérprete<input id="cg-interprete" value="${esc(d.interprete)}" maxlength="80"></label>
+      <div class="cgfila"><label>Tono<input id="cg-tono" value="${esc(d.tono)}" maxlength="12" autocapitalize="characters"></label>
+        <label>BPM<input id="cg-bpm" value="${esc(d.bpm)}" inputmode="numeric" maxlength="3"></label></div>
+      <p class="hint" id="cg-sug"></p>
+      <label>Link (YouTube o Spotify)<input id="cg-link" value="${esc(d.link)}" type="url" inputmode="url"></label>
+      <p class="hint">Todo opcional.</p>
+    </form>
+    <h3 class="cgh">Partes</h3>
+    <ol class="cgpartes" id="cg-partes"></ol>
+    <div class="cgadd" id="cg-add">${TIPOS_PARTE.map(t => `<button type="button" data-tipo="${t}">+ ${t}</button>`).join('')}<button type="button" data-tipo="Otro">+ Otro…</button><button type="button" id="cg-rep">Repetir parte</button></div>
+    <div class="cgrepl" id="cg-repl" hidden></div>
+    <h3 class="cgh">Vista previa</h3>
+    <div class="seg" role="radiogroup" aria-label="Vista previa">${[['m', 'Músico'], ['c', 'Cantante']].map(([v, t]) => `<button type="button" role="radio" data-cgm="${v}" aria-checked="${C.modo === v}">${t}</button>`).join('')}</div>
+    <ul class="acav" id="cg-av"></ul>
+    <div class="cgpv" id="cg-pv"></div>
+    <div class="cgfin"><button type="button" class="primary" disabled>Publicar</button>
+      <p class="hint">Publicar llega en la próxima fase. Mientras tanto, lo que armes queda guardado en este teléfono.</p>
+      <button type="button" class="cgborrar" id="cg-del">Empezar de nuevo</button></div>`;
+
+  const datos = () => { ['titulo', 'interprete', 'tono', 'bpm', 'link'].forEach(k => { d[k] = $('#cg-' + k).value; }); };
+  // Nombre que ya existe: "¿Es otra versión?" (regla de versiones, SPEC §0: versión distinta solo con otro intérprete o
+  // una variante con nombre en el título).
+  const versiones = () => {
+    const t = norm(d.titulo.trim()), v = $('#cg-ver');
+    const hay = t ? SONGS.filter(s => norm(s.titulo) === t) : [];
+    if (!hay.length) { v.hidden = true; return; }
+    const ints = [...new Set(hay.map(s => s.interprete).filter(Boolean))];
+    v.innerHTML = `Ya hay una canción “${esc(hay[0].titulo)}”${ints.length ? ` (${esc(ints.join(', '))})` : ''}. ¿Es otra versión? Si es así, completá el intérprete o poné la variante en el nombre (por ejemplo “(Simple)”).`;
+    v.hidden = false;
+  };
+  let tPv = 0;
+  const previa = () => { clearTimeout(tPv); tPv = setTimeout(pintarPrevia, 250); };
+  const pintarPrevia = () => {
+    const sug = tonoSugerido(C);
+    $('#cg-sug').textContent = sug ? `Tono sugerido por los acordes: ${sug}${d.tono.trim() ? '' : ' (se usa ese mientras no completes el Tono)'}.` : '';
+    const pv = $('#cg-pv'), av = $('#cg-av');
+    if (!C.partes.length) { pv.innerHTML = '<p class="hint">Agregá una parte para ver cómo queda.</p>'; av.innerHTML = ''; return; }
+    const { song, avisos } = armarCancion(C);
+    const [s] = prepare([song]); s._b = null;
+    const k = VISTA_SONGS.findIndex(x => x.id === s.id); if (k >= 0) VISTA_SONGS[k] = s; else VISTA_SONGS.push(s);
+    const box = document.createElement('div');
+    box.innerHTML = hojaHTML({ song: s, mode: C.modo, shift: 0, ctx: null }, '').html;
+    const L = box.querySelector('.lines');
+    pv.innerHTML = `<div class="cgpvh"><b>${esc(s.titulo)}</b><span>${esc([s.interprete, 'Tono ' + s.tono, s.bpm ? s.bpm + ' BPM' : ''].filter(Boolean).join(' · '))}</span></div>`;
+    if (L) { pv.append(L); L.querySelectorAll('button').forEach(b => b.setAttribute('tabindex', '-1')); L.inert = true;
+      // Mismo ajuste que la hoja de verdad (tamaño que entra, acordes que no chocan); otra vez al llegar la fuente de acordes.
+      const ajustar = () => { if (L.isConnected) (C.modo === 'm' ? fitSheet : fitSinger)(L); };
+      ajustar(); document.fonts?.ready.then(ajustar); }
+    av.innerHTML = avisos.map(a => `<li>${esc(a)}</li>`).join('');
+  };
+  const cambio = () => { guardarCarga(); previa(); };
+
+  const pintarPartes = () => {
+    const nom = nombresPartes(C.partes), ol = $('#cg-partes');
+    ol.innerHTML = C.partes.map((p, k) => `<li class="cgparte" data-k="${k}">
+      <div class="cgph"><span class="cgasa" tabindex="0" role="button" aria-label="Mover ${esc(nom[p.id])} (flechas o arrastrar)" title="Arrastrar para mover">⋮⋮</span>
+        ${p.tipo === 'Otro' && !p.de ? `<input class="cgnom" data-nom="${k}" value="${esc(p.nombre || '')}" placeholder="Nombre de la parte" aria-label="Nombre de la parte" maxlength="40">` : `<b>${esc(nom[p.id])}</b>${p.de ? '<span class="cgrep">repetida</span>' : ''}`}
+        <label class="cgx" title="Veces seguidas">x<select data-rep="${k}" aria-label="Veces seguidas">${[1, 2, 3, 4].map(n => `<option${(p.rep || 1) === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+        <button type="button" class="cgdel" data-del="${k}" aria-label="Quitar ${esc(nom[p.id])}">✕</button></div>
+      ${p.de ? `<p class="hint">Repite “${esc(nom[p.de])}” sin volver a pegarla.</p>` : `<textarea class="actx" data-tx="${k}" rows="${Math.min(14, Math.max(4, (p.texto || '').split('\n').length + 1))}" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="Pegá la parte: acordes arriba de la letra, como en el Word" aria-label="Letra y acordes de ${esc(nom[p.id])}">${esc(p.texto || '')}</textarea>`}</li>`).join('');
+    $$('[data-tx]').forEach(t => t.oninput = () => { C.partes[+t.dataset.tx].texto = t.value; t.rows = Math.min(14, Math.max(4, t.value.split('\n').length + 1)); cambio(); });
+    $$('[data-nom]').forEach(t => t.oninput = () => { C.partes[+t.dataset.nom].nombre = t.value; cambio(); });
+    $$('[data-rep]').forEach(s => s.onchange = () => { C.partes[+s.dataset.rep].rep = +s.value; cambio(); });
+    $$('[data-del]').forEach(b => b.onclick = () => {
+      const p = C.partes[+b.dataset.del];
+      C.partes = C.partes.filter(x => x !== p && x.de !== p.id);   // con la parte se van sus repeticiones
+      pintarPartes(); cambio();
+    });
+    const lis = $$('.cgparte');
+    arrastrar(ol, lis.map(li => [li]), lis.map(li => li.querySelector('.cgasa')), (de, a) => {
+      const [p] = C.partes.splice(de, 1); C.partes.splice(a, 0, p); pintarPartes(); cambio();
+      $$('.cgasa')[a]?.focus({ preventScroll: true });
+    });
+  };
+  const agregar = p => {
+    C.partes.push(Object.assign({ id: idParte(), rep: 1 }, p)); pintarPartes(); cambio();
+    const li = $$('.cgparte').pop(); (li.querySelector('textarea, input') || li).focus({ preventScroll: true });
+    li.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
+  };
+  $$('[data-tipo]').forEach(b => b.onclick = () => agregar({ tipo: b.dataset.tipo, texto: '', nombre: '' }));
+  $('#cg-rep').onclick = () => {
+    const box = $('#cg-repl'), orig = C.partes.filter(p => !p.de), nom = nombresPartes(C.partes);
+    if (!box.hidden) { box.hidden = true; return; }
+    box.innerHTML = orig.length ? `<p class="hint">¿Qué parte se repite?</p>${orig.map(p => `<button type="button" data-de="${p.id}">${esc(nom[p.id])}</button>`).join('')}`
+      : '<p class="hint">Primero agregá una parte.</p>';
+    box.hidden = false;
+    box.querySelectorAll('[data-de]').forEach(b => b.onclick = () => { const o = C.partes.find(x => x.id === b.dataset.de); box.hidden = true;
+      agregar({ tipo: o.tipo, nombre: o.nombre, de: o.id }); });
+  };
+  $$('#cgf input').forEach(i => i.oninput = () => { datos(); versiones(); cambio(); });
+  $$('[data-cgm]').forEach(b => b.onclick = () => { C.modo = b.dataset.cgm; $$('[data-cgm]').forEach(x => x.setAttribute('aria-checked', String(x === b))); cambio(); });
+  $('#cg-del').onclick = () => {
+    const a = document.createElement('div'); a.className = 'cgask'; $('.cgfin').append(a);
+    a.innerHTML = confirmHTML('¿Borrar todo lo que armaste y empezar de nuevo?', 'Sí, borrar', true); abrirAviso(a);
+    a.querySelector('#y').onclick = () => { BORRADOR = cargaNueva(); guardarCarga(); cargar(); };
+    a.querySelector('#n').onclick = () => cerrarAviso(a);
+  };
+  pintarPartes(); versiones(); pintarPrevia();
 }
 
 // ---------- Vista previa de un tema (Ajustes → Tema, v82) ----------
