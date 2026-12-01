@@ -204,7 +204,7 @@ const tonoPersona = (r, id, quien) => { const s = songBy(id); if (!s || !quien) 
   const x = summary(versiones(id), REG, SES.filter(z => z !== r && z.id !== r.id && !z.borrada), songBy).per[quien];
   const t0 = x && String(x.t || '').split(/\s*[-→]\s*/)[0].trim(); if (!t0) return null;
   return { t: keyOption({ ...s, tono: t0 }), f: x.f || '', q: quien }; };
-const txtPersona = g => g ? `${esc(g.q)} la hizo en ${esc(g.t)}${g.f ? ' <span class="nw">(' + fmt(g.f) + ')</span>' : ''}` : '';
+const txtPersona = g => g ? `Última vez en ${esc(g.t)}${g.f ? ' <span class="nw">(' + fmt(g.f) + ')</span>' : ''}` : '';
 const conDelta = (c, d) => !d ? c : { ...c, tono: tonoMas(c.tono, d), arr: (c.arr || []).map(p => p.tono ? { ...p, tono: tonoMas(p.tono, d) } : p) };
 
 // ---------- Fechas (siempre en español; la fecha de una reunión es solo día: AAAA-MM-DD) ----------
