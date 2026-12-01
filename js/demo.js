@@ -33,5 +33,7 @@ export function demoSeed(songs) {
     { f: '2026-10-04', id: 'roca-firme', t: 'G', q: '' },
     { f: '', id: 'tumbas-a-jardines', t: 'D', q: 'Kelly' },
   ];
-  return { reuniones, registro };
+  // Un link cargado por otra persona, para ver "Pedir cambio" en el modo demo (v127).
+  const datos = by('alaba') ? { alaba: { v: { link: 'https://youtu.be/dQw4w9WgXcQ', linkDe: { link: { h: 'carlitos', n: 'Carlitos' } } }, cambios: [] } } : undefined;
+  return { reuniones, registro, datos };
 }

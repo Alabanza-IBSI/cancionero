@@ -53,15 +53,16 @@ export class LocalDataSource {
       if (!this.songs) throw new Error('No se pudieron cargar las canciones.');
     }
     write('songsCache', this.songs);
+    await this._seed();
     const d = read('datosCanciones', {});
     this.songs = this.songs.map(s => d[s.id] ? { ...s, ...d[s.id].v, datosCambios: d[s.id].cambios } : s);
-    await this._seed();
     return this.songs;
   }
 
   async _seed() {
     if (read('seeded', false) || !this.seedFn) return;
-    const { reuniones, registro } = this.seedFn(this.songs);
+    const { reuniones, registro, datos } = this.seedFn(this.songs);
+    if (datos) write('datosCanciones', datos);
     const out = [];
     for (const r of reuniones) {
       const sal = newSal();
@@ -167,7 +168,11 @@ export class LocalDataSource {
       else v = String(v ?? '').trim().slice(0, c === 'link' || c === 'spotify' ? 300 : 80);
       const antes = s[c] == null || s[c] === '-' ? (c === 'bpm' ? null : '') : s[c];
       if (v === antes) continue;
-      if (antes !== '' && antes != null && !idToken) throw new Error('Ese dato ya está cargado: solo el admin lo puede cambiar.');
+      const lk = c === 'link' || c === 'spotify';
+      // Demo: los links que se cargan quedan a nombre de "Vos" (hash 'demo'); uno de otra persona no se cambia (v127).
+      if (lk && antes !== '' && (((s.linkDe || {})[c] || {}).h || 'demo') !== 'demo') throw new Error('Ese link lo cargó otra persona: podés pedir que lo cambien.');
+      if (!lk && antes !== '' && antes != null && !idToken) throw new Error('Ese dato ya está cargado: solo el admin lo puede cambiar.');
+      if (lk) { const L = { ...(s.linkDe || {}) }; if (v) L[c] = { h: 'demo', n: 'Vos' }; else delete L[c]; x.v.linkDe = s.linkDe = L; }
       x.v[c] = v; x.cambios = [{ campo: c, antes, despues: v, fecha, admin: idToken ? 'admin' : null }].concat(x.cambios).slice(0, 30);
       s[c] = v;
     }

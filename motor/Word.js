@@ -119,7 +119,8 @@ function wordDeCarga_(ig, c) {
     const val = { interprete: c.datos.interprete || '', tonoOriginal: c.datos.tono || '', bpm: c.datos.bpm || null,
       link: linkYoutube_(c.datos.link), spotify: linkSpotify_(c.datos.link) };
     let hay = false;
-    CAMPOS_DATOS_.forEach(k => { if (val[k] && x[k] === undefined) { x[k] = val[k]; hay = true; } });
+    CAMPOS_DATOS_.forEach(k => { if (val[k] && x[k] === undefined) { x[k] = val[k]; hay = true;
+      if (esCampoLink_(k) && c.email) { x.duenos = x.duenos || {}; x.duenos[k] = { e: c.email, n: c.nombre || '' }; } } });   // el link queda a nombre de quien la cargó
     if (hay) { d[c.id] = x; escribirJson_(datos, 'datos-canciones.json', d); cacheDel_(ck_(ig, 'datos-canciones')); }
     cacheDel_(ck_(ig, 'cancionero'));
     c.word = { id: f.getId(), nombre };

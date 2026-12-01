@@ -748,7 +748,10 @@ function pickMode(s) {
   <p class="ask">¿Cómo la vas a usar?</p>${modeChooser()}${hist}${fichaDatos(s)}${zonaBorrar(s)}`;
   activarBorrar(s);
   $$('[data-mode]').forEach(b => b.onclick = () => go(`#/cancion/${s.id}/${b.dataset.mode}`));
-  $$('[data-dato]').forEach(b => b.onclick = () => editarDato(s, b.dataset.dato));
+  // Links: hace falta la sesión de Google (para saber de quién es el link).
+  const conSesion = fn => () => sesionG() ? fn() : toast('Para cargar o cambiar un link, iniciá sesión con Google en Ajustes.');
+  $$('[data-dato]').forEach(b => b.onclick = ES_LINK(b.dataset.dato) ? conSesion(() => editarDato(s, b.dataset.dato)) : () => editarDato(s, b.dataset.dato));
+  $$('[data-pcl]').forEach(b => b.onclick = conSesion(() => pedirCambioLink(s, b.dataset.pcl)));
   const pp = $('#pp');
   if (pp) pp.onchange = () => {
     const x = per[pp.value];
@@ -758,17 +761,32 @@ function pickMode(s) {
 
 // ---------- Datos de la canción (intérprete, tono original, BPM), globales: si está vacío lo completa cualquiera
 // (sin nombre ni clave); si ya tiene valor, solo el admin con la sesión iniciada. Historial con fecha y hora. ----------
-// Links para "▶ Escuchar" (v126, pedido por Lautaro): YouTube (s.link) y Spotify (s.spotify), con las mismas reglas.
+// Links para "▶ Escuchar" (v126, pedido por Lautaro): YouTube (s.link) y Spotify (s.spotify).
+// v127 (Lautaro: "cualquiera puede agregar, no cualquiera puede modificar"): cargar un link pide la sesión de Google y queda a
+// nombre de esa cuenta (s.linkDe[c] = { h: hash corto del email, n: nombre }). Solo esa cuenta o un admin lo cambia;
+// los demás tocan "Pedir cambio" y el pedido le llega a quien lo cargó (Ajustes) y a los admins (Revisiones pendientes).
 const CAMPOS = { interprete: 'Intérprete', tonoOriginal: 'Tono original', bpm: 'BPM', link: 'YouTube', spotify: 'Spotify' };
 const ES_LINK = c => c === 'link' || c === 'spotify';
 const valorDato = (s, c) => c === 'interprete' ? interp(s) : s[c] == null ? '' : String(s[c]);
 // En la ficha, el link se ve corto y se puede tocar ("youtu.be/abc…"); el completo queda en el ✎.
 const verDato = (s, c) => { const v = valorDato(s, c); if (!ES_LINK(c)) return esc(v);
   return `<a class="dlink" href="${esc(v)}" target="_blank" rel="noopener noreferrer">${esc(v.replace(/^https?:\/\/(www\.)?/, ''))}</a>`; };
+const sesionG = () => DEMO || (!!ADMIN && ADMIN.exp * 1000 > Date.now() + 60000);
+const esMioLink = (s, c) => !!(s.linkDe && s.linkDe[c] && MI_H && s.linkDe[c].h === MI_H);
+const puedeLink = (s, c) => !valorDato(s, c) || esAdmin() || esMioLink(s, c);
+function botonDato(s, c, n) {
+  const v = valorDato(s, c);
+  if (ES_LINK(c) && !puedeLink(s, c))
+    return `<button type="button" class="pcl" data-pcl="${c}" aria-haspopup="dialog" aria-label="Pedir cambio del link de ${n}">Pedir cambio</button>`;
+  if (c === 'interprete' && s.interpreteDePlanilla) return '';
+  if (v && !esAdmin() && !(ES_LINK(c) && esMioLink(s, c))) return '';
+  return `<button type="button" class="edd" data-dato="${c}" aria-haspopup="dialog" aria-label="${v ? 'Cambiar' : 'Completar'} ${n.toLowerCase()}" title="${v ? (ES_LINK(c) && esMioLink(s, c) ? 'Cambiar (lo cargaste vos)' : 'Cambiar (admin)') : 'Completar'}">✎</button>`;
+}
+const porLink = (s, c) => ES_LINK(c) && valorDato(s, c) && s.linkDe && s.linkDe[c] ? `<small class="dpor">${esMioLink(s, c) ? 'Lo cargaste vos' : 'Cargado por ' + esc(s.linkDe[c].n || 'otra persona')}</small>` : '';
 function fichaDatos(s) {
   const h = s.datosCambios || [];
   return `<section class="datos" aria-label="Datos de la canción"><h3>Datos de la canción</h3><dl>${Object.entries(CAMPOS).map(([c, n]) =>
-    `<div class="dato"><dt>${n}</dt><dd>${valorDato(s, c) ? verDato(s, c) : '<i>sin cargar</i>'}</dd>${c === 'interprete' && s.interpreteDePlanilla ? '' : !valorDato(s, c) || esAdmin() ? `<button type="button" class="edd" data-dato="${c}" aria-haspopup="dialog" aria-label="${valorDato(s, c) ? 'Cambiar' : 'Completar'} ${n.toLowerCase()}" title="${valorDato(s, c) ? 'Cambiar (admin)' : 'Completar'}">✎</button>` : ''}</div>`).join('')}</dl>
+    `<div class="dato"><dt>${n}</dt><dd>${valorDato(s, c) ? verDato(s, c) + porLink(s, c) : '<i>sin cargar</i>'}</dd>${botonDato(s, c, n)}</div>`).join('')}</dl>
     ${h.length ? `<details class="ach"><summary>Historial de cambios (${h.length})</summary><ul>${h.map(x => `<li>${esc(fechaHora(x.fecha))}${x.admin ? ' · admin' : x.quien ? ' · ' + esc(x.quien) : ''}:${esc(CAMPOS[x.campo] || x.campo)} «${esc(x.antes ?? '') || '—'}» → «${esc(x.despues ?? '') || '—'}»</li>`).join('')}</ul></details>` : ''}</section>`;
 }
 function editarDato(s, c) {
@@ -776,7 +794,7 @@ function editarDato(s, c) {
   const w = document.createElement('div'); w.className = 'tsheetw';
   w.innerHTML = `<div class="veil"></div><div class="tsheet" role="dialog" aria-modal="true" aria-labelledby="dd-t"><div class="bar"></div>
     <h3 id="dd-t">${n} de ${esc(s.titulo)}</h3>
-    <p>${antes ? 'Lo cambiás como admin.' : 'Lo completás para todos.'} Queda en el historial con la fecha y la hora.${c === 'tonoOriginal' ? ' Es el tono del intérprete; si modula, separalo con guiones (E-F).' : c === 'link' ? ' Pegá el link del video (youtube.com o youtu.be).' : c === 'spotify' ? ' Pegá el link de la canción (open.spotify.com).' : ''}</p>
+    <p>${ES_LINK(c) ? (antes ? (esMioLink(s, c) ? 'Lo cargaste vos: lo podés cambiar o borrar.' : 'Lo cambiás como admin.') : 'Lo cargás para todos y queda a tu nombre: después solo vos (o un admin) lo cambia.') : antes ? 'Lo cambiás como admin.' : 'Lo completás para todos.'} Queda en el historial con la fecha y la hora.${c === 'tonoOriginal' ? ' Es el tono del intérprete; si modula, separalo con guiones (E-F).' : c === 'link' ? ' Pegá el link del video (youtube.com o youtu.be).' : c === 'spotify' ? ' Pegá el link de la canción (open.spotify.com).' : ''}</p>
     <label class="acn">${n}<input id="dd-v" value="${esc(antes)}" ${c === 'bpm' ? 'inputmode="numeric" maxlength="3"' : ES_LINK(c) ? 'type="url" inputmode="url" maxlength="300"' : 'maxlength="80"'} autocomplete="off"></label>
     <p class="err" id="dd-err" hidden></p><p id="dd-c" hidden></p>
     <button type="button" class="ok primary" id="dd-ok">Guardar</button>
@@ -797,7 +815,7 @@ function editarDato(s, c) {
     if (c === 'link' && val && !LINK_YT.test(val)) return fallo('No es un link de YouTube (por ejemplo https://youtu.be/… o https://www.youtube.com/watch?v=…).');
     if (c === 'spotify' && val && !LINK_SP.test(val)) return fallo('No es un link de Spotify (por ejemplo https://open.spotify.com/track/…).');
     if (val === antes) { cerrar(); toast('No cambiaste nada.'); return; }
-    if (antes && !esAdmin()) { fallo('Ese dato ya está cargado: solo el admin lo puede cambiar.'); return; }
+    if (antes && !esAdmin() && !(ES_LINK(c) && esMioLink(s, c))) { fallo(ES_LINK(c) ? 'Ese link lo cargó otra persona: podés pedir que lo cambien.' : 'Ese dato ya está cargado: solo el admin lo puede cambiar.'); return; }
     // Confirmación antes de guardar (lo ven todos).
     const nom = c === 'bpm' ? 'BPM' : ES_LINK(c) ? 'link de ' + n : n.toLowerCase();
     if (!paso) { paso = 1; v.disabled = true; ok.hidden = q('#dd-x').hidden = true;
@@ -805,11 +823,43 @@ function editarDato(s, c) {
       q('#n').onclick = cerrar; q('#y').onclick = ok.onclick; q('#y').focus(); abrirAviso(conf); return; }
     w.querySelectorAll('button').forEach(b => b.disabled = true); ok.textContent = 'Guardando…'; if (q('#y')) q('#y').textContent = 'Guardando…';
     try {
-      const x = await ds.editarDatos({ cancion: s.id, campos: { [c]: c === 'bpm' ? (val ? +val : null) : val }, idToken: antes ? ADMIN.token : undefined });
-      Object.assign(s, { interprete: x.interprete, tonoOriginal: x.tonoOriginal, bpm: x.bpm, link: x.link, spotify: x.spotify, datosCambios: x.datosCambios });
+      const x = await ds.editarDatos({ cancion: s.id, campos: { [c]: c === 'bpm' ? (val ? +val : null) : val }, idToken: (antes || ES_LINK(c)) && ADMIN ? ADMIN.token : undefined });
+      Object.assign(s, { interprete: x.interprete, tonoOriginal: x.tonoOriginal, bpm: x.bpm, link: x.link, spotify: x.spotify, linkDe: x.linkDe, datosCambios: x.datosCambios });
       if (c === 'tonoOriginal' || c === 'interprete') armarGrupos();
       cerrar(); pickMode(s); toast((ES_LINK(c) ? 'Link de ' + n : n) + ' guardado.'); listo();
     } catch (x) { w.querySelectorAll('button').forEach(b => b.disabled = false); if (q('#y')) q('#y').textContent = 'Sí, guardar'; fallo(x.message || 'No se pudo guardar.'); }
+  };
+}
+
+/** "Pedir cambio" de un link que cargó otra persona: el link nuevo (o vacío = que lo quiten) y por qué. */
+function pedirCambioLink(s, c) {
+  const n = CAMPOS[c], de = s.linkDe && s.linkDe[c] ? s.linkDe[c].n : '';
+  const w = document.createElement('div'); w.className = 'tsheetw';
+  w.innerHTML = `<div class="veil"></div><div class="tsheet" role="dialog" aria-modal="true" aria-labelledby="pc-t"><div class="bar"></div>
+    <h3 id="pc-t">Pedir cambio del link de ${n}</h3>
+    <p>${de ? `Lo cargó ${esc(de)}: le llega tu pedido a esa persona y a los administradores.` : 'Le llega a los administradores.'} El link no cambia hasta que lo acepten.</p>
+    <label class="acn">Link nuevo (vacío = que lo quiten)<input id="pc-v" type="url" inputmode="url" maxlength="300" autocomplete="off"></label>
+    <label class="acn">¿Por qué? (opcional)<textarea id="pc-m" rows="2" maxlength="300" placeholder="Por ejemplo: es otra versión"></textarea></label>
+    <p class="err" id="pc-err" hidden></p>
+    <button type="button" class="ok primary" id="pc-ok">Enviar pedido</button>
+    <button type="button" class="ok" id="pc-x">Cancelar</button></div>`;
+  app.append(w);
+  const q = x => w.querySelector(x), err = q('#pc-err'), v = q('#pc-v'), ok = q('#pc-ok');
+  const fallo = m => { err.textContent = m; err.hidden = false; };
+  const cerrar = () => { cerrarHoja(w); document.removeEventListener('keydown', tecla); const b = $(`[data-pcl="${c}"]`); if (b) b.focus(); };
+  const tecla = ev => { if (ev.key === 'Escape') cerrar(); };
+  document.addEventListener('keydown', tecla);
+  q('.veil').onclick = cerrar; q('#pc-x').onclick = cerrar; v.focus(); abrirHoja(w);
+  ok.onclick = async () => {
+    err.hidden = true; const val = v.value.trim();
+    if (c === 'link' && val && !LINK_YT.test(val)) return fallo('No es un link de YouTube (por ejemplo https://youtu.be/…).');
+    if (c === 'spotify' && val && !LINK_SP.test(val)) return fallo('No es un link de Spotify (por ejemplo https://open.spotify.com/track/…).');
+    if (val === valorDato(s, c)) return fallo('Es el mismo link que ya está.');
+    if (DEMO || !ds.pedirCambioLink) { cerrar(); toast('En el modo demo no se mandan pedidos.'); return; }
+    ok.disabled = true; ok.textContent = 'Enviando…';
+    try { const r = await ds.pedirCambioLink(ADMIN.token, s.id, c, val, q('#pc-m').value);
+      cerrar(); toast(r && r.ya ? 'Ya lo habías pedido: está esperando respuesta.' : 'Pedido enviado.'); }
+    catch (x) { ok.disabled = false; ok.textContent = 'Enviar pedido'; if (x.code === 'cuenta') setAdmin(null); fallo(x.message || 'No se pudo enviar.'); }
   };
 }
 
@@ -2006,11 +2056,21 @@ function parts(r, i, abrirTono) {
 const ADM_KEY = 'cancionero.admin';
 const jwtDe = t => { try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch (e) { return {}; } };
 let ADMIN = (() => { try { const a = JSON.parse(localStorage.getItem(ADM_KEY)); return a && a.exp * 1000 > Date.now() + 60000 ? a : null; } catch (e) { return null; } })();
+// Hash corto del email de la sesión (igual que hashCuenta_ del motor): para saber si un link es propio sin mandar emails.
+// En el modo demo, "demo" (los links que se cargan ahí quedan a nombre de "Vos").
+let MI_H = DEMO ? 'demo' : '';
+async function calcularMiHash() {
+  if (DEMO) return; if (!ADMIN || !ADMIN.email || !crypto.subtle) { MI_H = ''; return; }
+  try { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ADMIN.email.trim().toLowerCase()));
+    MI_H = [...new Uint8Array(d)].slice(0, 6).map(b => b.toString(16).padStart(2, '0')).join(''); } catch (e) { MI_H = ''; }
+}
+calcularMiHash();
 const setAdmin = tok => {
   if (!tok) { ADMIN = null; try { localStorage.removeItem(ADM_KEY); localStorage.removeItem('cancionero.cuentas'); localStorage.removeItem('cancionero.mias'); } catch (e) {}
-    try { MIAS = []; MIAS_PEDIDAS = false; } catch (e) {} return; }   // las cargas propias se vuelven a pedir al ingresar
+    try { MIAS = []; MIAS_PEDIDAS = false; } catch (e) {} MI_H = ''; return; }   // las cargas propias se vuelven a pedir al ingresar
   const j = jwtDe(tok); ADMIN = { token: tok, email: j.email || '', exp: j.exp || 0 };
   try { localStorage.setItem(ADM_KEY, JSON.stringify(ADMIN)); } catch (e) {}
+  calcularMiHash();
 };
 const ROLES = { duenio: 'Dueño', admin: 'Administrador', usuario: 'Usuario' };
 const GLOG_HTML = '<div class="glog"><button type="button" class="primary" id="glog" tabindex="-1" aria-hidden="true">Iniciar sesión</button><div id="gbtn" class="gbtn"></div></div><p class="err" id="er" role="alert"></p>';
@@ -2110,8 +2170,8 @@ function settings() {
     return; }
   const sesion = `<div class="sesion"><p class="hint">Ingresaste como <b>${esc(ADMIN.email)}</b> · ${esc(ROLES[ADMIN.rol] || ADMIN.rol)}</p><button type="button" id="out">Cerrar sesión</button></div>`;
   if (!esAdmin()) {
-    box.innerHTML = '<h3 class="ctah">Mis canciones cargadas</h3><div id="mcs"><p class="hint">Cargando…</p></div>' + sesion;
-    misCargasUI();
+    box.innerHTML = '<div id="mpl"></div><h3 class="ctah">Mis canciones cargadas</h3><div id="mcs"><p class="hint">Cargando…</p></div>' + sesion;
+    misCargasUI(); misPedidosLinkUI();
     $('#out').onclick = () => { setAdmin(null); window.google?.accounts?.id?.disableAutoSelect(); settings(); };
     return;
   }
@@ -2241,7 +2301,7 @@ function revisiones() {
   const box = $('#rvs');
   const pintar = r => {
     REV_N = r.cargas.length + r.pedidos.length; REV_AT = Date.now(); pintarNumerito();
-    const C = r.cargas, Pd = r.pedidos;
+    const C = r.cargas, Pd = r.pedidos.filter(p => p.tipo !== 'link'), Pl = r.pedidos.filter(p => p.tipo === 'link');
     box.innerHTML = `<h3 class="ctah">Canciones cargadas${C.length ? ` (${C.length})` : ''}</h3>
       ${C.length ? `<ul class="ctas rvl">${C.map(c => `<li data-c="${esc(c.id)}"><div class="ctan">
         <b>${esc(c.titulo)}${c.datos && c.datos.interprete ? ' · ' + esc(c.datos.interprete) : ''}</b>
@@ -2256,6 +2316,7 @@ function revisiones() {
         <b>${esc(p.titulo)}${p.interprete ? ' · ' + esc(p.interprete) : ''}</b>
         <span>${esc(p.nombre || p.quien)}${p.motivo ? ': «' + esc(p.motivo) + '»' : ''} · ${esc(fechaHora(p.fecha))}</span>
         <span class="pdb"><button type="button" class="danger-l" data-pb="${esc(p.cancion)}">Ver canción</button><button type="button" data-pd="${esc(p.id)}">Descartar</button></span></div></li>`).join('')}</ul>` : '<p class="hint">Sin pedidos.</p>'}
+      ${Pl.length ? `<h3 class="ctah">Pedidos de cambio de link (${Pl.length})</h3><ul class="ctas avs">${Pl.map(p => pedidoLinkHTML(p, 'rl')).join('')}</ul>` : ''}
       <p class="err" id="rve" role="alert"></p>`;
     const err = m => { $('#rve').textContent = m; };
     const carga = id => C.find(x => x.id === id);
@@ -2288,6 +2349,7 @@ function revisiones() {
     $$('[data-pd]').forEach(b => b.onclick = async () => { b.disabled = true;
       try { await ds.descartarPedido(ADMIN.token, b.dataset.pd); recargar(); } catch (x) { b.disabled = false; err(x.message); } });
     $$('[data-pb]').forEach(b => b.onclick = () => { const s = songBy(b.dataset.pb); if (s) { desdeRev(s.id); go('#/cancion/' + s.id); } else err('Esa canción ya no está.'); });
+    activarPedidosLink(box, 'rl', Pl, recargar, err);
   };
   const recargar = () => ds.revisiones(ADMIN.token).then(r => { if (document.body.dataset.screen === 'revisiones') pintar(r); })
     .catch(x => { if (x.code === 'admin') setAdmin(null); box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
@@ -2301,6 +2363,30 @@ function actualizarCancion(c) {
 }
 // "Mis canciones cargadas" (Usuario, en Ajustes → Cuenta): estado de cada una y, si la rechazaron, el motivo.
 const ESTADO_MIA = { publicada: 'Sin revisar', 'solo-letra': 'Sin revisar (solo la letra)', guardada: 'No publicada: la va a revisar un administrador', aprobada: 'Aprobada', rechazada: 'Rechazada' };
+// Pedidos de cambio sobre los links que cargó esta cuenta (v127). Solo aparece si hay alguno.
+const pedidoLinkHTML = (p, attr) => `<li class="nuevo"><div class="ctan">
+  <b>${esc(p.nombre || p.quien || 'Alguien')} pide ${p.valor ? 'cambiar' : 'quitar'} el link de ${esc(CAMPOS[p.campo] || p.campo)} de ${esc(p.titulo)}${p.interprete ? ' · ' + esc(p.interprete) : ''}</b>
+  ${p.valor ? `<span>Nuevo: <a href="${esc(p.valor)}" target="_blank" rel="noopener noreferrer">${esc(p.valor.replace(/^https?:\/\/(www\.)?/, ''))}</a></span>` : ''}
+  <span>${p.motivo ? '«' + esc(p.motivo) + '» · ' : ''}${esc(fechaHora(p.fecha))}</span>
+  <span class="pdb"><button type="button" data-${attr}b="${esc(p.cancion)}">Ver canción</button><button type="button" data-${attr}d="${esc(p.id)}">Descartar</button><button type="button" class="primary" data-${attr}a="${esc(p.id)}">Aceptar</button></span></div></li>`;
+function activarPedidosLink(root, attr, L, recargar, err) {
+  const resolver = async (b, acepta) => { b.disabled = true;
+    try { const r = await ds.resolverPedidoLink(ADMIN.token, b.dataset[attr + (acepta ? 'a' : 'd')], acepta);
+      if (r && r.cancion) { const s = songBy(r.cancion.id); if (s) Object.assign(s, { link: r.cancion.link, spotify: r.cancion.spotify, linkDe: r.cancion.linkDe, datosCambios: r.cancion.datosCambios }); }
+      toast(acepta ? 'Link cambiado.' : 'Pedido descartado.'); recargar(); }
+    catch (x) { b.disabled = false; err(x.message); } };
+  root.querySelectorAll(`[data-${attr}a]`).forEach(b => b.onclick = () => resolver(b, true));
+  root.querySelectorAll(`[data-${attr}d]`).forEach(b => b.onclick = () => resolver(b, false));
+  root.querySelectorAll(`[data-${attr}b]`).forEach(b => b.onclick = () => { const s = songBy(b.dataset[attr + 'b']); if (s) go('#/cancion/' + s.id); else err('Esa canción ya no está.'); });
+}
+function misPedidosLinkUI() {
+  const box = $('#mpl'); if (!box || !ds.misPedidosLink) return;
+  const recargar = () => ds.misPedidosLink(ADMIN.token).then(L => {
+    box.innerHTML = L.length ? `<h3 class="ctah">Pedidos sobre tus links (${L.length})</h3><ul class="ctas avs">${L.map(p => pedidoLinkHTML(p, 'ml')).join('')}</ul><p class="err" id="mle" role="alert"></p>` : '';
+    activarPedidosLink(box, 'ml', L, recargar, m => { const e = $('#mle'); if (e) e.textContent = m; });
+  }).catch(() => { box.innerHTML = ''; });
+  recargar();
+}
 function misCargasUI() {
   const box = $('#mcs'); if (!box || !ds.misCargasDetalle) return;
   ds.misCargasDetalle(ADMIN.token).then(L => {
@@ -2312,7 +2398,7 @@ function misCargasUI() {
 
 // ---------- Avisos (solo Dueño, SPEC §13.5, fase 3) ----------
 // Lo que hicieron los Administradores y el Dueño tiene que saber (hoy: cambiar un dato de canción que ya tenía valor).
-const CAMPO_AVISO = { interprete: 'el intérprete', tonoOriginal: 'el tono original', bpm: 'el BPM' };
+const CAMPO_AVISO = { interprete: 'el intérprete', tonoOriginal: 'el tono original', bpm: 'el BPM', link: 'el link de YouTube', spotify: 'el link de Spotify' };
 function avisosDuenio() {
   const box = $('#avs'); if (!box) return;
   const pintar = L => {

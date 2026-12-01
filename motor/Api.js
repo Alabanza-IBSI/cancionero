@@ -17,7 +17,8 @@
 //   a=registrarUso   { id, clave }                       (agrega filas a Registro, una sola vez; también se hace solo al día siguiente de la reunión)
 //   a=editarAcordes  { id, item, parte, lineas|null }  (sin nombre ni clave; solo esa reunión; null = volver a la base)
 //   a=elegirVariante { id, item, parte, src, label }          (sin clave ni nombre; músicos; otra variante de la parte)
-//   a=editarDatos    { cancion, campos: { interprete?, tonoOriginal?, bpm? }, idToken? } (vacío: cualquiera; con valor: admin. Datos/datos-canciones.json)
+//   a=editarDatos    { cancion, campos: { interprete?, tonoOriginal?, bpm?, link?, spotify? }, idToken? } (vacío: cualquiera; con valor: admin. Links: con cuenta y dueño, Links.js)
+//   a=pedirCambioLink { idToken, cancion, campo, valor, motivo? } · a=misPedidosLink { idToken } · a=resolverPedidoLink { idToken, pid, acepta }
 //   a=miRol          { idToken } → { email, rol: 'duenio' | 'admin' | 'usuario' }  (cualquier cuenta de Google; SPEC §13.1)
 //                    (además anota la cuenta en la pestaña Cuentas de la planilla: primera y última vez)
 //   a=cuentas        { idToken } → [{ email, nombre, rol, primera, ultima, cargadas }]  (solo Dueño)
@@ -113,7 +114,14 @@ function doPost(e) {
         return elegirVariante_(ig, r, String(b.item || ''), String(b.parte || ''), b.src, b.label);
       });
       // Datos globales de la canción: completar un dato vacío, cualquiera; cambiar uno con valor, solo el admin.
-      case 'editarDatos': { const email = b.idToken ? verificarAdmin_(ig, b.idToken) : null; return conLock_(() => editarDatos_(ig, String(b.cancion || ''), b.campos, email)); }
+      case 'editarDatos': {
+        // Cualquier cuenta de Google puede venir (para los links, Links.js); los demás datos con valor siguen siendo de admin.
+        const t = b.idToken ? verificarCuenta_(b.idToken) : null, rol = t ? rolDe_(ig, t.email) : null;
+        const email = rol === 'duenio' || rol === 'admin' ? t.email : null;
+        return conLock_(() => editarDatos_(ig, String(b.cancion || ''), b.campos, email, t)); }
+      case 'pedirCambioLink': { const t = verificarCuenta_(b.idToken); return conLock_(() => pedirCambioLink_(ig, b.cancion, b.campo, b.valor, t, b.motivo)); }
+      case 'misPedidosLink': { const t = verificarCuenta_(b.idToken); return misPedidosLink_(ig, t.email); }
+      case 'resolverPedidoLink': { const t = verificarCuenta_(b.idToken); return conLock_(() => resolverPedidoLink_(ig, String(b.pid || ''), t, !!b.acepta)); }
       // Admin: corrección de la canción base → Datos/correcciones.json (SPEC §5).
       case 'corregir': verificarAdmin_(ig, b.idToken); return conLock_(() => corregirCancion_(ig, String(b.cancion || ''), b.correccion));
       // Borrar sin clave: solo el Dueño (SPEC §13.1); con la clave del director, como siempre.

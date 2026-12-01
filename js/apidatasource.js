@@ -97,6 +97,10 @@ export class ApiDataSource {
   pedirBorrar(idToken, id, motivo) { return this._post('pedirBorrar', { idToken, id, motivo }); }
   pedidos(idToken) { return this._post('pedidos', { idToken }); }
   descartarPedido(idToken, pid) { return this._post('descartarPedido', { idToken, pid }); }
+  /** Links con dueño (v127): pedir el cambio de un link ajeno, ver los pedidos sobre los propios y aceptarlos o descartarlos. */
+  pedirCambioLink(idToken, cancion, campo, valor, motivo) { return this._post('pedirCambioLink', { idToken, cancion, campo, valor, motivo }); }
+  misPedidosLink(idToken) { return this._post('misPedidosLink', { idToken }); }
+  resolverPedidoLink(idToken, pid, acepta) { return this._post('resolverPedidoLink', { idToken, pid, acepta }); }
   revisiones(idToken) { return this._post('revisiones', { idToken }); }
   aprobarCarga(idToken, id, cambio) { return this._post('aprobarCarga', { idToken, id, ...(cambio || {}) }); }
   rechazarCarga(idToken, id, motivo) { return this._post('rechazarCarga', { idToken, id, motivo }); }

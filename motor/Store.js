@@ -375,6 +375,8 @@ function conDatos_(s, d) {
   const o = Object.assign({}, s);
   CAMPOS_DATOS_.forEach(c => { if (x[c] !== undefined) o[c] = x[c]; });
   o.datosCambios = x.cambios || [];
+  // Dueño de cada link (Links.js): a la app va un hash corto, nunca el email.
+  if (x.duenos) { const L = {}; Object.keys(x.duenos).forEach(c => { const u = x.duenos[c]; if (u && u.e) L[c] = { h: hashCuenta_(u.e), n: u.n || '' }; }); if (Object.keys(L).length) o.linkDe = L; }
   return o;
 }
 function cancioneroConDatos_(ig, fresco) { const d = medir_('datos', () => datosCanciones_(ig)); const c = cancionero_(ig), P = datosPlanilla_(ig, fresco);
@@ -466,7 +468,9 @@ function conPlanilla_(songs, P) {
   });
 }
 
-function editarDatos_(ig, id, campos, admin) {
+// cuenta: { email, nombre } de la sesión de Google (cualquier rol), para los links. opt: { duenio, permitido } al aceptar un pedido.
+function editarDatos_(ig, id, campos, admin, cuenta, opt) {
+  opt = opt || {};
   const cache = CacheService.getScriptCache(), min = Math.floor(Date.now() / 60000);
   const k1 = 'datos:' + ig.rootId + ':' + min, n1 = +(cache.get(k1) || 0);
   if (n1 >= LIM_ACORDES_.porMinuto) throw apiError_('Demasiados cambios seguidos. Esperá un minuto.', 'limite');
@@ -482,17 +486,23 @@ function editarDatos_(ig, id, campos, admin) {
     if (!campos || !(c in campos)) return;
     let v = campos[c];
     if (c === 'bpm') { v = v === '' || v == null ? null : Math.round(+v); if (v != null && !(v >= 20 && v <= 400)) throw apiError_('BPM inválido (20 a 400).', 'formato'); }
-    else if (c === 'link' || c === 'spotify') {
-      const t = String(v == null ? '' : v).trim(); v = t ? (c === 'link' ? linkYoutube_(t) : linkSpotify_(t)) : '';
-      if (t && !v) throw apiError_(c === 'link' ? 'No es un link de YouTube.' : 'No es un link de Spotify.', 'formato');
-    }
+    else if (esCampoLink_(c)) v = linkValido_(c, v);
     else v = String(v == null ? '' : v).trim().slice(0, 80);
     const a0 = c === 'link' || c === 'spotify' ? (vista() || {})[c] : actual[c];   // el link puede venir de la planilla
     const antes = a0 == null || a0 === '-' ? (c === 'bpm' ? null : '') : a0;
     if (v === antes) return;
+    if (esCampoLink_(c)) {
+      // Links (Links.js): con sesión de Google; con valor, solo quien lo cargó o un admin. Los demás piden el cambio.
+      if (!cuenta) throw apiError_('Para cargar un link, iniciá sesión con Google (en Ajustes).', 'cuenta');
+      const due = (x.duenos || {})[c];
+      if (antes !== '' && !admin && !opt.permitido && !(due && due.e === cuenta.email))
+        throw apiError_('Ese link lo cargó otra persona: podés pedir que lo cambien.', 'ajeno');
+      x.duenos = x.duenos || {};
+      if (v) x.duenos[c] = opt.duenio || { e: cuenta.email, n: cuenta.nombre || '' }; else delete x.duenos[c];
+    }
     // Un dato vacío lo completa cualquiera; uno que ya tiene valor, solo el admin (SPEC §5).
-    if (antes !== '' && antes != null && !admin) throw apiError_('Ese dato ya está cargado: solo el admin lo puede cambiar.', 'admin');
-    x[c] = v; x.cambios = [{ campo: c, antes, despues: v, fecha, admin: admin || null }].concat(x.cambios || []).slice(0, LIM_ACORDES_.cambios);
+    else if (antes !== '' && antes != null && !admin) throw apiError_('Ese dato ya está cargado: solo el admin lo puede cambiar.', 'admin');
+    x[c] = v; x.cambios = [{ campo: c, antes, despues: v, fecha, admin: admin || null, quien: esCampoLink_(c) && !admin ? (cuenta.nombre || '') : undefined }].concat(x.cambios || []).slice(0, LIM_ACORDES_.cambios);
     if (antes !== '' && antes != null && admin && rolDe_(ig, admin) === 'admin') avisos.push({ campo: c, antes, despues: v });
     n++;
   });
