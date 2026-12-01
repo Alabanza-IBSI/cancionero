@@ -2148,7 +2148,7 @@ function activarBorrar(s) {
   const b = $('#bzb'), p = $('#bzp');
   if (b) b.onclick = () => {
     const word = !/^n-/.test(s.id);
-    a.innerHTML = confirmHTML(`¿Borrar “${esc(s.titulo)}”? ${word ? 'El Word va a la papelera del Drive (se puede recuperar durante 30 días) y la canción deja de verse en la app.' : 'Deja de verse en la app.' + (esMia(s) ? ' Después la podés volver a cargar.' : '')}`, 'Sí, borrar', true);
+    a.innerHTML = confirmHTML(`¿Borrar “${esc(s.titulo)}”? ${word ? 'El Word va a la papelera del Drive (se puede recuperar durante 30 días) y la canción deja de verse en la app.' : 'Deja de verse en la app.'}`, 'Sí, borrar', true);
     abrirAviso(a); a.scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' });
     a.querySelector('#n').onclick = () => cerrarAviso(a);
     a.querySelector('#y').onclick = async e => {
