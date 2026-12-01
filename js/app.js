@@ -4,7 +4,7 @@ import { ApiDataSource } from './apidatasource.js';
 import { CONFIG } from './config.js';
 import { demoSeed } from './demo.js';
 import { KEYS, keyAt, shiftTo, keyOption, showKey, transposer, tonosDelItem, tonoMas, intervalo, enTonos, tituloTransportado, CHORD, sugerirTono } from './music.js';
-import { lineasATexto, textoALineas } from './texto.js';
+import { lineasATexto, textoALineas, chordy } from './texto.js';
 import { prepare, blocksOf, contenidoDe, SUBA, defArr, isDefArr, mismoOrden, variantesDe, blockText, norm, base, rOf, labOf, summary, historyOf, search, fmt, isoOf } from './songs.js';
 import { CONSERVA, OCULTAS, TITULOS } from './grupos.js';
 import { VISTA_CANCIONES, VISTA_REUNION } from './vista-tema.js';
@@ -2211,6 +2211,23 @@ function textoCanonico(C) {
   return out.join('\n');
 }
 
+/**
+ * Pasa los renglones de acordes de un texto pegado de un tono a otro ("D" → "Eb"), sin mover los acordes de su sílaba:
+ * si un acorde queda más largo, se come espacios de los que lo siguen; si queda más corto, se rellena.
+ */
+function transponerTexto(texto, de, a) {
+  const sh = intervalo(de, a); if (!sh) return texto;
+  const T = transposer({ tono: de, tonos: [de], lineas: [] }, sh, 0);
+  return String(texto || '').split('\n').map(l => chordy(l) ? T.line(l, true) : l).join('\n');
+}
+/** Tonos equivalentes para el aviso: el mismo, o el relativo (G y Em comparten acordes: el detector suele confundirlos). */
+function mismoTonoOrelativo(a, b) {
+  const pc = t => { const m = /^([A-G][#b]?)(m?)/.exec(String(t || '').trim()); return m ? { i: (intervalo('C', m[1]) + 12) % 12, m: !!m[2] } : null; };
+  const x = pc(a), y = pc(b); if (!x || !y) return true;
+  const mayor = t => t.m ? (t.i + 3) % 12 : t.i;
+  return mayor(x) === mayor(y);
+}
+
 /** Tono sugerido por todos los acordes (sugerirTono en js/music.js, el puntaje del motor): "G", o "G → A" si modula. */
 function tonoSugerido(C, todo) {
   const ac = L => L.map(l => l.t === 'pair' ? l.segs.map(x => x[0]).filter(Boolean).join(' ') : l.t === 'ch' ? l.v : '').join(' ');
@@ -2386,6 +2403,25 @@ function cargar() {
     if (!C.partes.length) { out.innerHTML = '<p class="err">No hay nada para publicar: pegá la canción o armá las partes.</p>'; return; }
     if (!ADMIN || ADMIN.exp * 1000 < Date.now() + 60000) { setAdmin(null); cargar(); return; }
     datos();
+    // Tono elegido distinto del que detectan los acordes (y no es su relativo): se pregunta antes de publicar.
+    const sug = tonoSugerido(C), eleg = d.tono.trim();
+    if (eleg && sug && !mismoTonoOrelativo(sug, eleg) && C._tonoOk !== eleg && !$('#cg-tq')) {
+      const a = document.createElement('div'); a.id = 'cg-tq'; $('#cg-pres').before(a);
+      const nuevo = keyAt({ tono: sug, tonos: [sug], lineas: [] }, intervalo(sug, eleg));
+      a.innerHTML = `<div class="askf confirm" role="alertdialog" aria-label="Revisar el tono"><p class="cq">Detectamos que el tono elegido (<b>${esc(eleg)}</b>) podría no ser el de los acordes cargados: parecen estar en <b>${esc(sug)}</b>.</p>
+        <div class="cbtn cgtq"><button type="button" class="primary" id="tq-pasar">Pasar los acordes a ${esc(nuevo)} y publicar</button><button type="button" id="tq-igual">Publicar igualmente</button><button type="button" class="neutro" id="tq-rev">Seguir revisando</button></div></div>`;
+      abrirAviso(a); a.scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' });
+      const fuera = () => { cerrarAviso(a); setTimeout(() => a.remove(), 400); };
+      a.querySelector('#tq-rev').onclick = () => { fuera(); $('#cg-tono').focus(); };
+      a.querySelector('#tq-igual').onclick = () => { a.remove(); C._tonoOk = eleg; b.click(); };
+      a.querySelector('#tq-pasar').onclick = () => {
+        C.partes.forEach(p => { if (!p.de && p.texto) p.texto = transponerTexto(p.texto, sug, nuevo); });
+        if (C.pegado) C.pegado = transponerTexto(C.pegado, sug, nuevo);
+        d.tono = nuevo; $('#cg-tono').value = nuevo; guardarCarga(); pintarPartes(); cambio();
+        a.remove(); b.click();
+      };
+      return;
+    }
     const original = C.forma === 'pegar' && C.reconocido && (C.pegado || '').trim() ? C.pegado : textoCanonico(C);
     b.disabled = true; b.textContent = 'Publicando…'; out.innerHTML = '';
     try {

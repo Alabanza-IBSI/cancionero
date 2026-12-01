@@ -745,3 +745,6 @@ body:not([data-screen="ajustes"]) .status { display: none; }
 .status .info { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 1px; }
 .status .info .demo { margin-left: 0; align-self: center; }
 .status #refresh { flex: none; margin-left: auto; }
+.cgtq { flex-wrap: wrap; }
+.cgtq button { flex: 1 1 100%; }
+#cg-tq { margin-top: 10px; }
