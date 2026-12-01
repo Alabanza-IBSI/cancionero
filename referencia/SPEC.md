@@ -581,7 +581,7 @@ Es multi-iglesia: cada iglesia conecta su propio Google Drive. Es gratis y sin f
 
 ## 12. Pendiente de definir (no inventar; preguntar)
 
-- Etapa de carga y revisiones (§13): cómo se borra una canción ya subida al Drive (¿a la papelera del Drive, recuperable?); qué pasa con las reuniones que usan una canción rechazada o borrada; si "Rechazar" pide motivo y si el usuario lo ve; si la app tiene que avisarle algo al usuario cuando su canción se aprueba o rechaza; cuántas cargas por minuto se permiten por cuenta.
+- ~~Etapa de carga y revisiones (§13): cómo se borra una canción ya subida al Drive; qué pasa con las reuniones que usan una canción rechazada o borrada; si "Rechazar" pide motivo y si el usuario lo ve; si la app avisa al usuario; cuántas cargas se permiten por cuenta.~~ Decidido el 01-12-2026 (§0): papelera del Drive (v112); en la reunión se quita con un aviso cerrable (v123); motivo opcional que ve quien la cargó en "Mis canciones cargadas" (v118); límites 10 por hora y 500 esperando revisión (v105).
 - Licencias de letras (por ejemplo, CCLI): lo consulta la directora.
 - Empaquetar como APK (Bubblewrap/Capacitor): más adelante y solo para Android.
 - Registro desde documentos de domingo y reuniones del mismo día: definir cómo se evitan duplicados (por ahora, la reunión tiene prioridad).
