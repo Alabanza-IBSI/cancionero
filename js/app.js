@@ -1368,11 +1368,14 @@ function openSes(r) {
     imprimir(hojas, encabezadoSes(r), encabezadoSes(r));
   };
   $('#sm2').onclick = () => { P.modos[r.id] = P.modos[r.id] === 'm' ? 'c' : 'm'; savePrefs(); const y = scrollY; openSes(r); scrollTo(0, y); fundir($('.setlist'), 'k-in'); };
-  const ask = (what, run) => {
+  // soloDuenio: borrar sin clave es solo del Dueño (SPEC §13.1); un Administrador escribe la clave como cualquiera.
+  const ask = (what, run, soloDuenio) => {
     if (!navigator.onLine) { $('#ask').innerHTML = '<p class="err">Para editar o borrar hace falta conexión.</p>'; return; }
-    if (unlocked[r.id]) return run(unlocked[r.id]);
+    const sinClave = esAdmin() && (!soloDuenio || ADMIN.rol === 'duenio');
+    const u = unlocked[r.id];
+    if (u && (typeof u !== 'object' || sinClave)) return run(u);
     // Admin con sesión de Google: edita cualquier reunión sin la clave (queda en el historial de la reunión).
-    if (esAdmin()) { unlocked[r.id] = { idToken: ADMIN.token }; return run(unlocked[r.id]); }
+    if (sinClave) { unlocked[r.id] = { idToken: ADMIN.token }; return run(unlocked[r.id]); }
     const a = $('#ask');
     a.innerHTML = `<form class="askf" id="af"><input id="kk" type="password" inputmode="numeric" maxlength="4" placeholder="Clave" aria-label="Clave del director" autocomplete="off">
       <button class="primary">${what}</button><button type="button" id="cx">Cancelar</button><span id="er" class="err" role="alert"></span></form>`;
@@ -1380,7 +1383,7 @@ function openSes(r) {
     const kk = $('#kk'); kk.focus(); kk.oninput = () => { kk.value = kk.value.replace(/\D/g, '').slice(0, 4); };
     $('#cx').onclick = () => cerrarAviso(a);
     $('#af').onsubmit = async e => { e.preventDefault();
-      try { await ds.checkClave(r.id, kk.value); unlocked[r.id] = kk.value; run(kk.value); }
+      try { await ds.checkClave(r.id, kk.value); if (!unlocked[r.id] || typeof unlocked[r.id] !== 'object') unlocked[r.id] = kk.value; run(kk.value); }
       catch (x) { $('#er').textContent = x instanceof ClaveError ? x.message : 'No se pudo verificar la clave.'; kk.select(); } };
   };
   $('#ed').onclick = () => ask('Editar', () => go(`#/reunion/${r.id}/editar`));
@@ -1390,7 +1393,7 @@ function openSes(r) {
     abrirAviso(a);
     $('#y').onclick = async () => { try { await ds.deleteReunion(r.id, clave); SES = SES.filter(x => x !== r); go('#/reuniones', 'back'); } catch (x) { a.innerHTML = `<p class="err">${esc(x.message)}</p>`; } };
     $('#n').onclick = () => cerrarAviso(a);
-  });
+  }, true);
 }
 // ---------- Imprimir / PDF ----------
 // Arma una copia limpia (sin botones) en #print y abre el diálogo del sistema; en el celular ofrece "Guardar como PDF".
@@ -2061,9 +2064,10 @@ function settings() {
   box.innerHTML = `<button type="button" class="primary" id="imp">Importar canciones de Drive</button>
     <p class="hint">Convierte los Word de “Letra y Acordes”. Solo procesa los nuevos o modificados; si son muchos puede tardar varios minutos.</p>
     <div id="res" role="status"></div>
+    ${ADMIN.rol === 'duenio' ? '<h3 class="ctah" id="avh">Avisos</h3><div id="avs"><p class="hint">Cargando…</p></div>' : ''}
     ${ADMIN.rol === 'duenio' ? '<h3 class="ctah">Cuentas</h3><div id="ctas"><p class="hint">Cargando…</p></div>' : ''}
     ${sesion}`;
-  if (ADMIN.rol === 'duenio') cuentasDuenio();
+  if (ADMIN.rol === 'duenio') { avisosDuenio(); cuentasDuenio(); }
   $('#out').onclick = () => { setAdmin(null); window.google?.accounts?.id?.disableAutoSelect(); settings(); };
   $('#imp').onclick = async () => {
     const b = $('#imp'), res = $('#res'); b.disabled = true;
@@ -2096,6 +2100,26 @@ function settings() {
       res.innerHTML = `<p class="err">${esc(x.message)}</p>`;
     } finally { b.disabled = false; }
   };
+}
+
+// ---------- Avisos (solo Dueño, SPEC §13.5, fase 3) ----------
+// Lo que hicieron los Administradores y el Dueño tiene que saber (hoy: cambiar un dato de canción que ya tenía valor).
+const CAMPO_AVISO = { interprete: 'el intérprete', tonoOriginal: 'el tono original', bpm: 'el BPM' };
+function avisosDuenio() {
+  const box = $('#avs'); if (!box) return;
+  const pintar = L => {
+    const nuevos = L.filter(a => !a.leido).length;
+    $('#avh').textContent = nuevos ? `Avisos (${nuevos} nuevo${nuevos > 1 ? 's' : ''})` : 'Avisos';
+    if (!L.length) { box.innerHTML = '<p class="hint">Sin avisos.</p>'; return; }
+    box.innerHTML = `<ul class="ctas avs">${L.slice(0, 30).map(a => `<li class="${a.leido ? '' : 'nuevo'}"><div class="ctan">
+      <b>${esc(a.quien)} cambió ${esc(CAMPO_AVISO[a.campo] || a.campo)} de ${esc(a.titulo || a.cancion)}</b>
+      <span>«${esc(a.antes ?? '') || '—'}» → «${esc(a.despues ?? '') || '—'}» · ${esc(fechaHora(a.fecha))}</span></div></li>`).join('')}</ul>
+      ${nuevos ? '<button type="button" id="avl">Marcar como leídos</button>' : ''}<p class="err" id="ave" role="alert"></p>`;
+    const b = $('#avl');
+    if (b) b.onclick = async () => { b.disabled = true;
+      try { pintar(await ds.avisosLeidos(ADMIN.token)); } catch (x) { b.disabled = false; $('#ave').textContent = x.message; } };
+  };
+  ds.avisos(ADMIN.token).then(pintar).catch(x => { box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
 }
 
 // ---------- Cuentas (solo Dueño, SPEC §13.5, fase 2) ----------

@@ -90,6 +90,9 @@ export class ApiDataSource {
   miRol(idToken) { return this._post('miRol', { idToken }); }
   /** Solo Dueño: cuentas que iniciaron sesión, con su rol. */
   cuentas(idToken) { return this._post('cuentas', { idToken }); }
+  /** Solo Dueño: avisos (por ejemplo, un Administrador cambió un dato con valor). */
+  avisos(idToken) { return this._post('avisos', { idToken }); }
+  avisosLeidos(idToken) { return this._post('avisosLeidos', { idToken }); }
   /** Solo Dueño: marca o saca Administrador. Devuelve las cuentas. */
   nombrarAdmin(idToken, email, admin) { return this._post('nombrarAdmin', { idToken, email, admin }); }
   registrarUso(id, clave) { return this._post('registrarUso', { id, clave }); }

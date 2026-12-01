@@ -22,6 +22,9 @@
 //                    (además anota la cuenta en la pestaña Cuentas de la planilla: primera y última vez)
 //   a=cuentas        { idToken } → [{ email, nombre, rol, primera, ultima, cargadas }]  (solo Dueño)
 //   a=nombrarAdmin   { idToken, email, admin: bool } → cuentas  (solo Dueño; el Dueño no se puede quitar)
+//   a=avisos         { idToken } → [{ id, fecha, quien, que, cancion, titulo, campo, antes, despues, leido }]  (solo Dueño; Datos/avisos.json)
+//   a=avisosLeidos   { idToken } → avisos  (solo Dueño: marca todos como leídos)
+//   a=borrarReunion  sin clave (idToken) solo el Dueño (SPEC §13.1)
 //   a=importar       { idToken }                         (admin)
 //   a=corregir       { idToken, cancion, correccion|null } (admin; Datos/correcciones.json)
 //
@@ -113,7 +116,10 @@ function doPost(e) {
       case 'editarDatos': { const email = b.idToken ? verificarAdmin_(ig, b.idToken) : null; return conLock_(() => editarDatos_(ig, String(b.cancion || ''), b.campos, email)); }
       // Admin: corrección de la canción base → Datos/correcciones.json (SPEC §5).
       case 'corregir': verificarAdmin_(ig, b.idToken); return conLock_(() => corregirCancion_(ig, String(b.cancion || ''), b.correccion));
-      case 'borrarReunion': return conLock_(() => { const r = buscar(); autorizar_(ig, r, b, 'borró la reunión'); r.borrada = true; guardarReunion_(ig, r); return true; });
+      // Borrar sin clave: solo el Dueño (SPEC §13.1); con la clave del director, como siempre.
+      case 'borrarReunion': return conLock_(() => { const r = buscar();
+        if (b.idToken) anotarAdmin_(r, verificarDuenio_(ig, b.idToken), 'borró la reunión'); else verificarPin_(ig, r, b.clave);
+        r.borrada = true; guardarReunion_(ig, r); return true; });
       case 'adminReunion': return conLock_(() => {
         const r = buscar(), email = verificarAdmin_(ig, b.idToken);
         const dir = b.director != null ? String(b.director).trim() : '';
@@ -129,6 +135,8 @@ function doPost(e) {
       });
       case 'miRol': { const t = verificarCuenta_(b.idToken); conLock_(() => anotarCuenta_(ig, t.email, t.nombre)); return { email: t.email, rol: rolDe_(ig, t.email) }; }
       case 'cuentas': verificarDuenio_(ig, b.idToken); return cuentas_(ig);
+      case 'avisos': verificarDuenio_(ig, b.idToken); return avisos_(ig);
+      case 'avisosLeidos': { verificarDuenio_(ig, b.idToken); return conLock_(() => avisosLeidos_(ig)); }
       case 'nombrarAdmin': { verificarDuenio_(ig, b.idToken); return conLock_(() => nombrarAdmin_(ig, String(b.email || ''), !!b.admin)); }
       case 'importar': {
         verificarAdmin_(ig, b.idToken);

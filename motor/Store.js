@@ -472,7 +472,7 @@ function editarDatos_(ig, id, campos, admin) {
   const P = datosPlanilla_(ig), vista = () => conPlanilla_(cancionero_(ig).map(s => conDatos_(s, d)), P).find(s => s.id === id);
   if (campos && 'interprete' in campos && vista().interpreteDePlanilla)
     throw apiError_('El intérprete de esta canción se cambia en la planilla (pestaña Canciones).', 'planilla');
-  const x = d[id] || { cambios: [] }, actual = conDatos_(base, d), fecha = new Date().toISOString();
+  const x = d[id] || { cambios: [] }, actual = conDatos_(base, d), fecha = new Date().toISOString(), avisos = [];
   let n = 0;
   CAMPOS_DATOS_.forEach(c => {
     if (!campos || !(c in campos)) return;
@@ -484,10 +484,13 @@ function editarDatos_(ig, id, campos, admin) {
     // Un dato vacío lo completa cualquiera; uno que ya tiene valor, solo el admin (SPEC §5).
     if (antes !== '' && antes != null && !admin) throw apiError_('Ese dato ya está cargado: solo el admin lo puede cambiar.', 'admin');
     x[c] = v; x.cambios = [{ campo: c, antes, despues: v, fecha, admin: admin || null }].concat(x.cambios || []).slice(0, LIM_ACORDES_.cambios);
+    if (antes !== '' && antes != null && admin && rolDe_(ig, admin) === 'admin') avisos.push({ campo: c, antes, despues: v });
     n++;
   });
   if (!n) return vista();
   d[id] = x; escribirJson_(datos_(ig), 'datos-canciones.json', d);
+  // Un Administrador cambió un dato que ya tenía valor: aviso al Dueño (SPEC §13.1).
+  avisos.forEach(a => agregarAviso_(ig, Object.assign({ quien: admin, que: 'dato', cancion: id, titulo: base.titulo }, a)));
   cacheDel_(ck_(ig, 'datos-canciones'));
   cache.put(k1, String(n1 + 1), 120);
   return vista();
