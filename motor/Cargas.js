@@ -34,7 +34,8 @@ function publicarCarga_(ig, email, nombre, b) {
   const carga = { id, estado: 'guardada', email, nombre: nombre || '', fecha: new Date().toISOString(), datos, original, texto };
   try {
     // El conversor pide "Título [Tono]" en el primer renglón: sin tono (canción sin acordes) se pone el escrito o C.
-    const R = texto.replace(/\r/g, '').split('\n'), i0 = R.findIndex(l => l.trim());
+    const R = texto.replace(/[​-‍⁠﻿­]/g, '').replace(/[   -   　]/g, ' ').replace(/\r/g, '')
+      .replace(/([A-G][#b]?[^\s()]*)\((\d+)([+-])\)/g, (m, a, n, s) => a + '(' + (s === '-' ? 'b' : '#') + n + ')').split('\n'), i0 = R.findIndex(l => l.trim());
     if (i0 < 0) R.unshift((datos.titulo || 'Canción nueva') + ' [' + (datos.tono || 'C') + ']');
     else if (!/\[[^\]]+\]\s*$/.test(R[i0])) R[i0] = R[i0].trim() + ' [' + (datos.tono || 'C') + ']';
     const conv = convertirParrafos_(R.map(l => ({ runs: [{ text: l, bold: false }] })));

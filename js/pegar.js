@@ -3,7 +3,7 @@
 // "[Coro] x2", "[Coro][Repite final]", "Coro:", "CORO", "PRE-CORO", "Inter: G D Em", "INTERLUDIO(2x): G - D",
 // "Intro F# - C# x2", "(Coro)", "I)", "II)". pruebas/conversor.test.mjs compara estas funciones con las del motor.
 // El texto de cada parte queda tal cual (acordes arriba de la letra); lo convierte textoALineas (js/texto.js).
-import { chordy } from './texto.js';
+import { chordy, limpiarPegado } from './texto.js';
 
 const PARTES = 'pre[- ]?coro|precoro|post[- ]?coro|interludio|instrumental|estrofa|verso|coro|puente|intro|inter|final|parte|tag|chorus|verse|bridge|outro';
 const LIBRE_RE = new RegExp('^((?:' + PARTES + ')(?:\\s*(?:\\d+|[IVX]+)\\b)?)\\b\\s*(.*)$', 'i');
@@ -80,7 +80,7 @@ const mismoTexto = (a, b) => a.replace(/\s+/g, ' ').trim() === b.replace(/\s+/g,
  * - Lo que va antes del primer título queda en una parte "Letra" (tipo Otro).
  */
 export function partirCancion(texto) {
-  const R = String(texto || '').replace(/\r/g, '').replace(/\t/g, '    ').replace(/♭/g, 'b').replace(/♯/g, '#').split('\n');
+  const R = limpiarPegado(texto).replace(/\r/g, '').replace(/\t/g, '    ').replace(/♭/g, 'b').replace(/♯/g, '#').split('\n');
   let titulo = '', tono = '', i = 0;
   while (i < R.length && !R[i].trim()) i++;
   const m0 = i < R.length && /^\s*([^[\]]*?[^\s[\]][^[\]]*?)\s*\[\s*([A-G][#b]?m?(?:\s*[-–/]\s*[A-G][#b]?m?)*)\s*\]\s*$/.exec(R[i]);

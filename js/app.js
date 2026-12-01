@@ -2252,7 +2252,7 @@ function cargar() {
       <label>Nombre<input id="cg-titulo" value="${esc(d.titulo)}" maxlength="120"></label>
       <p class="hint cgver" id="cg-ver" role="status" hidden></p>
       <label>Intérprete<input id="cg-interprete" value="${esc(d.interprete)}" maxlength="80"></label>
-      <div class="cgfila"><label>Tono<input id="cg-tono" value="${esc(d.tono)}" maxlength="12" autocapitalize="characters"></label>
+      <div class="cgfila"><label>Tono<input id="cg-tono" value="${esc(d.tono)}" maxlength="12" autocapitalize="sentences" autocorrect="off" spellcheck="false"></label>
         <label>BPM<input id="cg-bpm" value="${esc(d.bpm)}" inputmode="numeric" maxlength="3"></label></div>
       <p class="hint" id="cg-sug"></p>
       <label>Link (YouTube o Spotify)<input id="cg-link" value="${esc(d.link)}" type="url" inputmode="url"></label>
@@ -2273,8 +2273,8 @@ function cargar() {
     </div>
     <h3 class="cgh">Vista previa</h3>
     <div class="seg" role="radiogroup" aria-label="Vista previa">${[['m', 'Músico'], ['c', 'Cantante']].map(([v, t]) => `<button type="button" role="radio" data-cgm="${v}" aria-checked="${C.modo === v}">${t}</button>`).join('')}</div>
-    <ul class="acav" id="cg-av"></ul>
     <div class="cgpv" id="cg-pv"></div>
+    <details class="cgav" id="cg-avd" hidden><summary id="cg-avs"></summary><ul class="acav" id="cg-av"></ul></details>
     <div class="cgfin"><button type="button" class="primary" id="cg-pub">Publicar</button>
       <p class="hint">Se ve al instante en la app con la marca “Nueva · sin revisar”, hasta que la revise un administrador. Mientras no la publiques, queda guardada en este teléfono.</p>
       <div id="cg-pres" role="status"></div>
@@ -2297,7 +2297,7 @@ function cargar() {
     const sug = tonoSugerido(C, true);
     $('#cg-sug').textContent = sug ? `Tono sugerido por los acordes: ${sug.secuencia.join(' → ')}${d.tono.trim() ? '' : ' (se usa mientras no completes el Tono)'}.` : '';
     const pv = $('#cg-pv'), av = $('#cg-av');
-    if (!C.partes.length) { pv.innerHTML = '<p class="hint">Agregá una parte para ver cómo queda.</p>'; av.innerHTML = ''; return; }
+    if (!C.partes.length) { pv.innerHTML = '<p class="hint">Agregá una parte para ver cómo queda.</p>'; av.innerHTML = ''; $('#cg-avd').hidden = true; return; }
     const { song, avisos } = armarCancion(C);
     const [s] = prepare([song]); s._b = null;
     const k = VISTA_SONGS.findIndex(x => x.id === s.id); if (k >= 0) VISTA_SONGS[k] = s; else VISTA_SONGS.push(s);
@@ -2309,7 +2309,10 @@ function cargar() {
       // Mismo ajuste que la hoja de verdad (tamaño que entra, acordes que no chocan); otra vez al llegar la fuente de acordes.
       const ajustar = () => { if (L.isConnected) (C.modo === 'm' ? fitSheet : fitSinger)(L); };
       ajustar(); document.fonts?.ready.then(ajustar); }
+    // Lo que no se pudo leer: debajo de la vista previa y cerrado (se ve en la vista previa; el detalle es opcional).
     av.innerHTML = avisos.map(a => `<li>${esc(a)}</li>`).join('');
+    $('#cg-avd').hidden = !avisos.length;
+    $('#cg-avs').textContent = avisos.length === 1 ? '1 renglón no se pudo leer del todo' : avisos.length + ' renglones no se pudieron leer del todo';
   };
   const cambio = () => { guardarCarga(); previa(); };
 
@@ -2356,6 +2359,10 @@ function cargar() {
       agregar({ tipo: o.tipo, nombre: o.nombre, de: o.id }); });
   };
   $$('#cgf input').forEach(i => i.oninput = () => { datos(); versiones(); cambio(); });
+  // Tono: la primera letra en mayúscula y el resto como se escriba ("eb" → "Eb", "f#m" → "F#m"); el teclado del
+  // teléfono arranca en mayúscula y sigue en minúscula (autocapitalize="sentences").
+  $('#cg-tono').addEventListener('input', e => { const t = e.target, v = t.value, n = v.charAt(0).toUpperCase() + v.slice(1);
+    if (n !== v) { const p = t.selectionStart; t.value = n; t.setSelectionRange(p, p); datos(); } }, true);
   $$('[data-cgm]').forEach(b => b.onclick = () => { C.modo = b.dataset.cgm; $$('[data-cgm]').forEach(x => x.setAttribute('aria-checked', String(x === b))); cambio(); });
   $('#cg-del').onclick = () => {
     const a = document.createElement('div'); a.className = 'cgask'; $('.cgfin').append(a);

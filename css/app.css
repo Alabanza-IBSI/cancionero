@@ -748,3 +748,6 @@ body:not([data-screen="ajustes"]) .status { display: none; }
 .cgtq { flex-wrap: wrap; }
 .cgtq button { flex: 1 1 100%; }
 #cg-tq { margin-top: 10px; }
+.cgav { margin-top: 10px; font-size: 13px; color: var(--ink2, inherit); }
+.cgav summary { cursor: pointer; color: var(--danger); font-weight: 600; min-height: 36px; display: flex; align-items: center; }
+.cgav .acav { margin: 6px 0 0; padding-left: 18px; color: var(--danger); }

@@ -4,11 +4,11 @@
 
 // Acordes (28-11-2026): además de lo de antes, "7M" (A7M/C#, C7M), "7dim" (G7dim), "7aug5" (Eb7aug5/C#) y alteraciones
 // entre paréntesis (E7(#9)). Un bajo con calidad ("E/C#m", "D/Bm7") o dos acordes pegados no son acordes: quedan como texto.
-const CH_RE = /^\(?[A-G][#b]?(m|maj|min|sus|add|dim|aug|M)?\d*(sus\d*|add\d*|maj\d*|dim\d*|aug\d*|M\d*|b\d+|#\d+|\((?:[#b]?\d+,?)+\))*(\/[A-G][#b]?)?\)?[,.]?$/;
+const CH_RE = /^\(?[A-G][#b]?(m|maj|min|sus|add|dim|aug|M|º|°)?\d*(sus\d*|add\d*|maj\d*|dim\d*|aug\d*|M\d*|b\d+|#\d+|\((?:[#b]?\d+[+-]?,?)+\))*(\/[A-G][#b]?)?\)?[,.]?$/;
 // Paréntesis (regla cerrada, SPEC §0, 29-11-2026): un acorde entre ( ) es opcional ("a veces se hace") y se transporta como
 // cualquiera. Si un paréntesis encierra varios, todos son opcionales, cada uno con el suyo: "(Gm   F)" = "(Gm)   (F)".
 // Los pegados se separan: "D(F#m)" = "D (F#m)".
-const ALT_RE = /\((?:[#b]?\d+,?)+\)/g;                       // alteraciones: E7(#9), C(9)
+const ALT_RE = /\((?:[#b]?\d+[+-]?,?)+\)/g;                       // alteraciones: E7(#9), C(9)
 /** Separa los acordes pegados por un paréntesis: "D(F#m)" → "D (F#m)", "(F#m)A9" → "(F#m) A9", "(Am-)G" → "(Am)-G". Un bajo entre paréntesis ("A9/(C#)") no se toca. */
 const despegar = t => String(t).replace(/([-–])\)/g, ')$1').replace(/([^\s(\[{\-–|/])\((?=[A-G])/g, '$1 (').replace(/\)(?=[A-G])/g, ') ');
 /** Un acorde con un paréntesis sin cerrar o sin abrir: "(Gm" → "(Gm)", "F)" → "F". */
@@ -95,8 +95,17 @@ export function lineasATexto(L, chord, line) {
  * Texto → líneas, en el tono en que se escribió. chord(c) / line(v, mix) pasan al tono escrito.
  * conPuente: la parte original tenía acordes puente (( ) al final). Devuelve { lineas, avisos }.
  */
+/**
+ * Texto copiado de páginas de acordes: saca los caracteres invisibles (espacio de ancho cero, guion suave, BOM) y pasa
+ * los espacios raros (espacio duro, espacios tipográficos) a espacios comunes. Sin esto, renglones que se ven bien no
+ * se reconocen: ni títulos ni acordes.
+ */
+export const limpiarPegado = t => String(t || '').replace(/[​-‍⁠﻿­]/g, '').replace(/[   -   　]/g, ' ')
+  // "Dm7(5-)" / "C(5+)" → "Dm7(b5)" / "C(#5)": mismo acorde, en la forma que entienden las reglas de guiones y paréntesis.
+  .replace(/([A-G][#b]?[^\s()]*)\((\d+)([+-])\)/g, (m, a, n, s) => a + '(' + (s === '-' ? 'b' : '#') + n + ')');
+
 export function textoALineas(texto, chord, line, conPuente) {
-  const R = String(texto || '').replace(/\r/g, '').replace(/♭/g, 'b').replace(/♯/g, '#').replace(/\t/g, '    ').split('\n').map(x => x.replace(/\s+$/, ''));
+  const R = limpiarPegado(texto).replace(/\r/g, '').replace(/♭/g, 'b').replace(/♯/g, '#').replace(/\t/g, '    ').split('\n').map(x => x.replace(/\s+$/, ''));
   const L = [], avisos = [];
   const ac = c => /\s/.test(c) ? c.split(/([-–|\s])/).map(p => CH_RE.test(p.replace(/[{}()[\]]/g, '')) ? chord(p) : p).join('') : chord(c);
   const casi = (t, n) => {                            // casi todo acordes: avisa qué no se pudo leer

@@ -25,11 +25,11 @@ const ancho_ = (ch, bold) => ((bold ? W_BOLD : W_REG)[ch] ?? 500) * (ch === ' ' 
 
 // Acordes (28-11-2026): además de lo de antes, "7M" (A7M/C#, C7M), "7dim" (G7dim), "7aug5" (Eb7aug5/C#) y alteraciones
 // entre paréntesis (E7(#9)). Un bajo con calidad ("E/C#m", "D/Bm7") o dos acordes pegados no son acordes: quedan como texto.
-const CH_RE = /^\(?[A-G][#b]?(m|maj|min|sus|add|dim|aug|M)?\d*(sus\d*|add\d*|maj\d*|dim\d*|aug\d*|M\d*|b\d+|#\d+|\((?:[#b]?\d+,?)+\))*(\/[A-G][#b]?)?\)?[,.]?$/;
+const CH_RE = /^\(?[A-G][#b]?(m|maj|min|sus|add|dim|aug|M|º|°)?\d*(sus\d*|add\d*|maj\d*|dim\d*|aug\d*|M\d*|b\d+|#\d+|\((?:[#b]?\d+[+-]?,?)+\))*(\/[A-G][#b]?)?\)?[,.]?$/;
 // Paréntesis (regla cerrada, SPEC §0, 29-11-2026): un acorde entre ( ) es opcional ("a veces se hace") y se transporta como
 // cualquiera. Si un paréntesis encierra varios, todos son opcionales, cada uno con el suyo: "(Gm   F)" = "(Gm)   (F)".
 // Los pegados se separan: "D(F#m)" = "D (F#m)".
-const ALT_RE_ = /\((?:[#b]?\d+,?)+\)/g;                       // alteraciones: E7(#9), C(9)
+const ALT_RE_ = /\((?:[#b]?\d+[+-]?,?)+\)/g;                       // alteraciones: E7(#9), C(9)
 /** Separa los acordes pegados por un paréntesis: "D(F#m)" → "D (F#m)", "(F#m)A9" → "(F#m) A9", "(Am-)G" → "(Am)-G". Un bajo entre paréntesis ("A9/(C#)") no se toca. */
 const despegar_ = t => String(t).replace(/([-–])\)/g, ')$1').replace(/([^\s(\[{\-–|/])\((?=[A-G])/g, '$1 (').replace(/\)(?=[A-G])/g, ') ');
 /** Un acorde con un paréntesis sin cerrar o sin abrir: "(Gm" → "(Gm)", "F)" → "F". */
