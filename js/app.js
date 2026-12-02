@@ -180,7 +180,10 @@ const tonoHabitual = s => { const n = {}, ult = {};
     n[t] = (n[t] || 0) + 1; if ((x.f || '') >= (ult[t] || '')) ult[t] = x.f || ''; });
   return Object.keys(n).sort((a, b) => n[b] - n[a] || (ult[b] || '').localeCompare(ult[a] || ''))[0] || ''; };
 const tonoRegla = s => !s || s.medley ? (s && s.tono) || '' : String(s.tonoOriginal || '').split(/\s*[-→]\s*/)[0].trim() || tonoHabitual(s) || s.tono;
-const shOrig = s => { const t = tonoRegla(s); return t && t !== s.tono ? shiftTo(s, t) : 0; };
+// v137 (Lautaro: "debería leer todos los menores como escalas"): un tono menor para una canción escrita en mayor se toma
+// como su relativa mayor (Am → C, Em → G), no como la mayor de la misma letra (Am → A).
+const relMayor = t => { const m = /^([A-G][#b]?)m$/.exec(t); return m ? KEYS[(KEYS.findIndex(k => shiftTo({ tono: k }, m[1]) === 0) + 3) % 12] : t; };
+const shOrig = s => { let t = tonoRegla(s); if (t && /m$/.test(t) && !/^[A-G][#b]?m/.test(s.tono || '')) t = relMayor(t); return t && t !== s.tono ? shiftTo(s, t) : 0; };
 // Tono que se ve en la lista, el buscador y al agregar a una reunión: el mismo con que abre.
 const tonoInicial = s => shOrig(s) ? keyOption({ ...s, tono: keyAt(s, shOrig(s)) }) : keyOption(s);
 // Título de parte entre corchetes como en los Word; las repeticiones van afuera: "[Puente 2a] x2".
