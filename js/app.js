@@ -1412,7 +1412,7 @@ function sesList() {
   const today = isoOf(new Date());
   const up = SES.filter(r => r.fecha >= today).sort((a, b) => (a.fecha || '').localeCompare(b.fecha || '')), nPast = SES.filter(r => !(r.fecha >= today)).length;
   app.innerHTML = `${back()}<h2 class="title">Reuniones</h2><button type="button" class="primary wide" id="nw">+ Nueva reunión</button>
-  ${up.length ? `<h3 class="group">Próximas</h3><ul class="list">${up.map(filaSes).join('')}</ul>` : '<p class="empty">No hay reuniones próximas. Armá la del domingo con “Nueva reunión”.</p>'}
+  ${up.length ? `<h3 class="group">Próximas</h3><ul class="list">${up.map(filaSes).join('')}</ul>` : '<p class="empty">No hay reuniones próximas. Armá la próxima con “Nueva reunión”.</p>'}
   ${DEMO ? '<p class="note">Modo demo: las reuniones quedan guardadas en este teléfono. La clave de las reuniones de ejemplo es 1234.</p>' : ''}
   ${nPast ? `<a class="fab" id="fab-hist" href="#/historial" aria-label="Historial" title="Historial">${ICON.hist}</a>` : ''}`;
   app.classList.toggle('con-fab', !!nPast);

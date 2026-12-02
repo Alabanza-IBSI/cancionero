@@ -6,6 +6,7 @@ Todo lo definido con Lautaro durante el prototipo. La referencia visual y funcio
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2026-12-02 · **Sin "domingo" fijo (v142; Lautaro: "y si la reunión es un sábado?"):** sin reuniones próximas, la pantalla dice "Armá la próxima con 'Nueva reunión'". (§0)
 - 2026-12-02 · **Intérprete con la misma letra en toda la lista (v141; Lautaro: "por qué TWICE y Maverick City tienen la misma fuente pero Danilo Montero distinta?"):** en las canciones con varias versiones, el intérprete se veía en negrita (como nombre de versión); ahora se ve igual que en las demás. (§0)
 - 2026-12-01 · **Datos compartidos en el grupo (v140; Lautaro, por "Con mis manos levantadas (Simple)" en E y en G):** los Word del mismo grupo (mismo título, paréntesis e intérprete, distinto tono) son la misma canción: el intérprete, el tono original, el BPM o un link que le falta a uno se toman de otro del grupo. Se guardan en el Word donde se cargaron. (§5)
 - 2026-12-01 · **Datos que se borraban al volver (v139; Lautaro: "cargué datos, volví para atrás, entré y ya estaba todo borrado"):** el motor sí los guardaba; en la app, la respuesta de "pedir lo nuevo por detrás" había salido antes de guardar y traía la canción sin los datos, y los pisaba. Ahora el teléfono recuerda lo que guardaste y lo vuelve a poner hasta que el motor lo devuelve igual o más nuevo (por la fecha del último cambio). (§5)
