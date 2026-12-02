@@ -6,6 +6,7 @@ Todo lo definido con Lautaro durante el prototipo. La referencia visual y funcio
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2026-12-01 · **Volver arriba: centrada abajo del buscador (v130; pedido por Lautaro):** la flecha flota en el medio, justo abajo del buscador (que queda fijo arriba), aunque tape una canción; un poco más chica (48 px).
 - 2026-12-01 · **Volver arriba en Canciones (v129, solo app; pedido por Lautaro):** en la lista de Canciones, al bajar más de 400 px aparece abajo a la derecha un botón redondo con una flecha (mismo estilo que el del Historial) que vuelve arriba de todo, donde están el buscador y "+ Cargar canción". Arriba de todo no se ve. (§8)
 
 - 2026-12-01 · **Links desde el botón del encabezado (v128, motor de PRUEBA @71; Lautaro: "el link molesta visualmente", "ensucia la pantalla"):** los links ya no están en "Datos de la canción" ni se muestra "Cargado por…". Todo va por el botón al lado del BPM (o de lo último del renglón): sin links dice "+ Link"; con alguno, "▶ Escuchar". Siempre abre la hoja: cada servicio con link se abre tocándolo y al lado tiene "Cambiar" (si es tuyo o sos admin) o "Pedir cambio"; el que no tiene link dice "Cargar link de YouTube/Spotify". Quién cargó o cambió cada link se ve solo en el historial de cambios (con el nombre, también si fue un admin). Las reglas de dueño y pedidos de la v127 siguen igual. (§5)

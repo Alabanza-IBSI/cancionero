@@ -728,7 +728,9 @@ function inicio() {
 // ---------- Canciones ----------
 // Flecha "Volver arriba" (v129, pedido por Lautaro): en la lista de Canciones, cuando ya se bajó un poco; arriba están
 // el buscador y "+ Cargar canción".
-const verArriba = () => { const b = $('#arriba'); if (b) b.hidden = scrollY < 400; };
+// v130: centrada y justo abajo del buscador (que queda fijo arriba al bajar); puede tapar una canción.
+const verArriba = () => { const b = $('#arriba'); if (!b) return; b.hidden = scrollY < 400;
+  const sb = $('.searchbox'); if (!b.hidden && sb) b.style.top = Math.max(8, Math.round(sb.getBoundingClientRect().bottom) + 8) + 'px'; };
 addEventListener('scroll', verArriba, { passive: true });
 function songList() {
   setTabs('c');
