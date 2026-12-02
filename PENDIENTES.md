@@ -1,6 +1,6 @@
 # Pendientes
 
-Estado al 01-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibsi.github.io/cancionero/, rama `desarrollo`, app v140, motor de PRUEBA @71 (candado `SOLO_PRUEBA`: solo iglesias de prueba), motor estable @2 sin tocar, conversor 17; PRUEBA reimportada el 29-11 (290 canciones). Nada en `main` ni en IBSI. Tests: `node pruebas/conversor.test.mjs`, `node pruebas/tonos.test.mjs` y `node pruebas/links.test.cjs`.
+Estado al 01-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibsi.github.io/cancionero/, rama `desarrollo`, app v141, motor de PRUEBA @71 (candado `SOLO_PRUEBA`: solo iglesias de prueba), motor estable @2 sin tocar, conversor 17; PRUEBA reimportada el 29-11 (290 canciones). Nada en `main` ni en IBSI. Tests: `node pruebas/conversor.test.mjs`, `node pruebas/tonos.test.mjs` y `node pruebas/links.test.cjs`.
 
 **Etapa cerrada (30-11): pulido en PRUEBA.** Todo lo del celular confirmado por Lautaro.
 

@@ -673,7 +673,7 @@ addEventListener('online', paintStatus); addEventListener('offline', paintStatus
 // ---------- Componentes ----------
 // Una versión de un título con varias (otro intérprete o variante): el título sin variante y, abajo, cuál es.
 // v135 (Lautaro): el paréntesis (Simple, New…) va al lado del título, no abajo como si fuera el intérprete.
-const songItem = ({ s, snip, who, ver }, attr) => (ver && (ver === s.titulo.replace(VARIANTE, '') || varianteDe(s)) && (ver = varianteDe(s) ? interp(s) : ''), `<li><button type="button" ${attr}="${esc(s.id)}" class="row${ver ? ' ver' : ''}">
+const songItem = ({ s, snip, who, ver }, attr) => (ver && (ver === s.titulo.replace(VARIANTE, '') || varianteDe(s)) && (ver = varianteDe(s) ? interp(s) : ''), ver && ver === interp(s) && (ver = ''), `<li><button type="button" ${attr}="${esc(s.id)}" class="row${ver ? ' ver' : ''}">
   <span class="row-main"><b>${esc(ver && !varianteDe(s) ? s.titulo.replace(VARIANTE, '') : s.titulo)}${s.estado === 'nueva' ? ' <span class="nueva">Nueva</span>' : ''}</b><small>${ver ? `<span class="vn">${esc(ver)}</span>` + (who ? ' · ' + esc(who) : snip ? ' · “' + esc(snip) + '”' : '') : who ? esc(who) : snip ? '“' + esc(snip) + '”' : esc(interp(s))}</small></span>
   <span class="key">${esc(menorRel(s) ? enMenor(tonoInicial(s)) : /^[A-G][#b]?m/.test(s.tono || '') && !s.medley ? ['Cm', 'C#m', 'Dm', 'Ebm', 'Em', 'Fm', 'F#m', 'Gm', 'G#m', 'Am', 'Bbm', 'Bm'][KEYS.indexOf(tonoInicial(s))] || tonoInicial(s) : tonoInicial(s))}</span></button></li>`);   // versión sin nombre propio: sin repetir el título abajo (v134)
 
