@@ -845,7 +845,8 @@ function editarDato(s, c) {
     w.querySelectorAll('button').forEach(b => b.disabled = true); ok.textContent = 'Guardando…'; if (q('#y')) q('#y').textContent = 'Guardando…';
     try {
       const x = await ds.editarDatos({ cancion: s.id, campos: { [c]: c === 'bpm' ? (val ? +val : null) : val }, idToken: (antes || ES_LINK(c)) && ADMIN ? ADMIN.token : undefined });
-      Object.assign(s, { interprete: x.interprete, tonoOriginal: x.tonoOriginal, bpm: x.bpm, link: x.link, spotify: x.spotify, linkDe: x.linkDe, datosCambios: x.datosCambios });
+      const nuevo = { interprete: x.interprete, tonoOriginal: x.tonoOriginal, bpm: x.bpm, link: x.link, spotify: x.spotify, linkDe: x.linkDe, datosCambios: x.datosCambios };
+      Object.assign(s, nuevo); recordarDatos(s.id, nuevo);
       if (c === 'tonoOriginal' || c === 'interprete') armarGrupos();
       cerrar(); if (ES_LINK(c)) { const y = scrollY; render(); scrollTo(0, y); } else pickMode(s); toast((ES_LINK(c) ? 'Link de ' + n : n) + ' guardado.'); listo();
     } catch (x) { w.querySelectorAll('button').forEach(b => b.disabled = false); if (q('#y')) q('#y').textContent = 'Sí, guardar'; fallo(x.message || 'No se pudo guardar.'); }
@@ -2879,7 +2880,21 @@ async function traer(force) {
   const [songs, resto] = DEMO ? [await ds.getSongs(), await otros()] : await Promise.all([ds.getSongs(), otros()]);
   return [songs, ...resto];
 }
+// v139 (Lautaro: "cargué datos, volví para atrás, entré y ya estaba todo borrado"): una respuesta del motor que salió
+// antes de guardar un dato traía la canción sin él y lo pisaba. Lo guardado se recuerda (también en el teléfono) y se
+// vuelve a poner hasta que el motor lo devuelve igual o más nuevo.
+const DATOS_KEY = 'cancionero.datosLocales';
+let DATOS_LOC = (() => { try { return JSON.parse(localStorage.getItem(DATOS_KEY)) || {}; } catch (e) { return {}; } })();
+const fechaDatos = v => ((v && v.datosCambios) || [])[0]?.fecha || '';
+function recordarDatos(id, v) { DATOS_LOC[id] = v; try { localStorage.setItem(DATOS_KEY, JSON.stringify(DATOS_LOC)); } catch (e) {} }
+function ponerDatosLocales(songs) {
+  let cambio = false;
+  songs.forEach(s => { const v = DATOS_LOC[s.id]; if (!v) return;
+    if (fechaDatos(s) >= fechaDatos(v)) { delete DATOS_LOC[s.id]; cambio = true; } else Object.assign(s, v); });
+  if (cambio) try { localStorage.setItem(DATOS_KEY, JSON.stringify(DATOS_LOC)); } catch (e) {}
+}
 function aplicar(songs, reg, ses, pers) {
+  ponerDatosLocales(songs);
   if (songs.length) { songs.forEach(s => { NOMBRES_VISTOS[s.id] = TITULOS[s.id] || s.titulo; }); try { localStorage.setItem('cancionero.vistos', JSON.stringify(NOMBRES_VISTOS)); } catch (e) {} }
   songs.forEach(s => { if (TITULOS[s.id]) s.titulo = TITULOS[s.id]; s.oculta = OCULTAS.includes(s.id); });
   SONGS = prepare(songs);
