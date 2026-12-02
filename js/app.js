@@ -656,8 +656,9 @@ addEventListener('online', paintStatus); addEventListener('offline', paintStatus
 
 // ---------- Componentes ----------
 // Una versión de un título con varias (otro intérprete o variante): el título sin variante y, abajo, cuál es.
-const songItem = ({ s, snip, who, ver }, attr) => (ver && ver === s.titulo.replace(VARIANTE, '') && (ver = ''), `<li><button type="button" ${attr}="${esc(s.id)}" class="row${ver ? ' ver' : ''}">
-  <span class="row-main"><b>${esc(ver ? s.titulo.replace(VARIANTE, '') : s.titulo)}${s.estado === 'nueva' ? ' <span class="nueva">Nueva</span>' : ''}</b><small>${ver ? `<span class="vn">${esc(ver)}</span>` + (who ? ' · ' + esc(who) : snip ? ' · “' + esc(snip) + '”' : '') : who ? esc(who) : snip ? '“' + esc(snip) + '”' : esc(interp(s))}</small></span>
+// v135 (Lautaro): el paréntesis (Simple, New…) va al lado del título, no abajo como si fuera el intérprete.
+const songItem = ({ s, snip, who, ver }, attr) => (ver && (ver === s.titulo.replace(VARIANTE, '') || varianteDe(s)) && (ver = varianteDe(s) ? interp(s) : ''), `<li><button type="button" ${attr}="${esc(s.id)}" class="row${ver ? ' ver' : ''}">
+  <span class="row-main"><b>${esc(ver && !varianteDe(s) ? s.titulo.replace(VARIANTE, '') : s.titulo)}${s.estado === 'nueva' ? ' <span class="nueva">Nueva</span>' : ''}</b><small>${ver ? `<span class="vn">${esc(ver)}</span>` + (who ? ' · ' + esc(who) : snip ? ' · “' + esc(snip) + '”' : '') : who ? esc(who) : snip ? '“' + esc(snip) + '”' : esc(interp(s))}</small></span>
   <span class="key">${esc(tonoInicial(s))}</span></button></li>`);   // versión sin nombre propio: sin repetir el título abajo (v134)
 
 // Flecha de volver: sube un nivel, al padre de la pantalla actual, y dice adónde ("← Inicio", "← Reuniones").
