@@ -2678,6 +2678,9 @@ function cargar() {
   };
   // Cancelar (v132, pedido por Lautaro): borra todo lo armado y cierra la pantalla (volver atrás, en cambio, lo guarda).
   if ($('#cg-can')) $('#cg-can').onclick = () => {
+    datos(); const b = BORRADOR || {};   // sin nada escrito, cierra sin preguntar (v133)
+    const vacio = !Object.values(b.datos || {}).some(v => String(v || '').trim()) && !(b.partes || []).length && !String(b.pegado || '').trim();
+    if (vacio) { BORRADOR = cargaNueva(); guardarCarga(); go('#/canciones'); return; }
     const a = document.createElement('div'); a.className = 'cgask'; $('.cgfin').append(a);
     a.innerHTML = confirmHTML('¿Cancelar la carga? Se borra todo lo que armaste.', 'Sí, cancelar', true); abrirAviso(a);
     a.querySelector('#y').onclick = () => { BORRADOR = cargaNueva(); guardarCarga(); go('#/canciones'); };
