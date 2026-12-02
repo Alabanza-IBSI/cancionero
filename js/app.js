@@ -97,6 +97,14 @@ function armarGrupos() {
       .sort((a, b) => b.n - a.n || !!varianteDe(songBy(a.id)) - !!varianteDe(songBy(b.id)));
     L.forEach(s => { VERS[s.id] = lista; });
   });
+  // v140 (Lautaro, "Con mis manos levantadas (Simple)" [E] y [G]): los Word del mismo grupo son la misma canción en
+  // otro tono; el dato que le falta a uno se toma de otro del grupo (intérprete, tono original, BPM, links).
+  const yaVisto = new Set();
+  Object.values(GR).forEach(ids => { if (yaVisto.has(ids)) return; yaVisto.add(ids);
+    ['interprete', 'tonoOriginal', 'bpm', 'link', 'spotify'].forEach(c => {
+      const de = ids.map(songBy).find(x => x && x[c] && x[c] !== '-'); if (!de) return;
+      ids.forEach(id => { const x = songBy(id); if (x && !x[c]) { x[c] = de[c]; if ((c === 'link' || c === 'spotify') && de.linkDe && de.linkDe[c]) x.linkDe = { ...(x.linkDe || {}), [c]: de.linkDe[c] }; } });
+    }); });
 }
 // Etiqueta del tono en el encabezado (mismas reglas que la agrupación): "Tono original X" (del intérprete),
 // si no "Tono habitual X" (el que más se repite en el Registro; empate: el más reciente), si no "Tono registrado X" (el del Word).
