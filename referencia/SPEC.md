@@ -6,6 +6,7 @@ Todo lo definido con Lautaro durante el prototipo. La referencia visual y funcio
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2026-12-01 · **Volver siempre a mano en la canción (v136; Lautaro: "si no tengo que subir hasta al tope"):** al bajar en una canción aparece arriba a la izquierda la misma flecha de volver ("← Canciones", "← Reunión…"), flotante. Arriba de todo se ve la de siempre. (§0)
 - 2026-12-01 · **Paréntesis al lado del título (v135; Lautaro: "el intérprete no se llama simple"):** en las listas, una versión con paréntesis se ve "Con mis manos levantadas (Simple)"; abajo solo va el intérprete si lo tiene. (§0, regla de versiones)
 - 2026-12-01 · **Versión sin paréntesis no se esconde (v134; Lautaro, por "Con mis manos levantadas"):** un Word sin intérprete ni paréntesis se junta con otra versión sin paréntesis del mismo título; si todas las demás tienen paréntesis ("(Simple)"), queda como versión aparte. Antes se metía en la primera y desaparecía de la lista. (§0, regla de versiones)
 - 2026-12-01 · **Cancelar sin preguntar si no hay nada (v133; Lautaro):** si no se escribió nada (datos, partes ni texto pegado), "Cancelar" vuelve a Canciones sin confirmar. (§13.3)

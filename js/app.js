@@ -735,6 +735,8 @@ function inicio() {
 const verArriba = () => { const b = $('#arriba'); if (!b) return; b.hidden = scrollY < 400;
   const sb = $('.searchbox'); if (!b.hidden && sb) b.style.top = Math.max(8, Math.round(sb.getBoundingClientRect().bottom) + 8) + 'px'; };
 addEventListener('scroll', verArriba, { passive: true });
+const verVolver = () => { const b = $('#volverf'); if (b) b.hidden = scrollY < 250; };
+addEventListener('scroll', verVolver, { passive: true });
 function songList() {
   setTabs('c');
   app.innerHTML = `${back()}<h2 class="title">Canciones</h2><div class="searchbox">${ICON.search}<input type="search" id="q" placeholder="Buscar canción, frase o director" value="${esc(lastQ)}" aria-label="Buscar canciones" autocomplete="off"></div>
@@ -1041,7 +1043,9 @@ function hojaHTML(v, atras = back()) {
   // Encabezado: intérprete · tono original (y BPM) en un renglón; "Dirige X" abajo, solo si hay director.
   const meta = [esc(interp(s)), s.medley ? 'Medley' : `${tonoMeta(s)}${s.bpm ? ' · ' + esc(s.bpm) + ' BPM' : ''}`].filter(Boolean).join(' · ') + escuchar(s)
     + (ctx && ctx.quien ? `</p><p class="meta"><b>Dirige ${esc(ctx.quien)}</b>` : '');
-  const html = `${atras}
+  // v136 (Lautaro): al bajar en la canción, la flecha de volver queda flotando arriba (sin subir hasta el tope).
+  const flot = atras ? atras.replace('class="back"', 'class="back flot" id="volverf" hidden') : '';
+  const html = `${atras}${flot}
   <article class="sheet">
     <header class="songhead"><div><h2 class="title">${esc(s.titulo)}${puedeEd ? `<button type="button" class="edm${ed ? ' on' : ''}" id="edm" aria-pressed="${ed}" aria-label="${ed ? 'Salir del modo edición' : 'Editar letra y acordes'}" title="Editar letra y acordes">✎</button>` : ''}</h2><p class="meta">${meta}</p>${s.estado === 'nueva' ? `<p class="meta nueva-m"><span class="nueva">Nueva · sin revisar</span>${mus && s.sinAcordes ? ' Sin acordes todavía.' : ''}</p>` : ''}</div>
       ${!mus ? '' : !c ? stamp(kd, shift !== shOrig(s) ? 'Ahora' : 'Tono') : enReu ? stamp(kd, 'Reunión')

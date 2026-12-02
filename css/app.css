@@ -792,3 +792,8 @@ body:not([data-screen="ajustes"]) .status { display: none; }
 .tsheet .vars .dest.add { width: 100%; border-style: dashed; font: inherit; cursor: pointer; }
 .tsheet .vars .dest.add b { font-weight: 600; }
 .escuchar.vacio { opacity: .85; }
+
+/* v136: flecha de volver flotante en la canción, al bajar. */
+.back.flot { position: fixed; z-index: 5; top: max(8px, env(safe-area-inset-top)); left: 10px; margin: 0; padding: 0 14px 0 8px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; box-shadow: 0 2px 10px rgb(0 0 0 / .18); }
+.back.flot[hidden] { display: none; }
+@media print { .back.flot { display: none !important; } }
