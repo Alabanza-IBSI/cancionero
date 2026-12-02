@@ -85,7 +85,9 @@ function armarGrupos() {
       if (!ver.has(k)) ver.set(k, []); ver.get(k).push(s.id); });
     const sinI = ver.get('') || []; ver.delete('');
     const V = [...ver.values()];
-    if (!V.length) V.push(sinI); else if (sinI.length) (V.find(ids => !varianteDe(songBy(ids[0]))) || V[0]).push(...sinI);
+    // Sin intérprete ni variante: se suma a una versión sin paréntesis; si todas tienen paréntesis, es una versión aparte
+    // (v134: "Con mis manos levantadas [G-F]" quedaba escondida dentro de "(Simple)").
+    if (!V.length) V.push(sinI); else if (sinI.length) { const g = V.find(ids => !varianteDe(songBy(ids[0]))); if (g) g.push(...sinI); else V.push(sinI); }
     V.forEach(ids => { if (ids.length < 2) return; const r = repDe(ids); ids.forEach(id => { GR[id] = ids; REP[id] = r; }); });
     if (V.length < 2) return;
     // La sugerida primero: la versión más tocada (Registro y reuniones); empate, la de sin variante y el orden de la carpeta.
@@ -654,9 +656,9 @@ addEventListener('online', paintStatus); addEventListener('offline', paintStatus
 
 // ---------- Componentes ----------
 // Una versión de un título con varias (otro intérprete o variante): el título sin variante y, abajo, cuál es.
-const songItem = ({ s, snip, who, ver }, attr) => `<li><button type="button" ${attr}="${esc(s.id)}" class="row${ver ? ' ver' : ''}">
+const songItem = ({ s, snip, who, ver }, attr) => (ver && ver === s.titulo.replace(VARIANTE, '') && (ver = ''), `<li><button type="button" ${attr}="${esc(s.id)}" class="row${ver ? ' ver' : ''}">
   <span class="row-main"><b>${esc(ver ? s.titulo.replace(VARIANTE, '') : s.titulo)}${s.estado === 'nueva' ? ' <span class="nueva">Nueva</span>' : ''}</b><small>${ver ? `<span class="vn">${esc(ver)}</span>` + (who ? ' · ' + esc(who) : snip ? ' · “' + esc(snip) + '”' : '') : who ? esc(who) : snip ? '“' + esc(snip) + '”' : esc(interp(s))}</small></span>
-  <span class="key">${esc(tonoInicial(s))}</span></button></li>`;
+  <span class="key">${esc(tonoInicial(s))}</span></button></li>`);   // versión sin nombre propio: sin repetir el título abajo (v134)
 
 // Flecha de volver: sube un nivel, al padre de la pantalla actual, y dice adónde ("← Inicio", "← Reuniones").
 const back = (h = padre(location.hash) || INICIO) => {

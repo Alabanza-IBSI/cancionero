@@ -6,6 +6,7 @@ Todo lo definido con Lautaro durante el prototipo. La referencia visual y funcio
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2026-12-01 · **Versión sin paréntesis no se esconde (v134; Lautaro, por "Con mis manos levantadas"):** un Word sin intérprete ni paréntesis se junta con otra versión sin paréntesis del mismo título; si todas las demás tienen paréntesis ("(Simple)"), queda como versión aparte. Antes se metía en la primera y desaparecía de la lista. (§0, regla de versiones)
 - 2026-12-01 · **Cancelar sin preguntar si no hay nada (v133; Lautaro):** si no se escribió nada (datos, partes ni texto pegado), "Cancelar" vuelve a Canciones sin confirmar. (§13.3)
 - 2026-12-01 · **Cancelar en Cargar canción (v132; Lautaro: "necesito un boton de cancelar"):** al lado de "Empezar de nuevo" está "Cancelar": pide confirmar, borra todo lo armado y vuelve a Canciones. "Empezar de nuevo" solo borra; volver atrás guarda lo escrito. (§13.3)
 - 2026-12-01 · **Volver arriba sin aro (v131; visto por Lautaro en modo oscuro):** la flecha es un botón y el navegador le ponía su borde de dos tonos (se veía como un aro de carga a medias); ahora sin borde, igual que el del Historial.
