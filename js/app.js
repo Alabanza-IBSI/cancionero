@@ -183,6 +183,11 @@ const tonoRegla = s => !s || s.medley ? (s && s.tono) || '' : String(s.tonoOrigi
 // v137 (Lautaro: "debería leer todos los menores como escalas"): un tono menor para una canción escrita en mayor se toma
 // como su relativa mayor (Am → C, Em → G), no como la mayor de la misma letra (Am → A).
 const relMayor = t => { const m = /^([A-G][#b]?)m$/.exec(t); return m ? KEYS[(KEYS.findIndex(k => shiftTo({ tono: k }, m[1]) === 0) + 3) % 12] : t; };
+// v138 (Lautaro: "sería ideal que me tome el menor"): esa canción se muestra en menor: la lista, el sello y el tono
+// actual dicen "Am", no "C" (los acordes son los mismos).
+const menorRel = s => !!s && !s.medley && !/^[A-G][#b]?m/.test(s.tono || '') && /m$/.test(String(s.tonoOriginal || '').split(/\s*[-→]\s*/)[0].trim() || tonoHabitual(s));
+const enMenor = k => { const m = /^([A-G][#b]?)(.*)$/.exec(k || ''); if (!m || /^m/.test(m[2])) return k; const i = KEYS.findIndex(x => shiftTo({ tono: x }, m[1]) === 0);
+  return i < 0 ? k : ['Am', 'Bbm', 'Bm', 'Cm', 'C#m', 'Dm', 'Ebm', 'Em', 'Fm', 'F#m', 'Gm', 'G#m'][i]; };
 const shOrig = s => { let t = tonoRegla(s); if (t && /m$/.test(t) && !/^[A-G][#b]?m/.test(s.tono || '')) t = relMayor(t); return t && t !== s.tono ? shiftTo(s, t) : 0; };
 // Tono que se ve en la lista, el buscador y al agregar a una reunión: el mismo con que abre.
 const tonoInicial = s => shOrig(s) ? keyOption({ ...s, tono: keyAt(s, shOrig(s)) }) : keyOption(s);
@@ -662,7 +667,7 @@ addEventListener('online', paintStatus); addEventListener('offline', paintStatus
 // v135 (Lautaro): el paréntesis (Simple, New…) va al lado del título, no abajo como si fuera el intérprete.
 const songItem = ({ s, snip, who, ver }, attr) => (ver && (ver === s.titulo.replace(VARIANTE, '') || varianteDe(s)) && (ver = varianteDe(s) ? interp(s) : ''), `<li><button type="button" ${attr}="${esc(s.id)}" class="row${ver ? ' ver' : ''}">
   <span class="row-main"><b>${esc(ver && !varianteDe(s) ? s.titulo.replace(VARIANTE, '') : s.titulo)}${s.estado === 'nueva' ? ' <span class="nueva">Nueva</span>' : ''}</b><small>${ver ? `<span class="vn">${esc(ver)}</span>` + (who ? ' · ' + esc(who) : snip ? ' · “' + esc(snip) + '”' : '') : who ? esc(who) : snip ? '“' + esc(snip) + '”' : esc(interp(s))}</small></span>
-  <span class="key">${esc(tonoInicial(s))}</span></button></li>`);   // versión sin nombre propio: sin repetir el título abajo (v134)
+  <span class="key">${esc(menorRel(s) ? enMenor(tonoInicial(s)) : /^[A-G][#b]?m/.test(s.tono || '') && !s.medley ? ['Cm', 'C#m', 'Dm', 'Ebm', 'Em', 'Fm', 'F#m', 'Gm', 'G#m', 'Am', 'Bbm', 'Bm'][KEYS.indexOf(tonoInicial(s))] || tonoInicial(s) : tonoInicial(s))}</span></button></li>`);   // versión sin nombre propio: sin repetir el título abajo (v134)
 
 // Flecha de volver: sube un nivel, al padre de la pantalla actual, y dice adónde ("← Inicio", "← Reuniones").
 const back = (h = padre(location.hash) || INICIO) => {
@@ -921,7 +926,7 @@ function sheetRows(item, mus, vari, ed) {
   const songs = {}; (item.tipo === 'medley' ? (item.canciones || []).map(c => c.id) : [item.id]).forEach(id => { const s = songBy(id); if (s) songs[id] = s; });
   const R = tonosDelItem(item, songs), medley = item.tipo === 'medley';
   const TR = (tono, sh) => transposer({ tono: tono || item.tono || 'C' }, sh || 0, P.not);
-  const p0 = R.partes.find(p => !p.transicion), kd = showKey(p0 ? TR(p0.escrito, p0.sh).key : item.tono, P.not);
+  const p0 = R.partes.find(p => !p.transicion), kd = showKey(((k) => !medley && menorRel(songs[item.id]) ? enMenor(k) : k)(p0 ? TR(p0.escrito, p0.sh).key : item.tono), P.not);
   const seen = new Set(), info = []; let antCancion = null;
 
   const rows = R.partes.map((p, k) => {
