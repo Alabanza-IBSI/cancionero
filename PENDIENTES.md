@@ -1,6 +1,6 @@
 # Pendientes
 
-Estado al 01-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibsi.github.io/cancionero/, rama `desarrollo`, app v128, motor de PRUEBA @71 (candado `SOLO_PRUEBA`: solo iglesias de prueba), motor estable @2 sin tocar, conversor 17; PRUEBA reimportada el 29-11 (290 canciones). Nada en `main` ni en IBSI. Tests: `node pruebas/conversor.test.mjs`, `node pruebas/tonos.test.mjs` y `node pruebas/links.test.cjs`.
+Estado al 01-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibsi.github.io/cancionero/, rama `desarrollo`, app v129, motor de PRUEBA @71 (candado `SOLO_PRUEBA`: solo iglesias de prueba), motor estable @2 sin tocar, conversor 17; PRUEBA reimportada el 29-11 (290 canciones). Nada en `main` ni en IBSI. Tests: `node pruebas/conversor.test.mjs`, `node pruebas/tonos.test.mjs` y `node pruebas/links.test.cjs`.
 
 **Etapa cerrada (30-11): pulido en PRUEBA.** Todo lo del celular confirmado por Lautaro.
 
@@ -46,6 +46,8 @@ Antes de empezar: leer `referencia/SPEC.md` §0 (Registro de decisiones).
 - **Clamo a Cristo en la reunión Bautismo (28-11)** — Hecho (motor @43/@44): la reunión guardaba sus partes de la conversión vieja; el motor las pone al día al leer (SPEC §5). Conversor 14 corrige 7 Word (títulos con acordes seguidos de otro título; títulos con espacios adelante). Revisión de todas las canciones contra sus Word: `referencia/revision-canciones-2026-11-28.md`. **Falta (Lautaro):** reimportar PRUEBA. (Los acordes como texto: ver la entrada de arriba.)
 
 ## Cerrado (sin nada pendiente)
+
+- v129 (01-12-2026): flecha "Volver arriba" en Canciones; probada en PRUEBA (solo lectura) a 375 y 412 px.
 
 - v128 / motor @71 (01-12-2026): links desde el botón "▶ Escuchar" / "+ Link" del encabezado; fuera de Datos de la canción. Probado en demo a 375 y 412 px.
 - v127 / motor @70 (01-12-2026): links con dueño y "Pedir cambio"; motor probado en node y la ficha en demo a 375 y 412 px. Falta probar en el celular con dos cuentas: cargar un link con una, pedir el cambio con la otra, aceptarlo desde Ajustes (y desde Revisiones como admin).

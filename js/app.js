@@ -726,12 +726,19 @@ function inicio() {
 }
 
 // ---------- Canciones ----------
+// Flecha "Volver arriba" (v129, pedido por Lautaro): en la lista de Canciones, cuando ya se bajó un poco; arriba están
+// el buscador y "+ Cargar canción".
+const verArriba = () => { const b = $('#arriba'); if (b) b.hidden = scrollY < 400; };
+addEventListener('scroll', verArriba, { passive: true });
 function songList() {
   setTabs('c');
   app.innerHTML = `${back()}<h2 class="title">Canciones</h2><div class="searchbox">${ICON.search}<input type="search" id="q" placeholder="Buscar canción, frase o director" value="${esc(lastQ)}" aria-label="Buscar canciones" autocomplete="off"></div>
   ${DEMO ? '' : '<button type="button" class="cargarb" id="cg">+ Cargar canción</button>'}
-  <ul class="list" id="res"></ul>`;
+  <ul class="list" id="res"></ul>
+  <button type="button" class="fab arriba" id="arriba" aria-label="Volver arriba" title="Volver arriba" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>`;
   if ($('#cg')) $('#cg').onclick = () => go('#/canciones/cargar');
+  $('#arriba').onclick = () => scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' });
+  verArriba();
   const q = $('#q'), res = $('#res');
   const paint = () => {
     lastQ = q.value;
