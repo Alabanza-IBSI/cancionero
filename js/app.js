@@ -2584,7 +2584,7 @@ function cargar() {
     <div class="cgfin"><button type="button" class="primary" id="cg-pub">${rev ? 'Guardar y aprobar' : 'Publicar'}</button>
       ${rev ? '' : `<p class="hint">Se ve al instante en la app con la marca “Nueva · sin revisar”, hasta que la revise un administrador. Mientras no la publiques, queda guardada en este teléfono.</p>`}
       <div id="cg-pres" role="status"></div>
-      ${rev ? '' : '<button type="button" class="cgborrar" id="cg-del">Empezar de nuevo</button>'}</div>`;
+      ${rev ? '' : '<div class="cgfinb"><button type="button" class="cgborrar" id="cg-del">Empezar de nuevo</button><button type="button" class="cgborrar" id="cg-can">Cancelar</button></div>'}</div>`;
 
   const datos = () => { ['titulo', 'interprete', 'tono', 'bpm', 'link'].forEach(k => { d[k] = $('#cg-' + k).value; }); };
   // Nombre que ya existe: "¿Es otra versión?" (regla de versiones, SPEC §0: versión distinta solo con otro intérprete o
@@ -2674,6 +2674,13 @@ function cargar() {
     const a = document.createElement('div'); a.className = 'cgask'; $('.cgfin').append(a);
     a.innerHTML = confirmHTML('¿Borrar todo lo que armaste y empezar de nuevo?', 'Sí, borrar', true); abrirAviso(a);
     a.querySelector('#y').onclick = () => { BORRADOR = cargaNueva(); guardarCarga(); cargar(); };
+    a.querySelector('#n').onclick = () => cerrarAviso(a);
+  };
+  // Cancelar (v132, pedido por Lautaro): borra todo lo armado y cierra la pantalla (volver atrás, en cambio, lo guarda).
+  if ($('#cg-can')) $('#cg-can').onclick = () => {
+    const a = document.createElement('div'); a.className = 'cgask'; $('.cgfin').append(a);
+    a.innerHTML = confirmHTML('¿Cancelar la carga? Se borra todo lo que armaste.', 'Sí, cancelar', true); abrirAviso(a);
+    a.querySelector('#y').onclick = () => { BORRADOR = cargaNueva(); guardarCarga(); go('#/canciones'); };
     a.querySelector('#n').onclick = () => cerrarAviso(a);
   };
   // ---- Pegar todo (fase 5): la canción entera → partes del armador (js/pegar.js, mismas reglas de títulos que el motor).

@@ -658,6 +658,7 @@ svg .bk { fill: currentColor; stroke: none; }
 .cgpvh span { font-size: 13px; color: var(--mute); }
 .cgfin { margin: 22px 0 40px; display: grid; gap: 10px; justify-items: start; }
 .cgfin .hint { margin: 0; }
+.cgfinb { display: flex; flex-wrap: wrap; gap: 8px; }
 .cgborrar { font-weight: 600; font-size: 14px; min-height: 40px; padding: 0 14px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--card); color: var(--danger); }
 .adm .fails { margin: 0; padding-left: 18px; font-size: 13px; color: var(--mute); }
 
