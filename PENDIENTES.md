@@ -1,12 +1,13 @@
 # Pendientes
 
-Estado al 01-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibsi.github.io/cancionero/, rama `desarrollo`, app v142, motor de PRUEBA @71 (candado `SOLO_PRUEBA`: solo iglesias de prueba), motor estable @2 sin tocar, conversor 17; PRUEBA reimportada el 29-11 (290 canciones). Nada en `main` ni en IBSI. Tests: `node pruebas/conversor.test.mjs`, `node pruebas/tonos.test.mjs` y `node pruebas/links.test.cjs`.
+Estado al 02-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibsi.github.io/cancionero/, rama `desarrollo`, app v143, motor de PRUEBA @72 (candado `SOLO_PRUEBA`: solo iglesias de prueba), motor estable @2 sin tocar, conversor 17; PRUEBA reimportada el 29-11 (290 canciones). Nada en `main` ni en IBSI. Tests: `node pruebas/conversor.test.mjs`, `node pruebas/tonos.test.mjs` y `node pruebas/links.test.cjs`.
 
 **Etapa cerrada (30-11): pulido en PRUEBA.** Todo lo del celular confirmado por Lautaro.
 
 **Etapa de carga de canciones, roles y revisiones (SPEC §13): programada entera (fases 1 a 9, app v96 → v123, motor de PRUEBA @55 → @68).** Se publica primero y se revisa después. Solo en PRUEBA. Ahora toca probar y afinar. El detalle de cada versión está en SPEC §0 (decisiones con fecha); el historial de esta etapa, al final de este archivo.
 
 ### Probar en el celular con cuentas reales (Lautaro)
+- **Editar la canción desde la lista (v143):** como Dueño, cambiar un acorde y "Guardar en el Word" (abrir el Word en Drive y ver que quedó bien; el anterior está en la papelera). Como Administrador, lo mismo y ver el aviso del Dueño. Como Usuario, "Sugerir cambio" y aceptarla o rechazarla desde Revisiones pendientes. Probado solo con una sesión falsa (sin escribir nada): falta con cuentas reales.
 - Publicar una carga (con acordes, solo letra y sin letra), aprobarla, corregirla ("Corregir" → "Guardar y aprobar") y rechazarla con motivo.
 - "Mis canciones cargadas" (Ajustes) con otra cuenta: Sin revisar / Aprobada / Rechazada con su motivo.
 - Numerito de Revisiones pendientes en el engranaje del Inicio y en Ajustes.

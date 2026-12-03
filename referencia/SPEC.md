@@ -6,6 +6,7 @@ Todo lo definido con Lautaro durante el prototipo. La referencia visual y funcio
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2026-12-02 · **Editar la canción desde la lista (v143, motor de PRUEBA @72; Lautaro: "la misma mecánica que al editar una canción desde la reunión"):** en Músico, con una cuenta iniciada, el ✎ junto al título abre el modo edición: se toca una parte, se cambian letra y acordes en el mismo cuadro que en la reunión (en el tono que se está viendo; se guarda en el del Word) y "Aplicar". Los cambios se juntan y al final: **Dueño**, "Guardar en el Word"; **Administrador**, igual y el Dueño recibe un aviso ("cambió la letra y los acordes de…"); **Usuario**, "Sugerir cambio" con un comentario opcional, que va a Revisiones pendientes → "Cambios sugeridos" (se ve qué renglones cambian; Aceptar lo guarda en el Word, Rechazar lo descarta). Guardar reemplaza el Word en "Letra y Acordes" con el mismo nombre y manda el anterior a la papelera del Drive (30 días); la canción conserva su id, sus datos, reuniones e historial. Cancelar o el atrás con cambios preguntan antes de descartar. Solo canciones que vienen de un Word (una carga sin aprobar se corrige desde Revisiones). El motor escribe el Word con las medidas de Times New Roman, así cada acorde vuelve a caer en su sílaba: probado con las 291 canciones de PRUEBA (288 vuelven idénticas; en 3 cambia un detalle del Word original). Conversor: al ubicar un acorde ya no cuenta los "_" que estiran la letra (solo cambia en renglones con "_"; ningún Word actual cambia). Acciones `editarCancion` y `resolverSugerencia` (`motor/Editar.js`, `Datos/sugerencias.json`). (§13.4, §13.6)
 - 2026-12-02 · **Sin "domingo" fijo (v142; Lautaro: "y si la reunión es un sábado?"):** sin reuniones próximas, la pantalla dice "Armá la próxima con 'Nueva reunión'". (§0)
 - 2026-12-02 · **Intérprete con la misma letra en toda la lista (v141; Lautaro: "por qué TWICE y Maverick City tienen la misma fuente pero Danilo Montero distinta?"):** en las canciones con varias versiones, el intérprete se veía en negrita (como nombre de versión); ahora se ve igual que en las demás. (§0)
 - 2026-12-01 · **Datos compartidos en el grupo (v140; Lautaro, por "Con mis manos levantadas (Simple)" en E y en G):** los Word del mismo grupo (mismo título, paréntesis e intérprete, distinto tono) son la misma canción: el intérprete, el tono original, el BPM o un link que le falta a uno se toman de otro del grupo. Se guardan en el Word donde se cargaron. (§5)
@@ -678,6 +679,12 @@ En los tres casos llega a **"Revisiones pendientes"** con el texto original tal 
 - Desde "Revisiones pendientes" (Dueño y Administrador) cada carga se **corrige** (en el armador), se **aprueba** o se **rechaza**.
 - **Al aprobar** se genera el Word en "Letra y Acordes", con el formato de los Word actuales: tono en la primera línea ("Título [Tono]"), títulos de parte entre corchetes ("[Coro]"), acordes en el renglón de arriba de la letra. Así la canción entra a la base como cualquier otra (§5, §6) y deja de decir "sin revisar".
 - El Dueño guarda la copia del Word en su carpeta local (los Word locales siguen sin compararse con Drive, §0).
+
+### 13.6 Editar una canción (v143)
+
+- En Músico, desde la canción (fuera de una reunión) y con una cuenta iniciada: ✎ junto al título → tocar una parte → cambiar letra y acordes → Aplicar. Se pueden cambiar varias partes antes de terminar.
+- **Dueño:** "Guardar en el Word". **Administrador:** igual, y el Dueño recibe un aviso. **Usuario:** "Sugerir cambio" (comentario opcional) → Revisiones pendientes → "Cambios sugeridos": Aceptar (se guarda en el Word) o Rechazar.
+- El Word anterior va a la papelera del Drive; el nuevo tiene el mismo nombre y la canción conserva su id.
 
 ### 13.5 Ajustes según el rol
 

@@ -102,6 +102,9 @@ export class ApiDataSource {
   misPedidosLink(idToken) { return this._post('misPedidosLink', { idToken }); }
   resolverPedidoLink(idToken, pid, acepta) { return this._post('resolverPedidoLink', { idToken, pid, acepta }); }
   revisiones(idToken) { return this._post('revisiones', { idToken }); }
+  /** Letra y acordes de la canción entera (en el tono del Word). Dueño/Admin: se guarda en el Word; Usuario: queda como sugerencia. */
+  editarCancion(idToken, cancion, lineas, nota) { return this._post('editarCancion', { idToken, cancion, lineas, nota }); }
+  resolverSugerencia(idToken, sid, acepta, motivo) { return this._post('resolverSugerencia', { idToken, sid, acepta, motivo }); }
   aprobarCarga(idToken, id, cambio) { return this._post('aprobarCarga', { idToken, id, ...(cambio || {}) }); }
   rechazarCarga(idToken, id, motivo) { return this._post('rechazarCarga', { idToken, id, motivo }); }
   misCargasDetalle(idToken) { return this._post('misCargas', { idToken, detalle: true }); }

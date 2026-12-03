@@ -17,7 +17,7 @@ const DOCX_RELS_ = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Rela
  * Times New Roman; título centrado en 16 pt; letra y títulos de parte en 10,5 pt, gris oscuro (212121), sin negrita;
  * renglones de acordes en negrita y naranja (FF7700); renglones pegados (sin espacio después) y márgenes de 1,27 cm.
  */
-function docxDe_(texto, nombre) {
+function docxDe_(texto, nombre, neg) {
   const x = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const TNR = '<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>';
   const R = String(texto).replace(/\r/g, '').split('\n');
@@ -25,7 +25,7 @@ function docxDe_(texto, nombre) {
     '<w:sz w:val="' + sz + '"/><w:szCs w:val="' + sz + '"/><w:lang w:val="es-AR"/></w:rPr><w:t xml:space="preserve">' + x(t) + '</w:t></w:r>';
   const esAc = l => !/^\s*\[/.test(l) && !!l.trim() && chordy_(l);
   const ps = R.map((l, i) => {
-    const tit = i === 0, ac = !tit && esAc(l), titulo = !tit && /^\s*\[/.test(l);
+    const tit = i === 0, ac = !tit && (neg ? neg.has(i) : esAc(l)), titulo = !tit && /^\s*\[/.test(l);
     // Título con acordes al lado ("[Intro] Eb Ab | Fm7 (Sube a E)"): el título normal y los acordes en naranja.
     let rs = '';
     if (!l) rs = '';

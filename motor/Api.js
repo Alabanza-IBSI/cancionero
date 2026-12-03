@@ -28,6 +28,8 @@
 //   a=borrarReunion  sin clave (idToken) solo el Dueño (SPEC §13.1)
 //   a=importar       { idToken }                         (admin)
 //   a=corregir       { idToken, cancion, correccion|null } (admin; Datos/correcciones.json)
+//   a=editarCancion  { idToken, cancion, lineas, nota? } → { guardada, cancion? | sugerencia? }  (Dueño/Admin: al Word; Usuario: sugerencia; Editar.js)
+//   a=resolverSugerencia { idToken, sid, acepta, motivo? } (Dueño/Admin) · las pendientes llegan en a=revisiones (sugerencias)
 //
 // Respuesta: { ok: true, ms, t, data } | { ok: false, error, code }   (ms: total en el motor; t: ms por paso, para medir)
 
@@ -152,7 +154,11 @@ function doPost(e) {
       case 'pedirBorrar': { const t = verificarCuenta_(b.idToken); return conLock_(() => pedirBorrar_(ig, b.id, t.email, t.nombre, b.motivo)); }
       case 'pedidos': verificarAdmin_(ig, b.idToken); return pedidos_(ig).filter(p => !p.resuelto);
       case 'descartarPedido': { const e = verificarAdmin_(ig, b.idToken); return conLock_(() => descartarPedido_(ig, String(b.pid || ''), e)); }
-      case 'revisiones': verificarAdmin_(ig, b.idToken); return { cargas: revisiones_(ig), pedidos: pedidos_(ig).filter(p => !p.resuelto) };
+      case 'revisiones': verificarAdmin_(ig, b.idToken); return { cargas: revisiones_(ig), pedidos: pedidos_(ig).filter(p => !p.resuelto), sugerencias: sugerenciasPendientes_(ig) };
+      // Editar la letra y los acordes desde la lista (02-12-2026): Dueño y Administrador, al Word; Usuario, sugerencia.
+      case 'editarCancion': { const t = verificarCuenta_(b.idToken), rol = rolDe_(ig, t.email);
+        return conLock_(() => editarCancion_(ig, t, rol, String(b.cancion || ''), b.lineas, b.nota)); }
+      case 'resolverSugerencia': { const e = verificarAdmin_(ig, b.idToken); return conLock_(() => resolverSugerencia_(ig, String(b.sid || ''), e, !!b.acepta, b.motivo)); }
       case 'aprobarCarga': { const e = verificarAdmin_(ig, b.idToken); return conLock_(() => aprobarCarga_(ig, String(b.id || ''), e, b)); }
       case 'rechazarCarga': { const e = verificarAdmin_(ig, b.idToken); return conLock_(() => rechazarCarga_(ig, String(b.id || ''), e, b.motivo)); }
       case 'publicar': { const t = verificarCuenta_(b.idToken); return conLock_(() => publicarCarga_(ig, t.email, t.nombre, b)); }

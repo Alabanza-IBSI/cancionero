@@ -100,5 +100,19 @@ Cumple Señor`);
   igual([s.titulo, s.partes.length, s.partes[0].tipo, s.partes[0].nombre], ['', 1, 'Otro', 'Letra'], 'pegar: sin títulos, una parte Letra');
 }
 
+// Editar la canción (02-12-2026): el motor escribe el Word con las medidas de Times New Roman y estira la letra con "_"
+// cuando dos acordes no entran; al volver a leerlo, cada acorde cae en la misma sílaba.
+{
+  const c2 = {}; vm.createContext(c2);
+  vm.runInContext(fs.readFileSync(new URL('../motor/Convertir.js', dir), 'utf8') + '\n' + fs.readFileSync(new URL('../motor/Editar.js', dir), 'utf8') +
+    ';this.f = { convertirParrafos_, textoWordDeLineas_, parrafosDe_ };', c2);
+  const { textoWordDeLineas_: tw, parrafosDe_: pd, convertirParrafos_: cv } = c2.f;
+  const L = [{ t: 'sec', v: 'Coro' }, { t: 'pair', segs: [['', 'venimos hoy rendi'], ['F#', ''], ['E', 'dos '], ['B/G#', 'a Ti']] },
+    { t: 'pair', segs: [['C', 'vi'], ['(G)', 'da']] }, { t: 'pair', segs: [['', 'Dios pode'], ['D (F#m)', 'roso'], ['E4', '']] },
+    { t: 'blank' }, { t: 'sec', v: 'Inter', mod: 'SUBE' }, { t: 'ch', v: 'A  E  F#m  D' }];
+  const w = tw(L), r = cv(pd('Prueba [G]\n' + w.texto, new Set(w.negrita.map(i => i + 1))));
+  igual(r.lineas.map(({ tono, ...l }) => l), L, 'editar canción: ida y vuelta por el Word sin mover acordes');
+}
+
 console.log(`${ok} pruebas bien, ${fallas} fallas`);
 process.exit(fallas ? 1 : 0);

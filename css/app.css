@@ -300,6 +300,7 @@ input[type=search]::placeholder { color: var(--mute); }
 .askf { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 4px 0 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card); }
 .askf input { font-size: 16px; padding: 8px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: var(--r-btn); background: var(--bg); width: 130px; letter-spacing: .3em; }
 .askf input::placeholder { letter-spacing: normal; }
+.askf textarea { display: block; width: 100%; box-sizing: border-box; margin: 8px 0 4px; padding: 8px 10px; font: 16px/1.35 var(--f-ui); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-btn); background: var(--bg); resize: vertical; }
 .askf .primary { margin: 0; min-height: 40px; }
 .askf button:not(.primary):not(.danger) { font-weight: 600; font-size: 14px; min-height: 40px; padding: 0 12px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--bg); }
 .askf.confirm { display: block; }
@@ -448,6 +449,14 @@ button.stamp.volver .stamp-l { opacity: 1; white-space: nowrap; }
 .edbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 14px; padding: 8px 8px 8px 14px; border-radius: var(--r-card); background: var(--ch-soft); color: var(--ink); font-size: 13px; line-height: 1.35; }
 .edbar b { display: block; font-size: 14px; color: var(--ch); }
 .edbar .primary { margin: 0; flex: none; }
+.edbt { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; flex: none; }
+.edbt button { margin: 0; }
+.edbt .neutro { min-height: 44px; font-weight: 600; font-size: 14px; padding: 0 14px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+#edz:empty { display: none; }
+.edbar.edw { flex-wrap: wrap; padding: 10px 10px 10px 14px; }
+.edbar.edw > span:first-child { flex: 1 1 100%; }
+.edbar.edw .edbt { flex: 1 1 100%; }
+#edz { margin: -6px 0 14px; }
 .lines .edp { cursor: pointer; border-radius: var(--r-in); box-shadow: inset 3px 0 0 var(--ch); background: color-mix(in srgb, var(--ch-soft) 55%, transparent); padding: 2px 0 4px 10px; }
 .lines .edp:hover, .lines .edp:active { background: var(--ch-soft); }
 .lines .edp:focus-visible { outline: 2px solid var(--ch); outline-offset: 2px; }
@@ -771,6 +780,9 @@ body:not([data-screen="ajustes"]) .status { display: none; }
 .rvorig { margin: .3em 0; }
 .rvorig summary { cursor: pointer; color: var(--acc); font-size: .9em; }
 .rvorig pre { max-height: 50vh; overflow: auto; white-space: pre; font: .8rem/1.35 ui-monospace, monospace; background: var(--acc-soft); padding: .6em; border-radius: 8px; }
+.dif ins { display: inline-block; min-width: 100%; text-decoration: none; background: color-mix(in srgb, var(--ok, #2e7d32) 18%, transparent); }
+.dif del { display: inline-block; min-width: 100%; color: var(--mute); background: color-mix(in srgb, var(--err, #c62828) 14%, transparent); }
+.dif .dfs { color: var(--mute); }
 
 /* Aviso de canción que ya no está en el cancionero (fase 9, v123), arriba de la reunión; se cierra con ✕. */
 .faltan { display: flex; align-items: flex-start; gap: 8px; margin: 10px 0; padding: 10px 12px; border: 1px solid var(--line); border-left: 4px solid var(--acc); border-radius: var(--r-card); background: var(--card); }

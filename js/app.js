@@ -355,7 +355,7 @@ const abierta = el => !!el && el.isConnected && !el.closest('.cierra, [hidden]')
 /** Lo que está abierto encima, de abajo hacia arriba: { k (para reconocerla), cerrar (como Cancelar) }. */
 function capas() {
   const c = [], pone = (k, cerrar) => c.push({ k, cerrar });
-  if (view.editAc && $('#edok')) pone('ed:' + view.editAc, () => $('#edok')?.click());
+  if (view.editAc && $('#edok')) pone('ed:' + view.editAc, () => ($('#edx') || $('#edok'))?.click());   // editar la canción: el atrás es Cancelar
   const mbx = $('#mbx'); if (abierta(mbx)) pone(mbx, () => $('#mbc')?.click());
   const sg = $('#sg'); if (abierta(sg) && sg.firstElementChild) pone(sg, () => { sg.innerHTML = ''; $('#ad')?.blur(); });   // la lista del medley va con su recuadro
   $$('.newp').forEach(b => pone(b, () => b.lastElementChild.click()));
@@ -1034,8 +1034,13 @@ function hojaHTML(v, atras = back()) {
   // Acordes compartidos: en Músico, dentro de una reunión, el ✎ junto al nombre de la canción abre el modo edición
   // (vale solo para esta canción de esta reunión: al pasar a otra, se sale).
   const puedeEd = !!(mus && c && ctx.ses), claveEd = puedeEd ? ctx.ses.id + '#' + ctx.i : '';
-  const ed = puedeEd && v.editAc === claveEd;
+  // Editar la canción desde la lista (v143, pedido por Lautaro): en Músico, con una cuenta iniciada y si la canción tiene Word.
+  // Los cambios se juntan acá (v.edW: { bloque: líneas }) y al final se guardan en el Word (Dueño, Admin) o se sugieren (Usuario).
+  const puedeW = !c && mus && puedeEditarWord(s), claveW = 'w#' + s.id, edW = puedeW && v.editAc === claveW && !!v.edW;
+  const ed = (puedeEd && v.editAc === claveEd) || edW;
+  if (edW) item.arr = item.arr.map(e => { const b = contenidoDe(s, e.src), L = b && v.edW[b.id]; return L ? { ...e, lineas: L } : e; });
   const { rows, kd, info, arr: arrUsado } = sheetRows(item, mus, vari, ed);
+  const nW = edW ? Object.keys(v.edW).length : 0;
 
   // Grupos (.grp) solo para cómo se ven: −½ · tono · +½ y A− · A+ van juntos. Todo en una fila, también a 360 px (v83).
   const ctl = (mus ? `<span class="grp"><button type="button" id="dn" aria-label="Bajar medio tono">−½</button>
@@ -1064,21 +1069,23 @@ function hojaHTML(v, atras = back()) {
   const flot = atras ? atras.replace('class="back"', 'class="back flot" id="volverf" hidden') : '';
   const html = `${atras}${flot}
   <article class="sheet">
-    <header class="songhead"><div><h2 class="title">${esc(s.titulo)}${puedeEd ? `<button type="button" class="edm${ed ? ' on' : ''}" id="edm" aria-pressed="${ed}" aria-label="${ed ? 'Salir del modo edición' : 'Editar letra y acordes'}" title="Editar letra y acordes">✎</button>` : ''}</h2><p class="meta">${meta}</p>${s.estado === 'nueva' ? `<p class="meta nueva-m"><span class="nueva">Nueva · sin revisar</span>${mus && s.sinAcordes ? ' Sin acordes todavía.' : ''}</p>` : ''}</div>
+    <header class="songhead"><div><h2 class="title">${esc(s.titulo)}${puedeEd || puedeW ? `<button type="button" class="edm${ed ? ' on' : ''}" id="edm" aria-pressed="${ed}" aria-label="${ed ? 'Salir del modo edición' : 'Editar letra y acordes'}" title="Editar letra y acordes">✎</button>` : ''}</h2><p class="meta">${meta}</p>${s.estado === 'nueva' ? `<p class="meta nueva-m"><span class="nueva">Nueva · sin revisar</span>${mus && s.sinAcordes ? ' Sin acordes todavía.' : ''}</p>` : ''}</div>
       ${!mus ? '' : !c ? stamp(kd, shift !== shOrig(s) ? 'Ahora' : 'Tono') : enReu ? stamp(kd, 'Reunión')
         : `<button type="button" class="stamp volver" id="vreu" aria-label="Tono ${esc(kd)}. Volver al tono de la reunión, ${esc(kReu)}"><span class="stamp-k">${esc(kd)}</span><span class="stamp-l">↺ Volver a ${esc(kReu)}</span></button>`}</header>
     <div class="ctl ctl-c" role="toolbar" aria-label="Controles">${ctl}</div>
-    ${ed ? '<div class="edbar" role="status"><span><b>Modo edición</b>Tocá una parte para cambiar letra y acordes.</span><button type="button" class="primary" id="edok">Listo</button></div>' : ''}
+    ${edW ? `<div class="edbar edw" role="status"><span><b>Editar la canción</b>${nW ? `${nW === 1 ? 'Cambiaste 1 parte' : `Cambiaste ${nW} partes`}. Podés seguir tocando otras.` : 'Tocá una parte para cambiar letra y acordes.'}</span>
+      <span class="edbt"><button type="button" class="neutro" id="edx">Cancelar</button><button type="button" class="primary" id="edok">${!nW ? 'Listo' : esAdmin() ? 'Guardar en el Word' : 'Sugerir cambio'}</button></span></div><div id="edz"></div>`
+      : ed ? '<div class="edbar" role="status"><span><b>Modo edición</b>Tocá una parte para cambiar letra y acordes.</span><button type="button" class="primary" id="edok">Listo</button></div>' : ''}
     <div class="lines ${mus ? '' : 'singer'}${ed ? ' editando' : ''}">${rows}</div>
     ${nav ? '' : fin}
   </article>${nav ? nav + fin : ''}`;
-  return { html, s, mus, c, item, vari, puedeEd, claveEd, ed, info, arrUsado, r, i, shReu, kd };
+  return { html, s, mus, c, item, vari, puedeEd, claveEd, ed, info, arrUsado, r, i, shReu, kd, puedeW, claveW, edW, nW };
 }
 
 function drawSheet(anim) {
   const shift = view.shift;
   const selloViejo = anim && !reduced() ? $('.stamp') : null, selloRect = selloViejo?.getBoundingClientRect();
-  const { html, s, mus, item, vari, puedeEd, claveEd, ed, info, arrUsado, r, i, shReu, kd } = hojaHTML(view);
+  const { html, s, mus, item, vari, puedeEd, claveEd, ed, info, arrUsado, r, i, shReu, kd, puedeW, claveW, edW, nW } = hojaHTML(view);
   app.innerHTML = html;
   TOPE = mus ? fitSheet() : fitSinger();
   anchorMixes();
@@ -1114,6 +1121,24 @@ function drawSheet(anim) {
       $('#edok').onclick = () => modo(false);
       $$('[data-ac]').forEach(b => {
         const abrir = () => hojaAcordes(r, i, +b.dataset.ac, info[+b.dataset.ac], arrUsado);
+        b.onclick = abrir;
+        b.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); abrir(); } };
+      });
+    }
+  }
+  if (puedeW) {
+    const redib = () => { const y = scrollY; drawSheet(); scrollTo(0, y); };
+    const salir = () => { view.editAc = null; view.edW = null; redib(); $('#edm')?.focus({ preventScroll: true }); };
+    $('#edm').onclick = () => { if (edW) $('#edx').click(); else { view.editAc = claveW; view.edW = {}; redib(); } };
+    if (edW) {
+      $('#edx').onclick = () => {
+        if (!nW) return salir();
+        const z = $('#edz'); z.innerHTML = confirmHTML('¿Descartar los cambios que hiciste?', 'Sí, descartar', true); abrirAviso(z);
+        z.querySelector('#n').onclick = () => cerrarAviso(z); z.querySelector('#y').onclick = salir;
+      };
+      $('#edok').onclick = () => nW ? guardarEdicion(s) : salir();
+      $$('[data-ac]').forEach(b => {
+        const abrir = () => hojaParteW(s, +b.dataset.ac, info[+b.dataset.ac], arrUsado);
         b.onclick = abrir;
         b.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); abrir(); } };
       });
@@ -1297,6 +1322,100 @@ function hojaAcordes(r, i, k, inf, arrUsado) {
   w.querySelectorAll('[data-hi]').forEach(b => { b.dataset.t = b.textContent; b.onclick = () => guardar(prev[+b.dataset.hi].lineas, b); });
   tx.focus({ preventScroll: true });
   abrirHoja(w);
+}
+
+// ---------- Editar la canción desde la lista (v143) ----------
+/** Con una cuenta iniciada (cualquier rol) y si la canción viene de un Word de "Letra y Acordes". */
+const puedeEditarWord = s => !DEMO && !!ADMIN && !!ADMIN.rol && ADMIN.exp * 1000 > Date.now() + 60000 && !s.medley && /\.docx$/i.test(s.fuente || '');
+/** La canción entera con las partes cambiadas (en el tono del Word), para mandar al motor. */
+function lineasConCambios(s, C) {
+  const B = blocksOf(s), pre = !!B[0] && !B[0].sec, out = [];
+  const ini = L => { let c = 0; while (c < L.length && L[c].t === 'blank') c++; return c; };
+  const fin = L => { let c = 0; for (let j = L.length - 1; j >= 0 && L[j].t === 'blank'; j--) c++; return c; };
+  let k = -1, grupo = [];
+  // Las líneas de cada parte, o las cambiadas; los renglones en blanco del principio y del final se conservan.
+  const volcar = () => {
+    const b = k < 0 ? (pre ? B[0] : null) : B[k + (pre ? 1 : 0)], L = b && C[b.id];
+    if (!L) grupo.forEach(l => out.push(l));
+    else {
+      for (let j = ini(grupo) - ini(L); j > 0; j--) out.push({ t: 'blank' });
+      L.forEach(l => out.push(l));
+      for (let j = fin(grupo) - fin(L); j > 0; j--) out.push({ t: 'blank' });
+    }
+    grupo = [];
+  };
+  s.lineas.forEach(l => { if (l.t === 'sec') { volcar(); k++; out.push({ t: 'sec', v: l.v, ...(l.mod ? { mod: l.mod } : {}) }); } else grupo.push(l); });
+  volcar();
+  return out;
+}
+/** Hoja para cambiar letra y acordes de una parte (como en la reunión). El cambio queda pendiente hasta guardar o sugerir. */
+function hojaParteW(s, k, inf, arr) {
+  const e0 = arr[k], b = e0 && contenidoDe(s, e0.src); if (!b || !inf) return;
+  const TD = transposer({ tono: inf.escr || 'C' }, inf.sh || 0, 0);
+  const TB = transposer({ tono: tonoMas(inf.escr || 'C', inf.sh || 0) }, -(inf.sh || 0), 0);
+  const ac = X => t => /\s/.test(t) ? xpose(X, t) : X.chord(t), ln = X => (v, mix) => X.line(v, mix);
+  const texto0 = lineasATexto(inf.lines, ac(TD), ln(TD)), conPuente = b.lines.some(l => l.puente);
+  const mismas = arr.map((x, j) => j).filter(j => { const o = contenidoDe(s, arr[j].src); return o && o.id === b.id; });
+  const nombre = labOf(e0) || 'la parte', cambiada = !!view.edW[b.id];
+  const filas = Math.min(18, Math.max(6, texto0.split('\n').length + 1));
+  const w = document.createElement('div'); w.className = 'tsheetw';
+  w.innerHTML = `<div class="veil"></div><div class="tsheet acsheet" role="dialog" aria-modal="true" aria-labelledby="ah-t"><div class="bar"></div>
+    <h3 id="ah-t">${esc(nombre)}</h3>
+    <p>En ${esc(inf.tono || '')}, como en el Word: acordes arriba de la letra.${mismas.length > 1 ? ` Cambia las ${mismas.length} veces que aparece.` : ''}${P.not ? ' Acordes en cifrado americano (C, D, E…).' : ''}</p>
+    <textarea class="actx" id="ac-t" rows="${filas}" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Letra y acordes de ${esc(nombre)}">${esc(texto0)}</textarea>
+    <div id="ac-pv" hidden><h4>Vista previa</h4><div class="acpv"></div><ul class="acav" id="ac-av"></ul></div>
+    <p class="err" id="ac-err" hidden></p>
+    <div class="acbt"><button type="button" class="neutro" id="ac-x">Cancelar</button><button type="button" class="primary" id="ac-ok">Vista previa</button></div>
+    ${cambiada ? '<h4>Restaurar</h4><div class="acr"><button type="button" id="ac-rs">Como está en el Word</button></div>' : ''}
+    </div>`;
+  app.append(w);
+  const q = x => w.querySelector(x), err = q('#ac-err'), tx = q('#ac-t'), ok = q('#ac-ok'), pv = q('#ac-pv');
+  const fallo = m => { err.textContent = m; err.hidden = false; err.scrollIntoView({ block: 'nearest' }); };
+  const cerrar = () => { cerrarHoja(w); document.removeEventListener('keydown', tecla); const x = $(`[data-ac="${k}"]`); if (x) x.focus({ preventScroll: true, focusVisible: false }); };
+  const tecla = ev => { if (ev.key === 'Escape') cerrar(); };
+  document.addEventListener('keydown', tecla);
+  q('.veil').onclick = cerrar; q('#ac-x').onclick = cerrar;
+  const poner = L => { if (L) view.edW[b.id] = L; else delete view.edW[b.id]; cerrar(); const y = scrollY; drawSheet(); scrollTo(0, y); };
+  if (q('#ac-rs')) q('#ac-rs').onclick = () => poner(null);
+  let listo = null;
+  tx.oninput = () => { if (listo) { listo = null; pv.hidden = true; ok.textContent = 'Vista previa'; } err.hidden = true; };
+  ok.onclick = () => {
+    if (listo) return poner(listo);
+    if (tx.value.replace(/\s+$/gm, '').trim() === texto0.replace(/\s+$/gm, '').trim()) { cerrar(); toast('No cambiaste nada.'); return; }
+    const { lineas, avisos } = textoALineas(tx.value, ac(TB), ln(TB), conPuente);
+    if (!lineas.some(l => l.t !== 'blank')) { fallo('La parte quedó vacía.'); return; }
+    const it = { id: s.id, tono: keyAt(s, view.shift), arr: arr.map((x, j) => mismas.includes(j) ? { ...x, lineas } : x) };
+    const box = document.createElement('div'); box.innerHTML = sheetRows(it, true).rows;
+    const sec = box.querySelector(`section[data-k="${k}"]`);
+    q('.acpv').innerHTML = `<div class="lines wrap">${sec ? sec.outerHTML : ''}</div>`;
+    q('#ac-av').innerHTML = avisos.map(a => `<li>${esc(a)}</li>`).join('');
+    pv.hidden = false; fixChords(q('.acpv .lines')); listo = lineas; ok.textContent = 'Aplicar';
+    pv.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
+  };
+  tx.focus({ preventScroll: true });
+  abrirHoja(w);
+}
+/** Guardar en el Word (Dueño y Administrador; el Dueño recibe un aviso si fue un Administrador) o sugerir el cambio (Usuario). */
+function guardarEdicion(s) {
+  const z = $('#edz'), adm = esAdmin(), n = Object.keys(view.edW).length;
+  z.innerHTML = adm ? confirmHTML(`¿Guardar ${n === 1 ? 'el cambio' : `los ${n} cambios`} en el Word? El Word anterior va a la papelera del Drive (se puede recuperar durante 30 días).${ADMIN.rol === 'admin' ? ' El dueño recibe un aviso.' : ''}`, 'Sí, guardar')
+    : `<div class="askf confirm" role="alertdialog" aria-label="Sugerir cambio"><p class="cq">Un administrador revisa tu sugerencia antes de cambiar la canción. ¿Querés agregar un comentario? (opcional)</p>
+      <textarea id="sgn" rows="2" maxlength="300" placeholder="Por ejemplo: en el coro el acorde es Em"></textarea>
+      <div class="cbtn"><button type="button" class="neutro" id="n">Cancelar</button><button type="button" class="primary" id="y">Sugerir cambio</button></div></div>`;
+  abrirAviso(z);
+  const err = m => { let e = z.querySelector('.err'); if (!e) { e = document.createElement('p'); e.className = 'err'; e.setAttribute('role', 'alert'); z.querySelector('.askf').append(e); } e.textContent = m; };
+  z.querySelector('#n').onclick = () => cerrarAviso(z);
+  z.querySelector('#y').onclick = async ev => {
+    const bt = ev.target, t0 = bt.textContent; bt.disabled = true; bt.textContent = adm ? 'Guardando…' : 'Enviando…';
+    try {
+      const r = await ds.editarCancion(ADMIN.token, s.id, lineasConCambios(s, view.edW), adm ? '' : ($('#sgn')?.value || ''));
+      view.editAc = null; view.edW = null;
+      if (r.guardada && r.cancion) { actualizarCancion(r.cancion); view.song = songBy(s.id) || s; toast('Guardado en el Word.'); }
+      else toast('Sugerencia enviada. La revisa un administrador.');
+      const y = scrollY; drawSheet(); scrollTo(0, y); listo();
+    } catch (x) { bt.disabled = false; bt.textContent = t0; if (x.code === 'admin') setAdmin(null); err(x.message || 'No se pudo guardar.'); }
+  };
+  (z.querySelector('#sgn') || z.querySelector('#y')).focus({ preventScroll: true });
 }
 
 function anchorMixes(raiz = app) {
@@ -2323,7 +2442,7 @@ function contarRevisiones(ya) {
   if (DEMO || !ds.revisiones || !esAdmin() || !ADMIN || ADMIN.exp * 1000 < Date.now() + 60000) { REV_N = 0; pintarNumerito(); return; }
   if (!ya && Date.now() - REV_AT < 120000) { pintarNumerito(); return; }
   REV_AT = Date.now();
-  ds.revisiones(ADMIN.token).then(r => { REV_N = r.cargas.length + r.pedidos.length; pintarNumerito();
+  ds.revisiones(ADMIN.token).then(r => { REV_N = r.cargas.length + r.pedidos.length + (r.sugerencias || []).length; pintarNumerito();
     const b = $('#rvb'); if (b) b.innerHTML = `Revisiones pendientes${REV_N ? ` <span class="rvn">${REV_N}</span>` : ''}`; }).catch(() => {});
 }
 function revisiones() {
@@ -2332,7 +2451,8 @@ function revisiones() {
   if (DEMO || !esAdmin() || !ADMIN || ADMIN.exp * 1000 < Date.now() + 60000) { $('#rvs').innerHTML = '<p class="hint">Iniciá sesión como administrador en Ajustes.</p>'; return; }
   const box = $('#rvs');
   const pintar = r => {
-    REV_N = r.cargas.length + r.pedidos.length; REV_AT = Date.now(); pintarNumerito();
+    const Sg = r.sugerencias || [];
+    REV_N = r.cargas.length + r.pedidos.length + Sg.length; REV_AT = Date.now(); pintarNumerito();
     const C = r.cargas, Pd = r.pedidos.filter(p => p.tipo !== 'link'), Pl = r.pedidos.filter(p => p.tipo === 'link');
     box.innerHTML = `<h3 class="ctah">Canciones cargadas${C.length ? ` (${C.length})` : ''}</h3>
       ${C.length ? `<ul class="ctas rvl">${C.map(c => `<li data-c="${esc(c.id)}"><div class="ctan">
@@ -2349,6 +2469,13 @@ function revisiones() {
         <span>${esc(p.nombre || p.quien)}${p.motivo ? ': «' + esc(p.motivo) + '»' : ''} · ${esc(fechaHora(p.fecha))}</span>
         <span class="pdb"><button type="button" class="danger-l" data-pb="${esc(p.cancion)}">Ver canción</button><button type="button" data-pd="${esc(p.id)}">Descartar</button></span></div></li>`).join('')}</ul>` : '<p class="hint">Sin pedidos.</p>'}
       ${Pl.length ? `<h3 class="ctah">Pedidos de cambio de link (${Pl.length})</h3><ul class="ctas avs">${Pl.map(p => pedidoLinkHTML(p, 'rl')).join('')}</ul>` : ''}
+      <h3 class="ctah">Cambios sugeridos${Sg.length ? ` (${Sg.length})` : ''}</h3>
+      ${Sg.length ? `<ul class="ctas rvl">${Sg.map(g => `<li data-g="${esc(g.id)}" class="nuevo"><div class="ctan">
+        <b>${esc(g.titulo)}</b>
+        <span>${esc(g.nombre || g.email)}${g.nota ? ': «' + esc(g.nota) + '»' : ''} · ${esc(fechaHora(g.fecha))}</span>
+        <details class="rvorig"><summary>Ver qué cambia (en ${esc(g.tono || '')}, el tono del Word)</summary>${difSugerencia(g)}</details>
+        <span class="pdb"><button type="button" data-gv="${esc(g.cancion)}">Ver canción</button><button type="button" class="danger-l" data-gr="${esc(g.id)}">Rechazar</button><button type="button" class="primary" data-ga="${esc(g.id)}">Aceptar</button></span>
+        <div class="rva"></div></div></li>`).join('')}</ul>` : '<p class="hint">Sin sugerencias.</p>'}
       <p class="err" id="rve" role="alert"></p>`;
     const err = m => { $('#rve').textContent = m; };
     const carga = id => C.find(x => x.id === id);
@@ -2382,10 +2509,47 @@ function revisiones() {
       try { await ds.descartarPedido(ADMIN.token, b.dataset.pd); recargar(); } catch (x) { b.disabled = false; err(x.message); } });
     $$('[data-pb]').forEach(b => b.onclick = () => { const s = songBy(b.dataset.pb); if (s) { desdeRev(s.id); go('#/cancion/' + s.id); } else err('Esa canción ya no está.'); });
     activarPedidosLink(box, 'rl', Pl, recargar, err);
+    // Cambios sugeridos (v143): Aceptar los guarda en el Word como si los hubiera hecho quien acepta.
+    $$('[data-gv]').forEach(b => b.onclick = () => { const s = songBy(b.dataset.gv); if (s) { desdeRev(s.id); go('#/cancion/' + s.id); } else err('Esa canción ya no está.'); });
+    $$('[data-ga]').forEach(b => b.onclick = async () => {
+      b.disabled = true; b.textContent = 'Guardando…'; err('');
+      try { const r2 = await ds.resolverSugerencia(ADMIN.token, b.dataset.ga, true); actualizarCancion(r2.cancion); toast('Guardado en el Word.'); recargar(); }
+      catch (x) { b.disabled = false; b.textContent = 'Aceptar'; if (x.code === 'admin') setAdmin(null); err(x.message); }
+    });
+    $$('[data-gr]').forEach(b => b.onclick = () => {
+      const g = Sg.find(x => x.id === b.dataset.gr), a = box.querySelector(`li[data-g="${CSS.escape(g.id)}"] .rva`);
+      a.innerHTML = `<div class="askf confirm peligro" role="dialog" aria-label="Rechazar"><p class="cq">¿Rechazar el cambio sugerido a “${esc(g.titulo)}”? La canción queda como está.</p>
+        <div class="cbtn"><button type="button" class="neutro" id="n">Cancelar</button><button type="button" class="danger" id="y">Rechazar</button></div></div>`;
+      abrirAviso(a);
+      a.querySelector('#n').onclick = () => cerrarAviso(a);
+      a.querySelector('#y').onclick = async e => { e.target.disabled = true;
+        try { await ds.resolverSugerencia(ADMIN.token, g.id, false); toast('Sugerencia rechazada.'); recargar(); }
+        catch (x) { e.target.disabled = false; if (x.code === 'admin') setAdmin(null); err(x.message); } };
+    });
   };
   const recargar = () => ds.revisiones(ADMIN.token).then(r => { if (document.body.dataset.screen === 'revisiones') pintar(r); })
     .catch(x => { if (x.code === 'admin') setAdmin(null); box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
   recargar();
+}
+/** Qué cambia una sugerencia: el texto de la canción (como en el Word) renglón por renglón; lo quitado tachado, lo nuevo resaltado. */
+function difSugerencia(g) {
+  const id = x => x, txt = L => lineasATexto(L || [], id, id).split('\n');
+  const A = txt(g.actuales), B = txt(g.lineas), n = A.length, m = B.length;
+  if (n * m > 400000) return `<pre>${esc(B.join('\n'))}</pre>`;
+  const D = Array.from({ length: n + 1 }, () => new Int32Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) D[i][j] = A[i] === B[j] ? D[i + 1][j + 1] + 1 : Math.max(D[i + 1][j], D[i][j + 1]);
+  const out = []; let i = 0, j = 0;
+  while (i < n || j < m) {
+    if (i < n && j < m && A[i] === B[j]) { out.push(['', A[i]]); i++; j++; }
+    else if (j < m && (i >= n || D[i][j + 1] >= D[i + 1][j])) out.push(['+', B[j++]]);
+    else out.push(['-', A[i++]]);
+  }
+  // Solo los cambios, con 2 renglones alrededor.
+  const ver = out.map((x, k) => out.slice(Math.max(0, k - 2), k + 3).some(y => y[0]));
+  let html = '', salto = false;
+  out.forEach((x, k) => { if (!ver[k]) { if (!salto) html += '<span class="dfs">…</span>\n'; salto = true; return; } salto = false;
+    html += x[0] === '+' ? `<ins>${esc(x[1]) || ' '}</ins>\n` : x[0] === '-' ? `<del>${esc(x[1]) || ' '}</del>\n` : esc(x[1]) + '\n'; });
+  return `<pre class="dif">${html}</pre>`;
 }
 /** Canción aprobada o corregida: reemplaza a la de la lista (sin la marca "Nueva"). */
 function actualizarCancion(c) {
@@ -2438,7 +2602,8 @@ function avisosDuenio() {
     $('#avh').textContent = nuevos ? `Avisos (${nuevos} nuevo${nuevos > 1 ? 's' : ''})` : 'Avisos';
     if (!L.length) { box.innerHTML = '<p class="hint">Sin avisos.</p>'; return; }
     box.innerHTML = `<ul class="ctas avs">${L.slice(0, 30).map(a => `<li class="${a.leido ? '' : 'nuevo'}"><div class="ctan">
-      ${a.que === 'borro' ? `<b>${esc(a.quien)} borró ${esc(a.titulo || a.cancion)}${a.interprete ? ' · ' + esc(a.interprete) : ''}</b>
+      ${a.que === 'letra' ? `<b>${esc(a.quien)} cambió la letra y los acordes de ${esc(a.titulo || a.cancion)}</b>
+      <span>Guardado en el Word · ${esc(fechaHora(a.fecha))}</span>` : a.que === 'borro' ? `<b>${esc(a.quien)} borró ${esc(a.titulo || a.cancion)}${a.interprete ? ' · ' + esc(a.interprete) : ''}</b>
       <span>${esc(fechaHora(a.fecha))}</span>` : `<b>${esc(a.quien)} cambió ${esc(CAMPO_AVISO[a.campo] || a.campo)} de ${esc(a.titulo || a.cancion)}</b>
       <span>«${esc(a.antes ?? '') || '—'}» → «${esc(a.despues ?? '') || '—'}» · ${esc(fechaHora(a.fecha))}</span>`}</div></li>`).join('')}</ul>
       ${nuevos ? '<button type="button" id="avl">Marcar como leídos</button>' : ''}<p class="err" id="ave" role="alert"></p>`;

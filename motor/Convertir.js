@@ -267,6 +267,10 @@ function convertirParrafos_(ps) {
         let lyr = nt.slice(nlen);
         const off = Array.from(nt.slice(0, nlen)).length + (Array.from(lyr).length - Array.from(lyr.replace(/^\s+/, '')).length);
         lyr = lyr.trim();
+        // "_" estira la letra para que entren los acordes (Word escritos por la app; se borran al final). Al ubicar un acorde
+        // no cuentan: el lugar se mide con ellos y la sílaba se busca en la letra sin ellos (02-12-2026, editar canción).
+        const conG = Array.from(lyr), limpioDe = j => conG.slice(0, j).filter(ch => ch !== '_').length;
+        if (conG.includes('_')) lyr = lyr.replace(/_+/g, '');
         const lyrC = Array.from(lyr), pos = [], tc = Array.from(t), labLen = Array.from(t.slice(0, m ? m[0].length : 0)).length;
         // tokens \S+ con su índice de carácter; cada nota entre paréntesis es un solo token
         const notas = [];
@@ -279,7 +283,7 @@ function convertirParrafos_(ps) {
           if (st < labLen) continue;
           const tok = tc.slice(st, k).join(''), x = cx[st];
           let j = 0; for (let q = 1; q < lx.length; q++) if (Math.abs(lx[q] - x) < Math.abs(lx[j] - x)) j = q;
-          j = Math.max(0, Math.min(lyrC.length, j - off));
+          j = limpioDe(Math.max(0, Math.min(conG.length, j - off)));
           j = snap_(lyr, j);
           const limpio = z => z.replace(/[[\]{}]/g, '');
           // "-" y el guion largo "–" separan acordes pegados ("D#m-B", "Bm–G").
