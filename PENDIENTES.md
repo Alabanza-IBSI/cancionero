@@ -1,6 +1,6 @@
 # Pendientes
 
-Estado al 04-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibsi.github.io/cancionero/, rama `desarrollo`, app v143, motor de PRUEBA @72 (candado `SOLO_PRUEBA`: solo iglesias de prueba), motor estable @2 sin tocar, conversor 17; PRUEBA reimportada el 29-11 (290 canciones). Nada en `main` ni en IBSI. Tests: `node pruebas/conversor.test.mjs`, `node pruebas/tonos.test.mjs` y `node pruebas/links.test.cjs`.
+Estado al 04-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibsi.github.io/cancionero/, rama `desarrollo`, app v144, motor de PRUEBA @72 (candado `SOLO_PRUEBA`: solo iglesias de prueba), motor estable @2 sin tocar, conversor 17; PRUEBA reimportada el 29-11 (290 canciones). Nada en `main` ni en IBSI. Tests: `node pruebas/conversor.test.mjs`, `node pruebas/tonos.test.mjs` y `node pruebas/links.test.cjs`.
 
 **Etapa cerrada (30-11): pulido en PRUEBA.** Todo lo del celular confirmado por Lautaro.
 
@@ -21,7 +21,8 @@ Estado al 04-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibs
 - Arreglos chicos de los Word (lista en "Queda de Lautaro", abajo) y después reimportar PRUEBA.
 
 ### Errores conocidos a resolver
-- Editar desde la lista: el que sugiere un cambio no ve si se lo aceptaron o rechazaron. Al volver a escribir el Word, 3 canciones cambiarían un detalle (Al que es digno, Dios de promesas, Tu proveerás).
+- El que sugiere un cambio no ve si se lo aceptaron o rechazaron.
+- Al volver a escribir el Word, 3 canciones cambian un detalle (Al que es digno, Dios de promesas, Tu proveerás): desde v144 la app avisa antes de guardar (SPEC §0). Se arregla corrigiendo esos 3 Word.
 - El link (YouTube/Spotify) de una carga no pasa a la canción aprobada (al aprobar, el Word guarda intérprete, tono original y BPM en datos-canciones; el link no).
 - "Pegar todo" vs el conversor de Word, medido el 01-12 con los 302 Word de `D:\OneDrive\Songs`: 288 iguales y 14 distintas. Con una parte de más en Pegar todo: A ti me rindo [Eb], A ti me rindo [F], Alaba [G], Como en el cielo – Yeshua [G], Jesús en el centro [G], Mas allá de todo [Eb], Mi testimonio [B], No me soltarás [B], Nos unimos al cielo [G] (el Word no tiene títulos: 0 contra 1), Por su gracias y otras (TONO ORIGINAL), Socorro [D], Tu mirada + Temprano [F#], Yeshua [A]. Con una de menos: Suenen dulces himnos [G-Ab-A-Bb] (10 contra 9).
 

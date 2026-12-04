@@ -49,6 +49,13 @@ function parenLista(arr) {
 const parentesis = t => parenLista([t])[0];
 const tokens = t => despegar(t).replace(/[()[\]{}]/g, '').replace(/\/\//g, '').split(/[\s\-–|]+/).filter(x => x && !/^\/+$/.test(x));
 export const chordy = t => { const k = tokens(t); return k.length > 0 && k.every(x => CH_RE.test(x)); };
+// Renglones que el Word no puede guardar tal cual (SPEC §0, 04-12-2026): al volver a leerlo, el conversor los lee distinto.
+// En PRUEBA: Al que es digno, Dios de promesas y Tu proveerás. → lista de textos para avisar antes de guardar.
+const PARTE = /^(intro|estrofa|verso|pre-?coro|coro|puente|inter|interludio|final|outro|tag|instrumental)\b[\s\d]*$/i;
+export const cambiosAlGuardar = L => (L || []).flatMap((l, i) =>
+  l.t === 'ly' && PARTE.test(String(l.v).trim()) ? [`«${l.v}» pasaría a ser el nombre de una parte.`]
+  : l.t === 'ch' && !chordy(l.v) ? [`«${l.v}» se leería como letra, no como acordes.`]
+  : l.t === 'ch' && L[i + 1] && L[i + 1].t === 'ly' ? [`«${String(l.v).replace(/\s+/g, ' ')}» quedaría como acordes de «${L[i + 1].v}».`] : []);
 const NOTA_RE = /[[{]?\([^()]*\)[\]}]?/g;
 function esNota(m) {
   const x = m.replace(/^[[{]?\(|\)[\]}]?$/g, '').trim();

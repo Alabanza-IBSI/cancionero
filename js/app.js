@@ -4,7 +4,7 @@ import { ApiDataSource } from './apidatasource.js';
 import { CONFIG } from './config.js';
 import { demoSeed } from './demo.js';
 import { KEYS, keyAt, shiftTo, keyOption, showKey, transposer, tonosDelItem, tonoMas, intervalo, enTonos, tituloTransportado, CHORD, sugerirTono } from './music.js';
-import { lineasATexto, textoALineas, chordy, juntarAcordes } from './texto.js';
+import { lineasATexto, textoALineas, chordy, juntarAcordes, cambiosAlGuardar } from './texto.js';
 import { prepare, blocksOf, contenidoDe, SUBA, defArr, isDefArr, mismoOrden, variantesDe, blockText, norm, base, rOf, labOf, summary, historyOf, search, fmt, isoOf } from './songs.js';
 import { CONSERVA, OCULTAS, TITULOS } from './grupos.js';
 import { VISTA_CANCIONES, VISTA_REUNION } from './vista-tema.js';
@@ -1397,8 +1397,8 @@ function hojaParteW(s, k, inf, arr) {
 }
 /** Guardar en el Word (Dueño y Administrador; el Dueño recibe un aviso si fue un Administrador) o sugerir el cambio (Usuario). */
 function guardarEdicion(s) {
-  const z = $('#edz'), adm = esAdmin(), n = Object.keys(view.edW).length;
-  z.innerHTML = adm ? confirmHTML(`¿Guardar ${n === 1 ? 'el cambio' : `los ${n} cambios`} en el Word? El Word anterior va a la papelera del Drive (se puede recuperar durante 30 días).${ADMIN.rol === 'admin' ? ' El dueño recibe un aviso.' : ''}`, 'Sí, guardar')
+  const z = $('#edz'), adm = esAdmin(), n = Object.keys(view.edW).length, cw = cambiosAlGuardar(lineasConCambios(s, view.edW));
+  z.innerHTML = adm ? confirmHTML(`¿Guardar ${n === 1 ? 'el cambio' : `los ${n} cambios`} en el Word? El Word anterior va a la papelera del Drive (se puede recuperar durante 30 días).${ADMIN.rol === 'admin' ? ' El dueño recibe un aviso.' : ''}${cw.length ? ' Ojo, el Word cambia además en: ' + cw.join(' ') : ''}`, 'Sí, guardar')
     : `<div class="askf confirm" role="alertdialog" aria-label="Sugerir cambio"><p class="cq">Un administrador revisa tu sugerencia antes de cambiar la canción. ¿Querés agregar un comentario? (opcional)</p>
       <textarea id="sgn" rows="2" maxlength="300" placeholder="Por ejemplo: en el coro el acorde es Em"></textarea>
       <div class="cbtn"><button type="button" class="neutro" id="n">Cancelar</button><button type="button" class="primary" id="y">Sugerir cambio</button></div></div>`;
@@ -2474,6 +2474,7 @@ function revisiones() {
         <b>${esc(g.titulo)}</b>
         <span>${esc(g.nombre || g.email)}${g.nota ? ': «' + esc(g.nota) + '»' : ''} · ${esc(fechaHora(g.fecha))}</span>
         <details class="rvorig"><summary>Ver qué cambia (en ${esc(g.tono || '')}, el tono del Word)</summary>${difSugerencia(g)}</details>
+        ${(cw => cw.length ? `<span class="nw">Ojo, el Word cambia además en: ${esc(cw.join(' '))}</span>` : '')(cambiosAlGuardar(g.lineas))}
         <span class="pdb"><button type="button" data-gv="${esc(g.cancion)}">Ver canción</button><button type="button" class="danger-l" data-gr="${esc(g.id)}">Rechazar</button><button type="button" class="primary" data-ga="${esc(g.id)}">Aceptar</button></span>
         <div class="rva"></div></div></li>`).join('')}</ul>` : '<p class="hint">Sin sugerencias.</p>'}
       <p class="err" id="rve" role="alert"></p>`;

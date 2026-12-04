@@ -215,5 +215,14 @@ if (process.argv[2]) {
   igual(sug(['', 'sin acordes']), null, 'sugerido: sin acordes, nada');
 }
 
+// Aviso antes de guardar en el Word (04-12-2026): los 3 casos de PRUEBA que el Word no guarda tal cual.
+{
+  const { cambiosAlGuardar: cg } = await import('../js/texto.js');
+  igual(cg([{ t: 'ly', v: 'Coro' }]).length, 1, 'aviso Word: "Coro" como letra');
+  igual(cg([{ t: 'ch', v: '/B-E-F#-G#m-F#-B/' }]).length, 1, 'aviso Word: acordes que se leen como letra');
+  igual(cg([{ t: 'ch', v: 'B  A' }, { t: 'ly', v: 'siempre' }]).length, 1, 'aviso Word: acordes sobre una letra suelta');
+  igual(cg([{ t: 'ly', v: 'Coronado' }, { t: 'ch', v: 'B  A' }, { t: 'blank' }]).length, 0, 'aviso Word: renglones normales');
+}
+
 console.log(`${ok} pruebas bien, ${fallas} fallas`);
 process.exit(fallas ? 1 : 0);
