@@ -1,6 +1,6 @@
 # Pendientes
 
-Estado al 02-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibsi.github.io/cancionero/, rama `desarrollo`, app v143, motor de PRUEBA @72 (candado `SOLO_PRUEBA`: solo iglesias de prueba), motor estable @2 sin tocar, conversor 17; PRUEBA reimportada el 29-11 (290 canciones). Nada en `main` ni en IBSI. Tests: `node pruebas/conversor.test.mjs`, `node pruebas/tonos.test.mjs` y `node pruebas/links.test.cjs`.
+Estado al 04-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibsi.github.io/cancionero/, rama `desarrollo`, app v143, motor de PRUEBA @72 (candado `SOLO_PRUEBA`: solo iglesias de prueba), motor estable @2 sin tocar, conversor 17; PRUEBA reimportada el 29-11 (290 canciones). Nada en `main` ni en IBSI. Tests: `node pruebas/conversor.test.mjs`, `node pruebas/tonos.test.mjs` y `node pruebas/links.test.cjs`.
 
 **Etapa cerrada (30-11): pulido en PRUEBA.** Todo lo del celular confirmado por Lautaro.
 
@@ -15,11 +15,13 @@ Estado al 02-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibs
 - Velocidad de publicar (motor @68: ya no abre la planilla). Las respuestas traen el tiempo de cada paso para medir.
 
 ### Míos en el Drive (Lautaro)
+- Completar datos a mano en la planilla de PRUEBA (pestaña Canciones); se migra a la real al pasar a estable.
 - Reemplazar el Word de "Cara a cara" en "Letra y Acordes" (formato viejo, "[Eb]") por `Cara a cara [Eb-E] (nuevo formato).docx` (en la carpeta del proyecto, sin subir a git), editando el archivo en el lugar (ver la regla de abajo).
 - Borrar las reuniones duplicadas de PRUEBA.
 - Arreglos chicos de los Word (lista en "Queda de Lautaro", abajo) y después reimportar PRUEBA.
 
 ### Errores conocidos a resolver
+- Editar desde la lista: el que sugiere un cambio no ve si se lo aceptaron o rechazaron. Al volver a escribir el Word, 3 canciones cambiarían un detalle (Al que es digno, Dios de promesas, Tu proveerás).
 - El link (YouTube/Spotify) de una carga no pasa a la canción aprobada (al aprobar, el Word guarda intérprete, tono original y BPM en datos-canciones; el link no).
 - "Pegar todo" vs el conversor de Word, medido el 01-12 con los 302 Word de `D:\OneDrive\Songs`: 288 iguales y 14 distintas. Con una parte de más en Pegar todo: A ti me rindo [Eb], A ti me rindo [F], Alaba [G], Como en el cielo – Yeshua [G], Jesús en el centro [G], Mas allá de todo [Eb], Mi testimonio [B], No me soltarás [B], Nos unimos al cielo [G] (el Word no tiene títulos: 0 contra 1), Por su gracias y otras (TONO ORIGINAL), Socorro [D], Tu mirada + Temprano [F#], Yeshua [A]. Con una de menos: Suenen dulces himnos [G-Ab-A-Bb] (10 contra 9).
 
