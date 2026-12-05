@@ -841,3 +841,4 @@ body:not([data-screen="ajustes"]) .status { display: none; }
 .rnb { padding: 0 14px 10px 38px; white-space: pre-line; }
 #print .pnota { white-space: pre-line; }
 @media (prefers-reduced-motion: reduce) { .rnota summary::after { transition: none; } }
+.rns { padding: 8px 12px 8px 14px; font-weight: 600; }

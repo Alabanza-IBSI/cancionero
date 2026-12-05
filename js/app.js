@@ -228,7 +228,9 @@ const esNota = c => !!c && c.nota != null;
 // En la lista de la reunión, cada nota es un renglón fino con su título (la primera línea); al tocarlo se despliega el resto.
 const tituloNota = t => String(t).split('\n')[0];
 const notaPlegada = t => { const [tit, ...resto] = String(t).split('\n'), cuerpo = resto.join('\n').trim();
-  return `<li class="rnota"><details><summary><span class="rnt">📝 ${esc(tit)}</span></summary><div class="rnb">${esc(cuerpo || tit)}</div></details></li>`; };
+  // Sin texto abajo no hay nada que desplegar: renglón simple, completo (si es largo, ocupa más de una línea).
+  if (!cuerpo) return `<li class="rnota"><div class="rns">📝 ${esc(tit)}</div></li>`;
+  return `<li class="rnota"><details><summary><span class="rnt">📝 ${esc(tit)}</span></summary><div class="rnb">${esc(cuerpo)}</div></details></li>`; };
 const sinNotas = L => (L || []).filter(c => !esNota(c));
 // Canción anterior o siguiente de la reunión (d = -1 | 1), salteando notas y canciones que ya no están.
 const vecino = (r, i, d) => { for (let k = i + d; k >= 0 && k < r.canciones.length; k += d) if (itemOk(r.canciones[k])) return k; return -1; };
