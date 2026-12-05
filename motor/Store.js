@@ -379,7 +379,8 @@ function conDatos_(s, d) {
   if (x.duenos) { const L = {}; Object.keys(x.duenos).forEach(c => { const u = x.duenos[c]; if (u && u.e) L[c] = { h: hashCuenta_(u.e), n: u.n || '' }; }); if (Object.keys(L).length) o.linkDe = L; }
   return o;
 }
-function cancioneroConDatos_(ig, fresco) { const d = medir_('datos', () => datosCanciones_(ig)); const c = cancionero_(ig), P = datosPlanilla_(ig, fresco);
+// "Actualizar" (fresco) vuelve a leer también los datos de la app (datos-canciones.json), no solo la planilla.
+function cancioneroConDatos_(ig, fresco) { if (fresco) cacheDel_(ck_(ig, 'datos-canciones')); const d = medir_('datos', () => datosCanciones_(ig)); const c = cancionero_(ig), P = datosPlanilla_(ig, fresco);
   return medir_('mezclar', () => conPlanilla_(c.map(s => conDatos_(s, d)), P)); }
 
 // ---------- Datos de la planilla (pestaña Canciones) ----------
