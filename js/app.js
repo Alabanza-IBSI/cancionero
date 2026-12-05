@@ -225,6 +225,10 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-fx]'
   b.closest('.faltan').remove(); });
 // Notas de la reunión (prueba-guia): renglones { nota } intercalados entre las canciones; no son canciones.
 const esNota = c => !!c && c.nota != null;
+// En la lista de la reunión, cada nota es un renglón fino con su título (la primera línea); al tocarlo se despliega el resto.
+const tituloNota = t => String(t).split('\n')[0];
+const notaPlegada = t => { const [tit, ...resto] = String(t).split('\n'), cuerpo = resto.join('\n').trim();
+  return `<li class="rnota"><details><summary><span class="rnt">📝 ${esc(tit)}</span></summary><div class="rnb">${esc(cuerpo || tit)}</div></details></li>`; };
 const sinNotas = L => (L || []).filter(c => !esNota(c));
 // Canción anterior o siguiente de la reunión (d = -1 | 1), salteando notas y canciones que ya no están.
 const vecino = (r, i, d) => { for (let k = i + d; k >= 0 && k < r.canciones.length; k += d) if (itemOk(r.canciones[k])) return k; return -1; };
@@ -1668,7 +1672,7 @@ function newSes() {
 
 /** HTML de la pantalla de una reunión ya con modo elegido (modo: 'm' | 'c'); atras: la flecha de arriba. */
 function sesHTML(r, modo, atras = back()) {
-  let nv = 0; const rows = r.canciones.map((c, i) => { if (esNota(c)) return P.verNotas === false ? '' : `<li class="rnota">📝 ${esc(c.nota)}</li>`;
+  let nv = 0; const rows = r.canciones.map((c, i) => { if (esNota(c)) return P.verNotas === false ? '' : notaPlegada(c.nota);
     if (!itemOk(c)) return ''; nv++;
     const sc = songBy(c.id), arr = c.arr || [];
     const extra = c.tipo === 'medley' ? ' · medley' : !arr.length || isDefArr(sc, arr) ? ''
@@ -1921,7 +1925,7 @@ function editSes(r) {
   };
   const herr = i => `<span class="tools"><button type="button" data-up="${i}" aria-label="Subir"${i ? '' : ' disabled'}>▲</button><button type="button" data-dn="${i}" aria-label="Bajar"${i < r.canciones.length - 1 ? '' : ' disabled'}>▼</button><button type="button" data-rm="${i}" aria-label="Quitar">✕</button></span>`;
   let nv = 0; const rows = r.canciones.map((c, i) => {
-    if (esNota(c)) return `<li class="ed ednota"><div class="edh"><button type="button" class="edn" data-ni="${i}" aria-label="Editar nota: ${esc(c.nota)}"><span class="num">📝</span><span class="edt">${esc(c.nota)}</span></button>${herr(i)}</div></li>`;
+    if (esNota(c)) return `<li class="ed ednota"><div class="edh"><button type="button" class="edn" data-ni="${i}" aria-label="Editar nota: ${esc(tituloNota(c.nota))}"><span class="num">📝</span><span class="edt">${esc(tituloNota(c.nota))}</span></button>${herr(i)}</div></li>`;
     if (!itemOk(c)) return ''; nv++;
     // Tocar el nombre abre el editor de partes (el renglón de tono y Dirige no abre nada).
     return `<li class="ed"><div class="edh"><button type="button" class="edn" data-pa="${i}" aria-label="${esc(tituloItem(c))}: ordenar partes"><span class="num">${nv}</span>${nombreFila(c)}${ICON.chev}</button><span class="tools">
@@ -1960,8 +1964,8 @@ function editSes(r) {
   $$('[data-pa]').forEach(b => b.onclick = () => go(`#/reunion/${r.id}/editar/${b.dataset.pa}`));
   // Notas de la reunión: se escriben en una hoja; vacía = se quita. "+ Nota" la agrega al final (se mueve con ▲ ▼).
   $$('[data-ni]').forEach(b => b.onclick = () => { const c = r.canciones[+b.dataset.ni];
-    hojaTexto('Nota de la reunión', c.nota, 300, 'Se ve en la lista de la reunión, entre las canciones. Vacía, se quita.', t => { if (t) c.nota = t; else r.canciones.splice(+b.dataset.ni, 1); re(); }); });
-  $('#nn').onclick = () => hojaTexto('Nota de la reunión', '', 300, 'Ej.: “Se lee Juan 3:16”, “Se ora”. Después la movés con ▲ ▼.', t => { if (t) { r.canciones.push({ nota: t }); re(); } });
+    hojaTexto('Nota de la reunión', c.nota, 1000, 'La primera línea es el título; lo demás se ve al tocarla. Vacía, se quita.', t => { if (t) c.nota = t; else r.canciones.splice(+b.dataset.ni, 1); re(); }); });
+  $('#nn').onclick = () => hojaTexto('Nota de la reunión', '', 1000, 'La primera línea es el título (ej.: “Lectura”); abajo, lo que se dice o se lee. Después la movés con ▲ ▼.', t => { if (t) { r.canciones.push({ nota: t }); re(); } });
   const ad = $('#ad'), sg = $('#sg');
   // Al tocar el buscador aparece la lista completa; al escribir se va filtrando.
   const showSg = () => {

@@ -35,7 +35,7 @@ export function demoSeed(songs) {
     reuniones.push({ id: 'ej-guia', nombre: 'Domingo 13-12-2026', fecha: '2026-12-13', director: 'Raquel', clave: '1234', canciones: [
       { nota: 'Bienvenida y oración' },
       { id: 'a-ti-me-rindo', tono: 'G', quien: 'Raquel', dinFin: ['Final solo piano y voz'], arr: aa },
-      { nota: 'Se lee Juan 3:16 y se habla del amor de Dios' },
+      { nota: 'Lectura: Juan 3:16\nSe lee Juan 3:16 y se habla del amor de Dios. Raquel invita a orar en parejas antes de la siguiente canción.' },
       { nota: 'Se ora' },
       { id: 'alaba', tono: 'G', quien: 'Camilo', arr: defArr(al).map((e, k) => k ? e : { ...e, dinAntes: ['Arranca toda la banda'] }) },
       { nota: 'Versículo y ministración mientras arranca la siguiente' },

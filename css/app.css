@@ -815,7 +815,6 @@ body:not([data-screen="ajustes"]) .status { display: none; }
 .ojo { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--mute); margin-left: auto; }
 .ojo svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .ojo:hover, .ojo:focus-visible { background: var(--acc-soft); color: var(--acc); }
-.setlist .rnota { padding: 8px 12px 8px 14px; font-size: 14px; line-height: 1.35; color: var(--ink); background: var(--acc-soft); border-radius: var(--r-btn); margin: 4px 0; }
 .ednota .edt { white-space: normal; font-weight: 500; }
 .din { margin: 2px 0 6px; font: italic 600 14px/1.35 var(--f-ui); color: var(--sec); }
 .din.dtop { margin: 0 0 10px; }
@@ -832,3 +831,13 @@ body:not([data-screen="ajustes"]) .status { display: none; }
 .dlr .dinb { margin: 0; flex: 1; min-width: 0; }
 .dlr > button[data-dlu], .dlr > button[data-dld] { flex: none; width: 40px; height: 40px; border: 1px solid var(--line); border-radius: var(--r-btn); background: var(--card); color: var(--ink); }
 .dlr > button:disabled { opacity: .35; }
+.setlist .rnota { margin: 4px 0; background: var(--acc-soft); border-radius: var(--r-btn); color: var(--ink); font-size: 14px; line-height: 1.35; }
+.rnota summary { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px 0 14px; cursor: pointer; list-style: none; }
+.rnota summary::-webkit-details-marker { display: none; }
+.rnota summary::after { content: '▾'; flex: none; margin-left: auto; color: var(--mute); transition: rotate .18s; }
+.rnota details[open] summary::after { rotate: 180deg; }
+.rnt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.rnota details[open] .rnt { white-space: normal; }
+.rnb { padding: 0 14px 10px 38px; white-space: pre-line; }
+#print .pnota { white-space: pre-line; }
+@media (prefers-reduced-motion: reduce) { .rnota summary::after { transition: none; } }
