@@ -771,7 +771,8 @@ function songList() {
   const paint = () => {
     lastQ = q.value;
     const f = buscar(q.value);
-    res.innerHTML = f.map(x => songItem(x, 'data-id')).join('') || '<li class="empty">No hay canciones con ese nombre, frase ni director. Probá con otra palabra.</li>';
+    // Coinciden por nombre arriba; solo por letra abajo (rank 1), con una línea entre los dos grupos si hay de los dos.
+    res.innerHTML = f.map((x, i) => (i && x.rank === 1 && f[i - 1].rank !== 1 ? '<li class="sep-letra" role="separator"></li>' : '') + songItem(x, 'data-id')).join('') || '<li class="empty">No hay canciones con ese nombre, frase ni director. Probá con otra palabra.</li>';
     if (!reduced()) res.animate([{ opacity: .35 }, { opacity: 1 }], { duration: 160, easing: EASE });
   };
   q.oninput = paint; paint();
