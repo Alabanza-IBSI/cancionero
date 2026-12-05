@@ -18,6 +18,14 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/temas.css">
+<script>/* Copia de prueba (…/cancionero-prueba/): comparte el dominio con la app real, así que todo lo que guarda en el
+   navegador (localStorage) lleva el prefijo "prueba:" y no se mezcla con lo de la app real. */
+if (location.pathname.startsWith('/cancionero-prueba/')) (() => {
+  const S = Storage.prototype, g = S.getItem, s = S.setItem, r = S.removeItem;
+  S.getItem = function (x) { return g.call(this, this === localStorage ? 'prueba:' + x : x); };
+  S.setItem = function (x, v) { return s.call(this, this === localStorage ? 'prueba:' + x : x, v); };
+  S.removeItem = function (x) { return r.call(this, this === localStorage ? 'prueba:' + x : x); };
+})();</script>
 <script>/* Temas además de Zafiro (Ajustes → "Tema"; css/temas.css): nombre, sus fuentes (se cargan solo si se elige o se
    ve en la vista previa) y el color de la barra del sistema en claro y oscuro. Para sacar uno, borrarlo de acá y su bloque en ese archivo. */
 window.TEMAS = {
