@@ -69,10 +69,19 @@ t('bpm con valor: no admin', () => run(`editarDatos_(ig, 's1', { bpm: 90 }, null
   const c2 = { console, CacheService: ctx.CacheService }; vm.createContext(c2);
   vm.runInContext(fs.readFileSync(M + 'Store.js', 'utf8'), c2, { filename: 'Store' });
   c2.V = [['Ver tonos de:', 'Camilo'], [], ['Link', 'Canción', 'BPM', 'Intérprete', 'Tono original'],
-    ['https://youtu.be/AAAAAAAAAAA https://open.spotify.com/track/0xty6YeLPRkjvfeCyvwtnn', 'Glorioso Día', 110, 'Passion Music', 'D']];
+    ['https://youtu.be/AAAAAAAAAAA https://open.spotify.com/track/0xty6YeLPRkjvfeCyvwtnn', 'Glorioso Día', 110, 'Passion Music', 'D'],
+    ['', 'Este es mi deseo', 70, 'Claudio Freidzon', 'G'], ['https://youtu.be/BBBBBBBBBBB', 'Este es mi deseo', '-', 'Andrea Francisco', 'C#'],
+    ['', 'Digno es el Señor', 80, 'Vino Nuevo', 'A'], ['https://youtu.be/CCCCCCCCCCC', 'Digno es el Señor', '-', '-', '-']];
   vm.runInContext(`function planilla_() { return { getSheetByName: () => ({ getLastRow: () => 4, getDataRange: () => ({ getValues: () => V }) }) }; }
     function medir_(k, fn) { return fn(); }`, c2);
   const P = vm.runInContext(`datosPlanilla_({}, true)`, c2), g = P['glorioso dia'] || {};
   if (g.b === 110 && g.i === 'Passion Music' && g.t === 'D' && g.l && g.sp) ok++; else { bad++; console.log('FALLA planilla por encabezado', P); }
+  // Varias filas, un Word: otro intérprete = otra versión; sin intérprete = la misma (completa el link).
+  const d = P['digno es el senor'], e = P['este es mi deseo'];
+  if (d.i === 'Vino Nuevo' && d.l && !d.otras && e.i === 'Claudio Freidzon' && e.otras.length === 1 && e.otras[0].i === 'Andrea Francisco' && e.otras[0].t === 'C#') ok++;
+  else { bad++; console.log('FALLA filas repetidas', JSON.stringify([d, e])); }
+  const S = vm.runInContext(`conPlanilla_([{ id: 'e', titulo: 'Este es mi deseo', fuente: 'Este es mi deseo [G].docx', interprete: 'Hillsong' }], ${JSON.stringify(P)})`, c2)[0];
+  if (S.interprete === 'Claudio Freidzon' && S.versiones.length === 1 && S.versiones[0].interprete === 'Andrea Francisco' && S.versiones[0].link) ok++;
+  else { bad++; console.log('FALLA versiones del Word', S); }
 }
 console.log(ok + ' bien, ' + bad + ' fallas');

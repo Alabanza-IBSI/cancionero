@@ -420,7 +420,13 @@ function datosPlanilla_(ig, fresco) {
       const ls = cL >= 0 ? String(r[cL] || '').split(/\s+/) : [];
       const l = ls.map(linkYoutube_).find(Boolean), sp = ls.map(linkSpotify_).find(Boolean);
       if (l) x.l = l; if (sp) x.sp = sp;
-      if (Object.keys(x).length) out[n] = x;
+      if (!Object.keys(x).length) return;
+      // Varias filas con el mismo nombre (05-12-2026, SPEC §0): otro intérprete = otra versión del mismo Word (va en
+      // "otras"); mismo intérprete o sin intérprete = la misma versión (completa lo que le falta).
+      const y = out[n]; if (!y) { out[n] = x; return; }
+      const cl = v => norm_(v || '').replace(/ /g, ''), igual = [y].concat(y.otras || []).find(v => !x.i || !v.i || cl(v.i) === cl(x.i));
+      if (igual) Object.keys(x).forEach(c => { if (igual[c] == null) igual[c] = x[c]; });
+      else (y.otras = y.otras || []).push(x);
     });
   } catch (e) { return {}; }
   try { c.put(k, JSON.stringify(out), PLANILLA_TTL_); } catch (e) {}
@@ -464,6 +470,8 @@ function conPlanilla_(songs, P) {
     if (x.b && !s.bpm) o.bpm = x.b;
     if (x.l && !s.link) o.link = x.l;          // lo cargado en la app gana sobre la planilla
     if (x.sp && !s.spotify) o.spotify = x.sp;
+    // Otras versiones de la planilla que abren este mismo Word: la app muestra una fila por versión.
+    if (x.otras) o.versiones = x.otras.map(v => ({ interprete: v.i || '', tonoOriginal: v.t || '', bpm: v.b || null, link: v.l || '', spotify: v.sp || '' }));
     return o;
   });
 }

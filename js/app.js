@@ -202,6 +202,7 @@ const tonoInicial = s => shOrig(s) ? keyOption({ ...s, tono: keyAt(s, shOrig(s))
 // Título de parte entre corchetes como en los Word; las repeticiones van afuera: "[Puente 2a] x2".
 const corch = l => { const m = /^(.*?)(\s+[x×]\d+)$/.exec(l); return m ? `[${esc(m[1])}]${esc(m[2])}` : `[${esc(l)}]`; };
 const interp = s => s.interprete && s.interprete !== '-' ? s.interprete : '';
+const rid = s => s.verDe || s.id;   // id del Word (una versión de la planilla "<id>~n" abre el Word <id>)
 // Ítems de reunión: canción ({ id }) o medley ({ tipo: 'medley', nombre, canciones: [{ id }] }).
 // Canciones que ya no están en el cancionero (borradas o rechazadas, fase 9; pedido por Lautaro, 01-12-2026): se
 // quitan de la reunión y arriba aparece un aviso que se cierra con ✕ ("La canción X ya no se encuentra…").
@@ -821,6 +822,7 @@ function fichaDatos(s) {
     ${h.length ? `<details class="ach"><summary>Historial de cambios (${h.length})</summary><ul>${h.map(x => `<li>${esc(fechaHora(x.fecha))}${x.quien ? ' · ' + esc(x.quien) : ''}${x.admin ? ' · admin' : ''}:${esc(CAMPOS[x.campo] || x.campo)} «${esc(x.antes ?? '') || '—'}» → «${esc(x.despues ?? '') || '—'}»</li>`).join('')}</ul></details>` : ''}</section>`;
 }
 function editarDato(s, c) {
+  if (s.verDe) { toast('Los datos de esta versión salen de la planilla (pestaña Canciones): cambialos ahí.'); return; }
   const n = CAMPOS[c], antes = valorDato(s, c);
   const w = document.createElement('div'); w.className = 'tsheetw';
   w.innerHTML = `<div class="veil"></div><div class="tsheet" role="dialog" aria-modal="true" aria-labelledby="dd-t"><div class="bar"></div>
@@ -854,7 +856,7 @@ function editarDato(s, c) {
       q('#n').onclick = cerrar; q('#y').onclick = ok.onclick; q('#y').focus(); abrirAviso(conf); return; }
     w.querySelectorAll('button').forEach(b => b.disabled = true); ok.textContent = 'Guardando…'; if (q('#y')) q('#y').textContent = 'Guardando…';
     try {
-      const x = await ds.editarDatos({ cancion: s.id, campos: { [c]: c === 'bpm' ? (val ? +val : null) : val }, idToken: (antes || ES_LINK(c)) && ADMIN ? ADMIN.token : undefined });
+      const x = await ds.editarDatos({ cancion: rid(s), campos: { [c]: c === 'bpm' ? (val ? +val : null) : val }, idToken: (antes || ES_LINK(c)) && ADMIN ? ADMIN.token : undefined });
       const nuevo = { interprete: x.interprete, tonoOriginal: x.tonoOriginal, bpm: x.bpm, link: x.link, spotify: x.spotify, linkDe: x.linkDe, datosCambios: x.datosCambios };
       Object.assign(s, nuevo); recordarDatos(s.id, nuevo);
       if (c === 'tonoOriginal' || c === 'interprete') armarGrupos();
@@ -892,7 +894,7 @@ function renombrar(s) {
     if (val === antes) { cerrar(); toast('No cambiaste nada.'); return; }
     w.querySelectorAll('button,input').forEach(b => b.disabled = true); ok.textContent = 'Guardando…';
     try {
-      const r = await ds.renombrarCancion(ADMIN.token, s.id, val);
+      const r = await ds.renombrarCancion(ADMIN.token, rid(s), val);
       cerrar(); actualizarCancion(r.cancion); pickMode(songBy(s.id) || s); toast('Nombre cambiado.'); listo();
     } catch (x) { w.querySelectorAll('button,input').forEach(b => b.disabled = false); ok.textContent = 'Guardar'; if (x.code === 'admin') setAdmin(null); fallo(x.message || 'No se pudo cambiar el nombre.'); }
   };
@@ -924,7 +926,7 @@ function pedirCambioLink(s, c) {
     if (val === valorDato(s, c)) return fallo('Es el mismo link que ya está.');
     if (DEMO || !ds.pedirCambioLink) { cerrar(); toast('En el modo demo no se mandan pedidos.'); return; }
     ok.disabled = true; ok.textContent = 'Enviando…';
-    try { const r = await ds.pedirCambioLink(ADMIN.token, s.id, c, val, q('#pc-m').value);
+    try { const r = await ds.pedirCambioLink(ADMIN.token, rid(s), c, val, q('#pc-m').value);
       cerrar(); toast(r && r.ya ? 'Ya lo habías pedido: está esperando respuesta.' : 'Pedido enviado.'); }
     catch (x) { ok.disabled = false; ok.textContent = 'Enviar pedido'; if (x.code === 'cuenta') setAdmin(null); fallo(x.message || 'No se pudo enviar.'); }
   };
@@ -1065,7 +1067,7 @@ function sheetRows(item, mus, vari, ed) {
 function hojaHTML(v, atras = back()) {
   const { song: s, mode, shift, ctx } = v, mus = mode === 'm';
   const c = ctx && ctx.item;
-  const item = c ? conDelta(c, shift - shiftTo(s, c.tono)) : { id: s.id, tono: keyAt(s, shift), arr: defArr(s) };
+  const item = c ? conDelta(c, shift - shiftTo(s, c.tono)) : { id: rid(s), tono: keyAt(s, shift), arr: defArr(s) };
   // Variantes: solo en Músico dentro de una reunión, si el orden difiere del Word o es un medley.
   const vari = !!(mus && c && (c.tipo === 'medley' || ((c.arr || []).length && !mismoOrden(s, c.arr))));
   // Acordes compartidos: en Músico, dentro de una reunión, el ✎ junto al nombre de la canción abre el modo edición
@@ -1254,7 +1256,7 @@ function ultimaVezItem(r, id) {
 function hojaComoUltima(s, ult, base, agregar, tono) {
   const { r: x, it } = ult;
   // Copia del arreglo: partes, orden, xN, tonos, "mostrar", partes nuevas y acordes editados (sin pids ni historial).
-  const copia = { id: s.id, tono: it.tono || base.tono, quien: base.quien, desde: x.id + '#' + (it.pid || ''),
+  const copia = { id: rid(s), tono: it.tono || base.tono, quien: base.quien, desde: x.id + '#' + (it.pid || ''),
     arr: ((it.arr || []).length ? it.arr : defArr(s)).map(p => {
       const o = { label: p.label, rep: p.rep }; if (p.nueva) o.nueva = true; else o.src = p.src;
       ['tono', 'mostrar', 'lineas'].forEach(kk => { if (p[kk] != null && p[kk] !== false) o[kk] = p[kk]; });
@@ -1421,7 +1423,7 @@ function hojaParteW(s, k, inf, arr) {
     if (tx.value.replace(/\s+$/gm, '').trim() === texto0.replace(/\s+$/gm, '').trim()) { cerrar(); toast('No cambiaste nada.'); return; }
     const { lineas, avisos } = textoALineas(tx.value, ac(TB), ln(TB), conPuente);
     if (!lineas.some(l => l.t !== 'blank')) { fallo('La parte quedó vacía.'); return; }
-    const it = { id: s.id, tono: keyAt(s, view.shift), arr: arr.map((x, j) => mismas.includes(j) ? { ...x, lineas } : x) };
+    const it = { id: rid(s), tono: keyAt(s, view.shift), arr: arr.map((x, j) => mismas.includes(j) ? { ...x, lineas } : x) };
     const box = document.createElement('div'); box.innerHTML = sheetRows(it, true).rows;
     const sec = box.querySelector(`section[data-k="${k}"]`);
     q('.acpv').innerHTML = `<div class="lines wrap">${sec ? sec.outerHTML : ''}</div>`;
@@ -1445,7 +1447,7 @@ function guardarEdicion(s) {
   z.querySelector('#y').onclick = async ev => {
     const bt = ev.target, t0 = bt.textContent; bt.disabled = true; bt.textContent = adm ? 'Guardando…' : 'Enviando…';
     try {
-      const r = await ds.editarCancion(ADMIN.token, s.id, lineasConCambios(s, view.edW), adm ? '' : ($('#sgn')?.value || ''));
+      const r = await ds.editarCancion(ADMIN.token, rid(s), lineasConCambios(s, view.edW), adm ? '' : ($('#sgn')?.value || ''));
       view.editAc = null; view.edW = null;
       if (r.guardada && r.cancion) { actualizarCancion(r.cancion); view.song = songBy(s.id) || s; toast('Guardado en el Word.'); }
       else toast('Sugerencia enviada. La revisa un administrador.');
@@ -1912,7 +1914,7 @@ function editSes(r) {
     const s = songBy(b.dataset.a); if (!s) return;
     const g = tonoPersona(r, s.id, r.director);
     const agregar = it => { if (g && it.tono !== g.t) cambiarInicio(it, g.t); r.canciones.push(it); re(); $('#ad')?.focus(); };
-    const base = { id: s.id, tono: g ? g.t : tonoInicial(s), quien: r.director, desde: 'base', arr: defArr(s) };
+    const base = { id: rid(s), tono: g ? g.t : tonoInicial(s), quien: r.director, desde: 'base', arr: defArr(s) };
     const ult = ultimaVezItem(r, s.id);
     if (!ult) return agregar(base);
     ad.blur(); sg.innerHTML = '';
@@ -1953,7 +1955,7 @@ function editSes(r) {
   $('#mbok').onclick = () => {
     if (med.length < 2) return;
     // Un medley es siempre modulante; sus partes son las de todas las canciones, en orden, cada una con su canción.
-    r.canciones.push({ tipo: 'medley', tono: mbt.value, quien: r.director, canciones: med.map(s => ({ id: s.id })),
+    r.canciones.push({ tipo: 'medley', tono: mbt.value, quien: r.director, canciones: med.map(s => ({ id: rid(s) })),
       arr: [].concat(...med.map(s => defArr(s).map(e => ({ ...e, cancion: s.id })))) });
     persist(r); go(`#/reunion/${r.id}/editar/${r.canciones.length - 1}`);
   };
@@ -2443,7 +2445,7 @@ function activarBorrar(s) {
     a.querySelector('#n').onclick = () => cerrarAviso(a);
     a.querySelector('#y').onclick = async e => {
       e.target.disabled = true; e.target.textContent = 'Borrando…';
-      try { await ds.borrarCancion(ADMIN.token, s.id); await quitarCancion(s.id); toast('Canción borrada.'); go('#/canciones'); }
+      try { await ds.borrarCancion(ADMIN.token, rid(s)); await quitarCancion(rid(s)); toast('Canción borrada.'); go('#/canciones'); }
       catch (x) { if (x.code === 'admin' || x.code === 'cuenta') setAdmin(null); a.innerHTML = `<p class="err">${esc(x.message)}</p>`; }
     };
   };
@@ -2455,7 +2457,7 @@ function activarBorrar(s) {
     a.querySelector('#n').onclick = () => cerrarAviso(a);
     a.querySelector('#y').onclick = async e => {
       e.target.disabled = true;
-      try { const r = await ds.pedirBorrar(ADMIN.token, s.id, $('#bzm').value); a.innerHTML = `<p class="hint">${r && r.ya ? 'Ya lo habías pedido: está esperando que lo vea un administrador.' : 'Listo: un administrador lo va a revisar.'}</p>`; }
+      try { const r = await ds.pedirBorrar(ADMIN.token, rid(s), $('#bzm').value); a.innerHTML = `<p class="hint">${r && r.ya ? 'Ya lo habías pedido: está esperando que lo vea un administrador.' : 'Listo: un administrador lo va a revisar.'}</p>`; }
       catch (x) { if (x.code === 'cuenta') setAdmin(null); a.innerHTML = `<p class="err">${esc(x.message)}</p>`; }
     };
   };
@@ -3106,10 +3108,20 @@ function ponerDatosLocales(songs) {
   if (cambio) try { localStorage.setItem(DATOS_KEY, JSON.stringify(DATOS_LOC)); } catch (e) {}
 }
 function aplicar(songs, reg, ses, pers) {
+  songs = songs.filter(s => !s.verDe);   // las versiones de la planilla se vuelven a armar abajo
   ponerDatosLocales(songs);
   if (songs.length) { songs.forEach(s => { NOMBRES_VISTOS[s.id] = TITULOS[s.id] || s.titulo; }); try { localStorage.setItem('cancionero.vistos', JSON.stringify(NOMBRES_VISTOS)); } catch (e) {} }
   songs.forEach(s => { if (TITULOS[s.id]) s.titulo = TITULOS[s.id]; s.oculta = OCULTAS.includes(s.id); });
-  SONGS = prepare(songs);
+  // Varias versiones en la planilla y un solo Word (05-12-2026, SPEC §0): cada versión es una fila más que abre ese Word,
+  // con su intérprete y su tono original. El id "<id>~n" queda en la app: al motor y a las reuniones va el del Word (rid).
+  const extra = [];
+  songs.forEach(s => (s.versiones || []).forEach((v, k) => {
+    // Si esa versión ya tiene su propio Word ("Este es mi deseo (Andrea)"), no se repite: ese Word toma los datos que le faltan.
+    const ya = songs.filter(o => o !== s && claveT(o.titulo).startsWith(claveT(s.titulo.replace(VARIANTE, ''))) && v.interprete && claveT(interp(o)) === claveT(v.interprete));
+    ya.forEach(o => Object.keys(v).forEach(c => { if (v[c] && !o[c]) o[c] = v[c]; }));
+    if (!ya.length) extra.push({ ...s, ...v, id: s.id + '~' + (k + 1), verDe: s.id, versiones: undefined, datosCambios: [], linkDe: undefined, interpreteDePlanilla: true });
+  }));
+  SONGS = prepare(songs.concat(extra));
   REG = reg; SES = ses; PERS = pers;
   armarGrupos();
 }
