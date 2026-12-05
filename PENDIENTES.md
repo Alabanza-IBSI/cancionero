@@ -1,12 +1,15 @@
 # Pendientes
 
-Estado al 04-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibsi.github.io/cancionero/, rama `desarrollo`, app v145, motor de PRUEBA @74 (candado `SOLO_PRUEBA`: solo iglesias de prueba), motor estable @2 sin tocar, conversor 17; PRUEBA reimportada el 29-11 (290 canciones). Nada en `main` ni en IBSI. Tests: `node pruebas/conversor.test.mjs`, `node pruebas/tonos.test.mjs` y `node pruebas/links.test.cjs`.
+Estado al 05-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibsi.github.io/cancionero/, rama `desarrollo`, app v154, motor de PRUEBA @81 (candado `SOLO_PRUEBA`: solo iglesias de prueba), motor estable @2 sin tocar, conversor 17. La app alimenta la pestaña Canciones de PRUEBA (SPEC §0, 05-12). Nada en `main` ni en IBSI. Tests: `node pruebas/conversor.test.mjs` (85), `node pruebas/tonos.test.mjs` (64), `node pruebas/links.test.cjs` (26) y `node pruebas/planilla.test.cjs` (34, planilla falsa).
 
 **Etapa cerrada (30-11): pulido en PRUEBA.** Todo lo del celular confirmado por Lautaro.
 
 **Etapa de carga de canciones, roles y revisiones (SPEC §13): programada entera (fases 1 a 9, app v96 → v123, motor de PRUEBA @55 → @68).** Se publica primero y se revisa después. Solo en PRUEBA. Ahora toca probar y afinar. El detalle de cada versión está en SPEC §0 (decisiones con fecha); el historial de esta etapa, al final de este archivo.
 
 ### Probar en el celular con cuentas reales (Lautaro)
+- **Datos de un Usuario a revisión (v151-v152):** con una cuenta de Usuario, completar un dato vacío, corregirlo (sigue una sola revisión) y verlo en Revisiones → "Datos cargados". Aprobar uno (ver que llega a la planilla de PRUEBA) y rechazar otro (ver que se borra de la app).
+- **La app alimenta la planilla (v150):** como Dueño o Admin, cambiar un dato y verlo en su fila de la pestaña Canciones; aprobar una carga y ver su fila nueva al final con "Abrir".
+- **Búsqueda separada (v153-v154):** buscar en el celular y ver la línea entre nombre y letra.
 - **Editar la canción desde la lista (v143):** como Dueño, cambiar un acorde y "Guardar en el Word" (abrir el Word en Drive y ver que quedó bien; el anterior está en la papelera). Como Administrador, lo mismo y ver el aviso del Dueño. Como Usuario, "Sugerir cambio" y aceptarla o rechazarla desde Revisiones pendientes. Probado solo con una sesión falsa (sin escribir nada): falta con cuentas reales.
 - Publicar una carga (con acordes, solo letra y sin letra), aprobarla, corregirla ("Corregir" → "Guardar y aprobar") y rechazarla con motivo.
 - "Mis canciones cargadas" (Ajustes) con otra cuenta: Sin revisar / Aprobada / Rechazada con su motivo.
@@ -15,12 +18,14 @@ Estado al 04-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibs
 - Velocidad de publicar (motor @68: ya no abre la planilla). Las respuestas traen el tiempo de cada paso para medir.
 
 ### Míos en el Drive (Lautaro)
-- Completar datos a mano en la planilla de PRUEBA (pestaña Canciones); se migra a la real al pasar a estable.
+- Al pasar a estable: migrar la pestaña Canciones de PRUEBA (ya alimentada por la app) a la planilla real.
 - Reemplazar el Word de "Cara a cara" en "Letra y Acordes" (formato viejo, "[Eb]") por `Cara a cara [Eb-E] (nuevo formato).docx` (en la carpeta del proyecto, sin subir a git), editando el archivo en el lugar (ver la regla de abajo).
 - Borrar las reuniones duplicadas de PRUEBA.
 - Arreglos chicos de los Word (lista en "Queda de Lautaro", abajo) y después reimportar PRUEBA.
 
 ### Errores conocidos a resolver
+- Un Usuario cuyo dato ya se aprobó sigue viendo el ✎ en ese dispositivo; al guardar, el motor lo rechaza con "Ese dato ya está cargado" (la app no se entera de la aprobación).
+- Varias versiones de la planilla con un solo Word: hoy no hay ningún caso real; está cubierto solo por las pruebas.
 - El que sugiere un cambio no ve si se lo aceptaron o rechazaron.
 - Al volver a escribir el Word, 3 canciones cambian un detalle (Al que es digno, Dios de promesas, Tu proveerás): desde v144 la app avisa antes de guardar (SPEC §0). Se arregla corrigiendo esos 3 Word.
 - El link (YouTube/Spotify) de una carga no pasa a la canción aprobada (al aprobar, el Word guarda intérprete, tono original y BPM en datos-canciones; el link no).
