@@ -1011,9 +1011,9 @@ const xpose = (T, tok) => tok.split(/([-–|\s])/).map(p => CHORD.test(p.replace
  * transiciones, [ ] / { } e indicador de cambio de tono. Lo usan la vista y la impresión.
  * item: { id | tipo: 'medley', canciones, tono, arr?, modulante? }.
  */
-// Dinámica del director (prueba-guia): de toda la canción (item.din) o de una parte (e.din); firma el "Dirige" de la canción.
+// Dinámica del director (prueba-guia): de toda la canción (item.din) o de una parte (e.din) (sin nombre).
 // Se ve siempre, en Cantante y Músico, y se imprime.
-const dinH = (t, quien, cls = '') => t ? `<p class="din${cls}">▸ ${esc(t)}${quien ? ` <span class="dinq">— ${esc(quien)}</span>` : ''}</p>` : '';
+const dinH = (t, cls = '') => t ? `<p class="din${cls}">▸ ${esc(t)}</p>` : '';
 function sheetRows(item, mus, vari, ed) {
   const songs = {}; (item.tipo === 'medley' ? (item.canciones || []).map(c => c.id) : [item.id]).forEach(id => { const s = songBy(id); if (s) songs[id] = s; });
   const R = tonosDelItem(item, songs), medley = item.tipo === 'medley';
@@ -1102,9 +1102,9 @@ function sheetRows(item, mus, vari, ed) {
     const nv = vari && !ed && e.src != null && !e.nueva ? variantesDe(s, e.src).length : 0;
     const nomP = nv ? `<button type="button" class="varc" data-var="${k}" aria-haspopup="dialog" aria-label="${esc(label || 'Parte')}: elegir otra variante (hay ${nv})">${label ? corch(label) : 'Parte'} <span class="vart" aria-hidden="true">▾</span></button>` : label ? `<span>${corch(label)}</span>` : '';
     const head = label || ind || nv ? `<div class="sec${acl ? ' cacl' : ind ? ' inl' : ''}">${acl ? `<span class="tit">${nomP}${ind}</span>` : nomP + ind}${aclH}</div>` : '';
-    return `${sep}${L.length ? sec : sec.replace('class="parte', 'class="parte solo')}${head}${dinH(e.din, item.quien)}${tag}${L.join('')}</section>`;
+    return `${sep}${L.length ? sec : sec.replace('class="parte', 'class="parte solo')}${head}${dinH(e.din)}${tag}${L.join('')}</section>`;
   }).join('');
-  return { rows: dinH(item.din, item.quien, ' dtop') + rows, kd, info, arr: R.arr };
+  return { rows: dinH(item.din, ' dtop') + rows, kd, info, arr: R.arr };
 }
 
 /** HTML de la pantalla de una canción (v: { song, mode, shift, ctx, editAc }); atras: la flecha de arriba. */
@@ -2179,7 +2179,7 @@ function parts(r, i, abrirTono) {
   const copia = j => { const x = { ...c.arr[j] }; delete x.pid; delete x.din; return x; };
   // Dinámicas (prueba-guia): de toda la canción o de una parte; vacía = se quita.
   const dinDe = (o, nomb) => hojaTexto(nomb ? `Dinámica de ${nomb}` : 'Dinámica de toda la canción', o.din || '', 140,
-    `La ven todos, en Cantante y Músico, firmada por quien dirige (${c.quien || r.director}).`, t => { if (t) o.din = t; else delete o.din; re(); });
+    'La ven todos, en Cantante y Músico.', t => { if (t) o.din = t; else delete o.din; re(); });
   $('#mo').onchange = e => { if (medley) return; c.modulante = e.target.checked; re(); };
   $('#ti').onchange = e => { cambiarInicio(c, e.target.value); re(); };
   $('#dinc').onclick = () => dinDe(c);

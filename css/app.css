@@ -819,7 +819,6 @@ body:not([data-screen="ajustes"]) .status { display: none; }
 .ednota .edt { white-space: normal; font-weight: 500; }
 .din { margin: 2px 0 6px; font: italic 600 14px/1.35 var(--f-ui); color: var(--sec); }
 .din.dtop { margin: 0 0 10px; }
-.dinq { font-style: normal; font-weight: 500; color: var(--mute); font-size: 12px; }
 .dinb { display: block; width: 100%; text-align: left; border: 1px dashed var(--line); border-radius: var(--r-btn); background: none; color: var(--sec); font: italic 600 14px var(--f-ui); padding: 10px 12px; margin: 8px 0; min-height: 44px; }
 .pc .dinp { grid-area: d; width: auto; margin: 4px 10px 0 0; padding: 6px 10px; min-height: 36px; font-size: 13px; }
 .tsheet textarea { width: 100%; box-sizing: border-box; font: 16px/1.4 var(--f-ui); padding: 10px; border: 1px solid var(--line); border-radius: var(--r-btn); background: var(--card); color: var(--ink); resize: vertical; }
