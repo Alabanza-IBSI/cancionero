@@ -30,12 +30,14 @@ export function demoSeed(songs) {
   if (a && al && t) {
     const aa = defArr(a), ia = aa.findIndex(e => /coro/i.test(e.label));
     const j = ia >= 0 ? ia : Math.min(1, aa.length - 1); aa[j] = { ...aa[j], din: 'Solo batería y voz' };
+    aa[0] = { ...aa[0], dinAntes: ['La intro arranca solo piano'] };
+    if (aa.length > 2) aa[2] = { ...aa[2], dinAntes: ['Entra toda la banda'] };
     reuniones.push({ id: 'ej-guia', nombre: 'Domingo 13-12-2026', fecha: '2026-12-13', director: 'Raquel', clave: '1234', canciones: [
       { nota: 'Bienvenida y oración' },
-      { id: 'a-ti-me-rindo', tono: 'G', quien: 'Raquel', din: 'La intro arranca solo piano', arr: aa },
+      { id: 'a-ti-me-rindo', tono: 'G', quien: 'Raquel', dinFin: ['Final solo piano y voz'], arr: aa },
       { nota: 'Se lee Juan 3:16 y se habla del amor de Dios' },
       { nota: 'Se ora' },
-      { id: 'alaba', tono: 'G', quien: 'Camilo', din: 'Arranca toda la banda', arr: defArr(al) },
+      { id: 'alaba', tono: 'G', quien: 'Camilo', arr: defArr(al).map((e, k) => k ? e : { ...e, dinAntes: ['Arranca toda la banda'] }) },
       { nota: 'Versículo y ministración mientras arranca la siguiente' },
       { id: 'tumbas-a-jardines', tono: 'C', quien: 'Camilo', arr: defArr(t) },
     ] });

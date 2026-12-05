@@ -1011,9 +1011,11 @@ const xpose = (T, tok) => tok.split(/([-–|\s])/).map(p => CHORD.test(p.replace
  * transiciones, [ ] / { } e indicador de cambio de tono. Lo usan la vista y la impresión.
  * item: { id | tipo: 'medley', canciones, tono, arr?, modulante? }.
  */
-// Dinámica del director (prueba-guia): de toda la canción (item.din) o de una parte (e.din) (sin nombre).
-// Se ve siempre, en Cantante y Músico, y se imprime.
+// Dinámicas del director (prueba-guia), sin nombre; se ven siempre (Cantante y Músico) y se imprimen:
+// - en el título de una parte (e.din);
+// - renglones propios, todos los que haga falta: antes de una parte (e.dinAntes[]) o al final de la canción (item.dinFin[]).
 const dinH = (t, cls = '') => t ? `<p class="din${cls}">▸ ${esc(t)}</p>` : '';
+const dlH = L => (L || []).map(t => dinH(t, ' dl')).join('');
 function sheetRows(item, mus, vari, ed) {
   const songs = {}; (item.tipo === 'medley' ? (item.canciones || []).map(c => c.id) : [item.id]).forEach(id => { const s = songBy(id); if (s) songs[id] = s; });
   const R = tonosDelItem(item, songs), medley = item.tipo === 'medley';
@@ -1021,7 +1023,7 @@ function sheetRows(item, mus, vari, ed) {
   const p0 = R.partes.find(p => !p.transicion), kd = showKey(((k) => !medley && menorRel(songs[item.id]) ? enMenor(k) : k)(p0 ? TR(p0.escrito, p0.sh).key : item.tono), P.not);
   const seen = new Set(), info = []; let antCancion = null;
 
-  const rows = R.partes.map((p, k) => {
+  const rows = R.partes.map((p, k) => dlH(R.arr[k] && R.arr[k].dinAntes) + ((p, k) => {
     const e = R.arr[k], s = songs[p.cancion]; if (!s) return '';
     let sep = '';
     if (medley && p.cancion !== antCancion) sep = `<div class="medsep">${esc(s.titulo)}</div>`;
@@ -1103,8 +1105,8 @@ function sheetRows(item, mus, vari, ed) {
     const nomP = nv ? `<button type="button" class="varc" data-var="${k}" aria-haspopup="dialog" aria-label="${esc(label || 'Parte')}: elegir otra variante (hay ${nv})">${label ? corch(label) : 'Parte'} <span class="vart" aria-hidden="true">▾</span></button>` : label ? `<span>${corch(label)}</span>` : '';
     const head = label || ind || nv ? `<div class="sec${acl ? ' cacl' : ind ? ' inl' : ''}">${acl ? `<span class="tit">${nomP}${ind}</span>` : nomP + ind}${aclH}</div>` : '';
     return `${sep}${L.length ? sec : sec.replace('class="parte', 'class="parte solo')}${head}${dinH(e.din)}${tag}${L.join('')}</section>`;
-  }).join('');
-  return { rows: dinH(item.din, ' dtop') + rows, kd, info, arr: R.arr };
+  })(p, k)).join('') + dlH(item.dinFin);
+  return { rows, kd, info, arr: R.arr };
 }
 
 /** HTML de la pantalla de una canción (v: { song, mode, shift, ctx, editAc }); atras: la flecha de arriba. */
@@ -2147,19 +2149,32 @@ function parts(r, i, abrirTono) {
   const agregar = medley
     ? ids.filter(id => SG[id]).map(id => `<optgroup label="${esc(tituloDe(id))}">${ABde(id).filter(b => b.has).map(b => `<option value="${esc(id)}|${b.id}">${esc((b.label || '(inicio)') + ' — ' + (letraDe(id, b.id)[0] || 'instrumental'))}</option>`).join('')}</optgroup>`).join('')
     : ABde(c.id).filter(b => b.has).map(b => `<option value="${esc(c.id)}|${b.id}">${esc((b.label || '(inicio)') + ' — ' + (letraDe(c.id, b.id)[0] || 'instrumental'))}</option>`).join('');
+  // Renglones de dinámica: slot j = antes de la parte j (e.dinAntes); slot n = al final (c.dinFin). ▲ ▼ los mueven de a un
+  // lugar, cruzando partes; tocarlos los edita o quita.
+  const slot = (j, crear) => { const o = j < c.arr.length ? c.arr[j] : c, k = j < c.arr.length ? 'dinAntes' : 'dinFin';
+    if (crear && !o[k]) o[k] = []; return o[k] || []; };
+  const limpiarSlot = j => { const o = j < c.arr.length ? c.arr[j] : c, k = j < c.arr.length ? 'dinAntes' : 'dinFin'; if (o[k] && !o[k].length) delete o[k]; };
+  const nDl = () => { let n = 0; for (let j = 0; j <= c.arr.length; j++) n += slot(j).length; return n; };
+  let pos = 0;
+  const dlEd = j => { const L = slot(j); if (!j) pos = 0; return L.length ? `<div class="dled">${L.map((t, k) => { const q = pos++;
+    return `<div class="dlr"><button type="button" class="dinb dlt" data-dl="${j}.${k}">▸ ${esc(t)}</button><button type="button" data-dlu="${j}.${k}" aria-label="Subir"${q ? '' : ' disabled'}>▲</button><button type="button" data-dld="${j}.${k}" aria-label="Bajar"${q < nDl() - 1 ? '' : ' disabled'}>▼</button></div>`; }).join('')}</div>` : ''; };
+  const moverDl = (j, k, d) => { const L = slot(j, true), [t] = L.splice(k, 1);
+    if (d < 0) { if (k > 0) L.splice(k - 1, 0, t); else slot(j - 1, true).push(t); }
+    else { if (k < L.length) L.splice(k + 1, 0, t); else slot(j + 1, true).unshift(t); }
+    for (let x = 0; x <= c.arr.length; x++) limpiarSlot(x); re(); };
   const MANIJA = '<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h12"/></svg>';
   app.innerHTML = `${back()}<h2 class="title">${esc(tituloItem(c))}</h2><p class="meta">${medley ? 'Medley · ' : ''}Orden de las partes</p>
   <div class="modbox"><label class="sw"><input type="checkbox" id="mo"${modul ? ' checked' : ''}${medley ? ' disabled' : ''}> Modulante</label><p class="hint">${medley ? 'Un medley siempre permite cambiar de tono entre partes' : 'Permite cambiar de tono entre partes'}</p>
     <div class="edr"><label>Tono de inicio<select id="ti">${opts(c.tono || tonoInicial(primera), '')}</select></label></div></div>
-  <button type="button" class="dinb" id="dinc">${c.din ? `▸ ${esc(c.din)}` : '+ Dinámica de toda la canción'}</button>
-  <ol class="pl">${c.arr.map((e, j) => `<li class="pc${PT[j].transicion ? ' tr' : ''}">${cancionDe(j)}
+  <ol class="pl">${c.arr.map((e, j) => `<li class="pc${PT[j].transicion ? ' tr' : ''}">${dlEd(j)}${cancionDe(j)}
     <button type="button" class="h" data-h="${j}" aria-label="Mover ${esc(nom(e))} (flechas arriba y abajo)">${MANIJA}</button>
     <div class="t"><b>${esc(nom(e))}</b><button type="button" class="rp${rOf(e) > 1 ? ' mas' : ''}" data-r="${j}" aria-haspopup="true" aria-expanded="false" aria-label="Repeticiones: ${rOf(e)}">x${rOf(e)}</button></div>
     ${chip(j)}<button type="button" class="m" data-o="${j}" aria-haspopup="true" aria-expanded="false" aria-label="Más opciones de ${esc(nom(e))}">⋯</button>
     <button type="button" class="pv" data-v="${j}" aria-expanded="false">${esc(letra(e)[0] || 'Sin letra (instrumental)')}</button>
     ${nota(j)}${e.din ? `<button type="button" class="dinb dinp" data-dn2="${j}">▸ ${esc(e.din)}</button>` : ''}
     <div class="pvb" hidden><div class="pvb-in">${letra(e).map(t => `<div>${esc(t)}</div>`).join('') || '<div>Sin letra (instrumental)</div>'}</div></div></li>`).join('')}</ol>
-  <div class="form"><label>Agregar parte<select id="ap"><option value="">Elegir…</option>${agregar}</select></label>
+  ${dlEd(c.arr.length)}
+  <div class="form"><button type="button" class="dinb" id="dinn">+ Renglón de dinámica</button><label>Agregar parte<select id="ap"><option value="">Elegir…</option>${agregar}</select></label>
     ${modul ? `<label>+ Agregar sección (copia de una parte, con tono nuevo)<select id="as"><option value="">Elegir…</option>${secciones.map(([e, j]) => `<option value="${j}">${esc(nom(e) + ' — ' + PT[j].tono)}</option>`).join('')}</select></label>` : ''}
     <button type="button" id="rs">Volver al orden original</button><button type="button" class="primary" id="ok">Listo</button></div>`;
   // En un medley, el orden de las canciones (y el nombre "A + B + C") sigue a la primera parte de cada una.
@@ -2176,13 +2191,20 @@ function parts(r, i, abrirTono) {
   $('#rs').onclick = () => { c.arr = baseArr(); re(); };
   $('#ok').onclick = async () => { await colaGuardar; go('#/reunion/' + r.id + '/editar', 'back'); };
   // La copia va sin pid: el motor le da uno nuevo (y la app lo toma al guardar).
-  const copia = j => { const x = { ...c.arr[j] }; delete x.pid; delete x.din; return x; };
-  // Dinámicas (prueba-guia): de toda la canción o de una parte; vacía = se quita.
-  const dinDe = (o, nomb) => hojaTexto(nomb ? `Dinámica de ${nomb}` : 'Dinámica de toda la canción', o.din || '', 140,
-    'La ven todos, en Cantante y Músico.', t => { if (t) o.din = t; else delete o.din; re(); });
+  const copia = j => { const x = { ...c.arr[j] }; delete x.pid; delete x.din; delete x.dinAntes; return x; };
+  // Dinámicas (prueba-guia): en el título de una parte, o renglón propio; vacía = se quita.
+  const dinDe = (o, nomb) => hojaTexto(`Dinámica en el título de ${nomb}`, o.din || '', 140,
+    'Va al lado del título de la parte. La ven todos, en Cantante y Músico.', t => { if (t) o.din = t; else delete o.din; re(); });
+  const renglon = (j, k) => hojaTexto('Renglón de dinámica', k == null ? '' : slot(j)[k], 140,
+    k == null ? 'Va en su propio renglón. Después lo movés con ▲ ▼ (al principio, entre partes o al final).' : 'La ven todos, en Cantante y Músico.',
+    t => { const L = slot(j, true); if (k == null) { if (t) L.push(t); } else if (t) L[k] = t; else L.splice(k, 1); limpiarSlot(j); re(); });
   $('#mo').onchange = e => { if (medley) return; c.modulante = e.target.checked; re(); };
   $('#ti').onchange = e => { cambiarInicio(c, e.target.value); re(); };
-  $('#dinc').onclick = () => dinDe(c);
+  $('#dinn').onclick = () => renglon(c.arr.length);
+  const jk = b => b.split('.').map(Number);
+  $$('[data-dl]').forEach(b => b.onclick = () => renglon(...jk(b.dataset.dl)));
+  $$('[data-dlu]').forEach(b => b.onclick = () => moverDl(...jk(b.dataset.dlu), -1));
+  $$('[data-dld]').forEach(b => b.onclick = () => moverDl(...jk(b.dataset.dld), 1));
   $$('[data-dn2]').forEach(b => b.onclick = () => { const e = c.arr[+b.dataset.dn2]; dinDe(e, nom(e)); });
   // "+ Agregar sección": copia de la parte elegida al final, medio tono arriba de la última parte.
   if ($('#as')) $('#as').onchange = e => { const j = +e.target.value; if (e.target.value === '' || !c.arr[j]) return;
@@ -2227,13 +2249,16 @@ function parts(r, i, abrirTono) {
     });
   });
   // Borrar una parte (deslizando a la izquierda o desde ⋯): sin confirmación, con "Deshacer".
-  const borrarParte = j => { const [x] = c.arr.splice(j, 1); re(); avisoDeshacer('Parte borrada', () => { c.arr.splice(j, 0, x); re(); }); };
+  // Los renglones de dinámica de una parte borrada pasan a la siguiente (o al final); Deshacer los devuelve.
+  const borrarParte = j => { const [x] = c.arr.splice(j, 1), m = (x.dinAntes || []).length; if (m) slot(j, true).unshift(...x.dinAntes); re();
+    avisoDeshacer('Parte borrada', () => { if (m) { slot(j).splice(0, m); limpiarSlot(j); } c.arr.splice(j, 0, x); re(); }); };
   deslizar($$('.pl > .pc'), borrarParte);
   // ⋯: Duplicar, Mostrar igual (solo donde corresponde) y Quitar.
   $$('[data-o]').forEach(btn => btn.onclick = () => {
     const j = +btn.dataset.o, e = c.arr[j], mi = mostrarDe(e, j);
-    pop(btn, 'menu', `<button type="button" data-a="din">Dinámica…</button><button type="button" data-a="dup">Duplicar</button>${mi}<div class="sep"></div><button type="button" class="del" data-a="del">Quitar</button>`, (p, cerrar) => {
+    pop(btn, 'menu', `<button type="button" data-a="din">Dinámica en el título…</button><button type="button" data-a="dla">Renglón de dinámica arriba…</button><button type="button" data-a="dup">Duplicar</button>${mi}<div class="sep"></div><button type="button" class="del" data-a="del">Quitar</button>`, (p, cerrar) => {
       p.querySelector('[data-a="din"]').onclick = () => { cerrar(); dinDe(e, nom(e)); };
+      p.querySelector('[data-a="dla"]').onclick = () => { cerrar(); renglon(j); };
       p.querySelector('[data-a="dup"]').onclick = () => { cerrar(); c.arr.splice(j + 1, 0, copia(j)); re(); };
       p.querySelector('[data-a="del"]').onclick = () => { cerrar(); borrarParte(j); };
       const x = p.querySelector('[data-mi]'); if (x) x.onchange = () => { if (x.checked) e.mostrar = true; else delete e.mostrar; cerrar(); re(); };

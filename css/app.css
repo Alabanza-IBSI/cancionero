@@ -824,3 +824,11 @@ body:not([data-screen="ajustes"]) .status { display: none; }
 .tsheet textarea { width: 100%; box-sizing: border-box; font: 16px/1.4 var(--f-ui); padding: 10px; border: 1px solid var(--line); border-radius: var(--r-btn); background: var(--card); color: var(--ink); resize: vertical; }
 #print .pnota { font: 10pt/1.3 var(--f-ui); margin: 0 0 3mm; padding: 2mm 3mm; border: 1px solid #999; border-radius: 2mm; }
 #print .din { font-size: .9em; color: #000; }
+.din.dl { font-style: italic; margin: 8px 0; }
+.pc { grid-template-areas: "a a a a" "s s s s" "h t k m" "h l l l" "h x x x" "h d d d" "h b b b"; }
+.pc .dled { grid-area: a; margin: 0 8px 6px 8px; }
+.dled.fin { margin: 8px 0; }
+.dlr { display: flex; gap: 6px; align-items: center; margin: 4px 0; }
+.dlr .dinb { margin: 0; flex: 1; min-width: 0; }
+.dlr > button[data-dlu], .dlr > button[data-dld] { flex: none; width: 40px; height: 40px; border: 1px solid var(--line); border-radius: var(--r-btn); background: var(--card); color: var(--ink); }
+.dlr > button:disabled { opacity: .35; }
