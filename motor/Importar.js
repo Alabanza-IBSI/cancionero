@@ -10,13 +10,12 @@ function slug_(t) {
 /** Datos de la pestaña Canciones por título normalizado (solo lectura). */
 function catalogo_(ig) {
   const t = filasCanciones_(ig), H = t.headers, out = {};
-  const cT = col_(H, /cancion|titulo|nombre/), cI = col_(H, /interprete|artista|autor/), cK = col_(H, /tono/),
-        cB = col_(H, /bpm/), cE = col_(H, /estado/), cId = H.findIndex(h => norm_(h) === 'id'), cConf = col_(H, /confianza/);
+  const cT = col_(H, /cancion|titulo|nombre/), cI = col_(H, /interprete|artista|autor/), cK = col_(H, /tono original/) >= 0 ? col_(H, /tono original/) : col_(H, /^tono$/),
+        cB = col_(H, /bpm/), cE = col_(H, /estado/), cId = H.findIndex(h => norm_(h) === 'id');
   t.rows.forEach(r => {
     const titulo = cT >= 0 ? String(r[cT]).trim() : ''; if (!titulo) return;
     out[norm_(titulo)] = { id: cId >= 0 ? String(r[cId]).trim() : '', titulo, interprete: cI >= 0 ? String(r[cI]).trim() : '',
-      tono: cK >= 0 ? String(r[cK]).trim() : '', bpm: cB >= 0 && +r[cB] ? +r[cB] : null, estado: cE >= 0 ? String(r[cE]).trim() : '',
-      confianza: cConf >= 0 ? String(r[cConf]).trim().toLowerCase() : '' };
+      tono: cK >= 0 ? String(r[cK]).trim() : '', bpm: cB >= 0 && +r[cB] ? +r[cB] : null, estado: cE >= 0 ? String(r[cE]).trim() : '' };
   });
   return out;
 }

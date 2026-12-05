@@ -64,4 +64,15 @@ if (r.cancion.link !== Y2) { bad++; console.log('FALLA planilla aceptar', r.canc
 // otros datos siguen igual
 t('bpm vacío lo completa cualquiera', () => run(`editarDatos_(ig, 's1', { bpm: 100 }, null, null)`));
 t('bpm con valor: no admin', () => run(`editarDatos_(ig, 's1', { bpm: 90 }, null, P)`), 'admin');
+// Planilla sin columna Confianza y en otro orden (05-12-2026): se lee por encabezado y el BPM cuenta siempre.
+{
+  const c2 = { console, CacheService: ctx.CacheService }; vm.createContext(c2);
+  vm.runInContext(fs.readFileSync(M + 'Store.js', 'utf8'), c2, { filename: 'Store' });
+  c2.V = [['Ver tonos de:', 'Camilo'], [], ['Link', 'Canción', 'BPM', 'Intérprete', 'Tono original'],
+    ['https://youtu.be/AAAAAAAAAAA https://open.spotify.com/track/0xty6YeLPRkjvfeCyvwtnn', 'Glorioso Día', 110, 'Passion Music', 'D']];
+  vm.runInContext(`function planilla_() { return { getSheetByName: () => ({ getLastRow: () => 4, getDataRange: () => ({ getValues: () => V }) }) }; }
+    function medir_(k, fn) { return fn(); }`, c2);
+  const P = vm.runInContext(`datosPlanilla_({}, true)`, c2), g = P['glorioso dia'] || {};
+  if (g.b === 110 && g.i === 'Passion Music' && g.t === 'D' && g.l && g.sp) ok++; else { bad++; console.log('FALLA planilla por encabezado', P); }
+}
 console.log(ok + ' bien, ' + bad + ' fallas');

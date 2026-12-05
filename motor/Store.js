@@ -387,7 +387,8 @@ function cancioneroConDatos_(ig, fresco) { const d = medir_('datos', () => datos
 // "Actualizar" en la app pide las canciones con fresco=1 y la planilla se vuelve a leer en ese momento.
 // - Intérprete: manda la planilla, sobre correcciones.json, datos-canciones.json y el nombre del Word.
 // - Tono original: completa el dato si la app no lo tiene (lo cargado en la app gana).
-// - BPM: completa el dato si la app no lo tiene y la fila tiene confianza "alta".
+// - BPM: completa el dato si la app no lo tiene (sin columna Confianza desde el 05-12-2026: cualquier BPM de la fila cuenta).
+// Las columnas se buscan por el nombre del encabezado, no por posición.
 // Vacío o "-": no cuenta.
 /** Filas de la pestaña Canciones. Los encabezados no siempre están en la fila 1 (arriba va "Ver tonos de:"). */
 function filasCanciones_(ig) {
@@ -407,14 +408,13 @@ function datosPlanilla_(ig, fresco) {
   const out = {};
   try {
     const t = medir_('planilla-leer', () => filasCanciones_(ig)), H = t.headers, cT = col_(H, /cancion|titulo|nombre/), cI = col_(H, /interprete|artista|autor/),
-          cK = col_(H, /tono original/), cB = col_(H, /bpm/), cC = col_(H, /confianza/), cL = col_(H, /^link$|^enlace$/);
+          cK = col_(H, /tono original/), cB = col_(H, /bpm/), cL = col_(H, /^link$|^enlace$/);
     if (cT >= 0) t.rows.forEach(r => {
       const n = norm_(r[cT]); if (!n) return;
       const x = {}, i = cI >= 0 ? String(r[cI]).trim() : '', to = cK >= 0 ? String(r[cK]).trim() : '', b = cB >= 0 ? +r[cB] : 0;
-      const alta = cC < 0 || norm_(r[cC]) === 'alta';
       if (i && i !== '-') x.i = i.slice(0, 200);
       if (to && TONO_ORIG_.test(to)) x.t = to.replace(/\s*[-–]\s*/g, '-');
-      if (alta && b >= 20 && b <= 400) x.b = Math.round(b);
+      if (b >= 20 && b <= 400) x.b = Math.round(b);
       // Link para escuchar (30-11-2026): solo YouTube / YouTube Music; si no es válido, no se manda.
       // En la misma celda pueden ir YouTube y Spotify (separados por espacio o renglón): cada uno va aparte.
       const ls = cL >= 0 ? String(r[cL] || '').split(/\s+/) : [];
