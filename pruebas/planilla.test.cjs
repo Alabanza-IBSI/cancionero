@@ -147,5 +147,20 @@ const prep = sh => { [4, 5, 6].forEach(r => { sh.F[r + ':5'] = 'IF(MAXIFS(Regist
   run(c3, `resolverPedidoDato_(ig, '${id3}', 'admin@x', false)`);
   igual(JSON.parse(run(c3, 'F["datos-canciones.json"]')).s.bpm, 131, 'cambiado después: el rechazo no lo pisa');
 }
+// 10. Un Usuario corrige su dato pendiente: una sola revisión con el valor nuevo; no corrige datos de otros ni aprobados.
+{
+  const sh = base(), c = motor(sh), P = () => JSON.parse(run(c, 'F["pedidos.json"]')), D = () => JSON.parse(run(c, 'F["datos-canciones.json"]'));
+  run(c, `editarDatos_(ig, 's', { bpm: 120 }, null, null, { autor: 'A1' })`);
+  run(c, `editarDatos_(ig, 's', { bpm: 122 }, null, null, { autor: 'A1' })`);
+  igual([P().length, P()[0].valor, P()[0].antes, D().s.bpm], [1, 122, null, 122], 'corrección: una revisión, valor nuevo, en la app');
+  let e = null; try { run(c, `editarDatos_(ig, 's', { bpm: 99 }, null, null, { autor: 'OTRO' })`); } catch (x) { e = x.code; }
+  igual(e, 'admin', 'otro dispositivo no lo corrige');
+  run(c, `editarDatos_(ig, 's', { tonoOriginal: 'A' }, null, { email: 'u@x' }, { autor: 'A2' })`);
+  run(c, `editarDatos_(ig, 's', { tonoOriginal: 'Ab' }, null, { email: 'u@x' }, { autor: 'otro' })`);
+  igual(D().s.tonoOriginal, 'Ab', 'misma cuenta en otro dispositivo: lo corrige');
+  const idb = P().find(p => p.campo === 'bpm').id; run(c, `resolverPedidoDato_(ig, '${idb}', 'admin@x', true)`);
+  e = null; try { run(c, `editarDatos_(ig, 's', { bpm: 125 }, null, null, { autor: 'A1' })`); } catch (x) { e = x.code; }
+  igual(e, 'admin', 'ya aprobado: no lo corrige');
+}
 console.log(ok + ' bien, ' + bad + ' fallas');
 process.exit(bad ? 1 : 0);

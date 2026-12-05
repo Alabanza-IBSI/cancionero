@@ -523,7 +523,8 @@ function editarDatos_(ig, id, campos, admin, cuenta, opt) {
       if (v) x.duenos[c] = opt.duenio || { e: cuenta.email, n: cuenta.nombre || '' }; else delete x.duenos[c];
     }
     // Un dato vacío lo completa cualquiera; uno que ya tiene valor, solo el admin (SPEC §5).
-    else if (antes !== '' && antes != null && !admin) throw apiError_('Ese dato ya está cargado: solo el admin lo puede cambiar.', 'admin');
+    // Un Usuario corrige su propio dato que sigue en Revisiones pendientes (05-12-2026): reemplaza a la pendiente.
+    else if (antes !== '' && antes != null && !admin && !propioPendiente_(ig, id, c, cuenta, opt.autor, antes)) throw apiError_('Ese dato ya está cargado: solo el admin lo puede cambiar.', 'admin');
     if (!admin && !opt.permitido) revisar.push({ campo: c, antes, valor: v, habia: c in x, previo: x[c], duenoPrevio: dueAntes });
     x[c] = v; x.cambios = [{ campo: c, antes, despues: v, fecha, admin: admin || null, quien: esCampoLink_(c) ? (cuenta.nombre || '') : undefined }].concat(x.cambios || []).slice(0, LIM_ACORDES_.cambios);
     if (antes !== '' && antes != null && admin && rolDe_(ig, admin) === 'admin') avisos.push({ campo: c, antes, despues: v });
@@ -537,7 +538,16 @@ function editarDatos_(ig, id, campos, admin, cuenta, opt) {
   cacheDel_(ck_(ig, 'datos-canciones'));
   cache.put(k1, String(n1 + 1), 120);
   // Lo que carga un Usuario se ve al instante, pero queda en Revisiones pendientes (05-12-2026, Planilla.js).
-  if (revisar.length) datoARevisar_(ig, base, revisar, cuenta);
+  if (revisar.length) datoARevisar_(ig, base, revisar, cuenta, opt.autor);
   if (Object.keys(aPlanilla).length && ig.prueba) { alimentarPlanilla_(ig, base, aPlanilla, admin); P = datosPlanilla_(ig, true); }
   return vista();
+}
+
+/** ¿El valor actual de ese campo es un dato de esta cuenta que sigue en Revisiones pendientes? */
+// shortcut: sin cuenta, 'autor' es una marca del dispositivo (localStorage), falsificable; alcanza porque solo toca un dato propio sin aprobar.
+function propioPendiente_(ig, id, c, cuenta, autor, actual) {
+  const email = cuenta && cuenta.email;
+  if (!email && !autor) return false;
+  return pedidos_(ig).some(p => p.tipo === 'dato' && !p.resuelto && p.cancion === id && p.campo === c && String(p.valor) === String(actual)
+    && ((email && p.quien === email) || (autor && p.autor === autor)));
 }

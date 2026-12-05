@@ -811,12 +811,17 @@ const ES_LINK = c => c === 'link' || c === 'spotify';
 const valorDato = (s, c) => c === 'interprete' ? interp(s) : s[c] == null ? '' : String(s[c]);
 const sesionG = () => DEMO || (!!ADMIN && ADMIN.exp * 1000 > Date.now() + 60000);
 const esMioLink = (s, c) => !!(s.linkDe && s.linkDe[c] && MI_H && s.linkDe[c].h === MI_H);
+// Dato propio en Revisiones pendientes (05-12-2026): el Usuario lo puede corregir. AUTOR marca este dispositivo (sin cuenta).
+const AUTOR = (() => { try { let a = localStorage.getItem('cancionero-autor'); if (!a) localStorage.setItem('cancionero-autor', a = Math.random().toString(36).slice(2, 14)); return a; } catch (e) { return ''; } })();
+const MIS_PEND = (() => { try { return JSON.parse(localStorage.getItem('cancionero-mis-datos') || '{}'); } catch (e) { return {}; } })();
+// shortcut: no se entera de que un Admin lo aprobó; ahí el ✎ sigue y el motor lo rechaza con su mensaje.
+const esMioPend = (s, c) => !!valorDato(s, c) && MIS_PEND[s.id + '|' + c] === valorDato(s, c);
 const puedeLink = (s, c) => !valorDato(s, c) || esAdmin() || esMioLink(s, c);
 function botonDato(s, c, n) {
   const v = valorDato(s, c);
   if (c === 'interprete' && s.interpreteDePlanilla) return '';
-  if (v && !esAdmin()) return '';
-  return `<button type="button" class="edd" data-dato="${c}" aria-haspopup="dialog" aria-label="${v ? 'Cambiar' : 'Completar'} ${n.toLowerCase()}" title="${v ? 'Cambiar (admin)' : 'Completar'}">✎</button>`;
+  if (v && !esAdmin() && !esMioPend(s, c)) return '';
+  return `<button type="button" class="edd" data-dato="${c}" aria-haspopup="dialog" aria-label="${v ? 'Cambiar' : 'Completar'} ${n.toLowerCase()}" title="${v ? (esAdmin() ? 'Cambiar (admin)' : 'Corregir') : 'Completar'}">✎</button>`;
 }
 function fichaDatos(s) {
   const h = s.datosCambios || [];
@@ -835,7 +840,7 @@ function editarDato(s, c) {
   const w = document.createElement('div'); w.className = 'tsheetw';
   w.innerHTML = `<div class="veil"></div><div class="tsheet" role="dialog" aria-modal="true" aria-labelledby="dd-t"><div class="bar"></div>
     <h3 id="dd-t">${n} de ${esc(s.titulo)}</h3>
-    <p>${ES_LINK(c) ? (antes ? (esMioLink(s, c) ? 'Lo cargaste vos: lo podés cambiar o borrar.' : 'Lo cambiás como admin.') : 'Lo cargás para todos y queda a tu nombre: después solo vos (o un admin) lo cambia.') : antes ? 'Lo cambiás como admin.' : 'Lo completás para todos.'} Queda en el historial con la fecha y la hora.${c === 'tonoOriginal' ? ' Es el tono del intérprete; si modula, separalo con guiones (E-F).' : c === 'link' ? ' Pegá el link del video (youtube.com o youtu.be).' : c === 'spotify' ? ' Pegá el link de la canción (open.spotify.com).' : ''}</p>
+    <p>${ES_LINK(c) ? (antes ? (esMioLink(s, c) ? 'Lo cargaste vos: lo podés cambiar o borrar.' : 'Lo cambiás como admin.') : 'Lo cargás para todos y queda a tu nombre: después solo vos (o un admin) lo cambia.') : antes ? (esAdmin() ? 'Lo cambiás como admin.' : 'Lo cargaste vos y sigue en revisión: lo podés corregir.') : 'Lo completás para todos.'} Queda en el historial con la fecha y la hora.${c === 'tonoOriginal' ? ' Es el tono del intérprete; si modula, separalo con guiones (E-F).' : c === 'link' ? ' Pegá el link del video (youtube.com o youtu.be).' : c === 'spotify' ? ' Pegá el link de la canción (open.spotify.com).' : ''}</p>
     <label class="acn">${n}<input id="dd-v" value="${esc(antes)}" ${c === 'bpm' ? 'inputmode="numeric" maxlength="3"' : ES_LINK(c) ? 'type="url" inputmode="url" maxlength="300"' : 'maxlength="80"'} autocomplete="off"></label>
     <p class="err" id="dd-err" hidden></p><p id="dd-c" hidden></p>
     <button type="button" class="ok primary" id="dd-ok">Guardar</button>
@@ -856,7 +861,7 @@ function editarDato(s, c) {
     if (c === 'link' && val && !LINK_YT.test(val)) return fallo('No es un link de YouTube (por ejemplo https://youtu.be/… o https://www.youtube.com/watch?v=…).');
     if (c === 'spotify' && val && !LINK_SP.test(val)) return fallo('No es un link de Spotify (por ejemplo https://open.spotify.com/track/…).');
     if (val === antes) { cerrar(); toast('No cambiaste nada.'); return; }
-    if (antes && !esAdmin() && !(ES_LINK(c) && esMioLink(s, c))) { fallo(ES_LINK(c) ? 'Ese link lo cargó otra persona: podés pedir que lo cambien.' : 'Ese dato ya está cargado: solo el admin lo puede cambiar.'); return; }
+    if (antes && !esAdmin() && !(ES_LINK(c) && esMioLink(s, c)) && !esMioPend(s, c)) { fallo(ES_LINK(c) ? 'Ese link lo cargó otra persona: podés pedir que lo cambien.' : 'Ese dato ya está cargado: solo el admin lo puede cambiar.'); return; }
     // Confirmación antes de guardar (lo ven todos).
     const nom = c === 'bpm' ? 'BPM' : ES_LINK(c) ? 'link de ' + n : n.toLowerCase();
     if (!paso) { paso = 1; v.disabled = true; ok.hidden = q('#dd-x').hidden = true;
@@ -865,8 +870,9 @@ function editarDato(s, c) {
     w.querySelectorAll('button').forEach(b => b.disabled = true); ok.textContent = 'Guardando…'; if (q('#y')) q('#y').textContent = 'Guardando…';
     try {
       // Dueño/Admin siempre con su sesión: lo que guardan va también a la planilla (motor, Planilla.js).
-      const x = await ds.editarDatos({ cancion: rid(s), campos: { [c]: c === 'bpm' ? (val ? +val : null) : val }, idToken: (antes || ES_LINK(c) || esAdmin()) && ADMIN ? ADMIN.token : undefined, version: s.verDe ? s.verI : undefined });
+      const x = await ds.editarDatos({ cancion: rid(s), campos: { [c]: c === 'bpm' ? (val ? +val : null) : val }, idToken: (antes || ES_LINK(c) || esAdmin()) && ADMIN ? ADMIN.token : undefined, version: s.verDe ? s.verI : undefined, autor: AUTOR });
       const nuevo = s.verDe ? { [c]: c === 'bpm' ? (val ? +val : null) : val } : { interprete: x.interprete, tonoOriginal: x.tonoOriginal, bpm: x.bpm, link: x.link, spotify: x.spotify, linkDe: x.linkDe, datosCambios: x.datosCambios };
+      if (!esAdmin()) { MIS_PEND[s.id + '|' + c] = valorDato(Object.assign({}, s, nuevo), c); try { localStorage.setItem('cancionero-mis-datos', JSON.stringify(MIS_PEND)); } catch (e) {} }
       Object.assign(s, nuevo); if (!s.verDe) recordarDatos(s.id, nuevo); else if (c === 'interprete') s.verI = val;
       if (c === 'tonoOriginal' || c === 'interprete') armarGrupos();
       cerrar(); if (ES_LINK(c)) { const y = scrollY; render(); scrollTo(0, y); } else pickMode(s); toast((ES_LINK(c) ? 'Link de ' + n : n) + ' guardado.'); listo();

@@ -84,14 +84,14 @@ function agregarFilaPlanilla_(ig, s, word) {
 // ---------- Datos que carga un Usuario: se ven al instante y quedan en revisión (05-12-2026, SPEC §0) ----------
 // Van a Datos/pedidos.json (tipo 'dato'), en Revisiones pendientes. Aprobar: se escriben en la planilla (prueba).
 // Rechazar: se borran de la app (vuelve lo que había). Si el dato cambió después (otro lo editó), no se pisa.
-function datoARevisar_(ig, s, L, cuenta) {
+function datoARevisar_(ig, s, L, cuenta, autor) {
   const P = pedidos_(ig), fecha = new Date().toISOString();
   L.forEach(r => {
     const ya = P.find(p => p.tipo === 'dato' && !p.resuelto && p.cancion === s.id && p.campo === r.campo);
-    if (ya) { ya.valor = r.valor; ya.fecha = fecha; ya.quien = cuenta ? cuenta.email : ''; ya.nombre = cuenta ? cuenta.nombre || '' : ''; return; }   // conserva lo de antes
+    if (ya) { ya.valor = r.valor; ya.fecha = fecha; ya.quien = cuenta ? cuenta.email : ''; ya.nombre = cuenta ? cuenta.nombre || '' : ''; ya.autor = autor || ''; return; }   // conserva lo de antes
     P.unshift({ id: 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), tipo: 'dato', campo: r.campo, valor: r.valor, antes: r.antes,
       habia: r.habia, previo: r.previo === undefined ? null : r.previo, duenoPrevio: r.duenoPrevio, cancion: s.id, titulo: s.titulo, interprete: s.interprete || '',
-      quien: cuenta ? cuenta.email : '', nombre: cuenta ? cuenta.nombre || '' : '', fecha });
+      quien: cuenta ? cuenta.email : '', nombre: cuenta ? cuenta.nombre || '' : '', autor: autor || '', fecha });
   });
   if (P.length > 300) P.length = 300;
   escribirJson_(datos_(ig), 'pedidos.json', P);

@@ -4,6 +4,8 @@ Todo lo definido con Lautaro durante el prototipo. La referencia visual y funcio
 
 ## 0. Registro de decisiones (leer primero en cada sesión)
 
+- 05-12-2026 · Un Usuario corrige su propio dato que sigue en Revisiones pendientes (intérprete, tono original, BPM, link): reemplaza a la pendiente (una sola revisión, valor nuevo, se ve al instante). Se reconoce por su cuenta o por la marca de su dispositivo. Datos de otros o ya aprobados: sigue el flujo de sugerir un cambio. (v152, motor de PRUEBA @81)
+
 - 05-12-2026 · Datos que carga un Usuario (intérprete, tono original, BPM, link) en una canción existente: se ven al instante en la app y quedan en Revisiones pendientes («Datos cargados»). Aprobar (Admin/Dueño): se escriben en la planilla de PRUEBA. Rechazar: se borran de la app (vuelve lo anterior); si el dato cambió después, no se pisa. (v151, motor de PRUEBA @80)
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.

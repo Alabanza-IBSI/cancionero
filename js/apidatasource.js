@@ -85,7 +85,7 @@ export class ApiDataSource {
   /** Músicos, sin clave: acordes de una parte (lineas null = volver a la base). Devuelve la parte guardada. */
   editarAcordes({ id, item, parte, lineas }) { return this._post('editarAcordes', { id, item, parte, lineas }); }
   /** Intérprete, tono original y BPM: completar un vacío, cualquiera; cambiar uno con valor, con idToken de admin. Devuelve la canción. */
-  editarDatos({ cancion, campos, idToken, version }) { return this._post('editarDatos', { cancion, campos, idToken, version }); }
+  editarDatos({ cancion, campos, idToken, version, autor }) { return this._post('editarDatos', { cancion, campos, idToken, version, autor }); }
   /** Rol de la cuenta de Google en esta iglesia (SPEC §13.1). → { email, rol: 'duenio' | 'admin' | 'usuario' } */
   miRol(idToken) { return this._post('miRol', { idToken }); }
   /** Solo Dueño: cuentas que iniciaron sesión, con su rol. */
