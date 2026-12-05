@@ -1,0 +1,125 @@
+// La app alimenta la planilla (motor/Planilla.js, 05-12-2026) sobre una planilla falsa en memoria.
+// Correr:  node pruebas/planilla.test.cjs
+const fs = require('fs'), vm = require('vm'), crypto = require('crypto');
+const M = require('path').join(__dirname, '..', 'motor') + '/';
+let ok = 0, bad = 0;
+const igual = (a, b, msg) => { const x = JSON.stringify(a), y = JSON.stringify(b); if (x === y) ok++; else { bad++; console.log('✗ ' + msg + '\n    esperado ' + y + '\n    obtenido ' + x); } };
+
+// Planilla falsa: valores y fórmulas por celda (fila y columna desde 1), como SpreadsheetApp.
+function hoja(filas) {
+  const V = filas.map(r => r.slice()), F = {};
+  const ancho = () => Math.max(...V.map(r => r.length));
+  const set = (r, c, v) => { while (V.length < r) V.push([]); V[r - 1][c - 1] = v; };
+  const rango = (r, c, nr = 1, nc = 1) => ({
+    setValue(v) { set(r, c, v); delete F[r + ':' + c]; },
+    setFormula(f) { F[r + ':' + c] = f; set(r, c, '(f)'); },
+    getFormulas() { return [...Array(nr)].map((_, i) => [...Array(nc)].map((_, j) => F[(r + i) + ':' + (c + j)] || '')); },
+    copyTo(d) { for (let j = 0; j < nc; j++) { const f = F[r + ':' + (c + j)];
+      if (f) d._f(c + j, f.replace(/(\$?)([A-Z]+)(\$?)(\d+)/g, (m, a, col, b, n) => b ? m : a + col + (+n + d.r - r)));
+      else set(d.r, c + j, (V[r - 1] || [])[c + j - 1]); } },
+    r, _f(cc, f) { F[d2(r, cc)] = f; set(r, cc, '(f)'); },
+  });
+  const d2 = (r, c) => r + ':' + c;
+  return { V, F, getRange: rango, getLastRow: () => V.length,
+    getDataRange: () => ({ getValues: () => V.map(r => [...Array(ancho())].map((_, j) => r[j] == null ? '' : r[j])) }) };
+}
+
+function motor(sh, prueba = true) {
+  const ctx = { console, CacheService: { getScriptCache: () => ({ get: () => null, put() {}, remove() {}, getAll: () => ({}), putAll() {} }) },
+    Utilities: { computeDigest: (a, s) => [...crypto.createHash('sha256').update(s).digest()].map(x => x > 127 ? x - 256 : x), DigestAlgorithm: { SHA_256: 1 }, Charset: { UTF_8: 1 } } };
+  vm.createContext(ctx);
+  for (const f of ['Store', 'Links', 'Planilla']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
+  ctx.SH = sh; ctx.ig = { rootId: 'r', prueba };
+  vm.runInContext(`
+    function apiError_(m, c) { const e = new Error(m); e.code = c; e.api = true; return e; }
+    function planilla_() { return { getSheetByName: n => n === 'Canciones' ? SH : null }; }
+    function datos_() { return 'D'; } var F = {}, AV = [];
+    function leerJson_(d, n, def) { return F[n] ? JSON.parse(F[n]) : def; } function escribirJson_(d, n, v) { F[n] = JSON.stringify(v); }
+    function cancionero_() { return [{ id: 'e', titulo: 'Este es mi deseo', fuente: 'Este es mi deseo [G].docx', interprete: 'Hillsong' },
+      { id: 's', titulo: 'Santo', fuente: 'Santo [B].docx' }, { id: 'x', titulo: 'Sin fila', fuente: 'Sin fila [C].docx' }]; }
+    function rolDe_(ig, e) { return e === 'duenio@x' ? 'duenio' : e === 'admin@x' ? 'admin' : 'usuario'; }
+    function agregarAviso_(ig, a) { AV.push(a); } function medir_(k, fn) { return fn(); }
+  `, ctx);
+  return ctx;
+}
+const run = (c, s) => vm.runInContext(s, c);
+const base = () => hoja([
+  ['Ver tonos de:', 'Camilo'], [],
+  ['Canción', 'Intérprete', 'Tono original', 'BPM', 'Última vez', 'Letra y acordes', 'Link'],
+  ['Este es mi deseo', 'Claudio Freidzon', 'G', 144, '', '', 'https://youtu.be/AAAAAAAAAAA'],
+  ['Este es mi deseo', 'Andrea Francisco', 'C#', 142, '', '', ''],
+  ['Santo', 'UPPERROOM', 'B', '-', '', '', 'https://youtu.be/BBBBBBBBBBB https://open.spotify.com/track/0xty6YeLPRkjvfeCyvwtnn'],
+]);
+const prep = sh => { [4, 5, 6].forEach(r => { sh.F[r + ':5'] = 'IF(MAXIFS(Registro!A:A,Registro!B:B,A' + r + ')=0,"—",1)'; sh.F[r + ':6'] = 'HYPERLINK("x","Abrir")'; }); return sh; };
+
+// 1. Dueño cambia un dato que ya tiene valor: se escribe en su fila, aunque la celda tenga valor; nada más cambia.
+{
+  const sh = prep(base()), antes = JSON.stringify(sh.V.slice(0, 3)), c = motor(sh);
+  run(c, `editarDatos_(ig, 'e', { bpm: 150, tonoOriginal: 'A' }, 'duenio@x', { email: 'duenio@x' })`);
+  igual([sh.V[3][2], sh.V[3][3]], ['A', 150], 'dueño: tono y BPM en la fila de la canción');
+  igual([sh.V[4][2], sh.V[4][3]], ['C#', 142], 'la otra versión no cambia');
+  igual(JSON.stringify(sh.V.slice(0, 3)), antes, 'filas 1 a 3 sin cambios');
+  igual(sh.F['4:5'], 'IF(MAXIFS(Registro!A:A,Registro!B:B,A4)=0,"—",1)', 'fórmulas sin cambios');
+  igual(JSON.parse(run(c, 'F["datos-canciones.json"]')).e.bpm, 150, 'queda también en la app');
+}
+// 2. Usuario completa un dato vacío: queda en la app, la planilla no se toca.
+{
+  const sh = base(), c = motor(sh), antes = JSON.stringify(sh.V);
+  run(c, `editarDatos_(ig, 's', { bpm: 120 }, null, null)`);
+  igual(JSON.stringify(sh.V), antes, 'usuario: la planilla no cambia');
+  igual(JSON.parse(run(c, 'F["datos-canciones.json"]')).s.bpm, 120, 'usuario: queda en la app');
+}
+// 3. Links: YouTube cambia y Spotify de la misma celda se conserva.
+{
+  const sh = base(), c = motor(sh);
+  run(c, `editarDatos_(ig, 's', { link: 'https://youtu.be/CCCCCCCCCCC' }, 'admin@x', { email: 'admin@x', nombre: 'A' })`);
+  igual(sh.V[5][6], 'https://youtu.be/CCCCCCCCCCC https://open.spotify.com/track/0xty6YeLPRkjvfeCyvwtnn', 'link: YouTube nuevo y Spotify igual');
+}
+// 4. Intérprete: el Dueño lo cambia aunque venga de la planilla, y va a la planilla.
+{
+  const sh = base(), c = motor(sh);
+  const r = run(c, `editarDatos_(ig, 'e', { interprete: 'Claudio Freidzon y otros' }, 'duenio@x', { email: 'duenio@x' })`);
+  igual(sh.V[3][1], 'Claudio Freidzon y otros', 'intérprete en la planilla');
+  igual(r.interprete, 'Claudio Freidzon y otros', 'la app lo muestra');
+  let e = null; try { run(c, `editarDatos_({ rootId: 'r', prueba: false }, 'e', { interprete: 'Z' }, 'duenio@x', { email: 'duenio@x' })`); } catch (x) { e = x.code; }
+  igual(e, 'planilla', 'fuera de prueba, el intérprete de la planilla sigue cerrado');
+}
+// 5. Versión: escribe en la fila de esa versión (por su intérprete); la app no guarda nada en el Word.
+{
+  const sh = base(), c = motor(sh);
+  run(c, `editarDatos_(ig, 'e', { tonoOriginal: 'D', interprete: 'Andrea F.' }, 'admin@x', { email: 'admin@x' }, { version: 'Andrea Francisco' })`);
+  igual([sh.V[4][1], sh.V[4][2], sh.V[3][2]], ['Andrea F.', 'D', 'G'], 'versión: solo su fila');
+  igual(run(c, 'F["datos-canciones.json"]'), undefined, 'versión: nada en los datos del Word');
+  let e = null; try { run(c, `editarDatos_(ig, 'e', { bpm: 90 }, null, null, { version: 'Andrea F.' })`); } catch (x) { e = x.code; }
+  igual(e, 'planilla', 'versión: un Usuario no la cambia');
+}
+// 6. Si escribir falla (canción sin fila), el dato queda en la app y el Dueño recibe un aviso.
+{
+  const sh = base(), c = motor(sh);
+  run(c, `editarDatos_(ig, 'x', { bpm: 100 }, 'admin@x', { email: 'admin@x' })`);
+  igual(JSON.parse(run(c, 'F["datos-canciones.json"]')).x.bpm, 100, 'falla: el dato queda en la app');
+  igual(run(c, 'AV.map(a => [a.que, a.cancion, a.campos])'), [['planilla', 'x', ['bpm']]], 'falla: aviso al Dueño');
+  const c2 = motor(null); run(c2, `editarDatos_(ig, 'e', { bpm: 101 }, 'duenio@x', { email: 'duenio@x' })`);
+  igual(run(c2, 'AV.length'), 1, 'falla sin pestaña Canciones: aviso');
+}
+// 7. Fuera de prueba no se escribe.
+{
+  const sh = base(), c = motor(sh, false), antes = JSON.stringify(sh.V);
+  run(c, `editarDatos_({ rootId: 'r', prueba: false }, 's', { bpm: 99 }, 'duenio@x', { email: 'duenio@x' })`);
+  igual(JSON.stringify(sh.V), antes, 'IBSI: la planilla no cambia');
+}
+// 8. Canción aprobada: fila al final con sus datos, fórmulas de la fila de arriba ajustadas y "Abrir" a su Word.
+{
+  const sh = prep(base()), c = motor(sh);
+  sh.V[5][7] = 'nota';   // una celda con valor fuera de las columnas de datos: no se copia
+  c.S = { titulo: 'Glorioso Día', interprete: 'Passion Music', tonoOriginal: 'D', bpm: 110, link: 'https://youtu.be/DDDDDDDDDDD', spotify: '' };
+  const f = run(c, `agregarFilaPlanilla_(ig, S, { id: 'W1', nombre: 'Glorioso Día [D].docx' })`);
+  igual(f, 7, 'fila nueva al final');
+  igual(sh.V[6].slice(0, 4).concat(sh.V[6][6]), ['Glorioso Día', 'Passion Music', 'D', 110, 'https://youtu.be/DDDDDDDDDDD'], 'datos de la fila nueva');
+  igual(sh.F['7:5'], 'IF(MAXIFS(Registro!A:A,Registro!B:B,A7)=0,"—",1)', 'fórmula de E ajustada a la fila 7');
+  igual(sh.F['7:6'], '=HYPERLINK("https://drive.google.com/file/d/W1/view","Abrir")', '"Abrir" a su Word');
+  igual(sh.V[6][7], '', 'lo demás de la fila de arriba no se copia');
+  igual(sh.V.length, 7, 'una sola fila nueva');
+}
+console.log(ok + ' bien, ' + bad + ' fallas');
+process.exit(bad ? 1 : 0);

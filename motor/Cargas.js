@@ -94,6 +94,9 @@ function aprobarCarga_(ig, id, email, b) {
   delete c.song.estado;
   // Fase 8: el Word en "Letra y Acordes" (Word.js). Si falla, no se aprueba (nada queda a medias).
   const cancion = wordDeCarga_(ig, c);
+  // La app alimenta la planilla (05-12-2026, Planilla.js): fila nueva al final. Si falla, la canción queda aprobada igual y avisa al Dueño.
+  if (ig.prueba) try { agregarFilaPlanilla_(ig, cancion, c.word); }
+    catch (e) { agregarAviso_(ig, { que: 'planilla', quien: email, cancion: id, titulo: cancion.titulo, campos: ['fila nueva'], error: String(e && e.message || e).slice(0, 200) }); }
   c.estado = 'aprobada'; c.revision = { quien: email, fecha: new Date().toISOString() };
   escribirJson_(datos_(ig), 'cargas.json', L);
   cacheDel_(ck_(ig, 'cargas'));

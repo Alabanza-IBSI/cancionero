@@ -486,10 +486,22 @@ function editarDatos_(ig, id, campos, admin, cuenta, opt) {
   const base = cancionero_(ig).find(s => s.id === id);
   if (!base) throw apiError_('No existe esa canción.', 'no-existe');
   const d = leerJson_(datos_(ig), 'datos-canciones.json', {});
-  const P = datosPlanilla_(ig), vista = () => conPlanilla_(cancionero_(ig).map(s => conDatos_(s, d)), P).find(s => s.id === id);
-  if (campos && 'interprete' in campos && vista().interpreteDePlanilla)
+  let P = datosPlanilla_(ig); const vista = () => conPlanilla_(cancionero_(ig).map(s => conDatos_(s, d)), P).find(s => s.id === id);
+  // Una versión de la planilla (otra fila del mismo nombre, mismo Word): sus datos están solo en su fila (Planilla.js).
+  if (opt.version) {
+    if (!admin || !ig.prueba) throw apiError_('Los datos de esta versión se cambian en la planilla (pestaña Canciones).', 'planilla');
+    const val = {}; CAMPOS_DATOS_.forEach(c => { if (!campos || !(c in campos)) return; let v = campos[c];
+      if (c === 'bpm') { v = v === '' || v == null ? null : Math.round(+v); if (v != null && !(v >= 20 && v <= 400)) throw apiError_('BPM inválido (20 a 400).', 'formato'); }
+      else if (esCampoLink_(c)) v = linkValido_(c, v); else v = String(v == null ? '' : v).trim().slice(0, 80);
+      val[c] = v; });
+    try { escribirEnPlanilla_(ig, base, val, String(opt.version)); }
+    catch (e) { throw apiError_('No se pudo guardar en la planilla: ' + (e && e.message || e), 'planilla'); }
+    P = datosPlanilla_(ig, true); return vista();
+  }
+  // Con la planilla alimentada por la app (prueba), el Dueño o un Administrador cambia también el intérprete que vino de ahí.
+  if (campos && 'interprete' in campos && !(admin && ig.prueba) && vista().interpreteDePlanilla)
     throw apiError_('El intérprete de esta canción se cambia en la planilla (pestaña Canciones).', 'planilla');
-  const x = d[id] || { cambios: [] }, actual = conDatos_(base, d), fecha = new Date().toISOString(), avisos = [];
+  const x = d[id] || { cambios: [] }, actual = conDatos_(base, d), fecha = new Date().toISOString(), avisos = [], aPlanilla = {};
   let n = 0;
   CAMPOS_DATOS_.forEach(c => {
     if (!campos || !(c in campos)) return;
@@ -513,6 +525,7 @@ function editarDatos_(ig, id, campos, admin, cuenta, opt) {
     else if (antes !== '' && antes != null && !admin) throw apiError_('Ese dato ya está cargado: solo el admin lo puede cambiar.', 'admin');
     x[c] = v; x.cambios = [{ campo: c, antes, despues: v, fecha, admin: admin || null, quien: esCampoLink_(c) ? (cuenta.nombre || '') : undefined }].concat(x.cambios || []).slice(0, LIM_ACORDES_.cambios);
     if (antes !== '' && antes != null && admin && rolDe_(ig, admin) === 'admin') avisos.push({ campo: c, antes, despues: v });
+    if (admin) aPlanilla[c] = v;   // Dueño/Admin (o un pedido que aprueban): va a la planilla. Un Usuario: queda solo en la app.
     n++;
   });
   if (!n) return vista();
@@ -521,5 +534,6 @@ function editarDatos_(ig, id, campos, admin, cuenta, opt) {
   avisos.forEach(a => agregarAviso_(ig, Object.assign({ quien: admin, que: 'dato', cancion: id, titulo: base.titulo }, a)));
   cacheDel_(ck_(ig, 'datos-canciones'));
   cache.put(k1, String(n1 + 1), 120);
+  if (Object.keys(aPlanilla).length && ig.prueba) { alimentarPlanilla_(ig, base, aPlanilla, admin); P = datosPlanilla_(ig, true); }
   return vista();
 }

@@ -121,7 +121,7 @@ function doPost(e) {
         // Cualquier cuenta de Google puede venir (para los links, Links.js); los demás datos con valor siguen siendo de admin.
         const t = b.idToken ? verificarCuenta_(b.idToken) : null, rol = t ? rolDe_(ig, t.email) : null;
         const email = rol === 'duenio' || rol === 'admin' ? t.email : null;
-        return conLock_(() => editarDatos_(ig, String(b.cancion || ''), b.campos, email, t)); }
+        return conLock_(() => editarDatos_(ig, String(b.cancion || ''), b.campos, email, t, b.version ? { version: String(b.version).slice(0, 200) } : undefined)); }
       case 'pedirCambioLink': { const t = verificarCuenta_(b.idToken); return conLock_(() => pedirCambioLink_(ig, b.cancion, b.campo, b.valor, t, b.motivo)); }
       case 'misPedidosLink': { const t = verificarCuenta_(b.idToken); return misPedidosLink_(ig, t.email); }
       case 'resolverPedidoLink': { const t = verificarCuenta_(b.idToken); return conLock_(() => resolverPedidoLink_(ig, String(b.pid || ''), t, !!b.acepta)); }

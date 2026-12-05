@@ -829,7 +829,8 @@ function fichaDatos(s) {
     ${h.length ? `<details class="ach"><summary>Historial de cambios (${h.length})</summary><ul>${h.map(x => `<li>${esc(fechaHora(x.fecha))}${x.quien ? ' · ' + esc(x.quien) : ''}${x.admin ? ' · admin' : ''}:${esc(CAMPOS[x.campo] || x.campo)} «${esc(x.antes ?? '') || '—'}» → «${esc(x.despues ?? '') || '—'}»</li>`).join('')}</ul></details>` : ''}</section>`;
 }
 function editarDato(s, c) {
-  if (s.verDe) { toast('Los datos de esta versión salen de la planilla (pestaña Canciones): cambialos ahí.'); return; }
+  // Una versión de la planilla (mismo Word): sus datos están en su fila; los cambia el Dueño o un Admin y van ahí (05-12-2026).
+  if (s.verDe && !esAdmin()) { toast('Los datos de esta versión los cambia un administrador.'); return; }
   const n = CAMPOS[c], antes = valorDato(s, c);
   const w = document.createElement('div'); w.className = 'tsheetw';
   w.innerHTML = `<div class="veil"></div><div class="tsheet" role="dialog" aria-modal="true" aria-labelledby="dd-t"><div class="bar"></div>
@@ -863,9 +864,10 @@ function editarDato(s, c) {
       q('#n').onclick = cerrar; q('#y').onclick = ok.onclick; q('#y').focus(); abrirAviso(conf); return; }
     w.querySelectorAll('button').forEach(b => b.disabled = true); ok.textContent = 'Guardando…'; if (q('#y')) q('#y').textContent = 'Guardando…';
     try {
-      const x = await ds.editarDatos({ cancion: rid(s), campos: { [c]: c === 'bpm' ? (val ? +val : null) : val }, idToken: (antes || ES_LINK(c)) && ADMIN ? ADMIN.token : undefined });
-      const nuevo = { interprete: x.interprete, tonoOriginal: x.tonoOriginal, bpm: x.bpm, link: x.link, spotify: x.spotify, linkDe: x.linkDe, datosCambios: x.datosCambios };
-      Object.assign(s, nuevo); recordarDatos(s.id, nuevo);
+      // Dueño/Admin siempre con su sesión: lo que guardan va también a la planilla (motor, Planilla.js).
+      const x = await ds.editarDatos({ cancion: rid(s), campos: { [c]: c === 'bpm' ? (val ? +val : null) : val }, idToken: (antes || ES_LINK(c) || esAdmin()) && ADMIN ? ADMIN.token : undefined, version: s.verDe ? s.verI : undefined });
+      const nuevo = s.verDe ? { [c]: c === 'bpm' ? (val ? +val : null) : val } : { interprete: x.interprete, tonoOriginal: x.tonoOriginal, bpm: x.bpm, link: x.link, spotify: x.spotify, linkDe: x.linkDe, datosCambios: x.datosCambios };
+      Object.assign(s, nuevo); if (!s.verDe) recordarDatos(s.id, nuevo); else if (c === 'interprete') s.verI = val;
       if (c === 'tonoOriginal' || c === 'interprete') armarGrupos();
       cerrar(); if (ES_LINK(c)) { const y = scrollY; render(); scrollTo(0, y); } else pickMode(s); toast((ES_LINK(c) ? 'Link de ' + n : n) + ' guardado.'); listo();
     } catch (x) { w.querySelectorAll('button').forEach(b => b.disabled = false); if (q('#y')) q('#y').textContent = 'Sí, guardar'; fallo(x.message || 'No se pudo guardar.'); }
@@ -2651,7 +2653,8 @@ function avisosDuenio() {
     box.innerHTML = `<ul class="ctas avs">${L.slice(0, 30).map(a => `<li class="${a.leido ? '' : 'nuevo'}"><div class="ctan">
       ${a.que === 'letra' ? `<b>${esc(a.quien)} cambió la letra y los acordes de ${esc(a.titulo || a.cancion)}</b>
       <span>Guardado en el Word · ${esc(fechaHora(a.fecha))}</span>` : a.que === 'nombre' ? `<b>${esc(a.quien)} cambió el nombre: ${esc(a.titulo || a.cancion)}</b>
-      <span>Guardado en el Word · ${esc(fechaHora(a.fecha))}</span>` : a.que === 'borro' ? `<b>${esc(a.quien)} borró ${esc(a.titulo || a.cancion)}${a.interprete ? ' · ' + esc(a.interprete) : ''}</b>
+      <span>Guardado en el Word · ${esc(fechaHora(a.fecha))}</span>` : a.que === 'planilla' ? `<b>No se pudo escribir en la planilla: ${esc(a.titulo || a.cancion)}</b>
+      <span>${esc((a.campos || []).map(c => CAMPO_AVISO[c] || c).join(', '))} · quedó guardado en la app · ${esc(a.error || '')} · ${esc(fechaHora(a.fecha))}</span>` : a.que === 'borro' ? `<b>${esc(a.quien)} borró ${esc(a.titulo || a.cancion)}${a.interprete ? ' · ' + esc(a.interprete) : ''}</b>
       <span>${esc(fechaHora(a.fecha))}</span>` : `<b>${esc(a.quien)} cambió ${esc(CAMPO_AVISO[a.campo] || a.campo)} de ${esc(a.titulo || a.cancion)}</b>
       <span>«${esc(a.antes ?? '') || '—'}» → «${esc(a.despues ?? '') || '—'}» · ${esc(fechaHora(a.fecha))}</span>`}</div></li>`).join('')}</ul>
       ${nuevos ? '<button type="button" id="avl">Marcar como leídos</button>' : ''}<p class="err" id="ave" role="alert"></p>`;
@@ -3126,7 +3129,7 @@ function aplicar(songs, reg, ses, pers) {
     // Si esa versión ya tiene su propio Word ("Este es mi deseo (Andrea)"), no se repite: ese Word toma los datos que le faltan.
     const ya = songs.filter(o => o !== s && claveT(o.titulo).startsWith(claveT(s.titulo.replace(VARIANTE, ''))) && v.interprete && claveT(interp(o)) === claveT(v.interprete));
     ya.forEach(o => Object.keys(v).forEach(c => { if (v[c] && !o[c]) o[c] = v[c]; }));
-    if (!ya.length) extra.push({ ...s, ...v, id: s.id + '~' + (k + 1), verDe: s.id, versiones: undefined, datosCambios: [], linkDe: undefined, interpreteDePlanilla: true });
+    if (!ya.length) extra.push({ ...s, ...v, id: s.id + '~' + (k + 1), verDe: s.id, verI: v.interprete, versiones: undefined, datosCambios: [], linkDe: undefined, interpreteDePlanilla: true });
   }));
   SONGS = prepare(songs.concat(extra));
   REG = reg; SES = ses; PERS = pers;
