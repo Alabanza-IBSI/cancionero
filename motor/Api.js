@@ -29,6 +29,7 @@
 //   a=importar       { idToken }                         (admin)
 //   a=corregir       { idToken, cancion, correccion|null } (admin; Datos/correcciones.json)
 //   a=editarCancion  { idToken, cancion, lineas, nota? } → { guardada, cancion? | sugerencia? }  (Dueño/Admin: al Word; Usuario: sugerencia; Editar.js)
+//   a=renombrarCancion { idToken, cancion, nombre } → { cancion }  (Dueño/Admin: renombra el Word; Editar.js)
 //   a=resolverSugerencia { idToken, sid, acepta, motivo? } (Dueño/Admin) · las pendientes llegan en a=revisiones (sugerencias)
 //
 // Respuesta: { ok: true, ms, t, data } | { ok: false, error, code }   (ms: total en el motor; t: ms por paso, para medir)
@@ -158,6 +159,9 @@ function doPost(e) {
       // Editar la letra y los acordes desde la lista (02-12-2026): Dueño y Administrador, al Word; Usuario, sugerencia.
       case 'editarCancion': { const t = verificarCuenta_(b.idToken), rol = rolDe_(ig, t.email);
         return conLock_(() => editarCancion_(ig, t, rol, String(b.cancion || ''), b.lineas, b.nota)); }
+      case 'renombrarCancion': { const t = verificarCuenta_(b.idToken), rol = rolDe_(ig, t.email);
+        if (rol !== 'duenio' && rol !== 'admin') throw apiError_('Solo el dueño o un administrador pueden cambiar el nombre.', 'admin');
+        return conLock_(() => renombrarCancion_(ig, t.email, rol, String(b.cancion || ''), b.nombre)); }
       case 'resolverSugerencia': { const e = verificarAdmin_(ig, b.idToken); return conLock_(() => resolverSugerencia_(ig, String(b.sid || ''), e, !!b.acepta, b.motivo)); }
       case 'aprobarCarga': { const e = verificarAdmin_(ig, b.idToken); return conLock_(() => aprobarCarga_(ig, String(b.id || ''), e, b)); }
       case 'rechazarCarga': { const e = verificarAdmin_(ig, b.idToken); return conLock_(() => rechazarCarga_(ig, String(b.id || ''), e, b.motivo)); }

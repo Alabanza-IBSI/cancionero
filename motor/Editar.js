@@ -77,9 +77,9 @@ function wordDeCancion_(ig, id) {
 }
 
 /** Guarda las líneas en el Word de la canción (reemplaza el archivo). Devuelve la canción nueva (con datos). */
-function guardarEnWord_(ig, id, lineas) {
+function guardarEnWord_(ig, id, lineas, nombreNuevo) {
   if (!ig.letrasId) throw apiError_('Falta configurar la carpeta "Letra y Acordes" de esta iglesia.', 'config');
-  const { file, nombre, estado, datos } = wordDeCancion_(ig, id);
+  const w = wordDeCancion_(ig, id), { file, estado, datos } = w, nombre = nombreNuevo || w.nombre;
   const viejo = estado.canciones && estado.canciones[id];
   const tono = (/\[([^\]]+)\]\s*(?:\.docx)?$/i.exec(nombre) || [])[1] || (viejo && viejo.tono) || 'C';
   const titulo = nombre.replace(/\.docx$/i, '').replace(/\s*\[[^\]]*\]\s*$/, '').trim();
@@ -94,7 +94,7 @@ function guardarEnWord_(ig, id, lineas) {
     const r = cancionDe_(nombre, parrafosDe_(texto, neg), id, {}, []);
     r.song.id = id;
     // Lo que no sale del Word se conserva (título de la planilla, intérprete del nombre del archivo, estado).
-    if (viejo) { r.song.titulo = viejo.titulo || r.song.titulo; if (viejo.interprete && !r.song.interprete) r.song.interprete = viejo.interprete; }
+    if (viejo) { if (!nombreNuevo) r.song.titulo = viejo.titulo || r.song.titulo; if (viejo.interprete && !r.song.interprete) r.song.interprete = viejo.interprete; }
     const fidViejo = Object.keys(estado.archivos).find(k => estado.archivos[k].id === id && !estado.archivos[k].error);
     const prev = estado.archivos[fidViejo] || {};
     delete estado.archivos[fidViejo];
@@ -113,6 +113,34 @@ function guardarEnWord_(ig, id, lineas) {
     if (e && e.api) throw e;
     throw apiError_('No se pudo guardar el Word: ' + (e && e.message || e), 'word');
   }
+}
+
+/** "Digno (Elevation) [C].docx" → { base: "Digno (Elevation)", resto: " [C].docx" }: lo que se puede renombrar y lo que queda. */
+function partesNombreWord_(nombre) {
+  const i = nombre.indexOf('[');
+  return i > 0 ? { base: nombre.slice(0, i).trim(), resto: ' ' + nombre.slice(i).trim() } : { base: nombre.replace(/\.docx$/i, '').trim(), resto: '.docx' };
+}
+
+/**
+ * Cambiar el nombre de una canción con Word (04-12-2026; Dueño y Administrador). Se cambia lo que va antes del [tono]
+ * en el nombre del Word y el título del Word; la canción conserva su id, reuniones e historial. Los datos que venían
+ * de la fila de la planilla con el nombre viejo (intérprete, tono original, BPM, links) se copian a la canción para no
+ * perderlos (la planilla no se toca: una fila puede servir a varios Word del mismo nombre).
+ */
+function renombrarCancion_(ig, email, rol, id, nuevo) {
+  const base = String(nuevo || '').replace(/\s+/g, ' ').trim();
+  if (!base || base.length > 120 || /[[\]/\\:*?"<>|]/.test(base)) throw apiError_('Nombre inválido: sin [ ] ni / \\ : * ? " < > |, hasta 120 letras.', 'formato');
+  const s = cancioneroConDatos_(ig).find(x => x.id === id);
+  if (!s) throw apiError_('No existe esa canción.', 'no-existe');
+  const { nombre, datos } = wordDeCancion_(ig, id), p = partesNombreWord_(nombre);
+  if (p.base === base) return { cancion: s };
+  const d = leerJson_(datos, 'datos-canciones.json', {}), x = d[id] || { cambios: [] };
+  let hay = false;
+  CAMPOS_DATOS_.forEach(k => { if (s[k] && x[k] === undefined) { x[k] = s[k]; hay = true; } });
+  if (hay) { d[id] = x; escribirJson_(datos, 'datos-canciones.json', d); cacheDel_(ck_(ig, 'datos-canciones')); }
+  const cancion = guardarEnWord_(ig, id, lineasValidas_(s.lineas), base + p.resto);
+  if (rol === 'admin') agregarAviso_(ig, { quien: email, que: 'nombre', cancion: id, titulo: p.base + ' → ' + base });
+  return { cancion };
 }
 
 // ---- Sugerencias de cambio (Usuario) ----

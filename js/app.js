@@ -786,6 +786,7 @@ function pickMode(s) {
   activarBorrar(s);
   $$('[data-mode]').forEach(b => b.onclick = () => go(`#/cancion/${s.id}/${b.dataset.mode}`));
   $$('[data-dato]').forEach(b => b.onclick = () => editarDato(s, b.dataset.dato));
+  $('[data-nombre]')?.addEventListener('click', () => renombrar(s));
   const pp = $('#pp');
   if (pp) pp.onchange = () => {
     const x = per[pp.value];
@@ -814,7 +815,8 @@ function botonDato(s, c, n) {
 }
 function fichaDatos(s) {
   const h = s.datosCambios || [];
-  return `<section class="datos" aria-label="Datos de la canción"><h3>Datos de la canción</h3><dl>${Object.entries(CAMPOS).filter(([c]) => !ES_LINK(c)).map(([c, n]) =>
+  const nw = esAdmin() && puedeEditarWord(s) ? `<div class="dato"><dt>Nombre</dt><dd>${esc(baseWord(s))}</dd><button type="button" class="edd" data-nombre aria-haspopup="dialog" aria-label="Cambiar el nombre" title="Cambiar el nombre (admin)">✎</button></div>` : '';
+  return `<section class="datos" aria-label="Datos de la canción"><h3>Datos de la canción</h3><dl>${nw}${Object.entries(CAMPOS).filter(([c]) => !ES_LINK(c)).map(([c, n]) =>
     `<div class="dato"><dt>${n}</dt><dd>${valorDato(s, c) ? esc(valorDato(s, c)) : '<i>sin cargar</i>'}</dd>${botonDato(s, c, n)}</div>`).join('')}</dl>
     ${h.length ? `<details class="ach"><summary>Historial de cambios (${h.length})</summary><ul>${h.map(x => `<li>${esc(fechaHora(x.fecha))}${x.quien ? ' · ' + esc(x.quien) : ''}${x.admin ? ' · admin' : ''}:${esc(CAMPOS[x.campo] || x.campo)} «${esc(x.antes ?? '') || '—'}» → «${esc(x.despues ?? '') || '—'}»</li>`).join('')}</ul></details>` : ''}</section>`;
 }
@@ -858,6 +860,41 @@ function editarDato(s, c) {
       if (c === 'tonoOriginal' || c === 'interprete') armarGrupos();
       cerrar(); if (ES_LINK(c)) { const y = scrollY; render(); scrollTo(0, y); } else pickMode(s); toast((ES_LINK(c) ? 'Link de ' + n : n) + ' guardado.'); listo();
     } catch (x) { w.querySelectorAll('button').forEach(b => b.disabled = false); if (q('#y')) q('#y').textContent = 'Sí, guardar'; fallo(x.message || 'No se pudo guardar.'); }
+  };
+}
+
+// Cambiar el nombre (04-12-2026; Dueño y Administrador): lo que va antes del [tono] en el nombre del Word. La canción
+// conserva su id, reuniones e historial; el motor reescribe el Word y copia a la canción los datos de la fila de la planilla.
+const baseWord = s => { const f = String(s.fuente || '').replace(/\.docx$/i, ''), i = f.indexOf('['); return (i > 0 ? f.slice(0, i) : f).trim(); };
+function renombrar(s) {
+  const antes = baseWord(s), cw = cambiosAlGuardar(s.lineas);
+  const resto = String(s.fuente || '').replace(/\.docx$/i, '').slice(antes.length).trim();
+  const w = document.createElement('div'); w.className = 'tsheetw';
+  w.innerHTML = `<div class="veil"></div><div class="tsheet" role="dialog" aria-modal="true" aria-labelledby="rn-t"><div class="bar"></div>
+    <h3 id="rn-t">Cambiar el nombre</h3>
+    <p>Cambia el nombre del Word en "Letra y Acordes"${resto ? ` (${esc(resto)} queda igual)` : ''}. La canción sigue en sus reuniones y su historial. El Word anterior va a la papelera del Drive (30 días).${ADMIN.rol === 'admin' ? ' El dueño recibe un aviso.' : ''}${cw.length ? ' Ojo, el Word cambia además en: ' + esc(cw.join(' ')) : ''}</p>
+    <label class="acn">Nombre<input id="rn-v" value="${esc(antes)}" maxlength="120" autocomplete="off"></label>
+    <p class="err" id="rn-err" role="alert" hidden></p>
+    <button type="button" class="ok primary" id="rn-ok">Guardar</button>
+    <button type="button" class="ok" id="rn-x">Cancelar</button></div>`;
+  app.append(w);
+  const q = x => w.querySelector(x), v = q('#rn-v'), ok = q('#rn-ok'), err = q('#rn-err');
+  const fallo = m => { err.textContent = m; err.hidden = false; };
+  const cerrar = () => { cerrarHoja(w); document.removeEventListener('keydown', tecla); $('[data-nombre]')?.focus({ preventScroll: true }); };
+  const tecla = ev => { if (ev.key === 'Escape') cerrar(); };
+  document.addEventListener('keydown', tecla);
+  q('.veil').onclick = cerrar; q('#rn-x').onclick = cerrar; v.focus(); abrirHoja(w);
+  ok.onclick = async () => {
+    err.hidden = true;
+    const val = v.value.replace(/\s+/g, ' ').trim();
+    if (!val) return fallo('Escribí el nombre.');
+    if (/[[\]/\\:*?"<>|]/.test(val)) return fallo('El nombre no puede tener [ ] / \\ : * ? " < > |.');
+    if (val === antes) { cerrar(); toast('No cambiaste nada.'); return; }
+    w.querySelectorAll('button,input').forEach(b => b.disabled = true); ok.textContent = 'Guardando…';
+    try {
+      const r = await ds.renombrarCancion(ADMIN.token, s.id, val);
+      cerrar(); actualizarCancion(r.cancion); pickMode(songBy(s.id) || s); toast('Nombre cambiado.'); listo();
+    } catch (x) { w.querySelectorAll('button,input').forEach(b => b.disabled = false); ok.textContent = 'Guardar'; if (x.code === 'admin') setAdmin(null); fallo(x.message || 'No se pudo cambiar el nombre.'); }
   };
 }
 
@@ -2604,6 +2641,7 @@ function avisosDuenio() {
     if (!L.length) { box.innerHTML = '<p class="hint">Sin avisos.</p>'; return; }
     box.innerHTML = `<ul class="ctas avs">${L.slice(0, 30).map(a => `<li class="${a.leido ? '' : 'nuevo'}"><div class="ctan">
       ${a.que === 'letra' ? `<b>${esc(a.quien)} cambió la letra y los acordes de ${esc(a.titulo || a.cancion)}</b>
+      <span>Guardado en el Word · ${esc(fechaHora(a.fecha))}</span>` : a.que === 'nombre' ? `<b>${esc(a.quien)} cambió el nombre: ${esc(a.titulo || a.cancion)}</b>
       <span>Guardado en el Word · ${esc(fechaHora(a.fecha))}</span>` : a.que === 'borro' ? `<b>${esc(a.quien)} borró ${esc(a.titulo || a.cancion)}${a.interprete ? ' · ' + esc(a.interprete) : ''}</b>
       <span>${esc(fechaHora(a.fecha))}</span>` : `<b>${esc(a.quien)} cambió ${esc(CAMPO_AVISO[a.campo] || a.campo)} de ${esc(a.titulo || a.cancion)}</b>
       <span>«${esc(a.antes ?? '') || '—'}» → «${esc(a.despues ?? '') || '—'}» · ${esc(fechaHora(a.fecha))}</span>`}</div></li>`).join('')}</ul>

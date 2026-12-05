@@ -104,6 +104,7 @@ export class ApiDataSource {
   revisiones(idToken) { return this._post('revisiones', { idToken }); }
   /** Letra y acordes de la canción entera (en el tono del Word). Dueño/Admin: se guarda en el Word; Usuario: queda como sugerencia. */
   editarCancion(idToken, cancion, lineas, nota) { return this._post('editarCancion', { idToken, cancion, lineas, nota }); }
+  renombrarCancion(idToken, cancion, nombre) { return this._post('renombrarCancion', { idToken, cancion, nombre }); }
   resolverSugerencia(idToken, sid, acepta, motivo) { return this._post('resolverSugerencia', { idToken, sid, acepta, motivo }); }
   aprobarCarga(idToken, id, cambio) { return this._post('aprobarCarga', { idToken, id, ...(cambio || {}) }); }
   rechazarCarga(idToken, id, motivo) { return this._post('rechazarCarga', { idToken, id, motivo }); }

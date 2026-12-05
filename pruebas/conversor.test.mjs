@@ -114,5 +114,19 @@ Cumple Señor`);
   igual(r.lineas.map(({ tono, ...l }) => l), L, 'editar canción: ida y vuelta por el Word sin mover acordes');
 }
 
+// Cambiar el nombre (04-12-2026): qué parte del nombre del Word se cambia y qué nombres no se aceptan.
+{
+  const c3 = { apiError_: (m, code) => Object.assign(new Error(m), { code }), cancioneroConDatos_: () => [] }; vm.createContext(c3);
+  vm.runInContext(fs.readFileSync(new URL('../motor/Convertir.js', dir), 'utf8') + '\n' + fs.readFileSync(new URL('../motor/Editar.js', dir), 'utf8') +
+    ';this.f = { partesNombreWord_, renombrarCancion_ };', c3);
+  const { partesNombreWord_: pn, renombrarCancion_: rn } = c3.f;
+  igual(pn('Digno (Elevation) [C].docx'), { base: 'Digno (Elevation)', resto: ' [C].docx' }, 'renombrar: base con versión');
+  igual(pn('Digno (Marcos Brunet) [E-A].docx'), { base: 'Digno (Marcos Brunet)', resto: ' [E-A].docx' }, 'renombrar: varios tonos');
+  igual(pn('Sin tono.docx'), { base: 'Sin tono', resto: '.docx' }, 'renombrar: sin [tono]');
+  const err = n => { try { rn({}, 'a@b', 'duenio', 'x', n); return 'sin error'; } catch (e) { return e.code; } };
+  ['', '   ', 'a/b', 'a\\b', 'Tono [C]', 'a:b', 'x'.repeat(121)].forEach(n => igual(err(n), 'formato', 'renombrar: rechaza ' + JSON.stringify(n.slice(0, 12))));
+  igual(err('Al estar aquí (Marcos Witt)'), 'no-existe', 'renombrar: nombre válido pasa la validación');
+}
+
 console.log(`${ok} pruebas bien, ${fallas} fallas`);
 process.exit(fallas ? 1 : 0);
