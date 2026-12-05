@@ -39,6 +39,7 @@ function motor(sh, prueba = true) {
       { id: 's', titulo: 'Santo', fuente: 'Santo [B].docx' }, { id: 'x', titulo: 'Sin fila', fuente: 'Sin fila [C].docx' }]; }
     function rolDe_(ig, e) { return e === 'duenio@x' ? 'duenio' : e === 'admin@x' ? 'admin' : 'usuario'; }
     function agregarAviso_(ig, a) { AV.push(a); } function medir_(k, fn) { return fn(); }
+    function pedidos_() { return F["pedidos.json"] ? JSON.parse(F["pedidos.json"]) : []; }
   `, ctx);
   return ctx;
 }
@@ -120,6 +121,31 @@ const prep = sh => { [4, 5, 6].forEach(r => { sh.F[r + ':5'] = 'IF(MAXIFS(Regist
   igual(sh.F['7:6'], '=HYPERLINK("https://drive.google.com/file/d/W1/view","Abrir")', '"Abrir" a su Word');
   igual(sh.V[6][7], '', 'lo demás de la fila de arriba no se copia');
   igual(sh.V.length, 7, 'una sola fila nueva');
+}
+// 9. Dato de un Usuario: se ve en la app y queda en revisión; aprobar escribe en la planilla; rechazar lo borra; cambiado después, no se pisa.
+{
+  const prepU = c => run(c, `function pedidos_() { return F["pedidos.json"] ? JSON.parse(F["pedidos.json"]) : []; }`);
+  const sh = base(), c = motor(sh); prepU(c);
+  run(c, `editarDatos_(ig, 's', { bpm: 120 }, null, { email: 'u@x', nombre: 'U' })`);
+  const P = () => JSON.parse(run(c, 'F["pedidos.json"]'));
+  igual(P().map(p => [p.tipo, p.campo, p.valor, p.cancion]), [['dato', 'bpm', 120, 's']], 'usuario: pedido en revisión');
+  run(c, `resolverPedidoDato_(ig, '${P()[0].id}', 'admin@x', true)`);
+  igual(sh.V[5][3], 120, 'aprobado: va a la planilla');
+  igual(P()[0].resuelto, 'aceptado', 'aprobado: pedido resuelto');
+
+  const sh2 = base(), c2 = motor(sh2); prepU(c2); const ant = JSON.stringify(sh2.V);
+  run(c2, `editarDatos_(ig, 's', { tonoOriginal: 'A' }, null, { email: 'u@x' })`);
+  const id2 = JSON.parse(run(c2, 'F["pedidos.json"]'))[0].id;
+  run(c2, `resolverPedidoDato_(ig, '${id2}', 'admin@x', false)`);
+  igual('tonoOriginal' in JSON.parse(run(c2, 'F["datos-canciones.json"]')).s, false, 'rechazado: se borra de la app');
+  igual(JSON.stringify(sh2.V), ant, 'rechazado: la planilla no cambia');
+
+  const sh3 = base(), c3 = motor(sh3); prepU(c3);
+  run(c3, `editarDatos_(ig, 's', { bpm: 130 }, null, { email: 'u@x' })`);
+  const id3 = JSON.parse(run(c3, 'F["pedidos.json"]'))[0].id;
+  run(c3, `editarDatos_(ig, 's', { bpm: 131 }, 'duenio@x', { email: 'duenio@x' })`);
+  run(c3, `resolverPedidoDato_(ig, '${id3}', 'admin@x', false)`);
+  igual(JSON.parse(run(c3, 'F["datos-canciones.json"]')).s.bpm, 131, 'cambiado después: el rechazo no lo pisa');
 }
 console.log(ok + ' bien, ' + bad + ' fallas');
 process.exit(bad ? 1 : 0);

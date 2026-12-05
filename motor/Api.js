@@ -154,6 +154,7 @@ function doPost(e) {
       case 'misCargas': { const t = verificarCuenta_(b.idToken); if (b.detalle) return misCargasDetalle_(ig, t.email); return cargas_(ig).filter(x => x.email === t.email && x.song && (x.estado === 'publicada' || x.estado === 'solo-letra')).map(x => x.id); }
       case 'pedirBorrar': { const t = verificarCuenta_(b.idToken); return conLock_(() => pedirBorrar_(ig, b.id, t.email, t.nombre, b.motivo)); }
       case 'pedidos': verificarAdmin_(ig, b.idToken); return pedidos_(ig).filter(p => !p.resuelto);
+      case 'resolverPedidoDato': { const e = verificarAdmin_(ig, b.idToken); return conLock_(() => resolverPedidoDato_(ig, String(b.pid || ''), e, !!b.acepta)); }
       case 'descartarPedido': { const e = verificarAdmin_(ig, b.idToken); return conLock_(() => descartarPedido_(ig, String(b.pid || ''), e)); }
       case 'revisiones': verificarAdmin_(ig, b.idToken); return { cargas: revisiones_(ig), pedidos: pedidos_(ig).filter(p => !p.resuelto), sugerencias: sugerenciasPendientes_(ig) };
       // Editar la letra y los acordes desde la lista (02-12-2026): Dueño y Administrador, al Word; Usuario, sugerencia.

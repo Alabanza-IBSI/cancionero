@@ -2501,7 +2501,7 @@ function revisiones() {
   const pintar = r => {
     const Sg = r.sugerencias || [];
     REV_N = r.cargas.length + r.pedidos.length + Sg.length; REV_AT = Date.now(); pintarNumerito();
-    const C = r.cargas, Pd = r.pedidos.filter(p => p.tipo !== 'link'), Pl = r.pedidos.filter(p => p.tipo === 'link');
+    const C = r.cargas, Pd = r.pedidos.filter(p => p.tipo !== 'link' && p.tipo !== 'dato'), Pl = r.pedidos.filter(p => p.tipo === 'link'), Pdt = r.pedidos.filter(p => p.tipo === 'dato');
     box.innerHTML = `<h3 class="ctah">Canciones cargadas${C.length ? ` (${C.length})` : ''}</h3>
       ${C.length ? `<ul class="ctas rvl">${C.map(c => `<li data-c="${esc(c.id)}"><div class="ctan">
         <b>${esc(c.titulo)}${c.datos && c.datos.interprete ? ' · ' + esc(c.datos.interprete) : ''}</b>
@@ -2516,6 +2516,11 @@ function revisiones() {
         <b>${esc(p.titulo)}${p.interprete ? ' · ' + esc(p.interprete) : ''}</b>
         <span>${esc(p.nombre || p.quien)}${p.motivo ? ': «' + esc(p.motivo) + '»' : ''} · ${esc(fechaHora(p.fecha))}</span>
         <span class="pdb"><button type="button" class="danger-l" data-pb="${esc(p.cancion)}">Ver canción</button><button type="button" data-pd="${esc(p.id)}">Descartar</button></span></div></li>`).join('')}</ul>` : '<p class="hint">Sin pedidos.</p>'}
+      ${Pdt.length ? `<h3 class="ctah">Datos cargados (${Pdt.length})</h3><ul class="ctas avs">${Pdt.map(p => `<li class="nuevo"><div class="ctan">
+        <b>${esc(p.titulo)}${p.interprete ? ' · ' + esc(p.interprete) : ''}: ${esc(CAMPOS[p.campo] || p.campo)}</b>
+        <span>«${esc(p.antes ?? '') || '—'}» → «${esc(p.valor ?? '') || '—'}»</span>
+        <span>${esc(p.nombre || p.quien || 'Sin cuenta')} · ${esc(fechaHora(p.fecha))} · ya se ve en la app</span>
+        <span class="pdb"><button type="button" data-pb="${esc(p.cancion)}">Ver canción</button><button type="button" class="danger-l" data-dr="${esc(p.id)}">Rechazar</button><button type="button" class="primary" data-da="${esc(p.id)}">Aprobar</button></span></div></li>`).join('')}</ul>` : ''}
       ${Pl.length ? `<h3 class="ctah">Pedidos de cambio de link (${Pl.length})</h3><ul class="ctas avs">${Pl.map(p => pedidoLinkHTML(p, 'rl')).join('')}</ul>` : ''}
       <h3 class="ctah">Cambios sugeridos${Sg.length ? ` (${Sg.length})` : ''}</h3>
       ${Sg.length ? `<ul class="ctas rvl">${Sg.map(g => `<li data-g="${esc(g.id)}" class="nuevo"><div class="ctan">
@@ -2554,6 +2559,13 @@ function revisiones() {
         catch (x) { e.target.disabled = false; if (x.code === 'admin') setAdmin(null); err(x.message); }
       };
     });
+    // Datos cargados por un Usuario (05-12-2026): Aprobar → van a la planilla; Rechazar → se borran de la app.
+    $$('[data-da],[data-dr]').forEach(b => b.onclick = async () => { const acepta = !!b.dataset.da; b.disabled = true;
+      try { const x = await ds.resolverPedidoDato(ADMIN.token, b.dataset.da || b.dataset.dr, acepta);
+        if (x && x.cancion) { const s = songBy(x.cancion.id); if (s) { const nuevo = { interprete: x.cancion.interprete, tonoOriginal: x.cancion.tonoOriginal, bpm: x.cancion.bpm, link: x.cancion.link, spotify: x.cancion.spotify, linkDe: x.cancion.linkDe, datosCambios: x.cancion.datosCambios };
+          Object.assign(s, nuevo); recordarDatos(s.id, nuevo); armarGrupos(); } }
+        toast(acepta ? 'Dato aprobado.' : 'Dato rechazado: se borró de la app.'); recargar(); }
+      catch (x) { b.disabled = false; err(x.message); } });
     $$('[data-pd]').forEach(b => b.onclick = async () => { b.disabled = true;
       try { await ds.descartarPedido(ADMIN.token, b.dataset.pd); recargar(); } catch (x) { b.disabled = false; err(x.message); } });
     $$('[data-pb]').forEach(b => b.onclick = () => { const s = songBy(b.dataset.pb); if (s) { desdeRev(s.id); go('#/cancion/' + s.id); } else err('Esa canción ya no está.'); });

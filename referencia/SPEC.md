@@ -4,6 +4,8 @@ Todo lo definido con Lautaro durante el prototipo. La referencia visual y funcio
 
 ## 0. Registro de decisiones (leer primero en cada sesión)
 
+- 05-12-2026 · Datos que carga un Usuario (intérprete, tono original, BPM, link) en una canción existente: se ven al instante en la app y quedan en Revisiones pendientes («Datos cargados»). Aprobar (Admin/Dueño): se escriben en la planilla de PRUEBA. Rechazar: se borran de la app (vuelve lo anterior); si el dato cambió después, no se pisa. (v151, motor de PRUEBA @80)
+
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
 - 2026-12-05 · **La app alimenta la planilla (v150, motor de PRUEBA @79; Lautaro; solo PRUEBA):** la pestaña Canciones fue la base inicial; de ahora en más la app la alimenta. Cuando el Dueño o un Administrador guarda un intérprete, tono original, BPM o link (o aprueba un pedido de cambio de link), el motor lo escribe en la fila de esa canción, aunque la celda tenga valor; si es una versión de la planilla, en la fila de esa versión. El intérprete también: se escribe en la planilla y desde ahí se arman las versiones. Lo que carga o pide un Usuario no toca la planilla hasta que se aprueba. Al aprobar una canción cargada en la app (con su Word nuevo), se agrega su fila al final con sus datos, las fórmulas de la fila de arriba y "Abrir" a su Word. Las columnas se buscan por el encabezado; no se tocan las filas 1 y 2, las fórmulas ni otras filas. Si escribir falla, el dato queda en la app y el Dueño recibe un aviso. Una canción sin fila en la planilla no recibe una fila nueva al editar un dato (avisa). (`motor/Planilla.js`, §5)

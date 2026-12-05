@@ -80,3 +80,39 @@ function agregarFilaPlanilla_(ig, s, word) {
   CacheService.getScriptCache().remove(ck_(ig, 'planilla-datos'));
   return f;
 }
+
+// ---------- Datos que carga un Usuario: se ven al instante y quedan en revisión (05-12-2026, SPEC §0) ----------
+// Van a Datos/pedidos.json (tipo 'dato'), en Revisiones pendientes. Aprobar: se escriben en la planilla (prueba).
+// Rechazar: se borran de la app (vuelve lo que había). Si el dato cambió después (otro lo editó), no se pisa.
+function datoARevisar_(ig, s, L, cuenta) {
+  const P = pedidos_(ig), fecha = new Date().toISOString();
+  L.forEach(r => {
+    const ya = P.find(p => p.tipo === 'dato' && !p.resuelto && p.cancion === s.id && p.campo === r.campo);
+    if (ya) { ya.valor = r.valor; ya.fecha = fecha; ya.quien = cuenta ? cuenta.email : ''; ya.nombre = cuenta ? cuenta.nombre || '' : ''; return; }   // conserva lo de antes
+    P.unshift({ id: 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), tipo: 'dato', campo: r.campo, valor: r.valor, antes: r.antes,
+      habia: r.habia, previo: r.previo === undefined ? null : r.previo, duenoPrevio: r.duenoPrevio, cancion: s.id, titulo: s.titulo, interprete: s.interprete || '',
+      quien: cuenta ? cuenta.email : '', nombre: cuenta ? cuenta.nombre || '' : '', fecha });
+  });
+  if (P.length > 300) P.length = 300;
+  escribirJson_(datos_(ig), 'pedidos.json', P);
+}
+
+/** Aprobar o rechazar un dato cargado por un Usuario (Dueño o Administrador). */
+function resolverPedidoDato_(ig, pid, email, acepta) {
+  const P = pedidos_(ig), p = P.find(x => x.id === pid && x.tipo === 'dato' && !x.resuelto);
+  if (!p) throw apiError_('Ese pedido ya no está.', 'no-existe');
+  const d = leerJson_(datos_(ig), 'datos-canciones.json', {}), x = d[p.cancion] || { cambios: [] };
+  const sigue = String(x[p.campo] == null ? '' : x[p.campo]) === String(p.valor == null ? '' : p.valor);
+  const base = cancionero_(ig).find(s => s.id === p.cancion);
+  if (acepta) { if (sigue && base) alimentarPlanilla_(ig, base, { [p.campo]: p.valor }, email); }
+  else if (sigue) {
+    if (p.habia) x[p.campo] = p.previo; else delete x[p.campo];
+    if (esCampoLink_(p.campo)) { x.duenos = x.duenos || {}; if (p.duenoPrevio) x.duenos[p.campo] = p.duenoPrevio; else delete x.duenos[p.campo]; }
+    x.cambios = [{ campo: p.campo, antes: p.valor, despues: p.habia ? p.previo : null, fecha: new Date().toISOString(), admin: email, quien: 'Rechazado' }].concat(x.cambios || []).slice(0, LIM_ACORDES_.cambios);
+    d[p.cancion] = x; escribirJson_(datos_(ig), 'datos-canciones.json', d); cacheDel_(ck_(ig, 'datos-canciones'));
+  }
+  p.resuelto = acepta ? 'aceptado' : 'rechazado'; p.por = email;
+  escribirJson_(datos_(ig), 'pedidos.json', P);
+  const vista = base && conPlanilla_(cancionero_(ig).map(s => conDatos_(s, d)), datosPlanilla_(ig, true)).find(s => s.id === p.cancion);
+  return { cancion: vista || null };
+}

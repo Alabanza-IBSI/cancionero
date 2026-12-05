@@ -8,7 +8,7 @@ const ctx = {
     DigestAlgorithm: { SHA_256: 1 }, Charset: { UTF_8: 1 } },
 };
 vm.createContext(ctx);
-for (const f of ['Store', 'Links', 'Borrar']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
+for (const f of ['Store', 'Links', 'Borrar', 'Planilla']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
 vm.runInContext(`
   function apiError_(m, c) { const e = new Error(m); e.code = c; return e; }
 

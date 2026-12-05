@@ -100,6 +100,7 @@ export class ApiDataSource {
   /** Links con dueño (v127): pedir el cambio de un link ajeno, ver los pedidos sobre los propios y aceptarlos o descartarlos. */
   pedirCambioLink(idToken, cancion, campo, valor, motivo) { return this._post('pedirCambioLink', { idToken, cancion, campo, valor, motivo }); }
   misPedidosLink(idToken) { return this._post('misPedidosLink', { idToken }); }
+  resolverPedidoDato(idToken, pid, acepta) { return this._post('resolverPedidoDato', { idToken, pid, acepta }); }
   resolverPedidoLink(idToken, pid, acepta) { return this._post('resolverPedidoLink', { idToken, pid, acepta }); }
   revisiones(idToken) { return this._post('revisiones', { idToken }); }
   /** Letra y acordes de la canción entera (en el tono del Word). Dueño/Admin: se guarda en el Word; Usuario: queda como sugerencia. */

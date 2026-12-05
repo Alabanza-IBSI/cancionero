@@ -502,7 +502,7 @@ function editarDatos_(ig, id, campos, admin, cuenta, opt) {
   if (campos && 'interprete' in campos && !(admin && ig.prueba) && vista().interpreteDePlanilla)
     throw apiError_('El intérprete de esta canción se cambia en la planilla (pestaña Canciones).', 'planilla');
   const x = d[id] || { cambios: [] }, actual = conDatos_(base, d), fecha = new Date().toISOString(), avisos = [], aPlanilla = {};
-  let n = 0;
+  let n = 0; const revisar = [];
   CAMPOS_DATOS_.forEach(c => {
     if (!campos || !(c in campos)) return;
     let v = campos[c];
@@ -512,6 +512,7 @@ function editarDatos_(ig, id, campos, admin, cuenta, opt) {
     const a0 = c === 'link' || c === 'spotify' ? (vista() || {})[c] : actual[c];   // el link puede venir de la planilla
     const antes = a0 == null || a0 === '-' ? (c === 'bpm' ? null : '') : a0;
     if (v === antes) return;
+    const dueAntes = (x.duenos || {})[c] || null;
     if (esCampoLink_(c)) {
       // Links (Links.js): con sesión de Google; con valor, solo quien lo cargó o un admin. Los demás piden el cambio.
       if (!cuenta) throw apiError_('Para cargar un link, iniciá sesión con Google (en Ajustes).', 'cuenta');
@@ -523,6 +524,7 @@ function editarDatos_(ig, id, campos, admin, cuenta, opt) {
     }
     // Un dato vacío lo completa cualquiera; uno que ya tiene valor, solo el admin (SPEC §5).
     else if (antes !== '' && antes != null && !admin) throw apiError_('Ese dato ya está cargado: solo el admin lo puede cambiar.', 'admin');
+    if (!admin && !opt.permitido) revisar.push({ campo: c, antes, valor: v, habia: c in x, previo: x[c], duenoPrevio: dueAntes });
     x[c] = v; x.cambios = [{ campo: c, antes, despues: v, fecha, admin: admin || null, quien: esCampoLink_(c) ? (cuenta.nombre || '') : undefined }].concat(x.cambios || []).slice(0, LIM_ACORDES_.cambios);
     if (antes !== '' && antes != null && admin && rolDe_(ig, admin) === 'admin') avisos.push({ campo: c, antes, despues: v });
     if (admin) aPlanilla[c] = v;   // Dueño/Admin (o un pedido que aprueban): va a la planilla. Un Usuario: queda solo en la app.
@@ -534,6 +536,8 @@ function editarDatos_(ig, id, campos, admin, cuenta, opt) {
   avisos.forEach(a => agregarAviso_(ig, Object.assign({ quien: admin, que: 'dato', cancion: id, titulo: base.titulo }, a)));
   cacheDel_(ck_(ig, 'datos-canciones'));
   cache.put(k1, String(n1 + 1), 120);
+  // Lo que carga un Usuario se ve al instante, pero queda en Revisiones pendientes (05-12-2026, Planilla.js).
+  if (revisar.length) datoARevisar_(ig, base, revisar, cuenta);
   if (Object.keys(aPlanilla).length && ig.prueba) { alimentarPlanilla_(ig, base, aPlanilla, admin); P = datosPlanilla_(ig, true); }
   return vista();
 }
