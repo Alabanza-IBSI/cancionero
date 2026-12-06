@@ -1,12 +1,13 @@
 # Pendientes
 
-Estado al 05-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibsi.github.io/cancionero/, rama `desarrollo`, app v154, motor de PRUEBA @81 (candado `SOLO_PRUEBA`: solo iglesias de prueba), motor estable @2 sin tocar, conversor 17. La app alimenta la pestaña Canciones de PRUEBA (SPEC §0, 05-12). Nada en `main` ni en IBSI. Tests: `node pruebas/conversor.test.mjs` (85), `node pruebas/tonos.test.mjs` (64), `node pruebas/links.test.cjs` (26) y `node pruebas/planilla.test.cjs` (34, planilla falsa).
+Estado al 06-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibsi.github.io/cancionero/, rama `desarrollo`, app v156, motor de PRUEBA @82 (candado `SOLO_PRUEBA`: solo iglesias de prueba), motor estable @2 sin tocar, conversor 17. La app alimenta la pestaña Canciones de PRUEBA (SPEC §0, 05-12). Nada en `main` ni en IBSI. Tests: `node pruebas/conversor.test.mjs` (85), `node pruebas/tonos.test.mjs` (64), `node pruebas/links.test.cjs` (26) y `node pruebas/planilla.test.cjs` (34, planilla falsa).
 
 **Etapa cerrada (30-11): pulido en PRUEBA.** Todo lo del celular confirmado por Lautaro.
 
 **Etapa de carga de canciones, roles y revisiones (SPEC §13): programada entera (fases 1 a 9, app v96 → v123, motor de PRUEBA @55 → @68).** Se publica primero y se revisa después. Solo en PRUEBA. Ahora toca probar y afinar. El detalle de cada versión está en SPEC §0 (decisiones con fecha); el historial de esta etapa, al final de este archivo.
 
 ### Probar en el celular con cuentas reales (Lautaro)
+- **Notas de la reunión y dinámicas (v156, motor @82):** en una reunión de PRUEBA, con la clave: agregar notas (una de una línea y otra con título y texto), moverlas, y dinámicas (en el título de una parte y renglones antes/al final). Recargar y ver que quedaron guardadas; verlas en Cantante y Músico; ojito; imprimir. Del lado del motor solo se probó con una prueba suelta (sin escribir en la planilla).
 - **Datos de un Usuario a revisión (v151-v152):** con una cuenta de Usuario, completar un dato vacío, corregirlo (sigue una sola revisión) y verlo en Revisiones → "Datos cargados". Aprobar uno (ver que llega a la planilla de PRUEBA) y rechazar otro (ver que se borra de la app).
 - **La app alimenta la planilla (v150):** como Dueño o Admin, cambiar un dato y verlo en su fila de la pestaña Canciones; aprobar una carga y ver su fila nueva al final con "Abrir".
 - **Búsqueda separada (v153-v154):** buscar en el celular y ver la línea entre nombre y letra.
