@@ -2850,7 +2850,7 @@ function cargar() {
   // una variante con nombre en el título).
   const versiones = () => {
     const t = norm(d.titulo.trim()), v = $('#cg-ver');
-    const hay = t ? SONGS.filter(s => norm(s.titulo) === t) : [];
+    const hay = t ? SONGS.filter(s => norm(s.titulo) === t && s.id !== C.revisa) : [];   // al corregir una carga, no cuenta ella misma
     if (!hay.length) { v.hidden = true; return; }
     const ints = [...new Set(hay.map(s => s.interprete).filter(Boolean))];
     v.innerHTML = `Ya hay una canción “${esc(hay[0].titulo)}”${ints.length ? ` (${esc(ints.join(', '))})` : ''}. ¿Es otra versión? Si es así, completá el intérprete o poné la variante en el nombre (por ejemplo “(Simple)”).`;
