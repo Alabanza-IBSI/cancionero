@@ -13,12 +13,13 @@ import { partirCancion } from './pegar.js';
 // Motor real si hay iglesia (?c= o config) y no se pidió ?demo=1; si no, modo demo local.
 const qs = new URLSearchParams(location.search);
 const IGLESIA = qs.get('c') || CONFIG.iglesia;
-const DEMO = qs.has('demo') || !IGLESIA || !CONFIG.motor[CONFIG.entorno];
+// La copia de prueba (…/cancionero-prueba/) es siempre demo: nunca habla con el motor ni con el Drive.
+const DEMO = location.pathname.startsWith('/cancionero-prueba/') || qs.has('demo') || !IGLESIA || !CONFIG.motor[CONFIG.entorno];
 const ds = DEMO ? new LocalDataSource({ seedFn: demoSeed }) : new ApiDataSource({ url: CONFIG.motor[CONFIG.entorno], iglesia: IGLESIA });
 
 // ---------- Estado ----------
 const prefs = (() => { try { return JSON.parse(localStorage.getItem('cancionero:prefs') || '{}'); } catch (e) { return {}; } })();
-const P = { not: prefs.not || 0, adj: prefs.adj || 0, sadj: prefs.sadj || 0, modos: prefs.modos || {}, tema: prefs.tema || '', estilo: prefs.estilo || '', nombre: prefs.nombre || '' };
+const P = { not: prefs.not || 0, adj: prefs.adj || 0, sadj: prefs.sadj || 0, modos: prefs.modos || {}, tema: prefs.tema || '', estilo: prefs.estilo || '', nombre: prefs.nombre || '', verNotas: prefs.verNotas !== false };
 // A− / A+ (v82): P.adj (Músico) y P.sadj (Cantante) son px de más o de menos sobre el tamaño que entra a lo ancho. Lo
 // guardado de antes podía quedar muy lejos (el contador seguía de largo en los topes): al abrir se acota a lo que alguna
 // hoja puede mostrar. Músico: final 9–40 px, partida 11–18; Cantante: final 10–44, partida 12–28 (ver TAM y topesTam).
@@ -222,7 +223,18 @@ function avisoFaltan(r) {
 document.addEventListener('click', e => { const b = e.target.closest('[data-fx]'); if (!b) return;
   AVISOS_X = AVISOS_X.concat(b.dataset.fx).slice(-300); try { localStorage.setItem('cancionero.faltanX', JSON.stringify(AVISOS_X)); } catch (x) {}
   b.closest('.faltan').remove(); });
-const itemOk = c => c.tipo === 'medley' ? (c.canciones || []).some(x => songBy(x.id)) : !!songBy(c.id);
+// Notas de la reunión (prueba-guia): renglones { nota } intercalados entre las canciones; no son canciones.
+const esNota = c => !!c && c.nota != null;
+// En la lista de la reunión, cada nota es un renglón fino con su título (la primera línea); al tocarlo se despliega el resto.
+const tituloNota = t => String(t).split('\n')[0];
+const notaPlegada = t => { const [tit, ...resto] = String(t).split('\n'), cuerpo = resto.join('\n').trim();
+  // Sin texto abajo no hay nada que desplegar: renglón simple, completo (si es largo, ocupa más de una línea).
+  if (!cuerpo) return `<li class="rnota"><div class="rns">📝 ${esc(tit)}</div></li>`;
+  return `<li class="rnota"><details><summary><span class="rnt">📝 ${esc(tit)}</span></summary><div class="rnb">${esc(cuerpo)}</div></details></li>`; };
+const sinNotas = L => (L || []).filter(c => !esNota(c));
+// Canción anterior o siguiente de la reunión (d = -1 | 1), salteando notas y canciones que ya no están.
+const vecino = (r, i, d) => { for (let k = i + d; k >= 0 && k < r.canciones.length; k += d) if (itemOk(r.canciones[k])) return k; return -1; };
+const itemOk = c => esNota(c) ? false : c.tipo === 'medley' ? (c.canciones || []).some(x => songBy(x.id)) : !!songBy(c.id);
 const tituloItem = c => c.tipo === 'medley' ? (c.nombre || (c.canciones || []).map(x => (songBy(x.id) || {}).titulo).filter(Boolean).join(' + '))
   : ((songBy(c.id) || {}).titulo || '');
 /** Ítem con el transporte personal del músico (d semitonos): tono de inicio y tonos por parte. */
@@ -520,6 +532,25 @@ const fundir = (el, c) => { if (el && !reduced()) el.classList.add(c); };
 // Hojas: suben desde abajo (0,26 s) y el fondo se oscurece (0,22 s); al cerrar bajan y se aclara, más rápido (0,2 / 0,18 s).
 // Al cerrar, la hoja pasa a <body> (si la pantalla se redibuja, termina de bajar igual), se queda en su último cuadro y
 // recién ahí se saca: así no vuelve a verse ni un cuadro (el mismo problema que el destello al volver de la v79).
+const OJO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const OJO_NO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>';
+/** Hoja con un solo texto (notas de la reunión, dinámicas): Guardar llama guardar(texto recortado; '' = quitar). */
+function hojaTexto(titulo, valor, max, ayuda, guardar) {
+  const w = document.createElement('div'), foco = document.activeElement; w.className = 'tsheetw';
+  w.innerHTML = `<div class="veil"></div><div class="tsheet" role="dialog" aria-modal="true" aria-labelledby="ht-t"><div class="bar"></div>
+    <h3 id="ht-t">${esc(titulo)}</h3><form class="form" id="htf"><textarea id="htx" rows="3" maxlength="${max}" aria-label="${esc(titulo)}">${esc(valor)}</textarea>
+    <p class="hint">${esc(ayuda)}</p>
+    <div class="edr"><button class="primary">Guardar</button><button type="button" id="htc">Cancelar</button>${valor ? '<button type="button" id="htb" class="del">Quitar</button>' : ''}</div></form></div>`;
+  app.append(w); abrirHoja(w);
+  const tecla = ev => { if (ev.key === 'Escape') cerrar(); };
+  const cerrar = () => { cerrarHoja(w); document.removeEventListener('keydown', tecla); if (foco && foco.isConnected) foco.focus({ preventScroll: true }); };
+  document.addEventListener('keydown', tecla);
+  const fin = t => { document.removeEventListener('keydown', tecla); cerrarHoja(w); guardar(t); };
+  w.querySelector('.veil').onclick = cerrar; w.querySelector('#htc').onclick = cerrar;
+  const b = w.querySelector('#htb'); if (b) b.onclick = () => fin('');
+  w.querySelector('#htf').onsubmit = ev => { ev.preventDefault(); fin(w.querySelector('#htx').value.trim().slice(0, max)); };
+  w.querySelector('#htx').focus({ preventScroll: true });
+}
 function abrirHoja(w, sinAnim) {
   if (reduced() || sinAnim) return;
   w.querySelector('.tsheet').animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: T.hoja, easing: EASE });
@@ -739,8 +770,8 @@ function inicio() {
       <span class="next-top"><span class="next-when">${esc(when)}</span><span class="next-date">${esc(fmt(next.fecha))}</span></span>
       <span class="next-name">${esc(nombreSes(next))}</span>
       <span class="next-who">Dirige ${esc(next.director)}</span>
-      <span class="next-songs">${next.canciones.slice(0, 5).map(c => `<span><i>${esc(c.tono)}</i>${esc(tituloItem(c))}</span>`).join('')}
-        ${next.canciones.length > 5 ? `<span class="more">y ${next.canciones.length - 5} más</span>` : ''}${next.canciones.length ? '' : '<span class="more">Todavía sin canciones</span>'}</span>
+      <span class="next-songs">${sinNotas(next.canciones).slice(0, 5).map(c => `<span><i>${esc(c.tono)}</i>${esc(tituloItem(c))}</span>`).join('')}
+        ${sinNotas(next.canciones).length > 5 ? `<span class="more">y ${sinNotas(next.canciones).length - 5} más</span>` : ''}${sinNotas(next.canciones).length ? '' : '<span class="more">Todavía sin canciones</span>'}</span>
       <span class="next-go">Abrir la reunión ${ICON.chev}</span></button>` : '';
   app.innerHTML = `<nav class="home" aria-label="Secciones">
     <a class="tile" href="#/canciones">${ICON.nota}<span class="tile-t">Canciones</span><small>${nC} canciones</small></a>
@@ -986,6 +1017,11 @@ const xpose = (T, tok) => tok.split(/([-–|\s])/).map(p => CHORD.test(p.replace
  * transiciones, [ ] / { } e indicador de cambio de tono. Lo usan la vista y la impresión.
  * item: { id | tipo: 'medley', canciones, tono, arr?, modulante? }.
  */
+// Dinámicas del director (prueba-guia), sin nombre; se ven siempre (Cantante y Músico) y se imprimen:
+// - en el título de una parte (e.din);
+// - renglones propios, todos los que haga falta: antes de una parte (e.dinAntes[]) o al final de la canción (item.dinFin[]).
+const dinH = (t, cls = '') => t ? `<p class="din${cls}">▸ ${esc(t)}</p>` : '';
+const dlH = L => (L || []).map(t => dinH(t, ' dl')).join('');
 function sheetRows(item, mus, vari, ed) {
   const songs = {}; (item.tipo === 'medley' ? (item.canciones || []).map(c => c.id) : [item.id]).forEach(id => { const s = songBy(id); if (s) songs[id] = s; });
   const R = tonosDelItem(item, songs), medley = item.tipo === 'medley';
@@ -993,7 +1029,7 @@ function sheetRows(item, mus, vari, ed) {
   const p0 = R.partes.find(p => !p.transicion), kd = showKey(((k) => !medley && menorRel(songs[item.id]) ? enMenor(k) : k)(p0 ? TR(p0.escrito, p0.sh).key : item.tono), P.not);
   const seen = new Set(), info = []; let antCancion = null;
 
-  const rows = R.partes.map((p, k) => {
+  const rows = R.partes.map((p, k) => dlH(R.arr[k] && R.arr[k].dinAntes) + ((p, k) => {
     const e = R.arr[k], s = songs[p.cancion]; if (!s) return '';
     let sep = '';
     if (medley && p.cancion !== antCancion) sep = `<div class="medsep">${esc(s.titulo)}</div>`;
@@ -1074,8 +1110,8 @@ function sheetRows(item, mus, vari, ed) {
     const nv = vari && !ed && e.src != null && !e.nueva ? variantesDe(s, e.src).length : 0;
     const nomP = nv ? `<button type="button" class="varc" data-var="${k}" aria-haspopup="dialog" aria-label="${esc(label || 'Parte')}: elegir otra variante (hay ${nv})">${label ? corch(label) : 'Parte'} <span class="vart" aria-hidden="true">▾</span></button>` : label ? `<span>${corch(label)}</span>` : '';
     const head = label || ind || nv ? `<div class="sec${acl ? ' cacl' : ind ? ' inl' : ''}">${acl ? `<span class="tit">${nomP}${ind}</span>` : nomP + ind}${aclH}</div>` : '';
-    return `${sep}${L.length ? sec : sec.replace('class="parte', 'class="parte solo')}${head}${tag}${L.join('')}</section>`;
-  }).join('');
+    return `${sep}${L.length ? sec : sec.replace('class="parte', 'class="parte solo')}${head}${dinH(e.din)}${tag}${L.join('')}</section>`;
+  })(p, k)).join('') + dlH(item.dinFin);
   return { rows, kd, info, arr: R.arr };
 }
 
@@ -1109,7 +1145,7 @@ function hojaHTML(v, atras = back()) {
   const r = ctx && ctx.ses, i = ctx && ctx.i;
   let nav = '';
   if (r && i != null) {
-    const Pv = r.canciones[i - 1], Nx = r.canciones[i + 1], t = c => esc(tituloItem(c));
+    const Pv = r.canciones[vecino(r, i, -1)], Nx = r.canciones[vecino(r, i, 1)], t = c => esc(tituloItem(c));
     nav = `<nav class="snav" aria-label="Canciones de la reunión">${Pv ? `<button type="button" id="pv"><small>← Anterior</small><b>${t(Pv)}</b></button>` : '<span></span>'}
       ${Nx ? `<button type="button" id="nx" class="nx"><small>Siguiente →</small><b>${t(Nx)}</b></button>`
            : `<button type="button" id="fin" class="nx"><small>Fin de la reunión</small><b>Volver a la lista</b></button>`}</nav>`;
@@ -1200,8 +1236,8 @@ function drawSheet(anim) {
     }
   }
   if (r) {
-    $('#pv') && ($('#pv').onclick = () => go(`#/reunion/${r.id}/${i - 1}`, 'back'));
-    $('#nx') && ($('#nx').onclick = () => go(`#/reunion/${r.id}/${i + 1}`));
+    $('#pv') && ($('#pv').onclick = () => go(`#/reunion/${r.id}/${vecino(r, i, -1)}`, 'back'));
+    $('#nx') && ($('#nx').onclick = () => go(`#/reunion/${r.id}/${vecino(r, i, 1)}`));
     $('#fin') && ($('#fin').onclick = () => go(`#/reunion/${r.id}`, 'back'));
   }
 }
@@ -1580,7 +1616,7 @@ document.fonts?.addEventListener?.('loadingdone', reajustar);
 
 // ---------- Reuniones ----------
 const filaSes = r => `<li><button type="button" class="row cal" data-r="${esc(r.id)}">${dateBlock(r.fecha)}<span class="row-main"><b>${esc(nombreSes(r))}</b>
-    <small>Dirige ${esc(r.director)} · ${r.canciones.length} ${r.canciones.length === 1 ? 'canción' : 'canciones'}</small></span>${ICON.chev}</button></li>`;
+    <small>Dirige ${esc(r.director)} · ${sinNotas(r.canciones).length} ${sinNotas(r.canciones).length === 1 ? 'canción' : 'canciones'}</small></span>${ICON.chev}</button></li>`;
 function sesList() {
   setTabs('r');
   const today = isoOf(new Date());
@@ -1638,15 +1674,18 @@ function newSes() {
 
 /** HTML de la pantalla de una reunión ya con modo elegido (modo: 'm' | 'c'); atras: la flecha de arriba. */
 function sesHTML(r, modo, atras = back()) {
-  let nv = 0; const rows = r.canciones.map((c, i) => { if (!itemOk(c)) return ''; nv++;
+  let nv = 0; const rows = r.canciones.map((c, i) => { if (esNota(c)) return P.verNotas === false ? '' : notaPlegada(c.nota);
+    if (!itemOk(c)) return ''; nv++;
     const sc = songBy(c.id), arr = c.arr || [];
     const extra = c.tipo === 'medley' ? ' · medley' : !arr.length || isDefArr(sc, arr) ? ''
       : !mismoOrden(sc, arr) ? ' · orden modificado' : arr.some(e => e.tono) ? ' · tonos por parte' : ' · arreglo modificado';
     return `<li><button type="button" class="row" data-o="${i}"><span class="num">${nv}</span><span class="row-main"><b>${esc(tituloItem(c))}</b>
       <small>Dirige ${esc(c.quien)}${extra}</small></span><span class="key">${esc(c.tono)}</span></button></li>`; }).join('');
-  return `${atras}<h2 class="title">${esc(nombreSes(r))}</h2><p class="meta">Dirige ${esc(r.director)}</p>${avisoFaltan(r)}
+  const hayN = r.canciones.some(esNota), ver = P.verNotas !== false;
+  const ojo = hayN ? `<button type="button" id="ojo" class="ojo" aria-pressed="${!ver}" aria-label="${ver ? 'Ocultar' : 'Mostrar'} las notas de la reunión" title="${ver ? 'Ocultar' : 'Mostrar'} notas">${ver ? OJO : OJO_NO}</button>` : '';
+  return `${atras}<div class="edtit"><h2 class="title">${esc(nombreSes(r))}</h2>${ojo}</div><p class="meta">Dirige ${esc(r.director)}</p>${avisoFaltan(r)}
   <div class="ctl"><button type="button" id="sm2" class="modebtn" title="Cambiar modo">${modo === 'm' ? ICON.piano : ICON.mic}Modo: ${modo === 'm' ? 'Músico' : 'Cantante'} ⇄</button><span class="sp"></span>
-    <button type="button" id="pr" title="Imprimir o guardar como PDF"${r.canciones.length ? '' : ' disabled'}>Imprimir</button><button type="button" id="ed">Editar</button><button type="button" id="del">Borrar</button></div>
+    <button type="button" id="pr" title="Imprimir o guardar como PDF"${sinNotas(r.canciones).length ? '' : ' disabled'}>Imprimir</button><button type="button" id="ed">Editar</button><button type="button" id="del">Borrar</button></div>
   <div id="ask" class="askwrap"></div>
   <ol class="list setlist">${rows || '<li class="empty">Sin canciones todavía. Tocá “Editar” para agregarlas.</li>'}</ol>
   ${r.registrada ? '<p class="hint reg">✓ Anotada en el historial de la planilla.</p>' : ''}`;
@@ -1664,9 +1703,16 @@ function openSes(r) {
   $$('[data-o]').forEach(b => b.onclick = () => go(`#/reunion/${r.id}/${b.dataset.o}`));
   $('#pr').onclick = () => {
     const mus = P.modos[r.id] === 'm';
-    const hojas = r.canciones.filter(itemOk).map(c => hojaImpresa(c, mus)).join('');
+    // Las notas de la reunión van arriba de la canción que sigue (o al final de la última), solo con el ojito abierto.
+    let pre = '', hojas = '';
+    for (const c of r.canciones) {
+      if (esNota(c)) { if (P.verNotas !== false) pre += `<p class="pnota">📝 ${esc(c.nota)}</p>`; continue; }
+      if (!itemOk(c)) continue; hojas += hojaImpresa(c, mus, pre); pre = '';
+    }
+    if (pre) hojas = hojas.replace(/<\/div><\/article>$/, '</div>' + pre + '</article>');
     imprimir(hojas, encabezadoSes(r), encabezadoSes(r));
   };
+  $('#ojo') && ($('#ojo').onclick = () => { P.verNotas = P.verNotas === false; savePrefs(); const y = scrollY; openSes(r); scrollTo(0, y); $('#ojo')?.focus(); });
   $('#sm2').onclick = () => { P.modos[r.id] = P.modos[r.id] === 'm' ? 'c' : 'm'; savePrefs(); const y = scrollY; openSes(r); scrollTo(0, y); fundir($('.setlist'), 'k-in'); };
   // soloDuenio: borrar sin clave es solo del Dueño (SPEC §13.1); un Administrador escribe la clave como cualquiera.
   const ask = (what, run, soloDuenio) => {
@@ -1700,9 +1746,9 @@ function openSes(r) {
 // Hoja como los documentos de la iglesia: "Nombre [Tono]" centrado, en una línea; sin otros datos.
 // Encabezado de cada hoja al imprimir una reunión: su nombre; si no trae la fecha, " - dd-mm-aaaa".
 const encabezadoSes = r => { const n = nombreSes(r); return /\d{1,2}[-/]\d{1,2}[-/]\d{2,4}/.test(n) ? n : `${n} - ${fmt(r.fecha)}`; };
-function hojaImpresa(item, mus) {
+function hojaImpresa(item, mus, pre = '') {
   const { rows, kd } = sheetRows(item, mus);
-  return `<article class="phoja"><h2>${esc(tituloItem(item))} [${esc(kd)}]</h2><div class="lines ${mus ? '' : 'singer'}">${rows}</div></article>`;
+  return `<article class="phoja">${pre}<h2>${esc(tituloItem(item))} [${esc(kd)}]</h2><div class="lines ${mus ? '' : 'singer'}">${rows}</div></article>`;
 }
 // Alto de la hoja: A4 o carta (se usa el menor de los dos para que entre en ambos). El margen de 9 mm lo pone
 // el padding de .phoja, que ya está incluido en scrollHeight.
@@ -1879,7 +1925,10 @@ function editSes(r) {
     const N = (c.canciones || []).map(x => (songBy(x.id) || {}).titulo).filter(Boolean);
     return `<span class="edt med">${N.map((n, k) => `<span class="nm">${k ? '+ ' : ''}${esc(n)}</span>`).join('')}<small class="medtag">Medley</small></span>`;
   };
-  let nv = 0; const rows = r.canciones.map((c, i) => { if (!itemOk(c)) return ''; nv++;
+  const herr = i => `<span class="tools"><button type="button" data-up="${i}" aria-label="Subir"${i ? '' : ' disabled'}>▲</button><button type="button" data-dn="${i}" aria-label="Bajar"${i < r.canciones.length - 1 ? '' : ' disabled'}>▼</button><button type="button" data-rm="${i}" aria-label="Quitar">✕</button></span>`;
+  let nv = 0; const rows = r.canciones.map((c, i) => {
+    if (esNota(c)) return `<li class="ed ednota"><div class="edh"><button type="button" class="edn" data-ni="${i}" aria-label="Editar nota: ${esc(tituloNota(c.nota))}"><span class="num">📝</span><span class="edt">${esc(tituloNota(c.nota))}</span></button>${herr(i)}</div></li>`;
+    if (!itemOk(c)) return ''; nv++;
     // Tocar el nombre abre el editor de partes (el renglón de tono y Dirige no abre nada).
     return `<li class="ed"><div class="edh"><button type="button" class="edn" data-pa="${i}" aria-label="${esc(tituloItem(c))}: ordenar partes"><span class="num">${nv}</span>${nombreFila(c)}${ICON.chev}</button><span class="tools">
       <button type="button" data-up="${i}" aria-label="Subir"${i ? '' : ' disabled'}>▲</button><button type="button" data-dn="${i}" aria-label="Bajar"${i < r.canciones.length - 1 ? '' : ' disabled'}>▼</button><button type="button" data-rm="${i}" aria-label="Quitar">✕</button></span></div>
@@ -1889,7 +1938,7 @@ function editSes(r) {
   <ol class="list">${rows || '<li class="empty">Agregá la primera canción con el buscador.</li>'}</ol>
   <div class="form"><label>Agregar canción<input id="ad" type="search" autocomplete="off" placeholder="Buscar por nombre, frase o director"></label>
     <ul class="list sugg" id="sg"></ul>
-    <button type="button" id="mb" aria-expanded="false">Crear medley</button>
+    <div class="edr"><button type="button" id="mb" aria-expanded="false">Crear medley</button><button type="button" id="nn">+ Nota</button></div>
     <div class="medbox" id="mbx" hidden>
       <p class="hint">Elegí dos o más canciones. El orden se cambia arrastrando ≡, también después en el editor de partes.</p>
       <ol class="medsel" id="mbl"></ol>
@@ -1900,7 +1949,7 @@ function editSes(r) {
     </div>
     <button type="button" class="primary" id="ok">Listo</button></div>`;
   // Al redibujar, cada fila se desliza desde donde estaba (ver moverFilas). filas = las canciones tal como se dibujaron.
-  const filas = r.canciones.slice(), idx = li => { const b = li.querySelector('[data-pa]'); return b ? +b.dataset.pa : -1; };
+  const filas = r.canciones.slice(), idx = li => { const b = li.querySelector('[data-pa],[data-ni]'); return b ? +(b.dataset.pa ?? b.dataset.ni) : -1; };
   const re = () => {
     const A = medirFilas($('ol.list'), li => filas[idx(li)]), fr = $('.form')?.getBoundingClientRect();
     persist(r); const y = scrollY; editSes(r); scrollTo(0, y);
@@ -1915,6 +1964,10 @@ function editSes(r) {
   $$('[data-q]').forEach(x => wirePerson(x, v => { const c = r.canciones[+x.dataset.q]; c.quien = v; persist(r);
     const p = $(`[data-sp="${x.dataset.q}"]`); if (p) p.innerHTML = sugItem(c); }));
   $$('[data-pa]').forEach(b => b.onclick = () => go(`#/reunion/${r.id}/editar/${b.dataset.pa}`));
+  // Notas de la reunión: se escriben en una hoja; vacía = se quita. "+ Nota" la agrega al final (se mueve con ▲ ▼).
+  $$('[data-ni]').forEach(b => b.onclick = () => { const c = r.canciones[+b.dataset.ni];
+    hojaTexto('Nota de la reunión', c.nota, 1000, 'La primera línea es el título; lo demás se ve al tocarla. Vacía, se quita.', t => { if (t) c.nota = t; else r.canciones.splice(+b.dataset.ni, 1); re(); }); });
+  $('#nn').onclick = () => hojaTexto('Nota de la reunión', '', 1000, 'La primera línea es el título (ej.: “Lectura”); abajo, lo que se dice o se lee. Después la movés con ▲ ▼.', t => { if (t) { r.canciones.push({ nota: t }); re(); } });
   const ad = $('#ad'), sg = $('#sg');
   // Al tocar el buscador aparece la lista completa; al escribir se va filtrando.
   const showSg = () => {
@@ -2102,18 +2155,32 @@ function parts(r, i, abrirTono) {
   const agregar = medley
     ? ids.filter(id => SG[id]).map(id => `<optgroup label="${esc(tituloDe(id))}">${ABde(id).filter(b => b.has).map(b => `<option value="${esc(id)}|${b.id}">${esc((b.label || '(inicio)') + ' — ' + (letraDe(id, b.id)[0] || 'instrumental'))}</option>`).join('')}</optgroup>`).join('')
     : ABde(c.id).filter(b => b.has).map(b => `<option value="${esc(c.id)}|${b.id}">${esc((b.label || '(inicio)') + ' — ' + (letraDe(c.id, b.id)[0] || 'instrumental'))}</option>`).join('');
+  // Renglones de dinámica: slot j = antes de la parte j (e.dinAntes); slot n = al final (c.dinFin). ▲ ▼ los mueven de a un
+  // lugar, cruzando partes; tocarlos los edita o quita.
+  const slot = (j, crear) => { const o = j < c.arr.length ? c.arr[j] : c, k = j < c.arr.length ? 'dinAntes' : 'dinFin';
+    if (crear && !o[k]) o[k] = []; return o[k] || []; };
+  const limpiarSlot = j => { const o = j < c.arr.length ? c.arr[j] : c, k = j < c.arr.length ? 'dinAntes' : 'dinFin'; if (o[k] && !o[k].length) delete o[k]; };
+  const nDl = () => { let n = 0; for (let j = 0; j <= c.arr.length; j++) n += slot(j).length; return n; };
+  let pos = 0;
+  const dlEd = j => { const L = slot(j); if (!j) pos = 0; return L.length ? `<div class="dled">${L.map((t, k) => { const q = pos++;
+    return `<div class="dlr"><button type="button" class="dinb dlt" data-dl="${j}.${k}">▸ ${esc(t)}</button><button type="button" data-dlu="${j}.${k}" aria-label="Subir"${q ? '' : ' disabled'}>▲</button><button type="button" data-dld="${j}.${k}" aria-label="Bajar"${q < nDl() - 1 ? '' : ' disabled'}>▼</button></div>`; }).join('')}</div>` : ''; };
+  const moverDl = (j, k, d) => { const L = slot(j, true), [t] = L.splice(k, 1);
+    if (d < 0) { if (k > 0) L.splice(k - 1, 0, t); else slot(j - 1, true).push(t); }
+    else { if (k < L.length) L.splice(k + 1, 0, t); else slot(j + 1, true).unshift(t); }
+    for (let x = 0; x <= c.arr.length; x++) limpiarSlot(x); re(); };
   const MANIJA = '<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h12"/></svg>';
   app.innerHTML = `${back()}<h2 class="title">${esc(tituloItem(c))}</h2><p class="meta">${medley ? 'Medley · ' : ''}Orden de las partes</p>
   <div class="modbox"><label class="sw"><input type="checkbox" id="mo"${modul ? ' checked' : ''}${medley ? ' disabled' : ''}> Modulante</label><p class="hint">${medley ? 'Un medley siempre permite cambiar de tono entre partes' : 'Permite cambiar de tono entre partes'}</p>
     <div class="edr"><label>Tono de inicio<select id="ti">${opts(c.tono || tonoInicial(primera), '')}</select></label></div></div>
-  <ol class="pl">${c.arr.map((e, j) => `<li class="pc${PT[j].transicion ? ' tr' : ''}">${cancionDe(j)}
+  <ol class="pl">${c.arr.map((e, j) => `<li class="pc${PT[j].transicion ? ' tr' : ''}">${dlEd(j)}${cancionDe(j)}
     <button type="button" class="h" data-h="${j}" aria-label="Mover ${esc(nom(e))} (flechas arriba y abajo)">${MANIJA}</button>
     <div class="t"><b>${esc(nom(e))}</b><button type="button" class="rp${rOf(e) > 1 ? ' mas' : ''}" data-r="${j}" aria-haspopup="true" aria-expanded="false" aria-label="Repeticiones: ${rOf(e)}">x${rOf(e)}</button></div>
     ${chip(j)}<button type="button" class="m" data-o="${j}" aria-haspopup="true" aria-expanded="false" aria-label="Más opciones de ${esc(nom(e))}">⋯</button>
     <button type="button" class="pv" data-v="${j}" aria-expanded="false">${esc(letra(e)[0] || 'Sin letra (instrumental)')}</button>
-    ${nota(j)}
+    ${nota(j)}${e.din ? `<button type="button" class="dinb dinp" data-dn2="${j}">▸ ${esc(e.din)}</button>` : ''}
     <div class="pvb" hidden><div class="pvb-in">${letra(e).map(t => `<div>${esc(t)}</div>`).join('') || '<div>Sin letra (instrumental)</div>'}</div></div></li>`).join('')}</ol>
-  <div class="form"><label>Agregar parte<select id="ap"><option value="">Elegir…</option>${agregar}</select></label>
+  ${dlEd(c.arr.length)}
+  <div class="form"><button type="button" class="dinb" id="dinn">+ Renglón de dinámica</button><label>Agregar parte<select id="ap"><option value="">Elegir…</option>${agregar}</select></label>
     ${modul ? `<label>+ Agregar sección (copia de una parte, con tono nuevo)<select id="as"><option value="">Elegir…</option>${secciones.map(([e, j]) => `<option value="${j}">${esc(nom(e) + ' — ' + PT[j].tono)}</option>`).join('')}</select></label>` : ''}
     <button type="button" id="rs">Volver al orden original</button><button type="button" class="primary" id="ok">Listo</button></div>`;
   // En un medley, el orden de las canciones (y el nombre "A + B + C") sigue a la primera parte de cada una.
@@ -2130,9 +2197,21 @@ function parts(r, i, abrirTono) {
   $('#rs').onclick = () => { c.arr = baseArr(); re(); };
   $('#ok').onclick = async () => { await colaGuardar; go('#/reunion/' + r.id + '/editar', 'back'); };
   // La copia va sin pid: el motor le da uno nuevo (y la app lo toma al guardar).
-  const copia = j => { const x = { ...c.arr[j] }; delete x.pid; return x; };
+  const copia = j => { const x = { ...c.arr[j] }; delete x.pid; delete x.din; delete x.dinAntes; return x; };
+  // Dinámicas (prueba-guia): en el título de una parte, o renglón propio; vacía = se quita.
+  const dinDe = (o, nomb) => hojaTexto(`Dinámica en el título de ${nomb}`, o.din || '', 140,
+    'Va al lado del título de la parte. La ven todos, en Cantante y Músico.', t => { if (t) o.din = t; else delete o.din; re(); });
+  const renglon = (j, k) => hojaTexto('Renglón de dinámica', k == null ? '' : slot(j)[k], 140,
+    k == null ? 'Va en su propio renglón. Después lo movés con ▲ ▼ (al principio, entre partes o al final).' : 'La ven todos, en Cantante y Músico.',
+    t => { const L = slot(j, true); if (k == null) { if (t) L.push(t); } else if (t) L[k] = t; else L.splice(k, 1); limpiarSlot(j); re(); });
   $('#mo').onchange = e => { if (medley) return; c.modulante = e.target.checked; re(); };
   $('#ti').onchange = e => { cambiarInicio(c, e.target.value); re(); };
+  $('#dinn').onclick = () => renglon(c.arr.length);
+  const jk = b => b.split('.').map(Number);
+  $$('[data-dl]').forEach(b => b.onclick = () => renglon(...jk(b.dataset.dl)));
+  $$('[data-dlu]').forEach(b => b.onclick = () => moverDl(...jk(b.dataset.dlu), -1));
+  $$('[data-dld]').forEach(b => b.onclick = () => moverDl(...jk(b.dataset.dld), 1));
+  $$('[data-dn2]').forEach(b => b.onclick = () => { const e = c.arr[+b.dataset.dn2]; dinDe(e, nom(e)); });
   // "+ Agregar sección": copia de la parte elegida al final, medio tono arriba de la última parte.
   if ($('#as')) $('#as').onchange = e => { const j = +e.target.value; if (e.target.value === '' || !c.arr[j]) return;
     const x = copia(j), ult = [...PT].reverse().find(o => !o.transicion); delete x.mostrar;
@@ -2176,12 +2255,16 @@ function parts(r, i, abrirTono) {
     });
   });
   // Borrar una parte (deslizando a la izquierda o desde ⋯): sin confirmación, con "Deshacer".
-  const borrarParte = j => { const [x] = c.arr.splice(j, 1); re(); avisoDeshacer('Parte borrada', () => { c.arr.splice(j, 0, x); re(); }); };
+  // Los renglones de dinámica de una parte borrada pasan a la siguiente (o al final); Deshacer los devuelve.
+  const borrarParte = j => { const [x] = c.arr.splice(j, 1), m = (x.dinAntes || []).length; if (m) slot(j, true).unshift(...x.dinAntes); re();
+    avisoDeshacer('Parte borrada', () => { if (m) { slot(j).splice(0, m); limpiarSlot(j); } c.arr.splice(j, 0, x); re(); }); };
   deslizar($$('.pl > .pc'), borrarParte);
   // ⋯: Duplicar, Mostrar igual (solo donde corresponde) y Quitar.
   $$('[data-o]').forEach(btn => btn.onclick = () => {
     const j = +btn.dataset.o, e = c.arr[j], mi = mostrarDe(e, j);
-    pop(btn, 'menu', `<button type="button" data-a="dup">Duplicar</button>${mi}<div class="sep"></div><button type="button" class="del" data-a="del">Quitar</button>`, (p, cerrar) => {
+    pop(btn, 'menu', `<button type="button" data-a="din">Dinámica en el título…</button><button type="button" data-a="dla">Renglón de dinámica arriba…</button><button type="button" data-a="dup">Duplicar</button>${mi}<div class="sep"></div><button type="button" class="del" data-a="del">Quitar</button>`, (p, cerrar) => {
+      p.querySelector('[data-a="din"]').onclick = () => { cerrar(); dinDe(e, nom(e)); };
+      p.querySelector('[data-a="dla"]').onclick = () => { cerrar(); renglon(j); };
       p.querySelector('[data-a="dup"]').onclick = () => { cerrar(); c.arr.splice(j + 1, 0, copia(j)); re(); };
       p.querySelector('[data-a="del"]').onclick = () => { cerrar(); borrarParte(j); };
       const x = p.querySelector('[data-mi]'); if (x) x.onchange = () => { if (x.checked) e.mostrar = true; else delete e.mostrar; cerrar(); re(); };

@@ -25,6 +25,23 @@ export function demoSeed(songs) {
     reuniones.push({ id: 'ej1', nombre: 'Domingo 29-11-2026', fecha: '2026-11-29', director: 'Camilo', clave: '1234',
       canciones: [{ id: 'quien-mas', tono: 'G', quien: 'Camilo', arr: qa2 }, { id: 'roca-firme', tono: 'A', quien: 'Virgi', arr: defArr(r) }] });
   }
+  // prueba-guia: notas de la reunión entre canciones y dinámicas por canción (dos directores).
+  const a = by('a-ti-me-rindo'), al = by('alaba'), t = by('tumbas-a-jardines');
+  if (a && al && t) {
+    const aa = defArr(a), ia = aa.findIndex(e => /coro/i.test(e.label));
+    const j = ia >= 0 ? ia : Math.min(1, aa.length - 1); aa[j] = { ...aa[j], din: 'Solo batería y voz' };
+    aa[0] = { ...aa[0], dinAntes: ['La intro arranca solo piano'] };
+    if (aa.length > 2) aa[2] = { ...aa[2], dinAntes: ['Entra toda la banda'] };
+    reuniones.push({ id: 'ej-guia', nombre: 'Domingo 13-12-2026', fecha: '2026-12-13', director: 'Raquel', clave: '1234', canciones: [
+      { nota: 'Bienvenida y oración' },
+      { id: 'a-ti-me-rindo', tono: 'G', quien: 'Raquel', dinFin: ['Final solo piano y voz'], arr: aa },
+      { nota: 'Lectura: Juan 3:16\nSe lee Juan 3:16 y se habla del amor de Dios. Raquel invita a orar en parejas antes de la siguiente canción.' },
+      { nota: 'Se ora' },
+      { id: 'alaba', tono: 'G', quien: 'Camilo', arr: defArr(al).map((e, k) => k ? e : { ...e, dinAntes: ['Arranca toda la banda'] }) },
+      { nota: 'Versículo y ministración mientras arranca la siguiente' },
+      { id: 'tumbas-a-jardines', tono: 'C', quien: 'Camilo', arr: defArr(t) },
+    ] });
+  }
   const registro = [
     { f: '2025-08-24', id: 'tumbas-a-jardines', t: 'B', q: '' },
     { f: '2026-05-31', id: 'tumbas-a-jardines', t: 'C', q: '' },
