@@ -397,7 +397,31 @@ function conDatos_(s, d) {
 }
 // "Actualizar" (fresco) vuelve a leer también los datos de la app (datos-canciones.json), no solo la planilla.
 function cancioneroConDatos_(ig, fresco) { if (fresco) cacheDel_(ck_(ig, 'datos-canciones')); const d = medir_('datos', () => datosCanciones_(ig)); const c = cancionero_(ig), P = datosPlanilla_(ig, fresco);
-  return medir_('mezclar', () => conPlanilla_(c.map(s => conDatos_(s, d)), P)); }
+  const N = novedades_(ig);
+  return medir_('mezclar', () => conPlanilla_(c.map(s => conDatos_(s, d)), P).map(s => N[s.id] ? Object.assign({}, s, { nov: N[s.id] }) : s)); }
+
+// ---------- Novedades del Inicio (07-12-2026, app v160) ----------
+// Canciones nuevas (carga aprobada o Word nuevo) o actualizadas (corregidas, editadas, Word cambiado) en los últimos
+// 3 días, iguales para todos. A cada canción le llega { tipo: 'nueva'|'actualizada', f: ISO } en "nov".
+const NOV_DIAS_ = 3;
+function novedadesLista_(ig) {
+  const lim = Date.now() - NOV_DIAS_ * 864e5;
+  return leerJson_(datos_(ig), 'novedades.json', []).filter(x => Date.parse(x.f) > lim);
+}
+function novedades_(ig) {
+  const k = ck_(ig, 'novedades'); let N = cacheGet_(k);
+  if (!N) { N = {}; novedadesLista_(ig).forEach(x => { if (!N[x.id]) N[x.id] = { tipo: x.tipo, f: x.f }; }); cachePut_(k, N); }
+  return N;
+}
+/** Anota una novedad (la más nueva va primero). Una canción nueva que después se corrige sigue siendo "nueva". */
+function anotarNovedad_(ig, id, tipo) {
+  if (!id) return;
+  try {
+    const L = novedadesLista_(ig), prev = L.find(x => x.id === id);
+    const n = [{ id, tipo: prev && prev.tipo === 'nueva' ? 'nueva' : tipo, f: new Date().toISOString() }].concat(L.filter(x => x.id !== id)).slice(0, 50);
+    escribirJson_(datos_(ig), 'novedades.json', n); cacheDel_(ck_(ig, 'novedades'));
+  } catch (e) { /* una novedad que no se anota no frena lo que se estaba guardando */ }
+}
 
 // ---------- Datos de la planilla (pestaña Canciones) ----------
 // Se leen al pedir las canciones, con 10 minutos de caché (antes 1; 29-11-2026): no hace falta reimportar (SPEC §5, 28-11-2026).

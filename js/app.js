@@ -2,7 +2,7 @@
 import { LocalDataSource, ClaveError } from './datasource.js';
 import { ApiDataSource } from './apidatasource.js';
 import { CONFIG } from './config.js';
-import { demoSeed } from './demo.js';
+import { demoSeed, demoNovedades } from './demo.js';
 import { KEYS, keyAt, shiftTo, keyOption, showKey, transposer, tonosDelItem, tonoMas, intervalo, enTonos, tituloTransportado, CHORD, sugerirTono } from './music.js';
 import { lineasATexto, textoALineas, chordy, juntarAcordes, cambiosAlGuardar } from './texto.js';
 import { prepare, blocksOf, contenidoDe, SUBA, defArr, isDefArr, mismoOrden, variantesDe, blockText, norm, base, rOf, labOf, summary, historyOf, search, fmt, isoOf } from './songs.js';
@@ -15,7 +15,7 @@ const qs = new URLSearchParams(location.search);
 const IGLESIA = qs.get('c') || CONFIG.iglesia;
 // La copia de prueba (…/cancionero-prueba/) es siempre demo: nunca habla con el motor ni con el Drive.
 const DEMO = location.pathname.startsWith('/cancionero-prueba/') || qs.has('demo') || !IGLESIA || !CONFIG.motor[CONFIG.entorno];
-const ds = DEMO ? new LocalDataSource({ seedFn: demoSeed }) : new ApiDataSource({ url: CONFIG.motor[CONFIG.entorno], iglesia: IGLESIA });
+const ds = DEMO ? new LocalDataSource({ seedFn: demoSeed, novFn: demoNovedades }) : new ApiDataSource({ url: CONFIG.motor[CONFIG.entorno], iglesia: IGLESIA });
 
 // ---------- Estado ----------
 const prefs = (() => { try { return JSON.parse(localStorage.getItem('cancionero:prefs') || '{}'); } catch (e) { return {}; } })();
@@ -403,7 +403,7 @@ document.addEventListener('click', e => {
 });
 
 // ---------- Movimiento entre pantallas (SPEC §10; v78 29-11-2026, v79 30-11-2026) ----------
-// Abrir un elemento (canción de la lista, canción de la reunión, accesos del Inicio): la pantalla nueva crece desde lo
+// Abrir un elemento (canción de la lista, canción de la reunión): la pantalla nueva crece desde lo
 // que se tocó; al volver, se achica hacia el mismo lugar. Entrar a una reunión y Siguiente / Anterior: de costado.
 // Usa las View Transitions del navegador (Chrome / Android y Safari 18+; sin ellas, el cambio es instantáneo): el
 // navegador saca una foto de la pantalla vieja y de la nueva, y acá se mueven esas fotos solo con transform y opacity,
@@ -417,7 +417,7 @@ const SCROLLS = {};   // dónde estaba cada lista al abrir algo: al volver, la l
 const num = x => /^\d+$/.test(x || '');
 function movimiento(de, a) {
   const D = segs(de), A = segs(a), q = x => CSS.escape(x);
-  const ini = x => !x.length || x[0] === 'inicio', acceso = x => x.length === 1 && (x[0] === 'canciones' || x[0] === 'reuniones');
+  const ini = x => !x.length || x[0] === 'inicio';
   const lista = x => ini(x) || (x.length === 1 && (x[0] === 'reuniones' || x[0] === 'historial'));
   const reu = x => x[0] === 'reunion' && x.length === 2, cancionReu = x => x[0] === 'reunion' && x.length === 3 && num(x[2]);
   if (D[0] === 'canciones' && D.length === 1 && A[0] === 'cancion') return { t: 'abrir', sel: `[data-id="${q(A[1])}"]` };
@@ -427,8 +427,6 @@ function movimiento(de, a) {
   // Pestañas de abajo (v159): de costado, según el orden de la barra (Inicio · Canciones · Reuniones · Ajustes).
   const tab = x => x.length <= 1 ? ['inicio', 'canciones', 'reuniones', 'ajustes'].indexOf(x[0] || 'inicio') : -1, td = tab(D), ta = tab(A);
   if (td >= 0 && ta >= 0 && td !== ta) return { t: ta > td ? 'izq' : 'der' };
-  if (ini(D) && acceso(A)) return { t: 'abrir', sel: `a.tile[href="#/${A[0]}"]` };
-  if (ini(A) && acceso(D)) return { t: 'volver', sel: `a.tile[href="#/${D[0]}"]` };
   // Historial: crece desde el botón flotante de Reuniones y al volver se achica hacia él.
   if (D.length === 1 && D[0] === 'reuniones' && A.length === 1 && A[0] === 'historial') return { t: 'abrir', sel: '#fab-hist' };
   if (A.length === 1 && A[0] === 'reuniones' && D.length === 1 && D[0] === 'historial') return { t: 'volver', sel: '#fab-hist' };
@@ -747,8 +745,6 @@ const ICON = {
   piano: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="2.5"/><path d="M8.8 14v6M15.2 14v6"/><rect class="bk" x="7.3" y="4" width="3" height="10" rx=".6"/><rect class="bk" x="13.7" y="4" width="3" height="10" rx=".6"/></svg>',
   search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
   chev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
-  nota: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>',
-  cal: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
   reloj: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>',
   // Historial (botón flotante de Reuniones, v89): calendario con una marca de "ya pasó".
   hist: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M8.5 15.5l2.5 2.5 4.5-4.5"/></svg>',
@@ -760,7 +756,7 @@ const modeChooser = () => `<div class="mode">
   <button type="button" data-mode="m">${ICON.piano}<span class="mode-t">Músico</span><small>Toco: acordes y cambio de tono</small></button></div>`;
 
 // ---------- Inicio (nivel 0) ----------
-// Arriba, dos accesos grandes (Canciones y Reuniones); abajo, la próxima reunión, que se toca y entra directo.
+// La próxima reunión (se toca y entra directo) y, abajo, las novedades. Canciones y Reuniones están en la barra de abajo.
 const proxima = () => { const today = isoOf(new Date()); return [...SES].filter(r => r.fecha >= today).sort((a, b) => a.fecha.localeCompare(b.fecha))[0]; };
 function inicio() {
   contarRevisiones();
@@ -775,10 +771,10 @@ function inicio() {
       <span class="next-songs">${sinNotas(next.canciones).slice(0, 5).map(c => `<span><i>${esc(c.tono)}</i>${esc(tituloItem(c))}</span>`).join('')}
         ${sinNotas(next.canciones).length > 5 ? `<span class="more">y ${sinNotas(next.canciones).length - 5} más</span>` : ''}${sinNotas(next.canciones).length ? '' : '<span class="more">Todavía sin canciones</span>'}</span>
       <span class="next-go">Abrir la reunión ${ICON.chev}</span></button>` : '';
-  // v157: sin los accesos (están en la barra de abajo). Abajo de la reunión, lo nuevo o actualizado (ver anotarNovedades).
-  const nov = NOVEDADES.filter(n => songBy(n.id)).slice(0, 8);
+  // v157: sin los accesos (están en la barra de abajo). Abajo de la reunión, lo nuevo o actualizado (ver novedades).
+  const nov = novedades().slice(0, 8);
   app.innerHTML = !hero && !nov.length ? '<p class="vacio-ini">No hay nada que ver aquí.</p>' : `${hero}
-  ${nov.length ? `<h3 class="novh">Novedades</h3><ul class="nov">${nov.map(n => `<li><a href="#/cancion/${esc(n.id)}"><span><b>${esc(songBy(n.id).titulo)}</b><small>${n.tipo === 'nueva' ? 'Canción nueva' : 'Canción actualizada'}</small></span><time>${esc(cuandoNov(n.f))}</time></a></li>`).join('')}</ul>` : ''}`;
+  ${nov.length ? `<h3 class="novh">Novedades</h3><ul class="nov">${nov.map(s => `<li><a href="#/cancion/${esc(s.id)}"><span><b>${esc(s.titulo)}</b><small>${s.nov.tipo === 'nueva' ? 'Canción nueva' : 'Canción actualizada'}</small></span><time>${esc(cuandoNov(s.nov.f))}</time></a></li>`).join('')}</ul>` : ''}`;
   $('#next') && ($('#next').onclick = () => { desdeInicio(next.id); go('#/reunion/' + next.id); });
 }
 
@@ -2569,13 +2565,13 @@ function activarBorrar(s) {
 // Dueño y Administrador: las cargas sin revisar (publicadas, solo letra y no publicadas) y los pedidos de borrar.
 // Cada carga: ver la canción, ver el texto como se pegó, Corregir (abre el armador con lo pegado), Aprobar o Rechazar
 // (motivo opcional, que ve quien la cargó). Aprobar saca "Nueva · sin revisar"; rechazar la saca de la app.
-// El numerito (cuántas hay) va en el botón de Ajustes del Inicio y en Ajustes.
+// El numerito (cuántas hay) va en la pestaña Ajustes de la barra de abajo y en Ajustes.
 let REV_N = 0, REV_AT = 0, CORRIGE = null;
 const ESTADO_CARGA = { publicada: 'Publicada', 'solo-letra': 'Publicada solo con la letra', guardada: 'No publicada (no se leyó la letra)' };
 function pintarNumerito() {
-  const g = document.querySelector('.gear'); if (!g) return;
+  const g = document.querySelector('[data-tab="ajustes"]'); if (!g) return;   // v160: en la pestaña Ajustes de la barra (antes, el engranaje)
   let n = g.querySelector('.rvn');
-  if (!REV_N) { n && n.remove(); return; }
+  if (!REV_N) { n && n.remove(); g.removeAttribute('aria-label'); return; }
   if (!n) { n = document.createElement('span'); n.className = 'rvn'; g.append(n); }
   n.textContent = REV_N > 99 ? '99+' : REV_N;
   g.setAttribute('aria-label', `Ajustes (${REV_N} revisiones pendientes)`);
@@ -3240,26 +3236,14 @@ function aplicar(songs, reg, ses, pers) {
   SONGS = prepare(songs.concat(extra));
   REG = reg; SES = ses; PERS = pers;
   armarGrupos();
-  anotarNovedades();
 }
-// Novedades del Inicio (v157): el motor no guarda cuándo se aprobó o se corrigió cada canción, así que cada teléfono
-// compara lo que llega con lo que ya tenía (una huella por canción) y anota las que aparecen o cambian.
-// shortcut: solo ve lo que cambió desde que se abrió la app en este teléfono; si se quiere igual para todos, que lo mande el motor.
-let NOVEDADES = (() => { try { return JSON.parse(localStorage.getItem('cancionero:novedades')) || []; } catch (e) { return []; } })();
-const huella = s => { const t = JSON.stringify([s.titulo, s.tono, s.lineas]); let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return h; };
-function anotarNovedades() {
-  if (DEMO) return;
-  let prev = null; try { prev = JSON.parse(localStorage.getItem('cancionero:huellas')); } catch (e) {}
-  const H = {}, hoy = isoOf(new Date());
-  SONGS.filter(s => !s.verDe && s.estado !== 'nueva').forEach(s => { H[s.id] = huella(s); });   // sin revisar no cuenta: recién al aprobarla
-  if (prev) Object.keys(H).forEach(id => { if (prev[id] === H[id]) return;
-    NOVEDADES = [{ id, tipo: prev[id] == null ? 'nueva' : 'actualizada', f: hoy }, ...NOVEDADES.filter(n => n.id !== id)]; });
-  const lim = isoOf(new Date(Date.now() - 30 * 864e5));
-  NOVEDADES = NOVEDADES.filter(n => n.f >= lim).slice(0, 20);
-  try { localStorage.setItem('cancionero:huellas', JSON.stringify(H)); localStorage.setItem('cancionero:novedades', JSON.stringify(NOVEDADES)); } catch (e) {}
-}
-const cuandoNov = f => { const d = Math.round((new Date(isoOf(new Date()) + 'T00:00') - new Date(f + 'T00:00')) / 864e5);
-  return d <= 0 ? 'hoy' : d === 1 ? 'ayer' : fmt(f).slice(0, 5); };
+// Novedades del Inicio (v160): las manda el motor en cada canción ("nov": { tipo, f }), iguales para todos, de los
+// últimos 3 días; la más nueva arriba. Sin revisar no cuenta (aparece recién al aprobarla).
+const NOV_DIAS = 3;
+const novedades = () => { const lim = Date.now() - NOV_DIAS * 864e5;
+  return SONGS.filter(s => s.nov && !s.verDe && s.estado !== 'nueva' && Date.parse(s.nov.f) > lim).sort((a, b) => b.nov.f.localeCompare(a.nov.f)); };
+const cuandoNov = f => { const d = Math.round((new Date(isoOf(new Date()) + 'T00:00') - new Date(isoOf(new Date(f)) + 'T00:00')) / 864e5);
+  return d <= 0 ? 'hoy' : d === 1 ? 'ayer' : 'hace ' + d + ' días'; };
 
 // Pantalla siempre encendida (v157, Ajustes): pide al navegador que no apague la pantalla mientras la app esté a la vista.
 let LOCK = null;
