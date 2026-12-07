@@ -105,6 +105,15 @@
         ],
         "createdAt": "2026-12-07T00:47:41.115Z",
         "reason": "Claude: el pedido exige tipografía propia por dirección"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "prototipos-diseno/cuaderno.html"
+        ],
+        "createdAt": "2026-12-07T00:48:36.911Z",
+        "reason": "Claude: es el lomo del cuaderno en el marco del celular, intencional de la dirección"
       }
     ]
   }
