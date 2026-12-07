@@ -847,10 +847,12 @@ body:not([data-screen="ajustes"]) .status { display: none; }
 .tabbar { display: none; }
 body:is([data-screen="inicio"], [data-screen="c"], [data-screen="r"], [data-screen="ajustes"]) .tabbar {
   display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--card); border-top: 1px solid var(--line);
-  padding: 6px max(var(--gut), env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom)); justify-content: center; }
-body:is([data-screen="inicio"], [data-screen="c"], [data-screen="r"], [data-screen="ajustes"]) { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
-.tabbar a { flex: 1; max-width: 160px; display: grid; justify-items: center; gap: 2px; padding: 6px 0; color: var(--mute); text-decoration: none; font-size: 12px; font-weight: 600; -webkit-tap-highlight-color: transparent; border-radius: var(--r-btn); }
-.tabbar svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  padding: 2px max(var(--gut), env(safe-area-inset-left)) calc(2px + env(safe-area-inset-bottom)); justify-content: center; }
+body:is([data-screen="inicio"], [data-screen="c"], [data-screen="r"], [data-screen="ajustes"]) { padding-bottom: calc(54px + env(safe-area-inset-bottom)); }
+/* Lo que flota abajo (Historial, avisos) va arriba de la barra. */
+body:is([data-screen="inicio"], [data-screen="c"], [data-screen="r"], [data-screen="ajustes"]) :is(.fab:not(.arriba), .toast) { bottom: calc(68px + env(safe-area-inset-bottom)); }
+.tabbar a { flex: 1; max-width: 160px; display: grid; justify-items: center; gap: 1px; padding: 5px 0; color: var(--mute); text-decoration: none; font-size: 11px; font-weight: 600; -webkit-tap-highlight-color: transparent; border-radius: var(--r-btn); }
+.tabbar svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .tabbar a:focus-visible { outline: 3px solid var(--acc); outline-offset: -3px; }
 body[data-screen="inicio"] [data-tab="inicio"], body[data-screen="c"] [data-tab="c"], body[data-screen="r"] [data-tab="r"], body[data-screen="ajustes"] [data-tab="ajustes"] { color: var(--acc); }
 @media print { .tabbar { display: none !important; } }
