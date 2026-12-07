@@ -424,6 +424,9 @@ function movimiento(de, a) {
   if (A[0] === 'canciones' && A.length === 1 && D[0] === 'cancion') return { t: 'volver', sel: `[data-id="${q(D[1])}"]` };
   if (reu(D) && cancionReu(A) && A[1] === D[1]) return { t: 'abrir', sel: `[data-o="${A[2]}"]` };
   if (reu(A) && cancionReu(D) && A[1] === D[1]) return { t: 'volver', sel: `[data-o="${D[2]}"]` };
+  // Pestañas de abajo (v159): de costado, según el orden de la barra (Inicio · Canciones · Reuniones · Ajustes).
+  const tab = x => x.length <= 1 ? ['inicio', 'canciones', 'reuniones', 'ajustes'].indexOf(x[0] || 'inicio') : -1, td = tab(D), ta = tab(A);
+  if (td >= 0 && ta >= 0 && td !== ta) return { t: ta > td ? 'izq' : 'der' };
   if (ini(D) && acceso(A)) return { t: 'abrir', sel: `a.tile[href="#/${A[0]}"]` };
   if (ini(A) && acceso(D)) return { t: 'volver', sel: `a.tile[href="#/${D[0]}"]` };
   // Historial: crece desde el botón flotante de Reuniones y al volver se achica hacia él.

@@ -869,3 +869,6 @@ body[data-screen="inicio"] [data-tab="inicio"], body[data-screen="c"] [data-tab=
 .encd { display: flex; align-items: flex-start; gap: 10px; margin: 4px 0 14px; font-weight: 600; cursor: pointer; }
 .encd input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--acc); flex: none; }
 .encd small { display: block; font-weight: 400; color: var(--mute); font-size: 13px; }
+/* La barra no se mueve con la pantalla al cambiar de pestaña (v159). */
+.tabbar { view-transition-name: tabbar; }
+::view-transition-group(tabbar), ::view-transition-old(tabbar), ::view-transition-new(tabbar) { animation: none; }
