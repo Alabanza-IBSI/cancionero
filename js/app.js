@@ -1,3 +1,4 @@
+import './prefijo.js';
 // UI del cancionero. Solo usa `ds` (DataSource) para leer y guardar.
 import { LocalDataSource, ClaveError } from './datasource.js';
 import { ApiDataSource } from './apidatasource.js';
@@ -9,6 +10,7 @@ import { prepare, blocksOf, contenidoDe, SUBA, defArr, isDefArr, mismoOrden, var
 import { CONSERVA, OCULTAS, TITULOS } from './grupos.js';
 import { VISTA_CANCIONES, VISTA_REUNION } from './vista-tema.js';
 import { partirCancion } from './pegar.js';
+import { limpiarSitio } from './limpiar.js';
 
 // Motor real si hay iglesia (?c= o config) y no se pidió ?demo=1; si no, modo demo local.
 const qs = new URLSearchParams(location.search);
@@ -328,8 +330,22 @@ function esRecarga() {
   let ruta = null; try { ruta = sessionStorage.getItem(RUTA_KEY); } catch (e) {}
   return tipo === 'reload' && ruta != null;
 }
+// "Compartir → Cancionero" (share_target del manifest, GET): ?st=título&sx=texto&su=link. Se guarda en el borrador de
+// Cargar canción y se abre esa pantalla; la dirección queda sin esos datos. El link nunca se abre ni se busca.
+function compartido() {
+  const q = new URLSearchParams(location.search), st = q.get('st') || '', sx = (q.get('sx') || '').trim(), su0 = (q.get('su') || '').trim();
+  if (!q.has('st') && !q.has('sx') && !q.has('su')) return false;
+  ['st', 'sx', 'su'].forEach(k => q.delete(k));
+  const soloLink = /^https?:\/\/\S+$/.test(sx), su = su0 || (soloLink ? sx : '') || (/^https?:\/\/\S+$/.test(st.trim()) ? st.trim() : '');
+  const texto = soloLink ? '' : sx;
+  history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + '#/canciones/cargar');
+  if (!texto && !su) return false;
+  const B = leerCarga(); B.compartido = { texto, url: su }; guardarCarga();
+  return true;
+}
 function navInit() {
-  if (!esRecarga()) { desdeInicio(''); desdeRev(''); history.replaceState(null, '', location.pathname + location.search + INICIO); }
+  const comp = compartido();
+  if (!esRecarga()) { desdeInicio(''); desdeRev(''); history.replaceState(null, '', location.pathname + location.search + (comp ? '#/canciones/cargar' : INICIO)); }
   const h = location.hash || INICIO;
   if (history.state && history.state.nav) { NIVEL = history.state.d;   // recarga: el historial ya está armado
     if (history.state.capa) { IGNORAR++; history.back(); }               // se recargó con una ventana abierta: ya no está
@@ -2798,6 +2814,8 @@ function cuentasDuenio() {
 // El borrador queda en este teléfono (localStorage) hasta publicarlo o borrarlo. Publicar (fase 6): ver textoCanonico.
 const CARGA_KEY = 'cancionero.carga';
 const TIPOS_PARTE = ['Intro', 'Estrofa', 'Precoro', 'Coro', 'Puente', 'Inter', 'Final'];
+// Lo último que sacó el limpiador al reconocer ("Saqué N renglones") y el capo, si la página lo traía.
+let QUITADO = [], CAPO = null;
 const cargaNueva = () => ({ datos: { titulo: '', interprete: '', tono: '', bpm: '', link: '' }, partes: [], modo: 'm', forma: 'pegar', pegado: '', reconocido: false });
 let BORRADOR = null;
 const leerCarga = () => { if (CORRIGE) return CORRIGE; if (BORRADOR) return BORRADOR; try { BORRADOR = JSON.parse(localStorage.getItem(CARGA_KEY)); } catch (e) {} if (!BORRADOR || !Array.isArray(BORRADOR.partes)) BORRADOR = cargaNueva(); return BORRADOR; };
@@ -2883,9 +2901,9 @@ function tonoSugerido(C, todo) {
 
 function cargar() {
   setTabs(null); document.body.dataset.screen = 'cargar';
-  if (DEMO) { app.innerHTML = `${back()}<h2 class="title">Cargar canción</h2><p class="hint">En modo demo no se cargan canciones.</p>`; return; }
+  // Modo demo (prueba-cargar): se puede pegar y ver cómo queda; Publicar no manda nada.
   if (ADMIN && ADMIN.exp * 1000 < Date.now() + 60000) setAdmin(null);
-  if (!ADMIN) {
+  if (!ADMIN && !DEMO) {
     app.innerHTML = `${back()}<h2 class="title">Cargar canción</h2><section class="adm"><p class="hint">Para cargar una canción, iniciá sesión con tu cuenta de Google.</p>${GLOG_HTML}</section>`;
     if (!CONFIG.googleClientId) { $('#er').textContent = 'El ingreso con Google todavía no está configurado.'; return; }
     botonGoogle(() => { pedirRol().catch(() => {}); cargar(); });
@@ -2908,7 +2926,9 @@ function cargar() {
     </form>
     <div class="seg cgforma" role="radiogroup" aria-label="Cómo cargarla">${[['pegar', 'Pegar todo'], ['armar', 'Armar por partes']].map(([v, t]) => `<button type="button" role="radio" data-forma="${v}" aria-checked="${(C.forma || 'pegar') === v}">${t}</button>`).join('')}</div>
     <div id="cg-pegar"${(C.forma || 'pegar') === 'pegar' ? '' : ' hidden'}>
-      <p class="hint">Pegá la canción entera, con los títulos de las partes ([Coro], Estrofa 1:, CORO…) y los acordes arriba de la letra. Si el primer renglón es “Título [Tono]”, se usa como nombre y tono.</p>
+      <p class="hint">Pegá la canción entera, con los títulos de las partes ([Coro], Estrofa 1:, CORO…) y los acordes arriba de la letra. Si el primer renglón es “Título [Tono]”, se usa como nombre y tono. También podés pegarla tal como la copiás de La Cuerda, Cifra Club o Ultimate Guitar: se limpia sola.</p>
+      <div id="cg-comp" role="status"></div>
+      ${navigator.clipboard && navigator.clipboard.readText ? '<button type="button" id="cg-pegarbtn">Pegar</button>' : ''}
       <textarea class="actx cgtodo" id="cg-todo" rows="12" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Canción entera" placeholder="Pegá acá la canción">${esc(C.pegado || '')}</textarea>
       <button type="button" class="primary" id="cg-rec">Ver cómo queda</button>
       <div id="cg-res" role="status"></div>
@@ -3036,13 +3056,53 @@ function cargar() {
     const nom = nombresPartes(C.partes), res = $('#cg-res');
     if (!C.reconocido || !C.partes.length) { res.innerHTML = ''; return; }
     res.innerHTML = `<p class="hint">Reconocí ${C.partes.length === 1 ? '1 parte' : C.partes.length + ' partes'}: ${C.partes.map(p => esc(nom[p.id] + (p.rep > 1 ? ' x' + p.rep : '') + (p.de ? ' (repetida)' : ''))).join(' · ')}. Abajo, cómo queda.</p>
+      ${CAPO ? `<p class="hint">La página decía capo ${CAPO.capo}: pasé los acordes al tono que suena (<b>${esc(CAPO.tono)}</b>). Si cambiás el Tono, al publicar te ofrezco pasarlos.</p>` : ''}
+      ${QUITADO.length ? `<details class="cgsaque"><summary>Saqué ${QUITADO.length === 1 ? '1 renglón' : QUITADO.length + ' renglones'} que no eran de la canción (ver)</summary><pre>${esc(QUITADO.join('\n'))}</pre></details>` : ''}
       <button type="button" id="cg-corr">Corregir partes</button>`;
     $('#cg-corr').onclick = () => { forma('armar'); $('#cg-armar').scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' }); };
   };
   const todo = $('#cg-todo');
   todo.oninput = () => { C.pegado = todo.value; guardarCarga(); };
+  // Botón "Pegar" (en iPhone es la forma de traer la canción: Safari no recibe "Compartir"). El navegador pide permiso.
+  if ($('#cg-pegarbtn')) $('#cg-pegarbtn').onclick = async () => {
+    try { const t = await navigator.clipboard.readText(); if (!t.trim()) return toast('No hay nada copiado.');
+      todo.value = C.pegado = t; guardarCarga(); $('#cg-comp').innerHTML = ''; $('#cg-rec').click(); }
+    catch (x) { toast('No pude leer lo copiado: mantené apretado el cuadro y elegí Pegar.'); }
+  };
+  // Lo que llegó por "Compartir" (ver compartido()): si fue solo un link, se pide el texto. Nunca se abre el link.
+  if (C.compartido) {
+    const { texto, url } = C.compartido, habia = (C.pegado || '').trim() || C.partes.length;
+    const poner = () => { delete C.compartido;
+      if (texto) { Object.assign(C, cargaNueva(), { pegado: texto }); guardarCarga();
+        // Se vuelve a pintar cuando esta pantalla terminó de armarse (si no, sus botones quedan con el cuadro viejo).
+        setTimeout(() => { cargar(); setTimeout(() => $('#cg-rec') && $('#cg-rec').click()); }); return; }
+      guardarCarga();
+      $('#cg-comp').innerHTML = `<p class="hint">Llegó solo el link: <span class="cglink">${esc(url)}</span>. Abrí la canción, copiá el texto (con los acordes) y pegalo acá abajo.</p>`; };
+    if (!texto || !habia) poner();
+    else {
+      const a = document.createElement('div'); a.className = 'cgask'; $('#cg-pegar').prepend(a);
+      a.innerHTML = confirmHTML('Llegó una canción compartida. ¿Reemplazar lo que estabas cargando?', 'Sí, reemplazar'); abrirAviso(a);
+      a.querySelector('#y').onclick = () => { cerrarAviso(a); poner(); };
+      a.querySelector('#n').onclick = () => { cerrarAviso(a); delete C.compartido; guardarCarga(); };
+    }
+  }
+  // Limpieza de lo copiado de La Cuerda, Cifra Club o Ultimate Guitar (js/limpiar.js): queda en el cuadro, y lo que
+  // se sacó se puede ver. Con capo, los acordes pasan al tono que suena; si después se cambia el Tono, al publicar se
+  // ofrece pasar los acordes a ese tono (como siempre).
   const reconocer = () => {
-    const r = partirCancion(todo.value);
+    const l = limpiarSitio(todo.value);
+    let tx = l.texto, tonoSitio = l.tono;
+    if (l.capo && l.capo < 12) {
+      const forma = l.tono || tonoSugerido({ partes: [{ texto: tx }] });
+      if (forma) { tonoSitio = tonoMas(forma, l.capo); tx = transponerTexto(tx, forma, tonoSitio); }
+    }
+    todo.value = C.pegado = tx;
+    const r = partirCancion(tx);
+    if (l.interprete && !d.interprete.trim()) { d.interprete = l.interprete; $('#cg-interprete').value = l.interprete; }
+    if (l.bpm && !String(d.bpm).trim()) { d.bpm = l.bpm; $('#cg-bpm').value = l.bpm; }
+    if (!r.titulo && l.titulo) r.titulo = l.titulo;
+    if (!r.tono && tonoSitio) r.tono = tonoSitio;
+    QUITADO = l.quitado; CAPO = l.capo && tonoSitio ? { capo: l.capo, tono: tonoSitio } : null;
     if (!r.partes.length) { $('#cg-res').innerHTML = '<p class="err">No hay nada para reconocer: pegá la canción en el cuadro.</p>'; return; }
     const ids = new Map(); r.partes.forEach(p => ids.set(p, idParte()));
     C.partes = r.partes.map(p => ({ id: ids.get(p), tipo: p.tipo, nombre: p.nombre, texto: p.texto, rep: p.rep, ...(p.de ? { de: ids.get(p.de) } : {}) }));
@@ -3066,6 +3126,7 @@ function cargar() {
     const b = $('#cg-pub'), out = $('#cg-pres');
     if (C.forma === 'pegar' && !C.reconocido && (C.pegado || '').trim()) reconocer();
     if (!C.partes.length) { out.innerHTML = '<p class="err">No hay nada para publicar: pegá la canción o armá las partes.</p>'; return; }
+    if (DEMO) { out.innerHTML = '<p class="hint">Modo demo: no se publica nada. Así quedaría la canción.</p>'; return; }
     if (!ADMIN || ADMIN.exp * 1000 < Date.now() + 60000) { setAdmin(null); cargar(); return; }
     datos();
     // Tono elegido distinto del que detectan los acordes (y no es su relativo): se pregunta antes de publicar.

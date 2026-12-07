@@ -622,7 +622,7 @@ svg .bk { fill: currentColor; stroke: none; }
 .cgtodo { width: 100%; box-sizing: border-box; }
 #cg-res { display: grid; gap: 8px; justify-items: start; }
 #cg-res .hint { margin: 0; }
-#cg-corr { font-weight: 600; font-size: 14px; min-height: 40px; padding: 0 14px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--card); color: var(--acc); }
+#cg-corr, #cg-pegarbtn { font-weight: 600; font-size: 14px; min-height: 40px; padding: 0 14px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--card); color: var(--acc); }
 .cgdat .hint { margin: -6px 0 0; }
 .cgver { color: var(--ink); background: var(--acc-soft); padding: 8px 10px; border-radius: var(--r-btn); margin: 0 !important; }
 .cgfila { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -862,3 +862,9 @@ body[data-screen="inicio"] [data-tab="inicio"], body[data-screen="c"] [data-tab=
 html { -webkit-tap-highlight-color: transparent; }
 body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 :is(input, textarea, [contenteditable]) { -webkit-user-select: text; user-select: text; }
+/* Cargar canción: "Pegar", aviso de lo compartido y lo que sacó el limpiador (prueba-cargar). */
+#cg-pegarbtn { margin: 0 0 8px; }
+.cglink { word-break: break-all; color: var(--ink); }
+.cgsaque { margin: 6px 0 10px; color: var(--mute); font-size: 14px; }
+.cgsaque summary { cursor: pointer; }
+.cgsaque pre { white-space: pre-wrap; word-break: break-word; max-height: 40vh; overflow: auto; font-size: 12px; background: var(--card, transparent); border: 1px solid var(--line); border-radius: var(--r-in); padding: 8px; margin: 6px 0 0; }
