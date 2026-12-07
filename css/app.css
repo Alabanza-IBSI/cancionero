@@ -847,8 +847,12 @@ body[data-screen="inicio"] [data-tab="inicio"], body[data-screen="c"] [data-tab=
 .nov small, .nov time { color: var(--mute); font-size: 13px; }
 .vacio-ini { color: var(--mute); text-align: center; margin: 30vh 0 0; }
 .cuenta { color: var(--mute); font-size: 15px; margin: -6px 0 10px; }
-.encd { display: flex; align-items: flex-start; gap: 10px; margin: 4px 0 14px; font-weight: 600; cursor: pointer; }
-.encd input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--acc); flex: none; }
+.encd { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 4px 0 14px; font-weight: 600; cursor: pointer; }
+.encd input { order: 2; appearance: none; -webkit-appearance: none; flex: none; width: 46px; height: 28px; margin: 0; border-radius: 14px; background: var(--line); position: relative; cursor: pointer; transition: background .2s; }
+.encd input::before { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s; }
+.encd input:checked { background: var(--acc); }
+.encd input:checked::before { transform: translateX(18px); }
+.encd input:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 .encd small { display: block; font-weight: 400; color: var(--mute); font-size: 13px; }
 /* La barra no se mueve con la pantalla al cambiar de pestaña (v159). */
 .tabbar { view-transition-name: tabbar; }
