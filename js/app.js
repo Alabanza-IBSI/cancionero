@@ -765,7 +765,6 @@ function inicio() {
   const today = isoOf(new Date()), next = proxima();
   const daysTo = next ? Math.round((new Date(next.fecha + 'T00:00') - new Date(today + 'T00:00')) / 864e5) : 0;
   const when = !next ? '' : daysTo === 0 ? 'Hoy' : daysTo === 1 ? 'Mañana' : daysTo < 7 ? 'Este ' + diaDe(next.fecha).toLowerCase() : 'Próxima reunión';
-  const nC = buscar('').length, nR = SES.filter(r => r.fecha >= today).length;
   const hero = next ? `<button type="button" class="next" id="next">
       <span class="next-top"><span class="next-when">${esc(when)}</span><span class="next-date">${esc(fmt(next.fecha))}</span></span>
       <span class="next-name">${esc(nombreSes(next))}</span>
@@ -773,10 +772,10 @@ function inicio() {
       <span class="next-songs">${sinNotas(next.canciones).slice(0, 5).map(c => `<span><i>${esc(c.tono)}</i>${esc(tituloItem(c))}</span>`).join('')}
         ${sinNotas(next.canciones).length > 5 ? `<span class="more">y ${sinNotas(next.canciones).length - 5} más</span>` : ''}${sinNotas(next.canciones).length ? '' : '<span class="more">Todavía sin canciones</span>'}</span>
       <span class="next-go">Abrir la reunión ${ICON.chev}</span></button>` : '';
-  app.innerHTML = `<nav class="home" aria-label="Secciones">
-    <a class="tile" href="#/canciones">${ICON.nota}<span class="tile-t">Canciones</span><small>${nC} canciones</small></a>
-    <a class="tile" href="#/reuniones">${ICON.cal}<span class="tile-t">Reuniones</span><small>${nR ? nR + (nR === 1 ? ' próxima' : ' próximas') : 'Sin próximas'}</small></a></nav>
-  ${hero}`;
+  // v157: sin los accesos (están en la barra de abajo). Abajo de la reunión, lo nuevo o actualizado (ver anotarNovedades).
+  const nov = NOVEDADES.filter(n => songBy(n.id)).slice(0, 8);
+  app.innerHTML = !hero && !nov.length ? '<p class="vacio-ini">No hay nada que ver aquí.</p>' : `${hero}
+  ${nov.length ? `<h3 class="novh">Novedades</h3><ul class="nov">${nov.map(n => `<li><a href="#/cancion/${esc(n.id)}"><span><b>${esc(songBy(n.id).titulo)}</b><small>${n.tipo === 'nueva' ? 'Canción nueva' : 'Canción actualizada'}</small></span><time>${esc(cuandoNov(n.f))}</time></a></li>`).join('')}</ul>` : ''}`;
   $('#next') && ($('#next').onclick = () => { desdeInicio(next.id); go('#/reunion/' + next.id); });
 }
 
@@ -791,7 +790,7 @@ const verVolver = () => { const b = $('#volverf'); if (b) b.hidden = scrollY < 2
 addEventListener('scroll', verVolver, { passive: true });
 function songList() {
   setTabs('c');
-  app.innerHTML = `${back()}<h2 class="title">Canciones</h2><div class="searchbox">${ICON.search}<input type="search" id="q" placeholder="Buscar canción, frase o director" value="${esc(lastQ)}" aria-label="Buscar canciones" autocomplete="off"></div>
+  app.innerHTML = `<h2 class="title">Canciones</h2><p class="cuenta">${buscar('').length} canciones</p><div class="searchbox">${ICON.search}<input type="search" id="q" placeholder="Buscar canción, frase o director" value="${esc(lastQ)}" aria-label="Buscar canciones" autocomplete="off"></div>
   ${DEMO ? '' : '<button type="button" class="cargarb" id="cg">+ Cargar canción</button>'}
   <ul class="list" id="res"></ul>
   <button type="button" class="fab arriba" id="arriba" aria-label="Volver arriba" title="Volver arriba" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>`;
@@ -1621,7 +1620,7 @@ function sesList() {
   setTabs('r');
   const today = isoOf(new Date());
   const up = SES.filter(r => r.fecha >= today).sort((a, b) => (a.fecha || '').localeCompare(b.fecha || '')), nPast = SES.filter(r => !(r.fecha >= today)).length;
-  app.innerHTML = `${back()}<h2 class="title">Reuniones</h2><button type="button" class="primary wide" id="nw">+ Nueva reunión</button>
+  app.innerHTML = `<h2 class="title">Reuniones</h2><button type="button" class="primary wide" id="nw">+ Nueva reunión</button>
   ${up.length ? `<h3 class="group">Próximas</h3><ul class="list">${up.map(filaSes).join('')}</ul>` : '<p class="empty">No hay reuniones próximas. Armá la próxima con “Nueva reunión”.</p>'}
   ${DEMO ? '<p class="note">Modo demo: las reuniones quedan guardadas en este teléfono. La clave de las reuniones de ejemplo es 1234.</p>' : ''}
   ${nPast ? `<a class="fab" id="fab-hist" href="#/historial" aria-label="Historial" title="Historial">${ICON.hist}</a>` : ''}`;
@@ -2420,10 +2419,11 @@ function versionApp() {
 function settings() {
   setTabs(null); document.body.dataset.screen = 'ajustes';
   const st = ds.status();
-  app.innerHTML = `${back()}<h2 class="title">Ajustes</h2>
+  app.innerHTML = `<h2 class="title">Ajustes</h2>
     <p class="meta">${esc(INFO.nombre || (DEMO ? 'Modo demo' : ''))}${INFO.actualizado ? ' · canciones importadas el ' + esc(fmt(INFO.actualizado.slice(0, 10))) : ''}</p>
     ${seccionInstalar()}
     <section class="adm"><h3>Pantalla</h3><p class="hint">Solo en este dispositivo.</p>
+      ${'wakeLock' in navigator ? `<label class="encd"><input type="checkbox" id="encendida"${P.encendida ? ' checked' : ''}><span>Pantalla siempre encendida<small>Mientras la app esté abierta, el teléfono no se apaga solo.</small></span></label>` : ''}
       <div class="seg" role="radiogroup" aria-label="Modo de pantalla">${[['', 'Automático'], ['light', 'Claro'], ['dark', 'Oscuro']].map(([v, t]) =>
         `<button type="button" role="radio" data-tema="${v}" aria-checked="${(P.tema || '') === v}">${t}</button>`).join('')}</div>
       ${Object.keys(TEMAS).length ? `<h3>Tema</h3><p class="hint">Al tocar otro, se ve antes de aplicarlo.</p>
@@ -2432,6 +2432,7 @@ function settings() {
     <section class="adm"><h3 id="admt">${esAdmin() ? 'Administración' : 'Cuenta'}</h3><div id="adm"></div></section>
 `;
   activarInstalar();
+  $('#encendida') && ($('#encendida').onchange = e => { P.encendida = e.target.checked; savePrefs(); mantenerEncendida(); });
   if (!VER) versionApp().then(v => { VER = [v, CONFIG.versionMotor?.[CONFIG.entorno] && 'motor ' + CONFIG.versionMotor[CONFIG.entorno]].filter(Boolean).join(' · '); paintStatus(); });
   $$('[data-tema]').forEach(b => b.onclick = () => { P.tema = b.dataset.tema; savePrefs(); aplicarTema();
     $$('[data-tema]').forEach(x => x.setAttribute('aria-checked', String(x === b))); });
@@ -3236,7 +3237,59 @@ function aplicar(songs, reg, ses, pers) {
   SONGS = prepare(songs.concat(extra));
   REG = reg; SES = ses; PERS = pers;
   armarGrupos();
+  anotarNovedades();
 }
+// Novedades del Inicio (v157): el motor no guarda cuándo se aprobó o se corrigió cada canción, así que cada teléfono
+// compara lo que llega con lo que ya tenía (una huella por canción) y anota las que aparecen o cambian.
+// shortcut: solo ve lo que cambió desde que se abrió la app en este teléfono; si se quiere igual para todos, que lo mande el motor.
+let NOVEDADES = (() => { try { return JSON.parse(localStorage.getItem('cancionero:novedades')) || []; } catch (e) { return []; } })();
+const huella = s => { const t = JSON.stringify([s.titulo, s.tono, s.lineas]); let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return h; };
+function anotarNovedades() {
+  if (DEMO) return;
+  let prev = null; try { prev = JSON.parse(localStorage.getItem('cancionero:huellas')); } catch (e) {}
+  const H = {}, hoy = isoOf(new Date());
+  SONGS.filter(s => !s.verDe && s.estado !== 'nueva').forEach(s => { H[s.id] = huella(s); });   // sin revisar no cuenta: recién al aprobarla
+  if (prev) Object.keys(H).forEach(id => { if (prev[id] === H[id]) return;
+    NOVEDADES = [{ id, tipo: prev[id] == null ? 'nueva' : 'actualizada', f: hoy }, ...NOVEDADES.filter(n => n.id !== id)]; });
+  const lim = isoOf(new Date(Date.now() - 30 * 864e5));
+  NOVEDADES = NOVEDADES.filter(n => n.f >= lim).slice(0, 20);
+  try { localStorage.setItem('cancionero:huellas', JSON.stringify(H)); localStorage.setItem('cancionero:novedades', JSON.stringify(NOVEDADES)); } catch (e) {}
+}
+const cuandoNov = f => { const d = Math.round((new Date(isoOf(new Date()) + 'T00:00') - new Date(f + 'T00:00')) / 864e5);
+  return d <= 0 ? 'hoy' : d === 1 ? 'ayer' : fmt(f).slice(0, 5); };
+
+// Pantalla siempre encendida (v157, Ajustes): pide al navegador que no apague la pantalla mientras la app esté a la vista.
+let LOCK = null;
+async function mantenerEncendida() {
+  if (!('wakeLock' in navigator)) return;
+  if (!P.encendida || document.visibilityState !== 'visible') { if (LOCK) { LOCK.release().catch(() => {}); LOCK = null; } return; }
+  if (!LOCK) try { LOCK = await navigator.wakeLock.request('screen'); LOCK.addEventListener('release', () => { LOCK = null; }); } catch (e) {}
+}
+document.addEventListener('visibilitychange', mantenerEncendida);   // al volver a la app el navegador lo soltó: se pide de nuevo
+mantenerEncendida();
+
+// Canción de una reunión (v157): deslizar o el pedal pasan a la anterior / siguiente, como los botones de abajo.
+const enCancionReu = () => /^#\/reunion\/[^/]+\/\d+$/.test(location.hash) && !document.querySelector('.tsheetw:not(.cierra), .askf');
+const pasar = d => { const b = $(d > 0 ? '#nx' : '#pv'); if (b) b.click(); };
+// Pedal Bluetooth: se presenta como teclado. Flechas izquierda/derecha cambian de canción; AvPág/RePág bajan o suben
+// una pantalla y, al llegar al final (o al principio), pasan a la siguiente (o a la anterior).
+document.addEventListener('keydown', e => {
+  if (!enCancionReu() || e.altKey || e.ctrlKey || e.metaKey) return;
+  const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a?.isContentEditable) return;
+  const fin = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+  if (e.key === 'ArrowRight' || e.key === 'PageDown' && fin) { e.preventDefault(); pasar(1); }
+  else if (e.key === 'ArrowLeft' || e.key === 'PageUp' && scrollY <= 0) { e.preventDefault(); pasar(-1); }
+});
+// Deslizar de costado (no en lo que ya se desplaza de costado, como un renglón largo de acordes).
+let TOQUE = null;
+document.addEventListener('touchstart', e => { TOQUE = enCancionReu() && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.target } : null; }, { passive: true });
+document.addEventListener('touchend', e => {
+  const t0 = TOQUE; TOQUE = null; if (!t0) return;
+  const dx = e.changedTouches[0].clientX - t0.x, dy = e.changedTouches[0].clientY - t0.y;
+  if (Math.abs(dx) < 80 || Math.abs(dy) > Math.abs(dx) / 2) return;
+  for (let n = t0.t; n && n !== document.body; n = n.parentElement) if (n.scrollWidth > n.clientWidth + 2 && getComputedStyle(n).overflowX !== 'visible') return;
+  pasar(dx < 0 ? 1 : -1);
+}, { passive: true });
 // Primera carga sin nada guardado: la forma de la pantalla en gris mientras llegan los datos. index.html ya trae la del
 // Inicio; en una lista (al recargar ahí) se pone la de la lista.
 const ESQ_LISTA = `<div class="esq" aria-busy="true" aria-label="Cargando"><span class="esq-back"></span><span class="esq-tit"></span><span class="esq-buscar"></span>${'<span class="esq-fila"><i></i><i></i><b></b></span>'.repeat(9)}</div>`;
