@@ -7,9 +7,9 @@ import { chordy, limpiarPegado } from './texto.js';
 
 // Además de las del motor: los nombres que traen las páginas de acordes (Parte, Estribillo, Ponte, Refrão, "Primera
 // parte"…); al armar las partes se pasan a los nuestros (tipoDe, 01-12-2026).
-const ORDINAL = 'primera|primer|primero|segunda|segundo|tercera|tercer|tercero|cuarta|cuarto|quinta|quinto|sexta|sexto';
+const ORDINAL = 'primera|primeira|primer|primero|segunda|segundo|tercera|terceira|tercer|tercero|cuarta|cuarto|quinta|quinto|sexta|sexto';
 const PARTES = '(?:' + ORDINAL + ')\\s+(?:parte|estrofa|verso)|pre[- ]?estribillo|pre[- ]?coro|precoro|post[- ]?coro|interludio|instrumental|estrofa|verso|estribillo|coro|' +
-  'refr[aã]o|refrain|puente|ponte|introducci[oó]n|introdu[cç][aã]o|intro|inter|final|parte|tag|chorus|verse|bridge|outro';
+  'pr[eé][- ]?refr[aã]o|interlude|solo|riff|refr[aã]o|refrain|puente|ponte|introducci[oó]n|introdu[cç][aã]o|intro|inter|final|parte|tag|chorus|verse|bridge|outro';
 const LIBRE_RE = new RegExp('^((?:' + PARTES + ')(?:\\s*(?:\\d+|[IVX]+)\\b)?)\\b\\s*(.*)$', 'i');
 const VECES_RE = /^(?:[xX×]\s*(\d+)|\(\s*(\d+)\s*[xX×]\s*\)|\(\s*[xX×]\s*(\d+)\s*\))\s*/;
 const LAB_RE = /^\s*((?:\[[^\]]+\]:?\s*(?:[xX×]\d+)?\s*)+)/;
@@ -67,8 +67,8 @@ export function tituloSuelto(s, prevTitulo) {
 // Coro. Parte / Verso / Verse / "Primera parte" → Estrofa; Estribillo / Chorus / Refrão → Coro; Pre-estribillo /
 // Pre-coro → Precoro; Ponte / Bridge → Puente; Introducción → Intro; Interludio → Inter; Outro → Final. El número lo
 // pone la numeración automática (Estrofa 1, Estrofa 2…). Lo demás (Tag, "Coro (Dm)") queda tal cual, como Otro.
-const TIPOS = [[/^pre ?(coro|estribillo|chorus)$/, 'Precoro'], [/^(coro|estribillo|chorus|refrao|refrain)$/, 'Coro'],
-  [/^(estrofa|verso|verse|parte)$/, 'Estrofa'], [/^(puente|ponte|bridge)$/, 'Puente'], [/^(interludio|inter)$/, 'Inter'],
+const TIPOS = [[/^pre ?(coro|estribillo|chorus|refrao)$/, 'Precoro'], [/^(coro|estribillo|chorus|refrao|refrain)$/, 'Coro'],
+  [/^(estrofa|verso|verse|parte)$/, 'Estrofa'], [/^(puente|ponte|bridge)$/, 'Puente'], [/^(interludio|inter|interlude|instrumental|solo|riff)$/, 'Inter'],
   [/^(intro|introduccion|introducao)$/, 'Intro'], [/^(final|outro)$/, 'Final']];
 const ORD_RE = new RegExp('^(?:' + ORDINAL + ') (parte|estrofa|verso)$');
 const sinTildes = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ç/g, 'c').replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -82,7 +82,16 @@ function tipoDe(label) {
   if (t) return { tipo: t[1], nombre: '', rep, base: t[1].toLowerCase() };
   return { tipo: 'Otro', nombre: v, rep, base: v.toLowerCase() };
 }
-const mismoTexto = (a, b) => a.replace(/\s+/g, ' ').trim() === b.replace(/\s+/g, ' ').trim();
+// Dos partes son la misma si tienen la misma letra Y los mismos acordes, en orden. No cuentan los espacios, las
+// mayúsculas ni los signos ("Día"/"día"). Misma letra con otros acordes es otra parte (Coro 1, Coro 2) (08-12-2026).
+const firma = t => t.split('\n').filter(l => l.trim()).map(l => chordy(l) ? l.trim().split(/\s+/).join(' ') + '|'
+  : l.toLowerCase().normalize('NFD').replace(/[^\p{L}\p{N}]+/gu, '') + '/').join('');
+/** Veces que la parte b repite a (1 = igual, 2 = la misma parte dos veces seguidas), o 0 si es otra. */
+function vecesDe(a, b) {
+  const x = firma(a), y = firma(b);
+  if (!x || y.length % x.length) return 0;
+  const k = y.length / x.length; return x.repeat(k) === y ? k : 0;
+}
 
 /**
  * Texto pegado → { titulo, tono, partes: [{ tipo, nombre, texto, rep, de? }] } para el armador (sin ids: los pone la app).
@@ -120,10 +129,11 @@ export function partirCancion(texto) {
     while (c.lineas.length && !c.lineas[c.lineas.length - 1].trim()) c.lineas.pop();
     const tx = c.lineas.join('\n'), td = tipoDe(c.label);
     const p = { tipo: td.tipo, nombre: td.nombre, texto: tx, rep: td.rep };
-    // Repetición: sin contenido → la primera anterior con ese nombre; con el mismo texto que una anterior del mismo tipo → esa.
+    // Repetición: sin contenido → la primera anterior con ese nombre; con la misma letra que una anterior del mismo tipo (o
+    // esa letra dos veces seguidas: xN) → esa.
     const previas = partes.filter(x => !x.de && x._base === td.base);
-    const igual = tx.trim() ? previas.find(x => mismoTexto(x.texto, tx)) : previas[0];
-    if (igual) { p.de = igual; p.texto = ''; }
+    const igual = tx.trim() ? previas.find(x => vecesDe(x.texto, tx)) : previas[0];
+    if (igual) { p.rep *= tx.trim() ? vecesDe(igual.texto, tx) : 1; p.de = igual; p.texto = ''; }
     p._base = td.base;
     partes.push(p);
   });

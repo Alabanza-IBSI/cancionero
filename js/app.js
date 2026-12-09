@@ -1,3 +1,4 @@
+import './prefijo.js';
 // UI del cancionero. Solo usa `ds` (DataSource) para leer y guardar.
 import { LocalDataSource, ClaveError } from './datasource.js';
 import { ApiDataSource } from './apidatasource.js';
@@ -9,6 +10,7 @@ import { prepare, blocksOf, contenidoDe, SUBA, defArr, isDefArr, mismoOrden, var
 import { CONSERVA, OCULTAS, TITULOS } from './grupos.js';
 import { VISTA_CANCIONES, VISTA_REUNION } from './vista-tema.js';
 import { partirCancion } from './pegar.js';
+import { limpiarSitio } from './limpiar.js';
 
 // Motor real si hay iglesia (?c= o config) y no se pidió ?demo=1; si no, modo demo local.
 const qs = new URLSearchParams(location.search);
@@ -328,8 +330,24 @@ function esRecarga() {
   let ruta = null; try { ruta = sessionStorage.getItem(RUTA_KEY); } catch (e) {}
   return tipo === 'reload' && ruta != null;
 }
+// "Compartir → Cancionero" (share_target del manifest, GET): ?st=título&sx=texto&su=link. Se guarda en el borrador de
+// Cargar canción y se abre esa pantalla; la dirección queda sin esos datos. El link nunca se abre ni se busca.
+function compartido() {
+  const q = new URLSearchParams(location.search), st = q.get('st') || '', sx = (q.get('sx') || '').trim(), su0 = (q.get('su') || '').trim();
+  if (!q.has('st') && !q.has('sx') && !q.has('su')) return false;
+  ['st', 'sx', 'su'].forEach(k => q.delete(k));
+  // Cifra Club comparte "Título - Artista <link>": con un link y como mucho 2 renglones más, es solo el link.
+  const link = (/https?:\/\/\S+/.exec(sx) || [''])[0], soloLink = !!link && sx.replace(link, '').split('\n').filter(l => l.trim()).length <= 2;
+  const su = su0 || (soloLink ? link : '') || (/^https?:\/\/\S+$/.test(st.trim()) ? st.trim() : '');
+  const texto = soloLink ? '' : sx;
+  history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + '#/canciones/cargar');
+  if (!texto && !su) return false;
+  const B = leerCarga(); B.compartido = { texto, url: su }; guardarCarga();
+  return true;
+}
 function navInit() {
-  if (!esRecarga()) { desdeInicio(''); desdeRev(''); history.replaceState(null, '', location.pathname + location.search + INICIO); }
+  const comp = compartido();
+  if (!esRecarga()) { desdeInicio(''); desdeRev(''); history.replaceState(null, '', location.pathname + location.search + (comp ? '#/canciones/cargar' : INICIO)); }
   const h = location.hash || INICIO;
   if (history.state && history.state.nav) { NIVEL = history.state.d;   // recarga: el historial ya está armado
     if (history.state.capa) { IGNORAR++; history.back(); }               // se recargó con una ventana abierta: ya no está
@@ -1081,7 +1099,7 @@ function sheetRows(item, mus, vari, ed) {
       }
       if (l.t === 'ch') { const v = textoCh(l); return v.trim() ? `<div class="ch">${esc(v)}</div>` : ''; }
       if (l.t === 'mix') { const v = textoCh(l); return v.trim() ? `<div class="mix${l.at != null ? ' at' : ''}"${l.at != null ? ` data-anchor="${esc(l.at)}"` : ''}>${esc(v)}</div>` : ''; }
-      return `<div${l.t === 'ly' ? dl() : ''}>${esc(mus ? l.v : l.v.replace(/\s{2,}/g, ' ').trim())}</div>`;
+      return `<div${l.t === 'ly' ? ' class="ly"' + dl() : ''}>${esc(mus ? l.v : l.v.replace(/\s{2,}/g, ' ').trim())}</div>`;
     };
     // Aclaración del título ("(Primera vez menos acordes)", primer renglón de la parte): va en el renglón del título.
     const iA = ls.findIndex(l => l.t !== 'blank'), acl = iA >= 0 && ls[iA].t === 'ly' && /^\(.*\)$/.test(String(ls[iA].v).trim()) && labOf(e) ? String(ls[iA].v).trim() : '';
@@ -1092,6 +1110,11 @@ function sheetRows(item, mus, vari, ed) {
     // Un título que nombra un tono ("Inter para subir a A") lo transporta igual que los acordes.
     const label = tituloTransportado(labOf(e), p.sh, k => showKey(k, P.not));
     if (!label && !ind && !L.length) return sep;
+    // Dinámica de la parte (una sola): al lado del título, con su mismo formato. En Intro, Inter y Final (los acordes van
+    // al lado del título) va en el renglón de abajo, también con formato de título (pedido por Lautaro, 08-12-2026).
+    const instr = /^(intro|inter|interludio|instrumental|final|outro)\b/i.test(labOf(e) || '');
+    const dinT = e.din && label && !instr ? `<span class="dint">▸ ${esc(e.din)}</span>` : '';
+    const dinB = e.din && !dinT ? `<div class="sec dinsec">▸ ${esc(e.din)}</div>` : '';
     // Modo edición (✎ junto al nombre de la canción): cada parte con acordes se toca para editarlos.
     // Fuera de ese modo la hoja no muestra nada nuevo.
     const edP = ed && base_ && base_.some(l => l.t !== 'blank');
@@ -1101,12 +1124,12 @@ function sheetRows(item, mus, vari, ed) {
     // Una parte de un solo renglón de acordes (Intro, Inter, Final) los muestra al lado del título; con 2 o más, abajo.
     // Con la flecha de cambio de tono no: los acordes van abajo, para no mezclarse con "↑ E (+½)" (pedido por Lautaro, v117).
     if (label && !ind && ls.length === 1 && L.length === 1 && (ls[0].t === 'ch' || (ls[0].t === 'mix' && ls[0].at == null)))
-      return `${sep}${sec}<div class="sec inl"><span>${corch(label)}</span>${ind}<span class="${ls[0].t}">${esc(textoCh(ls[0]))}</span></div>${tag}</section>`;
+      return `${sep}${sec}<div class="sec inl"><span>${corch(label)}</span>${ind}<span class="${ls[0].t}">${esc(textoCh(ls[0]))}</span></div>${dinB}${tag}</section>`;
     // Variantes (Músico, en una reunión): el nombre de la parte es un chip para elegir otra ("es el Coro 2"). No en modo edición.
     const nv = vari && !ed && e.src != null && !e.nueva ? variantesDe(s, e.src).length : 0;
     const nomP = nv ? `<button type="button" class="varc" data-var="${k}" aria-haspopup="dialog" aria-label="${esc(label || 'Parte')}: elegir otra variante (hay ${nv})">${label ? corch(label) : 'Parte'} <span class="vart" aria-hidden="true">▾</span></button>` : label ? `<span>${corch(label)}</span>` : '';
-    const head = label || ind || nv ? `<div class="sec${acl ? ' cacl' : ind ? ' inl' : ''}">${acl ? `<span class="tit">${nomP}${ind}</span>` : nomP + ind}${aclH}</div>` : '';
-    return `${sep}${L.length ? sec : sec.replace('class="parte', 'class="parte solo')}${head}${dinH(e.din)}${tag}${L.join('')}</section>`;
+    const head = label || ind || nv ? `<div class="sec${acl ? ' cacl' : ind ? ' inl' : ''}">${acl ? `<span class="tit">${nomP}${ind}${dinT}</span>` : nomP + ind + dinT}${aclH}</div>` : '';
+    return `${sep}${L.length ? sec : sec.replace('class="parte', 'class="parte solo')}${head}${dinB}${tag}${L.join('')}</section>`;
   })(p, k)).join('') + dlH(item.dinFin);
   return { rows, kd, info, arr: R.arr };
 }
@@ -2176,7 +2199,7 @@ function parts(r, i, abrirTono) {
     ${nota(j)}${e.din ? `<button type="button" class="dinb dinp" data-dn2="${j}">▸ ${esc(e.din)}</button>` : ''}
     <div class="pvb" hidden><div class="pvb-in">${letra(e).map(t => `<div>${esc(t)}</div>`).join('') || '<div>Sin letra (instrumental)</div>'}</div></div></li>`).join('')}</ol>
   ${dlEd(c.arr.length)}
-  <div class="form"><button type="button" class="dinb" id="dinn">+ Renglón de dinámica</button><label>Agregar parte<select id="ap"><option value="">Elegir…</option>${agregar}</select></label>
+  <div class="form"><label>Agregar parte<select id="ap"><option value="">Elegir…</option>${agregar}</select></label>
     ${modul ? `<label>+ Agregar sección (copia de una parte, con tono nuevo)<select id="as"><option value="">Elegir…</option>${secciones.map(([e, j]) => `<option value="${j}">${esc(nom(e) + ' — ' + PT[j].tono)}</option>`).join('')}</select></label>` : ''}
     <button type="button" id="rs">Volver al orden original</button><button type="button" class="primary" id="ok">Listo</button></div>`;
   // En un medley, el orden de las canciones (y el nombre "A + B + C") sigue a la primera parte de cada una.
@@ -2195,14 +2218,13 @@ function parts(r, i, abrirTono) {
   // La copia va sin pid: el motor le da uno nuevo (y la app lo toma al guardar).
   const copia = j => { const x = { ...c.arr[j] }; delete x.pid; delete x.din; delete x.dinAntes; return x; };
   // Dinámicas (prueba-guia): en el título de una parte, o renglón propio; vacía = se quita.
-  const dinDe = (o, nomb) => hojaTexto(`Dinámica en el título de ${nomb}`, o.din || '', 140,
-    'Va al lado del título de la parte. La ven todos, en Cantante y Músico.', t => { if (t) o.din = t; else delete o.din; re(); });
+  const dinDe = (o, nomb) => hojaTexto(`Dinámica de ${nomb}`, o.din || '', 140,
+    'Va al lado del título (en Intro, Inter y Final, abajo del título). La ven todos, en Cantante y Músico.', t => { if (t) o.din = t; else delete o.din; re(); });
   const renglon = (j, k) => hojaTexto('Renglón de dinámica', k == null ? '' : slot(j)[k], 140,
     k == null ? 'Va en su propio renglón. Después lo movés con ▲ ▼ (al principio, entre partes o al final).' : 'La ven todos, en Cantante y Músico.',
     t => { const L = slot(j, true); if (k == null) { if (t) L.push(t); } else if (t) L[k] = t; else L.splice(k, 1); limpiarSlot(j); re(); });
   $('#mo').onchange = e => { if (medley) return; c.modulante = e.target.checked; re(); };
   $('#ti').onchange = e => { cambiarInicio(c, e.target.value); re(); };
-  $('#dinn').onclick = () => renglon(c.arr.length);
   const jk = b => b.split('.').map(Number);
   $$('[data-dl]').forEach(b => b.onclick = () => renglon(...jk(b.dataset.dl)));
   $$('[data-dlu]').forEach(b => b.onclick = () => moverDl(...jk(b.dataset.dlu), -1));
@@ -2258,9 +2280,8 @@ function parts(r, i, abrirTono) {
   // ⋯: Duplicar, Mostrar igual (solo donde corresponde) y Quitar.
   $$('[data-o]').forEach(btn => btn.onclick = () => {
     const j = +btn.dataset.o, e = c.arr[j], mi = mostrarDe(e, j);
-    pop(btn, 'menu', `<button type="button" data-a="din">Dinámica en el título…</button><button type="button" data-a="dla">Renglón de dinámica arriba…</button><button type="button" data-a="dup">Duplicar</button>${mi}<div class="sep"></div><button type="button" class="del" data-a="del">Quitar</button>`, (p, cerrar) => {
+    pop(btn, 'menu', `<button type="button" data-a="din">Dinámica…</button><button type="button" data-a="dup">Duplicar</button>${mi}<div class="sep"></div><button type="button" class="del" data-a="del">Quitar</button>`, (p, cerrar) => {
       p.querySelector('[data-a="din"]').onclick = () => { cerrar(); dinDe(e, nom(e)); };
-      p.querySelector('[data-a="dla"]').onclick = () => { cerrar(); renglon(j); };
       p.querySelector('[data-a="dup"]').onclick = () => { cerrar(); c.arr.splice(j + 1, 0, copia(j)); re(); };
       p.querySelector('[data-a="del"]').onclick = () => { cerrar(); borrarParte(j); };
       const x = p.querySelector('[data-mi]'); if (x) x.onchange = () => { if (x.checked) e.mostrar = true; else delete e.mostrar; cerrar(); re(); };
@@ -2796,6 +2817,8 @@ function cuentasDuenio() {
 // El borrador queda en este teléfono (localStorage) hasta publicarlo o borrarlo. Publicar (fase 6): ver textoCanonico.
 const CARGA_KEY = 'cancionero.carga';
 const TIPOS_PARTE = ['Intro', 'Estrofa', 'Precoro', 'Coro', 'Puente', 'Inter', 'Final'];
+// Lo último que sacó el limpiador al reconocer ("Saqué N renglones") y el capo, si la página lo traía.
+let QUITADO = [], CAPO = null;
 const cargaNueva = () => ({ datos: { titulo: '', interprete: '', tono: '', bpm: '', link: '' }, partes: [], modo: 'm', forma: 'pegar', pegado: '', reconocido: false });
 let BORRADOR = null;
 const leerCarga = () => { if (CORRIGE) return CORRIGE; if (BORRADOR) return BORRADOR; try { BORRADOR = JSON.parse(localStorage.getItem(CARGA_KEY)); } catch (e) {} if (!BORRADOR || !Array.isArray(BORRADOR.partes)) BORRADOR = cargaNueva(); return BORRADOR; };
@@ -2906,7 +2929,9 @@ function cargar() {
     </form>
     <div class="seg cgforma" role="radiogroup" aria-label="Cómo cargarla">${[['pegar', 'Pegar todo'], ['armar', 'Armar por partes']].map(([v, t]) => `<button type="button" role="radio" data-forma="${v}" aria-checked="${(C.forma || 'pegar') === v}">${t}</button>`).join('')}</div>
     <div id="cg-pegar"${(C.forma || 'pegar') === 'pegar' ? '' : ' hidden'}>
-      <p class="hint">Pegá la canción entera, con los títulos de las partes ([Coro], Estrofa 1:, CORO…) y los acordes arriba de la letra. Si el primer renglón es “Título [Tono]”, se usa como nombre y tono.</p>
+      <p class="hint">Pegá la canción entera, con los títulos de las partes ([Coro], Estrofa 1:, CORO…) y los acordes arriba de la letra. Si el primer renglón es “Título [Tono]”, se usa como nombre y tono. También podés pegarla tal como la copiás de La Cuerda, Cifra Club o Ultimate Guitar: se limpia sola.</p>
+      <div id="cg-comp" role="status"></div>
+      ${navigator.clipboard && navigator.clipboard.readText ? '<button type="button" id="cg-pegarbtn">Pegar</button>' : ''}
       <textarea class="actx cgtodo" id="cg-todo" rows="12" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Canción entera" placeholder="Pegá acá la canción">${esc(C.pegado || '')}</textarea>
       <button type="button" class="primary" id="cg-rec">Ver cómo queda</button>
       <div id="cg-res" role="status"></div>
@@ -3034,13 +3059,53 @@ function cargar() {
     const nom = nombresPartes(C.partes), res = $('#cg-res');
     if (!C.reconocido || !C.partes.length) { res.innerHTML = ''; return; }
     res.innerHTML = `<p class="hint">Reconocí ${C.partes.length === 1 ? '1 parte' : C.partes.length + ' partes'}: ${C.partes.map(p => esc(nom[p.id] + (p.rep > 1 ? ' x' + p.rep : '') + (p.de ? ' (repetida)' : ''))).join(' · ')}. Abajo, cómo queda.</p>
+      ${CAPO ? `<p class="hint">La página decía capo ${CAPO.capo}: pasé los acordes al tono que suena (<b>${esc(CAPO.tono)}</b>). Si cambiás el Tono, al publicar te ofrezco pasarlos.</p>` : ''}
+      ${QUITADO.length ? `<details class="cgsaque"><summary>Saqué ${QUITADO.length === 1 ? '1 renglón' : QUITADO.length + ' renglones'} que no eran de la canción (ver)</summary><pre>${esc(QUITADO.join('\n'))}</pre></details>` : ''}
       <button type="button" id="cg-corr">Corregir partes</button>`;
     $('#cg-corr').onclick = () => { forma('armar'); $('#cg-armar').scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' }); };
   };
   const todo = $('#cg-todo');
   todo.oninput = () => { C.pegado = todo.value; guardarCarga(); };
+  // Botón "Pegar" (en iPhone es la forma de traer la canción: Safari no recibe "Compartir"). El navegador pide permiso.
+  if ($('#cg-pegarbtn')) $('#cg-pegarbtn').onclick = async () => {
+    try { const t = await navigator.clipboard.readText(); if (!t.trim()) return toast('No hay nada copiado.');
+      todo.value = C.pegado = t; guardarCarga(); $('#cg-comp').innerHTML = ''; $('#cg-rec').click(); }
+    catch (x) { toast('No pude leer lo copiado: mantené apretado el cuadro y elegí Pegar.'); }
+  };
+  // Lo que llegó por "Compartir" (ver compartido()): si fue solo un link, se pide el texto. Nunca se abre el link.
+  if (C.compartido) {
+    const { texto, url } = C.compartido, habia = (C.pegado || '').trim() || C.partes.length;
+    const poner = () => { delete C.compartido;
+      if (texto) { Object.assign(C, cargaNueva(), { pegado: texto }); guardarCarga();
+        // Se vuelve a pintar cuando esta pantalla terminó de armarse (si no, sus botones quedan con el cuadro viejo).
+        setTimeout(() => { cargar(); setTimeout(() => $('#cg-rec') && $('#cg-rec').click()); }); return; }
+      guardarCarga();
+      $('#cg-comp').innerHTML = `<p class="hint">Llegó solo el link: <span class="cglink">${esc(url)}</span>. Abrí la canción, copiá el texto (con los acordes) y pegalo acá abajo.</p>`; };
+    if (!texto || !habia) poner();
+    else {
+      const a = document.createElement('div'); a.className = 'cgask'; $('#cg-pegar').prepend(a);
+      a.innerHTML = confirmHTML('Llegó una canción compartida. ¿Reemplazar lo que estabas cargando?', 'Sí, reemplazar'); abrirAviso(a);
+      a.querySelector('#y').onclick = () => { cerrarAviso(a); poner(); };
+      a.querySelector('#n').onclick = () => { cerrarAviso(a); delete C.compartido; guardarCarga(); };
+    }
+  }
+  // Limpieza de lo copiado de La Cuerda, Cifra Club o Ultimate Guitar (js/limpiar.js): queda en el cuadro, y lo que
+  // se sacó se puede ver. Con capo, los acordes pasan al tono que suena; si después se cambia el Tono, al publicar se
+  // ofrece pasar los acordes a ese tono (como siempre).
   const reconocer = () => {
-    const r = partirCancion(todo.value);
+    const l = limpiarSitio(todo.value);
+    let tx = l.texto, tonoSitio = l.tono;
+    if (l.capo && l.capo < 12) {
+      const forma = l.tono || tonoSugerido({ partes: [{ texto: tx }] });
+      if (forma) { tonoSitio = tonoMas(forma, l.capo); tx = transponerTexto(tx, forma, tonoSitio); }
+    }
+    todo.value = C.pegado = tx;
+    const r = partirCancion(tx);
+    if (l.interprete && !d.interprete.trim()) { d.interprete = l.interprete; $('#cg-interprete').value = l.interprete; }
+    if (l.bpm && !String(d.bpm).trim()) { d.bpm = l.bpm; $('#cg-bpm').value = l.bpm; }
+    if (!r.titulo && l.titulo) r.titulo = l.titulo;
+    if (!r.tono && tonoSitio) r.tono = tonoSitio;
+    QUITADO = l.quitado; CAPO = l.capo && tonoSitio ? { capo: l.capo, tono: tonoSitio } : null;
     if (!r.partes.length) { $('#cg-res').innerHTML = '<p class="err">No hay nada para reconocer: pegá la canción en el cuadro.</p>'; return; }
     const ids = new Map(); r.partes.forEach(p => ids.set(p, idParte()));
     C.partes = r.partes.map(p => ({ id: ids.get(p), tipo: p.tipo, nombre: p.nombre, texto: p.texto, rep: p.rep, ...(p.de ? { de: ids.get(p.de) } : {}) }));

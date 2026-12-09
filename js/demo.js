@@ -10,9 +10,9 @@ export function demoSeed(songs) {
     canciones: list.filter(([sid]) => by(sid)).map(([sid, tono]) => ({ id: sid, tono, quien: director, arr: defArr(by(sid)) })),
   });
   const reuniones = [
-    mk('ej-2510', 'Domingo 25-10-2026', '2026-10-25', 'Camilo', [['a-ti-me-rindo','G'],['alabare-anastasis','D'],['la-sangre-de-jesus','D'],['tumbas-a-jardines','C']]),
+    mk('ej-2510', 'Domingo 25-10-2026', '2026-10-25', 'Camilo', [['rey-de-reyes','D'],['alabare-anastasis','D'],['la-sangre-de-jesus','D'],['tumbas-a-jardines','C']]),
     mk('ej-0111', 'Domingo 01-11-2026', '2026-11-01', 'Raquel', [['quien-mas','F'],['alaba','G'],['rey-de-reyes','C'],['jesucristo-basta','F']]),
-    mk('ej-0811', 'Domingo 08-11-2026', '2026-11-08', 'Virgi', [['a-ti-me-rindo','A'],['alaba','A'],['alabadle','A'],['rey-de-reyes','D']]),
+    mk('ej-0811', 'Domingo 08-11-2026', '2026-11-08', 'Virgi', [['alabare-anastasis','A'],['alaba','A'],['alabadle','A'],['rey-de-reyes','D']]),
     mk('ej-1511', 'Domingo 15-11-2026', '2026-11-15', 'Raquel', [['alabare-anastasis','Bb'],['jesucristo-basta','F'],['santo-santo-santo','Bb'],['la-sangre-de-jesus','C']]),
     mk('ej-2211', 'Domingo 22-11-2026', '2026-11-22', 'Camilo', [['quien-mas','A'],['roca-firme','Bb'],['tumbas-a-jardines','D'],['hermoso-nombre-medley','G']]),
     mk('ej-todas', 'Ejemplo · todas las canciones', '2026-12-06', 'Camilo', songs.map(s => [s.id, keyOption(s)])),
@@ -26,18 +26,17 @@ export function demoSeed(songs) {
       canciones: [{ id: 'quien-mas', tono: 'G', quien: 'Camilo', arr: qa2 }, { id: 'roca-firme', tono: 'A', quien: 'Virgi', arr: defArr(r) }] });
   }
   // prueba-guia: notas de la reunión entre canciones y dinámicas por canción (dos directores).
-  const a = by('a-ti-me-rindo'), al = by('alaba'), t = by('tumbas-a-jardines');
+  const a = by('rey-de-reyes'), al = by('alaba'), t = by('tumbas-a-jardines');
   if (a && al && t) {
-    const aa = defArr(a), ia = aa.findIndex(e => /coro/i.test(e.label));
+    const aa = defArr(a), ia = aa.findIndex(e => /^coro/i.test(e.label || ''));
     const j = ia >= 0 ? ia : Math.min(1, aa.length - 1); aa[j] = { ...aa[j], din: 'Solo batería y voz' };
-    aa[0] = { ...aa[0], dinAntes: ['La intro arranca solo piano'] };
-    if (aa.length > 2) aa[2] = { ...aa[2], dinAntes: ['Entra toda la banda'] };
+    const ii = aa.findIndex(e => /^intro/i.test(e.label || '')); if (ii >= 0) aa[ii] = { ...aa[ii], din: 'Arranca solo el piano' };
     reuniones.push({ id: 'ej-guia', nombre: 'Domingo 13-12-2026', fecha: '2026-12-13', director: 'Raquel', clave: '1234', canciones: [
       { nota: 'Bienvenida y oración' },
-      { id: 'a-ti-me-rindo', tono: 'G', quien: 'Raquel', dinFin: ['Final solo piano y voz'], arr: aa },
+      { id: 'rey-de-reyes', tono: 'D', quien: 'Raquel', arr: aa },
       { nota: 'Lectura: Juan 3:16\nSe lee Juan 3:16 y se habla del amor de Dios. Raquel invita a orar en parejas antes de la siguiente canción.' },
       { nota: 'Se ora' },
-      { id: 'alaba', tono: 'G', quien: 'Camilo', arr: defArr(al).map((e, k) => k ? e : { ...e, dinAntes: ['Arranca toda la banda'] }) },
+      { id: 'alaba', tono: 'G', quien: 'Camilo', arr: defArr(al).map(e => /^intro/i.test(e.label || '') ? { ...e, din: 'Arranca toda la banda' } : e) },
       { nota: 'Versículo y ministración mientras arranca la siguiente' },
       { id: 'tumbas-a-jardines', tono: 'C', quien: 'Camilo', arr: defArr(t) },
     ] });

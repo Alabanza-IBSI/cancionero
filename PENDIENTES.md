@@ -1,6 +1,6 @@
 # Pendientes
 
-Estado al 07-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibsi.github.io/cancionero/, rama `desarrollo`, app v160, motor de PRUEBA @83 (candado `SOLO_PRUEBA`: solo iglesias de prueba), motor estable @2 sin tocar, conversor 17. La app alimenta la pestaña Canciones de PRUEBA (SPEC §0, 05-12). Nada en `main` ni en IBSI. Tests: `node pruebas/conversor.test.mjs` (85), `node pruebas/tonos.test.mjs` (64), `node pruebas/links.test.cjs` (26) y `node pruebas/planilla.test.cjs` (34, planilla falsa).
+Estado al 08-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibsi.github.io/cancionero/, rama `desarrollo`, app v165, motor de PRUEBA @83 (candado `SOLO_PRUEBA`: solo iglesias de prueba), motor estable @2 sin tocar, conversor 17. La app alimenta la pestaña Canciones de PRUEBA (SPEC §0, 05-12). Nada en `main` ni en IBSI. Tests: `node pruebas/conversor.test.mjs` (85), `node pruebas/tonos.test.mjs` (64), `node pruebas/limpiar.test.mjs` (69), `node pruebas/links.test.cjs` (26) y `node pruebas/planilla.test.cjs` (34, planilla falsa).
 
 **Etapa cerrada (30-11): pulido en PRUEBA.** Todo lo del celular confirmado por Lautaro.
 
@@ -8,6 +8,10 @@ Estado al 07-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibs
 
 ### Copia de prueba aparte (06-12)
 - Rama `prueba-guia` (v159-prueba-guia), publicada en `Alabanza-IBSI/cancionero-prueba` (https://alabanza-ibsi.github.io/cancionero-prueba/?demo=1, siempre demo). Ya está entera en `desarrollo` (v156): no queda nada por pasar. Sirve para probar ideas sin tocar la app real. No borrar el repo: desde el 07-12 también tiene los prototipos de diseño en `prototipos/`.
+
+### Cargar desde páginas (08-12, ya en desarrollo v165)
+- Rama `prueba-cargar` (también en GitHub), probada en la copia de prueba (v164-v173-prueba-cargar): ya está entera en `desarrollo`, con el nombre "Cancionero" y sin cargar en demo. Plan en `referencia/PLAN-cargar.md`.
+- Falta probar: el botón **Pegar** en iPhone; "Compartir → Cancionero" en la app real (Chrome puede tardar hasta un día en sumar la app al menú Compartir); publicar una canción pegada de cada sitio con una cuenta real.
 
 ### Prototipos de diseño (07-12, en pausa)
 - Rama `prototipos-diseno` (también en GitHub): Atril, Vitral, Cuaderno, Atril v2 y App actual v2, con capturas; los generadores en `prototipos-diseno/generadores/`. Atril, Vitral y Cuaderno publicados en `cancionero-prueba/prototipos/`. No borrar: Lautaro los quiere retomar.
