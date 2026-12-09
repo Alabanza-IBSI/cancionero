@@ -1,6 +1,6 @@
 # Pendientes
 
-Estado al 08-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibsi.github.io/cancionero/, rama `desarrollo`, app v166, motor de PRUEBA @83 (candado `SOLO_PRUEBA`: solo iglesias de prueba), motor estable @2 sin tocar, conversor 17. La app alimenta la pestaña Canciones de PRUEBA (SPEC §0, 05-12). Nada en `main` ni en IBSI. Tests: `node pruebas/conversor.test.mjs` (85), `node pruebas/tonos.test.mjs` (64), `node pruebas/limpiar.test.mjs` (69), `node pruebas/links.test.cjs` (26) y `node pruebas/planilla.test.cjs` (34, planilla falsa).
+Estado al 08-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibsi.github.io/cancionero/, rama `desarrollo`, app v166, motor de PRUEBA @84 (candado `SOLO_PRUEBA`: solo iglesias de prueba), motor estable @2 sin tocar, conversor 18. La app alimenta la pestaña Canciones de PRUEBA (SPEC §0, 05-12). Nada en `main` ni en IBSI. Tests: `node pruebas/conversor.test.mjs` (85), `node pruebas/tonos.test.mjs` (64), `node pruebas/limpiar.test.mjs` (69), `node pruebas/links.test.cjs` (26) y `node pruebas/planilla.test.cjs` (34, planilla falsa).
 
 **Etapa cerrada (30-11): pulido en PRUEBA.** Todo lo del celular confirmado por Lautaro.
 
@@ -14,7 +14,7 @@ Estado al 08-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibs
 - Falta probar: el botón **Pegar** en iPhone; "Compartir → Cancionero" en la app real (Chrome puede tardar hasta un día en sumar la app al menú Compartir); publicar una canción pegada de cada sitio con una cuenta real.
 
 ### Acordes entre barras (08-12, v166)
-- La app ya lee "/B-E-F#-G#m-F#-B/" (Dios de promesas) y "/Bsus2/" (No me soltarás) como acordes. Falta subir `motor/Convertir.js` (chordy_) a PRUEBA con clasp y volver a leer los Word, para que el motor los mande como acordes (y se peguen a la letra cuando van arriba de una). Pide OK de Lautaro (toca los datos del Drive).
+- La app ya lee "/B-E-F#-G#m-F#-B/" (Dios de promesas) y "/Bsus2/" (No me soltarás) como acordes. Motor de PRUEBA @84 (conversor 18) ya tiene la regla. Falta: Lautaro reimporta desde la app (vuelve a leer todos los Word) y revisa Dios de promesas y No me soltarás.
 
 ### Prototipos de diseño (07-12, en pausa)
 - Rama `prototipos-diseno` (también en GitHub): Atril, Vitral, Cuaderno, Atril v2 y App actual v2, con capturas; los generadores en `prototipos-diseno/generadores/`. Atril, Vitral y Cuaderno publicados en `cancionero-prueba/prototipos/`. No borrar: Lautaro los quiere retomar.
