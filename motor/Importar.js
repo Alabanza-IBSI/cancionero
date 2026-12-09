@@ -99,7 +99,15 @@ function importarCanciones_(ig, desdeCero) {
   lista.sort((a, b) => a.getName().localeCompare(b.getName(), 'es'));
   paso('listaDrive');
 
-  let hechos = 0, pendientes = 0;
+  // Ids de los .json de cada canción (08-12-2026): guardar por id es más rápido que buscar el archivo por nombre.
+  const jsonIds = estado.jsonIds || (estado.jsonIds = {});
+  const guardarCancion = (id, data) => {
+    const txt = JSON.stringify(data);
+    if (jsonIds[id]) { try { const f = DriveApp.getFileById(jsonIds[id]); if (!f.isTrashed()) { f.setContent(txt); return; } } catch (e) { /* se borró: se busca por nombre */ } }
+    const it = dirCanciones.getFilesByName(id + '.json');
+    jsonIds[id] = (it.hasNext() ? it.next().setContent(txt) : dirCanciones.createFile(id + '.json', txt, 'application/json')).getId();
+  };
+  let hechos = 0, pendientes = 0, borrados = 0;
   const yaHabia = Object.keys(estado.canciones).length > 0;   // primera importación: todo es nuevo, no son novedades
   for (const f of lista) {
     const fid = f.getId(), nombre = f.getName(), upd = f.getLastUpdated().getTime(), prev = estado.archivos[fid];
@@ -129,12 +137,13 @@ function importarCanciones_(ig, desdeCero) {
       // Solo se reescribe si el resultado cambió.
       paso('convertir');
       const cambio = JSON.stringify(estado.canciones[id]) !== JSON.stringify(r.song);
-      if (cambio) escribirJson_(dirCanciones, id + '.json', r.song); else iguales++;
+      if (cambio) guardarCancion(id, r.song); else iguales++;
+      paso('guardarCancion');
       // Novedad: Word nuevo, o cambiado por alguien (no la primera importación ni una versión nueva del conversor).
       if (cambio && yaHabia && (!prev || prev.v === CONV_V)) anotarNovedad_(ig, id, prev ? 'actualizada' : 'nueva');
       estado.canciones[id] = r.song;
       estado.archivos[fid] = { upd, v: CONV_V, nombre, id, enPlanilla: r.enPlanilla, dudas: r.dudas, cambio };
-      paso('guardarCancion');
+      paso('novedad');
     } catch (e) {
       estado.archivos[fid] = { upd, v: CONV_V, nombre, error: String(e && e.message || e) };
     }
@@ -143,11 +152,13 @@ function importarCanciones_(ig, desdeCero) {
 
   // Archivos que ya no están en la carpeta: se quitan del cancionero.
   const vivos = {}; lista.forEach(f => { vivos[f.getId()] = 1; });
-  Object.keys(estado.archivos).forEach(k => { if (!vivos[k]) { const id = estado.archivos[k].id; if (id) delete estado.canciones[id]; delete estado.archivos[k]; } });
+  Object.keys(estado.archivos).forEach(k => { if (!vivos[k]) { const id = estado.archivos[k].id; if (id) delete estado.canciones[id]; delete estado.archivos[k]; borrados++; } });
   Object.keys(parrafos.archivos).forEach(k => { if (!vivos[k]) { delete parrafos.archivos[k]; parrafosCambian = true; } });
   if (pendientes === 0) estado.enCurso = false;
   paso('comparar');
-  escribirJson_(datos, 'import-estado.json', estado); paso('guardarEstado');
+  // Sin Word nuevos, cambiados ni borrados, el estado queda igual: no se vuelve a guardar (son ~MB en el Drive).
+  const nada = hechos === 0 && borrados === 0;
+  if (!nada) { escribirJson_(datos, 'import-estado.json', estado); paso('guardarEstado'); }
   if (parrafosCambian) { escribirJson_(datos, 'import-parrafos.json', parrafos); paso('guardarParrafos'); }
 
   const A = Object.keys(estado.archivos).map(k => estado.archivos[k]);
@@ -156,17 +167,23 @@ function importarCanciones_(ig, desdeCero) {
   if (res.completo) {
     // Correcciones del admin sobre la base (Datos/correcciones.json): se aplican después de cada importación.
     const corr = leerJson_(datos, 'correcciones.json', {});
+    // Solo se vuelve a guardar una canción con corrección si su Word cambió en esta importación (08-12-2026: antes se
+    // guardaban todas, ~30 s). Una corrección nueva la guarda corregirCancion_ en el momento.
+    const cambiaron = {}; ok.forEach(a => { if (a.cambio) cambiaron[a.id] = 1; });
     const canciones = ok.map(a => estado.canciones[a.id]).filter(Boolean).map(s => {
       if (!corr[s.id]) return s;
-      const c = aplicarCorreccion_(s, corr[s.id]); escribirJson_(dirCanciones, s.id + '.json', c); return c;
+      const c = aplicarCorreccion_(s, corr[s.id]); if (cambiaron[s.id]) guardarCancion(s.id, c); return c;
     }).sort((x, y) => x.titulo.localeCompare(y.titulo, 'es'));
     paso('correcciones');
     const dudas = [].concat(...ok.filter(a => a.dudas && a.dudas.length && !corr[a.id]).map(a => a.dudas.map(d => Object.assign({ archivo: a.nombre, id: a.id }, d))));
-    escribirJson_(datos, 'cancionero.json', canciones); paso('guardarCancionero');
     const fecha = new Date().toISOString();
     const reescritas = ok.filter(a => a.cambio).map(a => a.id);
-    escribirJson_(datos, 'import-log.json', { fecha, conv: CONV_V, reescritas, ok: ok.map(a => ({ archivo: a.nombre, id: a.id, enPlanilla: a.enPlanilla })), fallidas, dudas });
-    paso('guardarLog');
+    // El cancionero y el registro solo se guardan si cambió alguna canción o se borró un Word.
+    if (reescritas.length || borrados) {
+      escribirJson_(datos, 'cancionero.json', canciones); paso('guardarCancionero');
+      escribirJson_(datos, 'import-log.json', { fecha, conv: CONV_V, reescritas, ok: ok.map(a => ({ archivo: a.nombre, id: a.id, enPlanilla: a.enPlanilla })), fallidas, dudas });
+      paso('guardarLog');
+    }
     res.reescritas = reescritas.length;
     res.dudas = dudas;
     registrarIglesia_(ig.rootId, { importado: fecha });

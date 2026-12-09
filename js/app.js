@@ -2514,7 +2514,7 @@ function settings() {
 const IMP = { corre: false, msg: '', fin: '', pintar: null };
 async function importarEnFondo() {
   if (IMP.corre || !ADMIN) return;
-  const av = document.createElement('div'); av.className = 'toast impav'; av.setAttribute('role', 'status'); document.body.append(av);
+  const av = document.createElement('div'); av.className = 'impav'; av.setAttribute('role', 'status'); document.body.append(av);
   const estado = m => { IMP.msg = m; av.textContent = m; IMP.pintar && IMP.pintar(); };
   IMP.corre = true; IMP.fin = ''; const t0 = Date.now();
   try {
