@@ -19,6 +19,8 @@
   /* Chips de tono y sello del tono */
   --key-bg: var(--ch-soft); --key-bd: transparent; --bw-key: 0px; --key-pre: none; --key-post: none;
   --stamp-bg: var(--ch-soft); --stamp-bd: transparent; --bw-stamp: 0px;
+  /* Elegido: pestaña de abajo y opción marcada de los selectores (Claro/Oscuro, Tema) */
+  --tab-on: var(--acc); --seg-on: var(--acc-soft); --on-seg-on: var(--acc);
 
   /* Fuentes */
   --f-ui: Inter, system-ui, sans-serif;                        /* interfaz */
@@ -265,12 +267,19 @@ input[type=search]::placeholder { color: var(--mute); }
 /* Anterior / Siguiente */
 .sheetend { margin-top: 24px; }
 .sheetend button { font-weight: 600; font-size: 14px; min-height: 44px; padding: 0 16px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--card); color: var(--ink); }
-.snav { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 32px 0 8px; }
-.snav button { display: grid; gap: 2px; align-content: center; text-align: left; padding: 12px 14px; min-height: 68px; border-radius: var(--r-card); border: 1px solid var(--line); background: var(--card); font-weight: 600; transition: transform .12s var(--ease-out); }
-.snav button:active { transform: scale(.98); }
-.snav small { font-size: 13px; font-weight: 500; color: var(--mute); }
-.snav .nx { text-align: right; border-color: var(--acc); }
-.snav .nx small { color: var(--acc); }
+/* Pie de la canción en una reunión (v169): queda abajo mientras se lee. */
+.snav { position: sticky; bottom: 0; z-index: 4; display: flex; align-items: center; gap: 10px; margin: 24px calc(-1 * var(--gut)) 0;
+  padding: 10px var(--gut) calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); }
+.snav button { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 12px; border: 0; border-radius: var(--r-btn);
+  background: var(--acc-soft); color: var(--ink); font-weight: 600; font-size: var(--fs-md); transition: transform .12s var(--ease-out); }
+.snav button:active { transform: scale(.97); }
+.snav button:disabled { opacity: .35; }
+.snav .pv { width: 46px; justify-content: center; padding: 0; flex: none; }
+.snav .pos { flex: none; font-size: var(--fs-sm); color: var(--mute); font-variant-numeric: tabular-nums; }
+.snav .nx { margin-left: auto; min-width: 0; }
+.snav .nx b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.snav .snk { flex: none; font: 700 var(--fs-key) var(--f-key); color: var(--ch); background: var(--bg); padding: 3px 8px; border-radius: var(--r-in); }
+.snav svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---------- Botones y formularios ---------- */
 .primary { font-weight: 600; font-size: var(--fs-md); min-height: 44px; padding: 0 18px; border-radius: var(--r-btn); border: 0; background: var(--acc); color: var(--on-acc); margin: 12px 0; transition: transform .1s var(--ease-out); }
@@ -602,7 +611,7 @@ svg .bk { fill: currentColor; stroke: none; }
 .adm .hint { margin: -6px 0 0; }
 .seg { display: inline-flex; flex-wrap: wrap; padding: 3px; gap: 2px; border: 1px solid var(--line); border-radius: var(--r-btn); background: var(--card); }
 .seg button { min-height: 40px; padding: 0 14px; border: 0; border-radius: var(--r-in); background: none; color: var(--mute); font-weight: 600; font-size: 14px; }
-.seg button[aria-checked="true"] { background: var(--acc-soft); color: var(--acc); }
+.seg button[aria-checked="true"] { background: var(--seg-on); color: var(--on-seg-on); }
 .adm .ok { color: var(--ok); font-weight: 600; }
 .adm .ctah { margin-top: 14px; }
 .ctas { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: 8px; }
@@ -839,7 +848,7 @@ body:is([data-screen="inicio"], [data-screen="c"], [data-screen="r"], [data-scre
 .tabbar a { flex: 1; max-width: 160px; display: grid; justify-items: center; gap: 1px; padding: 5px 0; color: var(--mute); text-decoration: none; font-size: 11px; font-weight: 600; -webkit-tap-highlight-color: transparent; border-radius: var(--r-btn); }
 .tabbar svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .tabbar a:focus-visible { outline: 3px solid var(--acc); outline-offset: -3px; }
-body[data-screen="inicio"] [data-tab="inicio"], body[data-screen="c"] [data-tab="c"], body[data-screen="r"] [data-tab="r"], body[data-screen="ajustes"] [data-tab="ajustes"] { color: var(--acc); }
+body[data-screen="inicio"] [data-tab="inicio"], body[data-screen="c"] [data-tab="c"], body[data-screen="r"] [data-tab="r"], body[data-screen="ajustes"] [data-tab="ajustes"] { color: var(--tab-on); }
 @media print { .tabbar { display: none !important; } }
 
 /* Inicio: novedades abajo de la próxima reunión (v157). */

@@ -1165,9 +1165,14 @@ function hojaHTML(v, atras = back()) {
   let nav = '';
   if (r && i != null) {
     const Pv = r.canciones[vecino(r, i, -1)], Nx = r.canciones[vecino(r, i, 1)], t = c => esc(tituloItem(c));
-    nav = `<nav class="snav" aria-label="Canciones de la reunión">${Pv ? `<button type="button" id="pv"><small>← Anterior</small><b>${t(Pv)}</b></button>` : '<span></span>'}
-      ${Nx ? `<button type="button" id="nx" class="nx"><small>Siguiente →</small><b>${t(Nx)}</b></button>`
-           : `<button type="button" id="fin" class="nx"><small>Fin de la reunión</small><b>Volver a la lista</b></button>`}</nav>`;
+    // Pie (v169, prototipo "App actual v2"): "2 de 3", anterior y siguiente con su tono en la reunión.
+    const ok = r.canciones.map((x, k) => itemOk(x) ? k : -1).filter(k => k >= 0), pos = ok.indexOf(i) + 1;
+    const tonoIt = c => { const k = c.tono || ((c.canciones || [])[0] || {}).tono; return k ? `<span class="snk">${esc(showKey(k, P.not))}</span>` : ''; };
+    const fl = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+    nav = `<nav class="snav" aria-label="Canciones de la reunión">${Pv ? `<button type="button" id="pv" class="pv" aria-label="Anterior: ${t(Pv)}">${fl('M15 5l-7 7 7 7')}</button>` : '<button type="button" class="pv" disabled aria-label="No hay anterior">' + fl('M15 5l-7 7 7 7') + '</button>'}
+      <span class="pos">${pos > 0 ? `${pos} de ${ok.length}` : ''}</span>
+      ${Nx ? `<button type="button" id="nx" class="nx" aria-label="Siguiente: ${t(Nx)}"><b>${t(Nx)}</b>${tonoIt(Nx)}${fl('M9 6l6 6-6 6')}</button>`
+           : `<button type="button" id="fin" class="nx"><b>Volver a la lista</b>${fl('M9 6l6 6-6 6')}</button>`}</nav>`;
   }
   const fin = '<div class="sheetend"><button type="button" id="pr">Imprimir o guardar PDF</button></div>';
   // Recuadro del tono en una reunión: "Reunión" si está en el tono del director; si se transportó, botón "↺ Volver a X".
@@ -1187,8 +1192,8 @@ function hojaHTML(v, atras = back()) {
       <span class="edbt"><button type="button" class="neutro" id="edx">Cancelar</button><button type="button" class="primary" id="edok">${!nW ? 'Listo' : esAdmin() ? 'Guardar en el Word' : 'Sugerir cambio'}</button></span></div><div id="edz"></div>`
       : ed ? '<div class="edbar" role="status"><span><b>Modo edición</b>Tocá una parte para cambiar letra y acordes.</span><button type="button" class="primary" id="edok">Listo</button></div>' : ''}
     <div class="lines ${mus ? '' : 'singer'}${ed ? ' editando' : ''}">${rows}</div>
-    ${nav ? '' : fin}
-  </article>${nav ? nav + fin : ''}`;
+    ${fin}
+  </article>${nav}`;
   return { html, s, mus, c, item, vari, puedeEd, claveEd, ed, info, arrUsado, r, i, shReu, kd, puedeW, claveW, edW, nW };
 }
 

@@ -20,18 +20,21 @@
   --w-sec: 700; --sec-tt: uppercase; --sec-ls: .06em; --sec-em: .78em;
   --fs-key: 15px; --fs-stamp: 30px; --fs-hoja: 18px; --fs-cantante: 28px;
   --r-in: 6px; --r-btn: 8px; --r-card: 8px; --r-big: 12px; --r-pill: 8px; --r-key: 6px;
+  /* v169: lo elegido se distingue fuerte (pestaña en el color de los acordes, opción marcada invertida) y sombras neutras, sin el azul de Zafiro. */
+  --tab-on: var(--ch); --seg-on: var(--acc); --on-seg-on: var(--on-acc);
+  --sh-lift: 0 14px 30px -12px rgba(13, 16, 32, .4); --sh-sugg: 0 12px 24px -18px rgba(13, 16, 32, .5);
 }
 @media (prefers-color-scheme: dark) {
   :root[data-estilo="escenario"]:not([data-theme="light"]) {
     --bg: #0b0c10; --card: #15171e; --ink: #f4f1e8; --mute: #a3a7b4; --line: #2a2d38;
     --ch: #6cc4ff; --ch-soft: #13263a; --acc: #f4f1e8; --acc-soft: #23262f; --sec: #ffb347; --danger: #ff6b5e;
-    --on-acc: #0b0c10; --key-up: #6cc4ff; --on-key-up: #0b0c10; --key-dn: #f4f1e8; --on-key-dn: #0b0c10; --sel: #6cc4ff; --on-sel: #0b0c10; --on-hero-chip: #0b0c10;
+    --on-acc: #0b0c10; --key-up: #6cc4ff; --on-key-up: #0b0c10; --key-dn: #f4f1e8; --on-key-dn: #0b0c10; --sel: #6cc4ff; --on-sel: #0b0c10; --on-hero-chip: #0b0c10; --sh-lift: 0 14px 30px -12px rgba(0, 0, 0, .55); --sh-pop: 0 16px 36px -18px rgba(0, 0, 0, .7); --sh-sugg: 0 12px 24px -18px rgba(0, 0, 0, .7);
   }
 }
 :root[data-estilo="escenario"][data-theme="dark"], .tema[data-estilo="escenario"][data-esq="dark"] {
   --bg: #0b0c10; --card: #15171e; --ink: #f4f1e8; --mute: #a3a7b4; --line: #2a2d38;
   --ch: #6cc4ff; --ch-soft: #13263a; --acc: #f4f1e8; --acc-soft: #23262f; --sec: #ffb347; --danger: #ff6b5e;
-  --on-acc: #0b0c10; --key-up: #6cc4ff; --on-key-up: #0b0c10; --key-dn: #f4f1e8; --on-key-dn: #0b0c10; --sel: #6cc4ff; --on-sel: #0b0c10; --on-hero-chip: #0b0c10;
+  --on-acc: #0b0c10; --key-up: #6cc4ff; --on-key-up: #0b0c10; --key-dn: #f4f1e8; --on-key-dn: #0b0c10; --sel: #6cc4ff; --on-sel: #0b0c10; --on-hero-chip: #0b0c10; --sh-lift: 0 14px 30px -12px rgba(0, 0, 0, .55); --sh-pop: 0 16px 36px -18px rgba(0, 0, 0, .7); --sh-sugg: 0 12px 24px -18px rgba(0, 0, 0, .7);
 }
 
 /* ============ Cuaderno: papel, como la hoja impresa ============ */
@@ -51,18 +54,20 @@
   --fs-key: 15px; --key-h: 30px;
   --gut: max(4.8vw, 18px);
   --r-in: 6px; --r-btn: 10px; --r-card: 12px; --r-big: 16px; --r-key: 4px;
+  /* v169: sombras cálidas, como las de la tarjeta de la próxima reunión (no el azul de Zafiro). */
+  --sh-lift: 0 14px 30px -12px rgba(60, 40, 10, .35); --sh-pop: 0 16px 36px -18px rgba(60, 40, 10, .45); --sh-sugg: 0 12px 24px -18px rgba(60, 40, 10, .4);
 }
 @media (prefers-color-scheme: dark) {
   :root[data-estilo="cuaderno"]:not([data-theme="light"]) {
     --bg: #191714; --card: #221f1b; --ink: #ece6d8; --mute: #a59d8d; --line: #37322a;
     --ch: #8db3f0; --ch-soft: #24304a; --acc: #8db3f0; --acc-soft: #2d2923; --sec: #f0946a; --danger: #ff7a5e;
     --on-acc: #191714; --key-up: #8db3f0; --on-key-up: #191714; --key-dn: #ece6d8; --on-key-dn: #191714; --sel: #8db3f0; --on-sel: #191714; --on-hero-chip: #191714;
-    --sh-hero: 0 10px 24px -18px rgba(0, 0, 0, .7);
+    --sh-hero: 0 10px 24px -18px rgba(0, 0, 0, .7); --sh-lift: 0 14px 30px -12px rgba(0, 0, 0, .55); --sh-pop: 0 16px 36px -18px rgba(0, 0, 0, .7); --sh-sugg: 0 12px 24px -18px rgba(0, 0, 0, .7);
   }
 }
 :root[data-estilo="cuaderno"][data-theme="dark"], .tema[data-estilo="cuaderno"][data-esq="dark"] {
   --bg: #191714; --card: #221f1b; --ink: #ece6d8; --mute: #a59d8d; --line: #37322a;
   --ch: #8db3f0; --ch-soft: #24304a; --acc: #8db3f0; --acc-soft: #2d2923; --sec: #f0946a; --danger: #ff7a5e;
   --on-acc: #191714; --key-up: #8db3f0; --on-key-up: #191714; --key-dn: #ece6d8; --on-key-dn: #191714; --sel: #8db3f0; --on-sel: #191714; --on-hero-chip: #191714;
-  --sh-hero: 0 10px 24px -18px rgba(0, 0, 0, .7);
+  --sh-hero: 0 10px 24px -18px rgba(0, 0, 0, .7); --sh-lift: 0 14px 30px -12px rgba(0, 0, 0, .55); --sh-pop: 0 16px 36px -18px rgba(0, 0, 0, .7); --sh-sugg: 0 12px 24px -18px rgba(0, 0, 0, .7);
 }
