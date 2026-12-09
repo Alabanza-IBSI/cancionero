@@ -1,6 +1,6 @@
 # Pendientes
 
-Estado al 08-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibsi.github.io/cancionero/, rama `desarrollo`, app v166, motor de PRUEBA @84 (candado `SOLO_PRUEBA`: solo iglesias de prueba), motor estable @2 sin tocar, conversor 18. La app alimenta la pestaña Canciones de PRUEBA (SPEC §0, 05-12). Nada en `main` ni en IBSI. Tests: `node pruebas/conversor.test.mjs` (85), `node pruebas/tonos.test.mjs` (64), `node pruebas/limpiar.test.mjs` (69), `node pruebas/links.test.cjs` (26) y `node pruebas/planilla.test.cjs` (34, planilla falsa).
+Estado al 08-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibsi.github.io/cancionero/, rama `desarrollo`, app v168, motor de PRUEBA @86 (candado `SOLO_PRUEBA`: solo iglesias de prueba), motor estable @2 sin tocar, conversor 18. La app alimenta la pestaña Canciones de PRUEBA (SPEC §0, 05-12). Nada en `main` ni en IBSI. Tests: `node pruebas/conversor.test.mjs` (85), `node pruebas/tonos.test.mjs` (67), `node pruebas/limpiar.test.mjs` (69), `node pruebas/links.test.cjs` (26) y `node pruebas/planilla.test.cjs` (34, planilla falsa).
 
 **Etapa cerrada (30-11): pulido en PRUEBA.** Todo lo del celular confirmado por Lautaro.
 
@@ -16,10 +16,18 @@ Estado al 08-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibs
 ### Acordes entre barras (08-12, v166)
 - La app ya lee "/B-E-F#-G#m-F#-B/" (Dios de promesas) y "/Bsus2/" (No me soltarás) como acordes. Motor de PRUEBA @84 (conversor 18) ya tiene la regla. Falta: Lautaro reimporta desde la app (vuelve a leer todos los Word) y revisa Dios de promesas y No me soltarás.
 
+### Editar = Cargar e importar (08-12, v167-v168, motor @86)
+- Hecho: ✎ abre el editor de la carga; importar en segundo plano con tiempos; motor más liviano (1 cambio 34 s, sin cambios 11 s); aviso de progreso arriba con colores del tema.
+- 7 canciones tienen acordes o letra antes del primer título y al editarlas aparece una parte "Letra" de más (Alaba, Mas allá de todo, Mi testimonio, No me soltarás, Socorro, Ven ante Su trono, Yeshua): se renombra a mano en el editor.
+
 ### Prototipos de diseño (07-12, en pausa)
 - Rama `prototipos-diseno` (también en GitHub): Atril, Vitral, Cuaderno, Atril v2 y App actual v2, con capturas; los generadores en `prototipos-diseno/generadores/`. Atril, Vitral y Cuaderno publicados en `cancionero-prueba/prototipos/`. No borrar: Lautaro los quiere retomar.
 
 ### Probar en el celular con cuentas reales (Lautaro)
+- **Editar = Cargar (v167):** en No me soltarás, ✎ → convertir "/Bsus2/ SOLO I" en Intro y "Guardar en el Word" (Dueño); lo mismo como Admin (aviso al Dueño) y como Usuario ("Sugerir cambio" con comentario, después aprobar en Revisiones). Ver a 375 y 412 px que el editor y el diálogo no quedan tapados por el teclado.
+- **Importar en segundo plano (v168):** tocar Importar, ir a otra pantalla y ver el aviso chico arriba (en los 3 temas, claro y oscuro) y el aviso al terminar; volver a Ajustes y ver los tiempos.
+- **Acordes entre barras:** después de reimportar, Dios de promesas y No me soltarás con los acordes en azul y transportables.
+- **Cargar desde páginas:** botón Pegar en iPhone, Compartir → Cancionero, publicar una canción de cada sitio.
 - **Barra abajo, Inicio y novedades (v157-v160, motor @83):** pestañas y su animación; Atrás desde una pestaña vuelve a Inicio; numerito de revisiones en la pestaña Ajustes; Pantalla siempre encendida (Ajustes → Pantalla); pedal Bluetooth real (flechas, AvPág/RePág) y deslizar entre canciones de una reunión; Novedades: aprobar una carga o corregir una canción y verla en el Inicio de otro teléfono (dura 3 días).
 - **Notas de la reunión y dinámicas (v156, motor @82):** en una reunión de PRUEBA, con la clave: agregar notas (una de una línea y otra con título y texto), moverlas, y dinámicas (en el título de una parte y renglones antes/al final). Recargar y ver que quedaron guardadas; verlas en Cantante y Músico; ojito; imprimir. Del lado del motor solo se probó con una prueba suelta (sin escribir en la planilla).
 - **Datos de un Usuario a revisión (v151-v152):** con una cuenta de Usuario, completar un dato vacío, corregirlo (sigue una sola revisión) y verlo en Revisiones → "Datos cargados". Aprobar uno (ver que llega a la planilla de PRUEBA) y rechazar otro (ver que se borra de la app).
