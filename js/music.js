@@ -84,7 +84,9 @@ export function transposer(song, sh, not) {
     text.replace(/(\s+)|(\S+)/g, (m, sp, tok) => {
       if (sp) { out += ' '.repeat(Math.max(1, sp.length - pend)); pend = 0; return; }
       let n = tok;
-      if (!strict || CHORD.test(tok)) n = tok.split(/([-–|])/).map(p => CHORD.test(p) ? chord(p) : p).join('');
+      // Barras pegadas al acorde ("/B-E-F#-B/"): quedan en su lugar y se transporta lo de adentro.
+      const pza = p => { const m = /^(\/*)(.*?)(\/*)$/.exec(p); return CHORD.test(m[2]) ? m[1] + chord(m[2]) + m[3] : p; };
+      if (!strict || CHORD.test(tok.replace(/^\/+|\/+$/g, ''))) n = tok.split(/([-–|])/).map(pza).join('');
       pend = Math.max(0, n.length - tok.length); out += n;
     });
     return out;

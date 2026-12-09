@@ -1,3 +1,4 @@
+import { chordy } from './texto.js';
 // Lógica de canciones: bloques, arreglos, búsqueda e historial. Sin DOM.
 
 export const norm = t => String(t || '').toLowerCase().normalize('NFD')
@@ -8,6 +9,9 @@ const lineText = l => l.t === 'pair' ? l.segs.map(x => x[1]).join('') : (l.t ===
 /** Agrega índices de búsqueda a cada canción (no modifica la estructura original). */
 export function prepare(songs) {
   songs.forEach(s => {
+    // Renglón de acordes entre barras ("/B-E-F#-G#m-F#-B/", Dios de promesas, 08-12-2026): el motor de antes lo manda
+    // como letra; se lee como acordes (misma regla que el conversor nuevo, motor/Convertir.js chordy_).
+    s.lineas = (s.lineas || []).map(l => l.t === 'ly' && String(l.v).includes('/') && chordy(l.v) ? { t: 'ch', v: l.v } : l);
     s._lines = s.lineas.map(lineText).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
     s._idx = norm(s.titulo + ' ' + s.interprete);
     s._ly = norm(s._lines.join(' '));

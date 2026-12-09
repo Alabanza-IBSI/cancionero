@@ -122,7 +122,8 @@ function xs_(p) {
 function chordy_(t) {
   // [ ] = puente para modular, { } = cierre para repetir en el mismo tono: también son acordes (SPEC §6).
   // "/" sueltas = barras de tiempo ("| C / G/B / | F / / / |"): no son acordes, pero no impiden que la línea lo sea.
-  const toks = despegar_(t).replace(/[()[\]{}]/g, '').replace(/\/\//g, '').split(/[\s\-–|]+/).filter(x => x && !/^\/+$/.test(x));
+  // "/B-E-F#-B/" (Dios de promesas, 08-12-2026): las barras pegadas al principio o al final de un acorde tampoco.
+  const toks = despegar_(t).replace(/[()[\]{}]/g, '').replace(/\/\//g, '').split(/[\s\-–|]+/).map(x => x.replace(/^\/+|\/+$/g, '')).filter(Boolean);
   return toks.length > 0 && toks.every(x => CH_RE.test(x));
 }
 // Nota entre paréntesis con palabras dentro de una línea de acordes: "(Para repetir coro: C#/F)", "(bajada cromática)",

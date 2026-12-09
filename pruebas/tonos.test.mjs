@@ -219,7 +219,12 @@ if (process.argv[2]) {
 {
   const { cambiosAlGuardar: cg } = await import('../js/texto.js');
   igual(cg([{ t: 'ly', v: 'Coro' }]).length, 1, 'aviso Word: "Coro" como letra');
-  igual(cg([{ t: 'ch', v: '/B-E-F#-G#m-F#-B/' }]).length, 1, 'aviso Word: acordes que se leen como letra');
+  igual(cg([{ t: 'ch', v: 'Dios de B' }]).length, 1, 'aviso Word: acordes que se leen como letra');
+  // Desde el 08-12-2026 "/B-E-F#-G#m-F#-B/" (Dios de promesas) se lee como acordes: ya no avisa.
+  igual(cg([{ t: 'ch', v: '/B-E-F#-G#m-F#-B/' }]).length, 0, 'aviso Word: acordes entre barras ya no avisan');
+  const { chordy: cy } = await import('../js/texto.js');
+  igual([cy('/B-E-F#-G#m-F#-B/'), cy('//G - D//'), cy('/Dios/'), cy('y/o'), cy('G/B  D')], [true, true, false, false, true], 'acordes entre barras y con guiones');
+  igual(transposer({ tono: 'B' }, 2, 0).line('/B-E-F#-G#m-F#-B/', false), '/Db-Gb-Ab-Bbm-Ab-Db/', 'transporta acordes entre barras, sin tocar barras ni guiones');
   igual(cg([{ t: 'ch', v: 'B  A' }, { t: 'ly', v: 'siempre' }]).length, 1, 'aviso Word: acordes sobre una letra suelta');
   igual(cg([{ t: 'ly', v: 'Coronado' }, { t: 'ch', v: 'B  A' }, { t: 'blank' }]).length, 0, 'aviso Word: renglones normales');
 }

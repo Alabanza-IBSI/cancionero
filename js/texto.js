@@ -47,7 +47,7 @@ function parenLista(arr) {
 }
 /** Un renglón de acordes (o un acorde) con la regla de los paréntesis; respeta los espacios y los "-" / "|". */
 const parentesis = t => parenLista([t])[0];
-const tokens = t => despegar(t).replace(/[()[\]{}]/g, '').replace(/\/\//g, '').split(/[\s\-–|]+/).filter(x => x && !/^\/+$/.test(x));
+const tokens = t => despegar(t).replace(/[()[\]{}]/g, '').replace(/\/\//g, '').split(/[\s\-–|]+/).map(x => x.replace(/^\/+|\/+$/g, '')).filter(Boolean);
 export const chordy = t => { const k = tokens(t); return k.length > 0 && k.every(x => CH_RE.test(x)); };
 // Renglones que el Word no puede guardar tal cual (SPEC §0, 04-12-2026): al volver a leerlo, el conversor los lee distinto.
 // En PRUEBA: Al que es digno, Dios de promesas y Tu proveerás. → lista de textos para avisar antes de guardar.
