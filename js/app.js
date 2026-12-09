@@ -686,7 +686,7 @@ function pantalla() {
   const p = h.split('/').filter(Boolean);
   {
     if (!p.length || p[0] === 'inicio') return inicio();
-    if (p[0] === 'canciones') return p[1] === 'cargar' ? cargar() : songList();
+    if (p[0] === 'canciones') return p[1] === 'cargar' || (p[1] === 'corregir' && CORRIGE) ? cargar() : songList();
     if (p[0] === 'ajustes') return p[1] !== 'revisiones' ? settings() : p[2] === 'corregir' && CORRIGE ? cargar() : revisiones();
     if (p[0] === 'reuniones') return p[1] === 'nueva' ? newSes() : sesList();
     if (p[0] === 'historial') return historial();
@@ -1239,7 +1239,9 @@ function drawSheet(anim) {
   if (puedeW) {
     const redib = () => { const y = scrollY; drawSheet(); scrollTo(0, y); };
     const salir = () => { view.editAc = null; view.edW = null; redib(); $('#edm')?.focus({ preventScroll: true }); };
-    $('#edm').onclick = () => { if (edW) $('#edx').click(); else { view.editAc = claveW; view.edW = {}; redib(); } };
+    // EDITAR = CARGAR (08-12-2026, Lautaro): el ✎ abre el editor de la carga (agregar, renombrar, mover y sacar partes,
+    // y qué renglón es título, acordes o letra), con la canción ya reconocida. Guardar sigue las reglas de siempre.
+    $('#edm').onclick = () => { if (edW) return $('#edx').click(); editarConCarga(s); };
     if (edW) {
       $('#edx').onclick = () => {
         if (!nW) return salir();
@@ -1504,6 +1506,12 @@ function hojaParteW(s, k, inf, arr) {
   };
   tx.focus({ preventScroll: true });
   abrirHoja(w);
+}
+/** Editar una canción con el editor de la carga: la canción pasa a texto como en los Word y se reconoce sola. */
+function editarConCarga(s) {
+  CORRIGE = { edita: s.id, datos: { titulo: s.titulo || '', interprete: s.interprete || '', tono: s.tono || '', bpm: s.bpm ? String(s.bpm) : '', link: '' },
+    partes: [], modo: 'm', forma: 'pegar', pegado: lineasATexto(s.lineas, c => c, l => l).replace(/^\s*\n+/, '').replace(/\s+$/, ''), reconocido: false };
+  go('#/canciones/corregir');
 }
 /** Guardar en el Word (Dueño y Administrador; el Dueño recibe un aviso si fue un Administrador) o sugerir el cambio (Usuario). */
 function guardarEdicion(s) {
@@ -2495,37 +2503,46 @@ function settings() {
   contarRevisiones(true);
   if (ADMIN.rol === 'duenio') { avisosDuenio(); cuentasDuenio(); }
   $('#out').onclick = () => { setAdmin(null); window.google?.accounts?.id?.disableAutoSelect(); settings(); };
-  $('#imp').onclick = async () => {
-    const b = $('#imp'), res = $('#res'); b.disabled = true;
-    try {
-      // Cada tanda dura hasta ~4,5 min en el motor. Si el motor dice "ocupado" (la tanda anterior sigue
-      // corriendo) o se corta la conexión, se espera 30 s y se reintenta solo, sin perder el avance.
-      let r = null, n = 0, esperas = 0, prog = '';
-      const espera = s => new Promise(ok => setTimeout(ok, s * 1000));
-      while (n < 40 && esperas < 30) {
-        res.innerHTML = `<p class="hint">Importando${n ? ' (tanda ' + (n + 1) + ')' : ''}${prog}… no cierres esta pantalla.</p>`;
-        try { r = await ds.importar(ADMIN.token); esperas = 0; }
-        catch (x) {
-          if (x.code === 'admin' && ADMIN.exp * 1000 < Date.now()) throw Object.assign(new Error('La sesión de Google venció. Volvé a ingresar y tocá Importar: sigue desde donde quedó.'), { code: 'admin' });
-          if (x.code && x.code !== 'ocupado') throw x;
-          esperas++;
-          res.innerHTML = `<p class="hint">Esperando que termine la tanda anterior${prog}… reintento en 30 s.</p>`;
-          await espera(30); continue;
-        }
-        n++;
-        if (r.total) prog = ` · ${r.listos} de ${r.total} canciones`;
-        if (r.completo) break;
+  // Importar corre en segundo plano (08-12-2026): se puede seguir usando la app; aviso de progreso arriba y otro al terminar.
+  const pintarImp = () => { const b = $('#imp'), res = $('#res'); if (!b) return; b.disabled = !!IMP.corre;
+    res.innerHTML = IMP.corre ? `<p class="hint">${esc(IMP.msg)} Podés seguir usando la app.</p>` : IMP.fin || ''; };
+  pintarImp(); IMP.pintar = pintarImp;
+  $('#imp').onclick = () => importarEnFondo();
+}
+
+/** Importar los Word en segundo plano: tandas de hasta ~4,5 min en el motor; reintenta solo si está ocupado o se corta. */
+const IMP = { corre: false, msg: '', fin: '', pintar: null };
+async function importarEnFondo() {
+  if (IMP.corre || !ADMIN) return;
+  const av = document.createElement('div'); av.className = 'toast impav'; av.setAttribute('role', 'status'); document.body.append(av);
+  const estado = m => { IMP.msg = m; av.textContent = m; IMP.pintar && IMP.pintar(); };
+  IMP.corre = true; IMP.fin = ''; const t0 = Date.now();
+  try {
+    let r = null, n = 0, esperas = 0, prog = '';
+    const espera = s => new Promise(ok => setTimeout(ok, s * 1000));
+    while (n < 40 && esperas < 30) {
+      estado(`Importando canciones${prog}…`);
+      try { r = await ds.importar(ADMIN.token); esperas = 0; }
+      catch (x) {
+        if (x.code === 'admin' && ADMIN.exp * 1000 < Date.now()) throw Object.assign(new Error('La sesión de Google venció. Volvé a ingresar y tocá Importar: sigue desde donde quedó.'), { code: 'admin' });
+        if (x.code && x.code !== 'ocupado') throw x;
+        esperas++; estado(`Esperando que termine la tanda anterior${prog}…`); await espera(30); continue;
       }
-      if (!r) throw new Error('El motor no respondió. Probá de nuevo en unos minutos: sigue desde donde quedó.');
-      res.innerHTML = r.completo
-        ? `<p class="ok">Listo: ${r.importadas} canciones.${r.fallidas.length ? ' Con problemas:' : ''}</p>${r.fallidas.length ? '<ul class="fails">' + r.fallidas.map(f => `<li><b>${esc(f.archivo)}</b>: ${esc(f.error)}</li>`).join('') + '</ul>' : ''}`
-        : `<p class="err">Quedaron ${r.pendientes} archivos sin procesar. Tocá de nuevo para seguir.</p>`;
-      if (r.completo) { await load(true); INFO = await ds.info().catch(() => INFO); paintStatus(); }
-    } catch (x) {
-      if (x.code === 'admin') setAdmin(null);
-      res.innerHTML = `<p class="err">${esc(x.message)}</p>`;
-    } finally { b.disabled = false; }
-  };
+      n++;
+      if (r.total) prog = ` · ${r.listos} de ${r.total}`;
+      if (r.completo) break;
+    }
+    if (!r) throw new Error('El motor no respondió. Probá de nuevo en unos minutos: sigue desde donde quedó.');
+    const seg = Math.round((Date.now() - t0) / 1000), tp = r.tiempos ? Object.entries(r.tiempos).map(([k, v]) => k + ' ' + v + ' s').join(' · ') : '';
+    IMP.fin = r.completo
+      ? `<p class="ok">Listo: ${r.importadas} canciones${r.reescritas != null ? `, ${r.reescritas} con cambios` : ''} (${seg} s).${r.fallidas.length ? ' Con problemas:' : ''}</p>${r.fallidas.length ? '<ul class="fails">' + r.fallidas.map(f => `<li><b>${esc(f.archivo)}</b>: ${esc(f.error)}</li>`).join('') + '</ul>' : ''}${tp ? `<p class="hint">Tiempos del motor: ${esc(tp)}</p>` : ''}`
+      : `<p class="err">Quedaron ${r.pendientes} archivos sin procesar. Tocá de nuevo para seguir.</p>`;
+    if (r.completo) { await load(true); INFO = await ds.info().catch(() => INFO); paintStatus(); }
+    toast(r.completo ? `Importación lista: ${r.reescritas != null ? r.reescritas + ' con cambios' : r.importadas + ' canciones'}.` : 'Importación sin terminar: tocá Importar de nuevo.');
+  } catch (x) {
+    if (x.code === 'admin') setAdmin(null);
+    IMP.fin = `<p class="err">${esc(x.message)}</p>`; toast('No se pudo importar: ' + x.message);
+  } finally { IMP.corre = false; av.remove(); IMP.pintar && IMP.pintar(); }
 }
 
 // ---------- Borrar canción (01-12-2026, SPEC §13.1) ----------
@@ -2837,6 +2854,28 @@ function nombresPartes(L) {
   return out;
 }
 
+/** Editar una canción (editarConCarga): guarda en el Word (Dueño, Admin: el Dueño recibe un aviso) o sugiere (Usuario). */
+function guardarEditada(C, b, out) {
+  const s = songBy(C.edita), adm = esAdmin(), lineas = armarCancion(C).song.lineas, cw = cambiosAlGuardar(lineas);
+  if (!s) { out.innerHTML = '<p class="err">Esa canción ya no está en la lista.</p>'; return; }
+  out.innerHTML = adm ? confirmHTML(`¿Guardar los cambios en el Word? El Word anterior va a la papelera del Drive (se puede recuperar durante 30 días).${ADMIN.rol === 'admin' ? ' El dueño recibe un aviso.' : ''}${cw.length ? ' Ojo, el Word cambia además en: ' + cw.join(' ') : ''}`, 'Sí, guardar')
+    : `<div class="askf confirm" role="alertdialog" aria-label="Sugerir cambio"><p class="cq">Un administrador revisa tu sugerencia antes de cambiar la canción. ¿Querés agregar un comentario? (opcional)</p>
+      <textarea id="sgn" rows="2" maxlength="300" placeholder="Por ejemplo: la intro es /Bsus2/"></textarea>
+      <div class="cbtn"><button type="button" class="neutro" id="n">Cancelar</button><button type="button" class="primary" id="y">Sugerir cambio</button></div></div>`;
+  abrirAviso(out);
+  out.querySelector('#n').onclick = () => cerrarAviso(out);
+  out.querySelector('#y').onclick = async ev => {
+    const bt = ev.target, t0 = bt.textContent; bt.disabled = b.disabled = true; bt.textContent = adm ? 'Guardando…' : 'Enviando…';
+    try {
+      const r = await ds.editarCancion(ADMIN.token, rid(s), lineas, adm ? '' : (out.querySelector('#sgn')?.value || ''));
+      CORRIGE = null;
+      if (r.guardada && r.cancion) { actualizarCancion(r.cancion); toast('Guardado en el Word.'); } else toast('Sugerencia enviada. La revisa un administrador.');
+      go('#/cancion/' + encodeURIComponent(s.id));
+    } catch (x) { bt.disabled = b.disabled = false; bt.textContent = t0; if (x.code === 'admin') setAdmin(null);
+      out.insertAdjacentHTML('beforeend', `<p class="err" role="alert">${esc(x.message || 'No se pudo guardar.')}</p>`); }
+  };
+}
+
 /** Canción armada (mismo formato que las importadas) y avisos de lo que no se pudo leer. */
 function armarCancion(C) {
   const nom = nombresPartes(C.partes), lineas = [], avisos = [];
@@ -2914,10 +2953,12 @@ function cargar() {
   }
   const rev = /corregir/.test(location.hash) && CORRIGE;
   if (!rev) CORRIGE = null;
-  const C = leerCarga(), d = C.datos;
-  app.innerHTML = `${back()}<h2 class="title">${rev ? 'Corregir canción cargada' : 'Cargar canción'}</h2>
-    ${rev ? '<p class="hint">Corregí lo que haga falta y tocá “Guardar y aprobar”. No cambia nada hasta entonces.</p>' : '<p class="cgintro">Cargala con ganas y sin apuro: revisá que la letra, los acordes y las partes queden bien antes de publicar. Una canción bien cargada le ahorra trabajo a todo el equipo y es parte del crecimiento del ministerio.</p>'}
-    <form class="form cgdat" id="cgf" novalidate autocomplete="off">
+  const C = leerCarga(), d = C.datos, edita = rev && C.edita, adm = esAdmin();
+  const PUB = edita ? (adm ? 'Guardar en el Word' : 'Sugerir cambio') : rev ? 'Guardar y aprobar' : 'Publicar';
+  app.innerHTML = `${edita ? back('#/cancion/' + encodeURIComponent(C.edita)) : back()}<h2 class="title">${edita ? 'Editar canción' : rev ? 'Corregir canción cargada' : 'Cargar canción'}</h2>
+    ${edita ? `<p class="hint">Cambiá lo que haga falta: partes, nombres, orden, letra y acordes. Tocá “${PUB}” al final; no cambia nada hasta entonces.</p>`
+      : rev ? '<p class="hint">Corregí lo que haga falta y tocá “Guardar y aprobar”. No cambia nada hasta entonces.</p>' : '<p class="cgintro">Cargala con ganas y sin apuro: revisá que la letra, los acordes y las partes queden bien antes de publicar. Una canción bien cargada le ahorra trabajo a todo el equipo y es parte del crecimiento del ministerio.</p>'}
+    <form class="form cgdat" id="cgf" novalidate autocomplete="off"${edita ? ' hidden' : ''}>
       <label>Nombre<input id="cg-titulo" value="${esc(d.titulo)}" maxlength="120"></label>
       <p class="hint cgver" id="cg-ver" role="status" hidden></p>
       <label>Intérprete<input id="cg-interprete" value="${esc(d.interprete)}" maxlength="80"></label>
@@ -2946,7 +2987,7 @@ function cargar() {
     <div class="seg" role="radiogroup" aria-label="Vista previa">${[['m', 'Músico'], ['c', 'Cantante']].map(([v, t]) => `<button type="button" role="radio" data-cgm="${v}" aria-checked="${C.modo === v}">${t}</button>`).join('')}</div>
     <div class="cgpv" id="cg-pv"></div>
     <details class="cgav" id="cg-avd" hidden><summary id="cg-avs"></summary><ul class="acav" id="cg-av"></ul></details>
-    <div class="cgfin"><button type="button" class="primary" id="cg-pub">${rev ? 'Guardar y aprobar' : 'Publicar'}</button>
+    <div class="cgfin"><button type="button" class="primary" id="cg-pub">${PUB}</button>
       ${rev ? '' : `<p class="hint">Se ve al instante en la app con la marca “Nueva · sin revisar”, hasta que la revise un administrador. Mientras no la publiques, queda guardada en este teléfono.</p>`}
       <div id="cg-pres" role="status"></div>
       ${rev ? '' : '<div class="cgfinb"><button type="button" class="cgborrar" id="cg-del">Empezar de nuevo</button><button type="button" class="cgborrar" id="cg-can">Cancelar</button></div>'}</div>`;
@@ -3131,6 +3172,7 @@ function cargar() {
     if (!C.partes.length) { out.innerHTML = '<p class="err">No hay nada para publicar: pegá la canción o armá las partes.</p>'; return; }
     if (!ADMIN || ADMIN.exp * 1000 < Date.now() + 60000) { setAdmin(null); cargar(); return; }
     datos();
+    if (edita) return guardarEditada(C, b, out);   // editar: el tono es el de la canción, sin la pregunta del tono
     // Tono elegido distinto del que detectan los acordes (y no es su relativo): se pregunta antes de publicar.
     const sug = tonoSugerido(C), eleg = d.tono.trim();
     if (eleg && sug && !mismoTonoOrelativo(sug, eleg) && C._tonoOk !== eleg && !$('#cg-tq')) {

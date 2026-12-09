@@ -81,19 +81,23 @@ function cancionDe_(nombre, ps, id, cat, conocidos) {
 
 function importarCanciones_(ig, desdeCero) {
   if (!ig.letrasId) throw apiError_('Falta configurar la carpeta "Letra y Acordes" de esta iglesia.', 'config');
+  // Tiempo de cada paso (08-12-2026, medir por qué reimportar tarda): va en la respuesta y en import-log.json.
+  const T = {}; let tm = Date.now(); const paso = k => { const n = Date.now(); T[k] = (T[k] || 0) + (n - tm); tm = n; };
   const t0 = Date.now(), datos = datos_(ig), dirCanciones = subcarpeta_(datos, 'canciones');
   const estado = desdeCero ? { archivos: {}, canciones: {} } : leerJson_(datos, 'import-estado.json', { archivos: {}, canciones: {} });
   let parrafos = desdeCero ? null : leerJson_(datos, 'import-parrafos.json', null);
   if (!parrafos || parrafos.lector !== LECTOR_V) parrafos = { lector: LECTOR_V, archivos: {} };
+  paso('leerEstado');
   let parrafosCambian = false, iguales = 0;
   // Una importación nueva (no la continuación de una por tandas) empieza la lista de canciones reescritas.
   if (!estado.enCurso) { Object.keys(estado.archivos).forEach(k => { delete estado.archivos[k].cambio; }); estado.enCurso = true; }
-  const cat = catalogo_(ig);
+  const cat = catalogo_(ig); paso('planilla');
   // Los intérpretes de la planilla todavía no cuentan como "conocidos": sacarían paréntesis de los títulos (SPEC §5).
   const conocidos = [];
   const it = DriveApp.getFolderById(ig.letrasId).getFiles(), lista = [];
   while (it.hasNext()) lista.push(it.next());
   lista.sort((a, b) => a.getName().localeCompare(b.getName(), 'es'));
+  paso('listaDrive');
 
   let hechos = 0, pendientes = 0;
   const yaHabia = Object.keys(estado.canciones).length > 0;   // primera importación: todo es nuevo, no son novedades
@@ -101,7 +105,8 @@ function importarCanciones_(ig, desdeCero) {
     const fid = f.getId(), nombre = f.getName(), upd = f.getLastUpdated().getTime(), prev = estado.archivos[fid];
     const copia = parrafos.archivos[fid], conCopia = !!(copia && copia.upd === upd);
     // Ya convertido, sin cambios y con su copia de párrafos (o con error, que no se guarda copia): nada que hacer.
-    if (prev && prev.upd === upd && prev.v === CONV_V && (conCopia || prev.error)) continue;
+    if (prev && prev.upd === upd && prev.v === CONV_V && (conCopia || prev.error)) { paso('comparar'); continue; }
+    paso('comparar');
     if (Date.now() - t0 > TANDA_MS) { pendientes++; continue; }
     try {
       if (f.getMimeType() !== DOCX) throw new Error('No es un .docx (' + f.getMimeType() + ')');
@@ -109,6 +114,7 @@ function importarCanciones_(ig, desdeCero) {
       let ps;
       if (conCopia) ps = copia.ps;
       else { ps = compactar_(leerDocx_(f.getBlob())); parrafos.archivos[fid] = { upd, ps }; parrafosCambian = true; }
+      paso('bajarWord');
       // id estable: se conserva el de una importación anterior del mismo archivo
       let id = prev && prev.id;
       // Caracteres invisibles (espacio de ancho cero, BOM) pegados desde la web: se sacan antes de convertir.
@@ -121,12 +127,14 @@ function importarCanciones_(ig, desdeCero) {
         r.song.id = id;
       }
       // Solo se reescribe si el resultado cambió.
+      paso('convertir');
       const cambio = JSON.stringify(estado.canciones[id]) !== JSON.stringify(r.song);
       if (cambio) escribirJson_(dirCanciones, id + '.json', r.song); else iguales++;
       // Novedad: Word nuevo, o cambiado por alguien (no la primera importación ni una versión nueva del conversor).
       if (cambio && yaHabia && (!prev || prev.v === CONV_V)) anotarNovedad_(ig, id, prev ? 'actualizada' : 'nueva');
       estado.canciones[id] = r.song;
       estado.archivos[fid] = { upd, v: CONV_V, nombre, id, enPlanilla: r.enPlanilla, dudas: r.dudas, cambio };
+      paso('guardarCancion');
     } catch (e) {
       estado.archivos[fid] = { upd, v: CONV_V, nombre, error: String(e && e.message || e) };
     }
@@ -138,8 +146,9 @@ function importarCanciones_(ig, desdeCero) {
   Object.keys(estado.archivos).forEach(k => { if (!vivos[k]) { const id = estado.archivos[k].id; if (id) delete estado.canciones[id]; delete estado.archivos[k]; } });
   Object.keys(parrafos.archivos).forEach(k => { if (!vivos[k]) { delete parrafos.archivos[k]; parrafosCambian = true; } });
   if (pendientes === 0) estado.enCurso = false;
-  escribirJson_(datos, 'import-estado.json', estado);
-  if (parrafosCambian) escribirJson_(datos, 'import-parrafos.json', parrafos);
+  paso('comparar');
+  escribirJson_(datos, 'import-estado.json', estado); paso('guardarEstado');
+  if (parrafosCambian) { escribirJson_(datos, 'import-parrafos.json', parrafos); paso('guardarParrafos'); }
 
   const A = Object.keys(estado.archivos).map(k => estado.archivos[k]);
   const ok = A.filter(a => a.id), fallidas = A.filter(a => a.error).map(a => ({ archivo: a.nombre, error: a.error }));
@@ -151,17 +160,21 @@ function importarCanciones_(ig, desdeCero) {
       if (!corr[s.id]) return s;
       const c = aplicarCorreccion_(s, corr[s.id]); escribirJson_(dirCanciones, s.id + '.json', c); return c;
     }).sort((x, y) => x.titulo.localeCompare(y.titulo, 'es'));
+    paso('correcciones');
     const dudas = [].concat(...ok.filter(a => a.dudas && a.dudas.length && !corr[a.id]).map(a => a.dudas.map(d => Object.assign({ archivo: a.nombre, id: a.id }, d))));
-    escribirJson_(datos, 'cancionero.json', canciones);
+    escribirJson_(datos, 'cancionero.json', canciones); paso('guardarCancionero');
     const fecha = new Date().toISOString();
     const reescritas = ok.filter(a => a.cambio).map(a => a.id);
     escribirJson_(datos, 'import-log.json', { fecha, conv: CONV_V, reescritas, ok: ok.map(a => ({ archivo: a.nombre, id: a.id, enPlanilla: a.enPlanilla })), fallidas, dudas });
+    paso('guardarLog');
     res.reescritas = reescritas.length;
     res.dudas = dudas;
     registrarIglesia_(ig.rootId, { importado: fecha });
     // Las reuniones se devuelven con sus partes al día con las canciones (itemAlDia_): se recalculan.
     cacheDel_(ck_(ig, 'cancionero')); cacheDel_(ck_(ig, 'registro')); cacheDel_(ck_(ig, 'reuniones'));
+    paso('final');
   }
+  res.tiempos = Object.keys(T).reduce((o, k) => (o[k] = Math.round(T[k] / 100) / 10, o), { total: Math.round((Date.now() - t0) / 100) / 10 });
   return res;
 }
 

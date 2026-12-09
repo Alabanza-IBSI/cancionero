@@ -494,6 +494,7 @@ button.stamp.volver .stamp-l { opacity: 1; white-space: nowrap; }
 .tsheet .adh { margin-top: 12px; font-size: 12px; color: var(--mute); }
 .tsheet .adh summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
 .tsheet .adh ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 3px; max-height: 30vh; overflow: auto; }
+.toast.impav { bottom: auto; top: calc(10px + env(safe-area-inset-top)); z-index: 11; }
 .toast button { border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; padding: 6px 4px; min-height: 32px; }
 .pl > .pc, .medsel li { touch-action: pan-y; }
 .pc.swipe, .medsel li.swipe { position: relative; z-index: 2; box-shadow: inset -4px 0 0 var(--swipe); }
