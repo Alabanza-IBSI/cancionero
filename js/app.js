@@ -2560,7 +2560,7 @@ function perfilUI() {
   $('#pfs').hidden = false; if (!box.innerHTML) box.innerHTML = '<p class="hint">Cargando…</p>';
   const pintar = p => {
     box.innerHTML = `<label class="acn pfn">Nombre en la app<input id="pfn" value="${esc(p.nombre)}" maxlength="40" autocomplete="name" placeholder="${esc(p.google)}"></label>
-      <p class="hint">Así te ven los demás. Vacío: el de tu cuenta de Google${p.google ? ` (${esc(p.google)})` : ''}.</p>
+      <p class="hint">Así te ven los demás.</p>
       <fieldset class="inst"><legend>Qué tocás</legend><div class="instl">${p.opciones.map(o =>
         `<label class="ichip"><input type="checkbox" value="${esc(o)}"${p.instrumentos.includes(o) ? ' checked' : ''}><span>${esc(o)}</span></label>`).join('')}</div></fieldset>
       <button type="button" class="primary" id="pfg">Guardar</button><p class="err" id="pfe" role="alert"></p>`;
