@@ -3710,6 +3710,7 @@ function autoPrender(id) {
   AUTO.on = true; AUTO.t = 0; AUTO.y = scrollY; autoPintar(); mantenerEncendida();
   const paso = t => { if (!AUTO.on) return;
     const max = document.documentElement.scrollHeight - innerHeight;
+    if (Math.abs(scrollY - AUTO.y) > 2) AUTO.y = scrollY;   // la movieron (pedal AvPág, teclado): sigue desde ahí (v194)
     if (AUTO.t) { AUTO.y += VELS[AUTO.vel] * Math.min(t - AUTO.t, 100) / 1000; scrollTo(0, AUTO.y); }
     AUTO.t = t;
     if (AUTO.y >= max) { autoParar(); return; }   // llegó al final (comparando con lo pedido: scrollY puede quedar medio px antes)
@@ -3730,6 +3731,7 @@ function autoVel(d) {
 function autoPintar(quitar) {
   const b = $('#auto'); if (b) { b.textContent = AUTO.on ? '❚❚' : '▶'; b.setAttribute('aria-pressed', AUTO.on); b.setAttribute('aria-label', AUTO.on ? 'Pausar' : 'Desplazamiento automático'); }
   let p = document.getElementById('autop');
+  document.body.classList.toggle('autoon', !quitar && !!AUTO.id);   // espacio abajo para que la pastilla no tape letra (v194)
   if (quitar || !AUTO.id) { if (p) p.remove(); return; }
   if (!p) { p = document.createElement('div'); p.id = 'autop'; p.className = 'autop'; p.setAttribute('role', 'group'); p.setAttribute('aria-label', 'Desplazamiento automático');
     p.innerHTML = '<button type="button" data-av="-1" aria-label="Más lento">−</button><span aria-live="polite"></span><button type="button" data-av="1" aria-label="Más rápido">+</button><button type="button" data-ap class="ap"></button><button type="button" data-ax aria-label="Cerrar">✕</button>';

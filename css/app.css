@@ -976,3 +976,6 @@ a.escuchar { text-decoration: none; }
 .autop .ap { background: var(--acc); color: var(--on-acc); }
 .autop span { padding: 0 6px; font-size: var(--fs-sm); white-space: nowrap; }
 @media print { .autop { display: none; } }
+
+/* v194: con la pastilla visible, la canción deja abajo su alto y un margen; así la última línea se lee entera al final. */
+body.autoon .sheet { padding-bottom: 72px; }
