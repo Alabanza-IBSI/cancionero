@@ -213,14 +213,29 @@ function hojaAcorde(txt, kd, r) {
   abrirHoja(w);
 }
 // Acorde tocado: sobre la letra (.sg b) o en un renglón de acordes (.ch / .mix: la palabra bajo el dedo).
+// v198: solo el texto del acorde (con un margen cómodo para el dedo, sin llegar al vecino); la letra y el espacio vacío, no.
+// Área de toque: el texto del acorde, hasta 8 px más a cada costado (si es angosto) y 10 px arriba; no baja a la letra.
+const dentro = (e, R) => { const mx = Math.min(8, Math.max(0, (44 - R.width) / 2));
+  return e.clientX >= R.left - mx && e.clientX <= R.right + mx && e.clientY >= R.top - 10 && e.clientY <= R.bottom + 2; };
 function acordeTocado(e) {
-  const b = e.target.closest('.sg > b'); if (b) return b.textContent.trim();
+  // Sobre la letra: el <b> mide 0 de ancho (el texto se desborda), así que se mide el texto de cada acorde del renglón.
+  // (No se mira el renglón de abajo: tocar la letra nunca abre un acorde, ni el del renglón siguiente.)
+  const prs = [e.target.closest('.pair')].filter(Boolean);
+  if (prs.length) { let mejor = '', dm = 1e9;
+    prs.forEach(pr => pr.querySelectorAll('.sg > b').forEach(b => { if (!b.firstChild || !b.textContent.trim()) return;
+      const rr = document.createRange(); rr.selectNodeContents(b); const R = rr.getBoundingClientRect();
+      const dx = Math.abs(e.clientX - (R.left + R.right) / 2);
+      if (dentro(e, R) && dx < dm) { dm = dx; mejor = b.textContent.trim(); } }));
+    return mejor; }
   const d = e.target.closest('.ch, .mix'); if (!d) return '';
   const rg = document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : null;
   const pz = rg ? { n: rg.startContainer, o: rg.startOffset } : document.caretPositionFromPoint ? (p => p && { n: p.offsetNode, o: p.offset })(document.caretPositionFromPoint(e.clientX, e.clientY)) : null;
   if (!pz || pz.n.nodeType !== 3) return '';
   const t = pz.n.textContent, sep = /[\s|\-–]/; let i = pz.o, j = pz.o;
   while (i > 0 && !sep.test(t[i - 1])) i--; while (j < t.length && !sep.test(t[j])) j++;
+  if (i === j) return '';
+  const rr = document.createRange(); rr.setStart(pz.n, i); rr.setEnd(pz.n, j); const R = rr.getBoundingClientRect();
+  if (!dentro(e, R)) return '';
   return t.slice(i, j).replace(/^[([{/]+|[)\]}/,.]+$/g, '');
 }
 document.addEventListener('click', e => {

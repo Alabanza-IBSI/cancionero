@@ -15,12 +15,13 @@ eq('Bb74 = 7sus4', notasDe(leerAcorde('Bb74')), ['Bb', 'Eb', 'F', 'Ab']);
 eq('C/E: bajo primero', notasDe(leerAcorde('C/E')), ['E', 'C', 'G']);
 eq('cifrado latino', notasDe(leerAcorde('Rem7')), ['D', 'F', 'A', 'C']);
 // Voicings: MI = raíz o bajo; MD según la tabla
-eq('G7 = Bdim/G (la 5.ª, intervalo 7, queda en la octava base)', piano(leerAcorde('G7')), { mi: [7], md: [2, 11, 17] });
+eq('G7 = Bdim/G: B D F arriba del G', piano(leerAcorde('G7')), { mi: [7], md: [11, 14, 17] });
+eq('G2/E: G A B D arriba del E', piano(leerAcorde('G2/E')), { mi: [4], md: [7, 9, 11, 14] });
 eq('Cmaj7: Em sobre C', piano(leerAcorde('Cmaj7')), { mi: [0], md: [4, 7, 11] });
-eq('Am7: C sobre A (7.ª a la octava de arriba)', piano(leerAcorde('Am7')), { mi: [9], md: [0, 4, 19] });
+eq('Am7: C E G arriba del A', piano(leerAcorde('Am7')), { mi: [9], md: [12, 16, 19] });
 eq('C/E: la MI toca el bajo', piano(leerAcorde('C/E')).mi, [4]);
 eq('Dm11: MD b3 b7 9 11 sin 5.ª', piano(leerAcorde('Dm11')).md.map(p => p % 12).sort((a, b) => a - b), [0, 4, 5, 7]);
-eq('teclas dentro de 2 octavas', [...'CDEFGAB'].every(r => ['', 'm7', 'maj11', 'm11', '11', 'add9', 'maj9'].every(t => { const p = piano(leerAcorde(r + t)); return [...p.mi, ...p.md].every(x => x >= 0 && x <= 23); })), true);
+eq('teclas dentro de 3 octavas', [...'CDEFGAB'].every(r => ['', 'm7', 'maj11', 'm11', '11', 'add9', 'maj9'].every(t => { const p = piano(leerAcorde(r + t)); return [...p.mi, ...p.md].every(x => x >= 0 && x <= 35); })), true);
 eq('bajo: la nota fuerte es el bajo', bajo(leerAcorde('D/F#')).fuerte[0], [0, 2]);
 eq('guitarra C/E de la tabla', guitarra(leerAcorde('C/E')).bajoAparte, '');
 eq('guitarra G2/B: add9 + bajo aparte', guitarra(leerAcorde('G2/B')).bajoAparte, 'B');
@@ -30,15 +31,17 @@ eq('guitarra F#4 = add11', !!guitarra(leerAcorde('F#4')), true);
 const md = fs.readFileSync(new URL('../referencia/acordes-inventario.md', import.meta.url), 'utf8');
 const lista = md.split('## 7.')[1].split('\n').map(l => l.split(' · ')[0].trim()).filter(x => x && !/^\(|Lista/.test(x));
 const prueba = ['Abdim/B', 'Cm11', 'G#aug/D', 'Bbm7', 'Fm7/C#', 'Eb/F', 'Gadd6', 'B/F', 'A#/F', 'BbM7/D'];
-const sin = [], sinGuit = [];
+const sin = [], sinGuit = [], debajo = [];
 for (const c of [...lista, ...prueba]) {
   const a = leerAcorde(c);
   if (!a || !notasDe(a).length) { sin.push(c); continue; }
+  const pi = piano(a); if (Math.min(...pi.md) <= pi.mi[0]) debajo.push(c);
   if (!svgPiano(a).includes('acd-md') || !svgBajo(a).includes('acd-fuerte')) sin.push(c);
   const g = guitarra(a); if (!g) sinGuit.push(c); else if (!svgGuitarra(g.pos[0]).includes('<svg')) sin.push(c);
 }
 eq('se leyeron los 401 del inventario', lista.length, 401);
 eq('todos con piano y bajo (o notas)', sin, []);
 eq('todos con guitarra', sinGuit, []);
+eq('ninguna nota de la MD debajo (o en) la MI', debajo, []);
 console.log(`acordes: ${ok} ok, ${bad} fallas`);
 process.exitCode = bad ? 1 : 0;

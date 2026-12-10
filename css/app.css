@@ -1027,3 +1027,6 @@ body.autoon .sheet { padding-bottom: 72px; }
 .acd-cej { fill: var(--ch); }
 .acd-aire { fill: none; stroke: var(--ink); stroke-width: 1.6; }
 .acd-x { fill: var(--mute); font: 600 14px sans-serif; text-anchor: middle; }
+
+/* v198: área de toque del acorde sobre la letra, más grande que el texto (sin tapar la letra: no cambia el lugar). */
+.lines:not(.singer):not(.editando) .ch, .lines:not(.singer):not(.editando) .mix { cursor: default; }

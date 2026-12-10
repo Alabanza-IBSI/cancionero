@@ -65,7 +65,7 @@ const MD = { maj7: [4, 7, 11], m7: [3, 7, 10], m7b5: [3, 6, 10], 7: [4, 7, 10], 
   11: [10, 14, 17], m11: [3, 10, 14, 17] };
 const ONCE = new Set(['11', 'm11', 'maj11']);
 
-/** Piano a dos manos en 2 octavas (0 = el C de la izquierda … 23): { mi: [tecla], md: [teclas] }. Reglas de Lautaro:
+/** Piano a dos manos (0 = el C de la izquierda; 2 octavas, 3 si la MD llega más arriba): { mi: [tecla], md: [teclas] }. Reglas de Lautaro:
  * 0–9 en la octava base; 10 y 11 pasan a la siguiente si raíz + intervalo ≥ 12; 12 o más (9.ª, 11.ª) toman la octava
  * más alta de las notas de abajo, agrupadas; en las de 11.ª se comparan con la raíz de la estructura de arriba. */
 export function piano(a) {
@@ -81,11 +81,11 @@ export function piano(a) {
       p = (a.raiz + i) % 12 + 12 * oct;
       if (ONCE.has(a.id) && i % 12 === 5 && arriba != null && p < arriba) p += 12;
     }
-    if (p > 23) p -= 12;
     if (arriba == null) arriba = p;
     md.push(p);
   });
-  return { mi: [mi], md: [...new Set(md)].sort((x, y) => x - y) };
+  // v198: la MI va en la octava de abajo y la MD siempre arriba de ella: lo que quedó en o debajo de la MI sube una octava.
+  return { mi: [mi], md: [...new Set(md.map(p => p <= mi ? p + 12 : p))].sort((x, y) => x - y) };
 }
 
 /** Bajo de 4 cuerdas (E A D G), trastes 0–7: dónde está el bajo (fuerte) y las otras notas (suaves). */
@@ -114,16 +114,16 @@ export function guitarra(a) {
 const NEGRA = [1, 3, 6, 8, 10];
 /** Teclado de 2 octavas con las teclas de la mano izquierda (MI) y la derecha (MD) marcadas. */
 export function svgPiano(a) {
-  const { mi, md } = piano(a), W = 20, H = 96, blancas = [];
-  for (let p = 0; p < 24; p++) if (!NEGRA.includes(p % 12)) blancas.push(p);
+  const { mi, md } = piano(a), W = 20, H = 96, blancas = [], N = Math.max(...md) > 23 ? 36 : 24;
+  for (let p = 0; p < N; p++) if (!NEGRA.includes(p % 12)) blancas.push(p);
   const x = p => { const i = blancas.filter(b => b < p).length; return NEGRA.includes(p % 12) ? i * W - 6 : i * W; };
   const marca = p => mi.includes(p) ? 'mi' : md.includes(p) ? 'md' : '';
   const punto = (p, cx, cy) => { const m = marca(p); return m ? `<circle class="acd-${m}" cx="${cx}" cy="${cy}" r="6"/><text class="acd-t" x="${cx}" y="${cy + 3.5}">${m === 'mi' ? 'I' : 'D'}</text>` : ''; };
   let s = `<svg class="acd-piano" viewBox="-1 -1 ${blancas.length * W + 2} ${H + 2}" role="img" aria-label="Piano: mano izquierda ${mi.map(p => NOM[p % 12]).join(', ')}; mano derecha ${md.map(p => NOM[p % 12]).join(', ')}">`;
   blancas.forEach(p => { s += `<rect class="acd-bl${marca(p) ? ' on' : ''}" x="${x(p)}" y="0" width="${W}" height="${H}" rx="3"/>`; });
-  for (let p = 0; p < 24; p++) if (NEGRA.includes(p % 12)) s += `<rect class="acd-ne" x="${x(p)}" y="0" width="12" height="58" rx="2"/>`;
+  for (let p = 0; p < N; p++) if (NEGRA.includes(p % 12)) s += `<rect class="acd-ne" x="${x(p)}" y="0" width="12" height="58" rx="2"/>`;
   blancas.forEach(p => { s += punto(p, x(p) + W / 2, H - 14); });
-  for (let p = 0; p < 24; p++) if (NEGRA.includes(p % 12)) s += punto(p, x(p) + 6, 44);
+  for (let p = 0; p < N; p++) if (NEGRA.includes(p % 12)) s += punto(p, x(p) + 6, 44);
   return s + '</svg>';
 }
 /** Mástil de bajo horizontal (cuerda G arriba), trastes 0–7. */
