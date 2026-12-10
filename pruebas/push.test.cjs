@@ -17,21 +17,34 @@ ctx.base = base;
 const plan = (cambio, actor, env, t) => { ctx.cb = cambio; ctx.ac = actor; ctx.en = env || {}; ctx.t = t || 1e12; return run(`(() => { const r = J(base); cb(r); return planAvisos_(base, r, ac, en, t); })()`); };
 ctx.P = P;
 
+const T0 = 1e12, MIN = 60000;
+ctx.R = { r1: ['ana@x', 'beto@x'] };
+const venc = (cola, t, banda) => { ctx.co = cola; ctx.tt = t; ctx.bb = banda || ['ana@x']; return run(`vencidos_(co, tt, () => bb)`); };
+const plan2 = (antes, cambio, actor, cola, t) => { ctx.an = antes; ctx.cb = cambio; ctx.ac = actor; ctx.en = cola || {}; ctx.t = t;
+  return run(`(() => { const r = J(an); cb(r); return { r, p: planAvisos_(an, r, ac, en, t) }; })()`); };
+
 let p = plan(r => r.banda.push(P('Beto', 'beto@x')), 'dir@x');
-eq('agregado al nuevo; cambio de banda a los demás', p.msgs.map(m => [m.email, m.body]), [['ana@x', 'Cambiaron la banda.'], ['beto@x', 'Te agregaron a la banda.']]);
+eq('agregado: enseguida, solo al nuevo', p.msgs.map(m => [m.email, m.body]), [['beto@x', 'Te agregaron a la banda.']]);
+eq('agregado: el cambio de banda a los demás va a la cola', p.cola.r1.p, { 'ana@x': ['banda'] });
 p = plan(r => { r.canciones[0].tono = 'C'; }, 'dir@x');
-eq('cambio de tono: a la banda con cuenta', p.msgs.map(m => [m.email, m.body, m.rid]), [['ana@x', 'Cambiaron las canciones.', 'r1']]);
-p = plan(r => { r.fecha = '2026-12-14'; r.canciones.push({ id: 'otra' }); }, 'dir@x');
-eq('varios cambios en un texto', p.msgs[0].body, 'Cambiaron las canciones y la fecha.');
-eq('no a quien hizo el cambio', plan(r => { r.canciones[0].tono = 'C'; }, 'ANA@x').msgs, []);
-eq('sin cambios que importen (nombre): nada', plan(r => { r.nombre = 'Otro'; }, 'dir@x').msgs, []);
-eq('quitado de la banda: no le llega', plan(r => { r.banda = [P('Juan')]; r.fecha = '2026-12-20'; }, 'dir@x').msgs, []);
-// Agrupado: un aviso de cambios cada 10 minutos por persona y reunión
-const e1 = plan(r => { r.canciones[0].tono = 'C'; }, 'dir@x', {}, 1e12).env;
-eq('2.º cambio a los 3 min: agrupado', plan(r => { r.fecha = '2026-12-15'; }, 'dir@x', e1, 1e12 + 3 * 60000).msgs, []);
-eq('a los 11 min: otro aviso', plan(r => { r.fecha = '2026-12-15'; }, 'dir@x', e1, 1e12 + 11 * 60000).msgs.length, 1);
-eq('agregado no se agrupa', plan(r => r.banda.push(P('Beto', 'beto@x')), 'dir@x', { 'r1|beto@x': 1e12, 'r1|ana@x': 1e12 }, 1e12 + 1000).msgs.map(m => m.email), ['beto@x']);
-eq('env viejo se limpia', Object.keys(plan(r => { r.fecha = 'x'; }, 'dir@x', { 'r9|z@x': 1 }, 1e12).env), ['r1|ana@x']);
+eq('cambio de tono: no sale enseguida', p.msgs, []);
+eq('cambio de tono: queda en la cola', [p.cola.r1.p, p.cola.r1.t], [{ 'ana@x': ['tonos'] }, 1e12]);
+eq('no a quien hizo el cambio', plan(r => { r.canciones[0].tono = 'C'; }, 'ANA@x').cola, {});
+eq('sin cambios que importen (nombre): nada', plan(r => { r.nombre = 'Otro'; }, 'dir@x').cola, {});
+eq('canción nueva = canciones', plan(r => { r.canciones.push({ id: 'otra' }); }, 'dir@x').cola.r1.p['ana@x'], ['canciones']);
+
+// Tono y después la fecha (el caso del pedido): un solo aviso con las dos cosas, 3 min después del último cambio
+const a1 = plan2(base, r => { r.canciones[0].tono = 'C'; }, 'dir@x', {}, T0);
+const a2 = plan2(a1.r, r => { r.fecha = '2026-12-14'; }, 'dir@x', a1.p.cola, T0 + 2 * MIN);
+eq('se junta lo de los dos cambios', a2.p.cola.r1.p['ana@x'], ['tonos', 'fecha']);
+eq('el reloj arranca de nuevo con cada cambio', a2.p.cola.r1.t, T0 + 2 * MIN);
+eq('a los 2 min del último: todavía no', venc(a2.p.cola, T0 + 4 * MIN).msgs, []);
+let v = venc(a2.p.cola, T0 + 5 * MIN);
+eq('a los 3 min sin cambios: UN aviso con todo', v.msgs.map(m => [m.email, m.title, m.body, m.rid]), [['ana@x', 'Domingo', 'Cambiaron los tonos y la fecha.', 'r1']]);
+eq('la cola queda vacía', v.cola, {});
+eq('texto de cuatro cosas', run(`textoCambios_(['banda', 'fecha', 'tonos', 'canciones'])`), 'Cambiaron las canciones, los tonos, la fecha y la banda.');
+eq('quien salió de la banda antes del envío: no', venc(a2.p.cola, T0 + 5 * MIN, []).msgs, []);
+eq('otra reunión que todavía espera queda', Object.keys(venc({ r1: { t: T0, nombre: 'A', p: { 'ana@x': ['fecha'] } }, r2: { t: T0 + 4 * MIN, nombre: 'B', p: { 'ana@x': ['fecha'] } } }, T0 + 5 * MIN).cola), ['r2']);
 // Tokens
 const ig = { rootId: 'A' }; ctx.ig = ig;
 run(`guardarTokenPush_(ig, 'ana@x', 'tok_aaaaaaaaaaaaaaaaaaaaaa')`); run(`guardarTokenPush_(ig, 'beto@x', 'tok_aaaaaaaaaaaaaaaaaaaaaa')`);

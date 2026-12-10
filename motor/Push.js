@@ -1,11 +1,12 @@
 // ---------- Notificaciones en el celular (fase 5, v185) ----------
 // La app se suscribe con Firebase (FCM) y manda su token; el motor lo guarda por cuenta en Datos/push.json.
 // Al editar una reunión: aviso a quien entra a la banda, y a la banda (con cuenta) cuando cambian canciones, tonos,
-// fecha o banda. Nunca a quien hizo el cambio. Agrupado: a cada persona, como mucho un aviso de "cambios" por reunión
-// cada AGRUPAR_MIN minutos (el primero sale enseguida; los siguientes de esa racha no).
+// fecha o banda. Nunca a quien hizo el cambio. Agrupado (v186): los cambios se juntan y, cuando la reunión lleva
+// ESPERA_MIN_ minutos sin cambios, sale UN aviso por persona con todo ("Cambiaron los tonos y la fecha."). Un disparador
+// por tiempo (avisosPendientes) hace el envío. "Te agregaron a la banda." sale enseguida.
 // La clave privada de la cuenta de servicio está en Propiedades del script: FCM_SA (JSON). Nunca en el código.
 const FCM_PROYECTO_ = 'cancionero-516004';
-const AGRUPAR_MIN_ = 10, TOKENS_POR_CUENTA_ = 6;
+const TOKENS_POR_CUENTA_ = 6;
 
 /** Guarda (o saca, con quitar) el token de este celular para la cuenta. */
 function guardarTokenPush_(ig, email, token, quitar) {
@@ -18,46 +19,87 @@ function guardarTokenPush_(ig, email, token, quitar) {
   return { activo: !quitar };
 }
 
-/** Qué cambió entre dos versiones de la reunión, para el texto del aviso. */
+/** Qué cambió entre dos versiones de la reunión, para el texto del aviso: canciones, tonos, fecha, banda. */
 function cambiosReunion_(a, r) {
   const k = x => JSON.stringify(x == null ? null : x), Q = [];
-  const cs = x => (x.canciones || []).map(i => [i.id || i.titulo || i.nota || '', i.tono || '', i.medley ? i.medley.map(m => [m.id || '', m.tono || '']) : 0]);
-  if (k(cs(a)) !== k(cs(r))) Q.push('canciones');
+  const ids = x => (x.canciones || []).map(i => [i.id || i.titulo || i.nota || '', i.medley ? i.medley.map(m => m.id || '') : 0]);
+  const ton = x => (x.canciones || []).map(i => [i.tono || '', i.medley ? i.medley.map(m => m.tono || '') : 0]);
+  if (k(ids(a)) !== k(ids(r))) Q.push('canciones'); else if (k(ton(a)) !== k(ton(r))) Q.push('tonos');
   if ((a.fecha || '') !== (r.fecha || '')) Q.push('fecha');
   if (k((a.banda || []).map(x => [x.n, x.e || '', x.i])) !== k((r.banda || []).map(x => [x.n, x.e || '', x.i]))) Q.push('banda');
   return Q;
 }
-
-/**
- * A quién avisar y con qué texto (puro, se prueba sin red). env: { "rid|email": ms del último aviso de cambios }.
- * Devuelve { msgs: [{ email, title, body, rid }], env }.
- */
-function planAvisos_(antes, r, actor, env, ahora) {
-  actor = String(actor || '').toLowerCase();
-  const ya = new Set(cuentasEnReunion_(antes)), hoy = cuentasEnReunion_(r), msgs = [], E = Object.assign({}, env);
-  const q = cambiosReunion_(antes, r), titulo = r.nombre || 'Reunión';
-  hoy.forEach(e => {
-    if (e === actor) return;
-    const key = r.id + '|' + e;
-    if (!ya.has(e)) { msgs.push({ email: e, rid: r.id, title: titulo, body: 'Te agregaron a la banda.' }); E[key] = ahora; return; }
-    if (!q.length || (E[key] && ahora - E[key] < AGRUPAR_MIN_ * 60000)) return;
-    const que = q.join(', ').replace(/, ([^,]*)$/, ' y $1');
-    msgs.push({ email: e, rid: r.id, title: titulo, body: 'Cambiaron ' + que.replace('canciones', 'las canciones').replace('fecha', 'la fecha').replace('banda', 'la banda') + '.' });
-    E[key] = ahora;
-  });
-  Object.keys(E).forEach(k => { if (ahora - E[k] > 86400000) delete E[k]; });   // no crece para siempre
-  return { msgs, env: E };
+const ORDEN_CAMBIOS_ = { canciones: 'las canciones', tonos: 'los tonos', fecha: 'la fecha', banda: 'la banda' };
+/** "Cambiaron los tonos y la fecha." */
+function textoCambios_(Q) {
+  const L = Object.keys(ORDEN_CAMBIOS_).filter(x => Q.includes(x)).map(x => ORDEN_CAMBIOS_[x]);
+  return 'Cambiaron ' + (L.length > 1 ? L.slice(0, -1).join(', ') + ' y ' + L[L.length - 1] : L[0]) + '.';
 }
 
-/** Llamado al guardar una reunión: arma los avisos y los manda. Nunca hace fallar el guardado. */
+/**
+ * Al guardar (puro, se prueba sin red). "Te agregaron a la banda." sale ya (msgs); los demás cambios se juntan en la cola
+ * por reunión y persona: cola = { rid: { t: ms del último cambio, nombre, p: { email: [qué cambió] } } }.
+ * Nunca a quien hizo el cambio (actor).
+ */
+function planAvisos_(antes, r, actor, cola, ahora) {
+  actor = String(actor || '').toLowerCase();
+  const ya = new Set(cuentasEnReunion_(antes)), msgs = [], C = JSON.parse(JSON.stringify(cola || {}));
+  const q = cambiosReunion_(antes, r), titulo = r.nombre || 'Reunión';
+  cuentasEnReunion_(r).forEach(e => {
+    if (e === actor) return;
+    if (!ya.has(e)) { msgs.push({ email: e, rid: r.id, title: titulo, body: 'Te agregaron a la banda.' }); return; }
+    if (!q.length) return;
+    const x = C[r.id] || (C[r.id] = { t: ahora, nombre: titulo, p: {} }), L = x.p[e] || (x.p[e] = []);
+    q.forEach(c => { if (!L.includes(c)) L.push(c); });
+  });
+  if (C[r.id] && q.length) { C[r.id].t = ahora; C[r.id].nombre = titulo; }   // cada cambio vuelve a esperar ESPERA_MIN_
+  return { msgs, cola: C };
+}
+const ESPERA_MIN_ = 3;
+/** Reuniones sin cambios hace ESPERA_MIN_ minutos: UN aviso por persona con todo lo juntado. enBanda(rid) → emails de hoy. */
+function vencidos_(cola, ahora, enBanda) {
+  const C = JSON.parse(JSON.stringify(cola || {})), msgs = [];
+  Object.keys(C).forEach(rid => {
+    const x = C[rid]; if (ahora - x.t < ESPERA_MIN_ * 60000) return;
+    const hoy = new Set(enBanda(rid) || []);
+    Object.keys(x.p).forEach(e => { if (hoy.has(e) && x.p[e].length) msgs.push({ email: e, rid, title: x.nombre, body: textoCambios_(x.p[e]) }); });
+    delete C[rid];
+  });
+  return { msgs, cola: C };
+}
+
+/** Llamado al guardar una reunión: manda lo inmediato, junta el resto y programa el envío. Nunca hace fallar el guardado. */
 function avisarReunion_(ig, antes, r, actor) {
   try {
     if (!(antes.banda || []).length && !(r.banda || []).length) return;
-    const d = datos_(ig), p = planAvisos_(antes, r, actor, leerJson_(d, 'pushenv.json', {}), Date.now());
-    if (!p.msgs.length) return;
-    escribirJson_(d, 'pushenv.json', p.env);
-    enviarPush_(ig, p.msgs);
+    const d = datos_(ig), c0 = leerJson_(d, 'pushcola.json', {}), p = planAvisos_(antes, r, actor, c0, Date.now());
+    if (JSON.stringify(p.cola) !== JSON.stringify(c0)) { escribirJson_(d, 'pushcola.json', p.cola); programarAvisos_(); }
+    if (p.msgs.length) enviarPush_(ig, p.msgs);
   } catch (e) { console.log('avisos: ' + e.message); }
+}
+/** Un solo disparador: corre ESPERA_MIN_ (y un poco) después del último cambio; cada cambio lo vuelve a poner. */
+function programarAvisos_(min) {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'avisosPendientes').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('avisosPendientes').timeBased().after(Math.round((min || ESPERA_MIN_) * 60000 + 15000)).create();
+}
+/** Disparador por tiempo: manda lo que ya esperó; si queda algo, se vuelve a programar. */
+function avisosPendientes() {
+  let falta = 0;
+  Object.keys(iglesias_()).forEach(id => { try {
+    const ig = iglesia_(id), d = datos_(ig), ahora = Date.now();
+    const v = conLock_(() => {
+      const c0 = leerJson_(d, 'pushcola.json', {}); if (!Object.keys(c0).length) return null;
+      const R = {}; reunionesTodas_(ig).forEach(r => { R[r.id] = r; });
+      const v = vencidos_(c0, ahora, rid => R[rid] && !R[rid].borrada ? cuentasEnReunion_(R[rid]) : []);
+      if (Object.keys(v.cola).length !== Object.keys(c0).length) escribirJson_(d, 'pushcola.json', v.cola);
+      return v;
+    });
+    if (!v) return;
+    falta += Object.keys(v.cola).length;
+    if (v.msgs.length) enviarPush_(ig, v.msgs);
+  } catch (e) { console.log('avisosPendientes ' + id + ': ' + e.message); } });
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'avisosPendientes').forEach(t => ScriptApp.deleteTrigger(t));
+  if (falta) programarAvisos_(1);
 }
 
 /** Manda los avisos por la API HTTP v1 de FCM; saca los tokens que FCM da por muertos. */

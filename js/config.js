@@ -11,7 +11,7 @@ export const CONFIG = {
   // ID de cliente OAuth (público) para "Ingresar como administrador" en Ajustes. Vacío = sin ingreso.
   googleClientId: '926061150112-trehviof2ot7cs8bfbn2blnbck934cl5.apps.googleusercontent.com',
   // Versión desplegada del motor de cada entorno (se ve al final de Ajustes). Subirla al desplegar con clasp.
-  versionMotor: { prueba: '@95', estable: '' },
+  versionMotor: { prueba: '@96', estable: '' },
   // Notificaciones (fase 5): Firebase del proyecto "Cancionero". Todo público (la clave privada está solo en el motor).
   firebase: { apiKey: 'AIzaSyB_uCY_dZEgIBdsxkCUm2L1kyIKBbp5bHU', authDomain: 'cancionero-516004.firebaseapp.com', projectId: 'cancionero-516004',
     storageBucket: 'cancionero-516004.firebasestorage.app', messagingSenderId: '926061150112', appId: '1:926061150112:web:ef906ff9eaa98d9161eec5' },
