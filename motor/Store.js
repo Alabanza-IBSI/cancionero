@@ -8,7 +8,7 @@ const CACHE_TTL = 6 * 60 * 60;
 // Sin copias viejas (v188): una lectura que no encontró la caché anota la "generación" de esa clave; al guardar su
 // resultado, solo lo pone si nadie guardó mientras tanto (cacheDel_ cambia la generación). Antes, una lectura que
 // leía la planilla justo antes de un guardado dejaba en la caché la copia vieja por 6 horas.
-// FRESCO_ (a=todo&fresco=1, "Actualizar" y F5): no se usa la caché, se lee todo de nuevo.
+// FRESCO_ queda en false (v188 lo usaba para releer todo: ~16 s). Desde v192, "Actualizar" y F5 llaman a revisarPlanilla_.
 var FRESCO_ = false, GEN_LEIDA_ = {};
 const genDe_ = (c, key) => c.get(key + ':gen') || '0';
 function cacheGet_(key) {
@@ -408,7 +408,7 @@ function conDatos_(s, d) {
   return o;
 }
 // "Actualizar" (fresco) vuelve a leer también los datos de la app (datos-canciones.json), no solo la planilla.
-function cancioneroConDatos_(ig, fresco) { if (fresco) cacheDel_(ck_(ig, 'datos-canciones')); const d = medir_('datos', () => datosCanciones_(ig)); const c = cancionero_(ig), P = datosPlanilla_(ig, fresco);
+function cancioneroConDatos_(ig) { const d = medir_('datos', () => datosCanciones_(ig)); const c = cancionero_(ig), P = datosPlanilla_(ig);
   const N = novedades_(ig);
   return medir_('mezclar', () => conPlanilla_(c.map(s => conDatos_(s, d)), P).map(s => N[s.id] ? Object.assign({}, s, { nov: N[s.id] }) : s)); }
 
@@ -455,6 +455,19 @@ function filasCanciones_(ig) {
 const PLANILLA_TTL_ = 600;
 const TONO_ORIG_ = /^[A-G][#b]?m?(\s*[-–]\s*[A-G][#b]?m?)*$/;
 /** { nombre de fila normalizado: { i?: intérprete, t?: tono original, b?: BPM } } con las filas que traen algún dato. */
+// "Actualizar" y F5 (v192): lo que guarda el motor ya borra su caché al guardar (generación por clave), así que lo único
+// que puede quedar viejo es lo editado a mano en la planilla. Se pregunta a Drive cuándo cambió (~0,2 s) y, si cambió desde
+// la última vez, se olvida lo leído de la planilla (reuniones, registro, personas, datos de canciones), sin releer Drive.
+// shortcut: Drive tarda unos segundos en actualizar la fecha de modificación de una planilla; editado a mano recién, puede
+// hacer falta otro "Actualizar".
+const CLAVES_PLANILLA_ = ['reuniones', 'registro', 'personas', 'planilla-datos'];
+function revisarPlanilla_(ig) {
+  const c = CacheService.getScriptCache(), k = ck_(ig, 'planilla-mod');
+  const m = String(DriveApp.getFileById(ig.planillaId).getLastUpdated().getTime());
+  if (c.get(k) === m) return false;
+  CLAVES_PLANILLA_.forEach(x => cacheDel_(ck_(ig, x)));
+  c.put(k, m, CACHE_TTL); return true;
+}
 function datosPlanilla_(ig, fresco) {
   const k = ck_(ig, 'planilla-datos'), c = CacheService.getScriptCache(), v = fresco ? null : medir_('planilla-cache', () => c.get(k));
   if (v) return JSON.parse(v);

@@ -18,7 +18,9 @@ const VIEJA = [['id', 'nombre', 'fecha', 'director', 'clave (sal:hash)', 'cancio
   ['r1', 'Domingo', '2026-12-13', 'Ana', 'x', '[{"id":"lavado","tono":"B"}]', '', '', '', '[]']];
 let SH = hoja(VIEJA.map(f => f.slice()));
 const ctx = { console, CacheService, Utilities: { computeDigest: (a, s) => [...crypto.createHash('sha256').update(String(s)).digest()].map(x => x > 127 ? x - 256 : x), DigestAlgorithm: { SHA_256: 1 }, Charset: { UTF_8: 1 } },
-  SpreadsheetApp: { openById: () => ({ getSheetByName: n => n === 'Reuniones' ? SH : null }) } };
+  SpreadsheetApp: { openById: () => ({ getSheetByName: n => n === 'Reuniones' ? SH : null }) },
+  DriveApp: { getFileById: () => ({ getLastUpdated: () => new Date(MOD) }) } };
+let MOD = 1000;   // fecha de modificación de la planilla según Drive (falsa)
 vm.createContext(ctx);
 vm.runInContext(`function apiError_(m, c) { const e = new Error(m); e.code = c; return e; } function medir_(k, f) { return f(); }
   function itemAlDia_(x) { return x; } function cancionero_() { return []; }`, ctx);
@@ -66,11 +68,20 @@ run(`(() => { const r = reunionesTodas_(ig)[0]; r.borrada = true; guardarReunion
 ctx.vieja = vieja; run(`cachePut_(ck_(ig, 'reuniones'), vieja)`);                                    // la lectura vieja termina
 eq('la copia vieja no queda en la caché', MEM.has(k), false);
 eq('el próximo pedido ve la reunión borrada', pedido(`reuniones_(ig).length`), 0);
-// Fresco: no usa la caché
-MEM.set(k, JSON.stringify([{ id: 'fantasma' }]));
-eq('sin fresco: lo de la caché', pedido(`reuniones_(ig).map(r => r.id)`), ['fantasma']);
-eq('fresco (F5 / Actualizar): lee la planilla', run(`GEN_LEIDA_ = {}; FRESCO_ = true; reuniones_(ig).map(r => r.id)`), []);
-eq('y deja la caché al día', JSON.parse(MEM.get(k)), []);
+// v192: "Actualizar" y F5 preguntan a Drive cuándo cambió la planilla y releen solo si cambió
+eq('primera vez: anota la fecha', pedido(`revisarPlanilla_(ig)`), true);
+eq('sin cambios: no relee', pedido(`revisarPlanilla_(ig)`), false);
+// Borrar en un dispositivo y "Actualizar" en otro: el borrado lo hizo el motor, así que la caché ya no la tiene
+SH.A[1][6] = ''; pedido(`cacheDel_(ck_(ig, 'reuniones'))`);
+eq('B ve la reunión (y queda en caché)', pedido(`reuniones_(ig).map(r => r.id)`), ['r1']);
+pedido(`(() => { const r = reunionesTodas_(ig)[0]; r.borrada = true; guardarReunion_(ig, r); })()`);   // A la borra
+eq('"Actualizar" en B: ya no la muestra', pedido(`(revisarPlanilla_(ig), reuniones_(ig).map(r => r.id))`), []);
+// Editada a mano en la planilla (sin el motor): con la fecha de Drive nueva, "Actualizar" la relee
+pedido(`reuniones_(ig)`); SH.A[1][6] = '';
+eq('a mano, sin Actualizar: sigue la caché', pedido(`reuniones_(ig).length`), 0);
+MOD = 2000;
+eq('a mano + Actualizar: la relee', pedido(`(revisarPlanilla_(ig), reuniones_(ig).map(r => r.id))`), ['r1']);
+eq('fresco viejo apagado: cacheGet_ usa la caché', run(`FRESCO_`), false);
 // Perfil: guardar limpia la caché (antes la ponía; una lectura cruzada podía dejar la vieja)
 pedido(`perfilDe_(ig, 'b@x', 'Beto')`); pedido(`guardarPerfil_(ig, 'b@x', 'Beto', { nombre: 'Betito', instrumentos: ['Bajo'] })`);
 eq('perfil nuevo en otro pedido', pedido(`perfilDe_(ig, 'b@x', 'Beto').nombre`), 'Betito');

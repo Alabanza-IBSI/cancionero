@@ -960,3 +960,8 @@ body[data-screen="usuarios"] #ctas { margin-top: 14px; }
 /* v191: ▶ Escuchar / ▶ Playlist con un solo link es un <a>; links en Datos de la canción. */
 a.escuchar { text-decoration: none; }
 .dato dd.dlink { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* v192: mientras actualiza, el puntito late. */
+#status.act .dot { animation: latido 1s ease-in-out infinite; }
+@keyframes latido { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { #status.act .dot { animation: none; } }

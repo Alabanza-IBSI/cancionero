@@ -65,14 +65,14 @@ function doGet(e) {
     const ig = iglesia_(p.iglesia);
     switch (p.a) {
       case 'info': return { nombre: ig.nombre, version: ig.version || '1', prueba: !!ig.prueba, actualizado: ig.importado || null };
-      case 'canciones': return cancioneroConDatos_(ig, p.fresco === '1');
+      case 'canciones': if (p.fresco === '1') revisarPlanilla_(ig); return cancioneroConDatos_(ig);
       case 'cancion': { const s = cancioneroConDatos_(ig).find(x => x.id === p.id); if (!s) throw apiError_('No existe esa canción.', 'no-existe'); return s; }
       case 'historial': anotarPasadas_(ig); return registro_(ig);
       case 'personas': return personas_(ig);
       case 'reuniones': anotarPasadas_(ig); return reuniones_(ig);
       // Todo lo que la app lee al abrir, en un pedido (v181): antes eran 5 (cada uno ~1,3 s de arranque del motor).
-      case 'todo': FRESCO_ = p.fresco === '1'; anotarPasadas_(ig); return { info: { nombre: ig.nombre, version: ig.version || '1', prueba: !!ig.prueba, actualizado: ig.importado || null },
-        canciones: cancioneroConDatos_(ig, p.fresco === '1'), historial: registro_(ig), reuniones: reuniones_(ig), personas: personas_(ig) };
+      case 'todo': if (p.fresco === '1') medir_('planilla-mod', () => revisarPlanilla_(ig)); anotarPasadas_(ig); return { info: { nombre: ig.nombre, version: ig.version || '1', prueba: !!ig.prueba, actualizado: ig.importado || null },
+        canciones: cancioneroConDatos_(ig), historial: registro_(ig), reuniones: reuniones_(ig), personas: personas_(ig) };
       default: throw apiError_('Acción desconocida.', 'accion');
     }
   });

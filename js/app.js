@@ -742,17 +742,19 @@ function paintStatus() {
   const hm = d ? String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : '';
   const isToday = d && isoOf(d) === isoOf(new Date());
   const when = d ? (isToday ? 'hoy ' + hm : fmt(isoOf(d)).slice(0, 5)) : '';
-  statusEl.dataset.online = s.online;
+  statusEl.dataset.online = s.online; statusEl.classList.toggle('act', ACTUALIZANDO);
   statusEl.innerHTML = `<span class="dot" aria-hidden="true"></span><span class="info"><span>${s.online
-    ? (d ? 'Actualizado ' + esc(when) : 'Conectado')
+    ? (ACTUALIZANDO ? 'Actualizando…' : d ? 'Actualizado ' + esc(when) : 'Conectado')
     : 'Sin conexión' + (d ? ' · datos del ' + esc(isToday ? 'hoy' : fmt(isoOf(d)).slice(0, 5)) : '')}</span>${VER ? `<span class="vapp" aria-label="Versión cargada">${esc(VER)}</span>` : ''}${s.source === 'demo' ? '<span class="demo">Modo demo</span>' : ''}</span>
     ${s.online ? `<button type="button" id="refresh"${ACTUALIZANDO ? ' disabled>Actualizando…' : '>Actualizar'}</button>` : ''}`;
   const b = document.getElementById('refresh');
   // Actualizar: datos del motor al momento (la planilla también) y, si hay una versión nueva de la app, la trae ya:
   // el service worker nuevo toma el control y la página se recarga sola en la misma pantalla.
-  if (b) b.onclick = async () => { ACTUALIZANDO = true; paintStatus(); SWREG && SWREG.update().catch(() => {});
-    try { await load(true); } finally { ACTUALIZANDO = false; paintStatus(); render(); } };
+  // v192: por detrás, como al abrir: la app se sigue usando y lo nuevo entra apenas llega (o al cerrar lo que esté a medio hacer).
+  if (b) b.onclick = () => { SWREG && SWREG.update().catch(() => {}); NUEVOS = null; CARGA++; ds.cambio = false; actualizando(porDetras(true)); };
 }
+/** "Actualizando…" en la barra de estado mientras dura el pedido. */
+function actualizando(p) { ACTUALIZANDO = true; paintStatus(); return p.finally(() => { ACTUALIZANDO = false; paintStatus(); }); }
 addEventListener('online', paintStatus); addEventListener('offline', paintStatus);
 
 // ---------- Componentes ----------
@@ -3793,7 +3795,8 @@ if (ds.info) {
   if (guardado && ABRIR_R && !sesBy(ABRIR_R)) { try { aplicar(...await traer()); guardado = false; } catch (e) {} }
   navInit(); paintStatus(); render();
   // F5 (v188): primero lo normal (rápido) y después lo último del motor sin su caché (fresco, tarda más).
-  if (guardado) porDetras().then(() => { if (esRecarga()) { ds.cambio = false; return porDetras(true); } });
+  // F5 (v192): un solo pedido fresco, que ya es rápido (el motor relee la planilla solo si cambió); mientras, "Actualizando…".
+  if (guardado) actualizando(porDetras(esRecarga()));
   // Sesión guardada de antes de los roles (v96): se pide el rol por detrás, así ✎ y lo de admin quedan bien.
   if (ADMIN && !ADMIN.rol && !DEMO) pedirRol().catch(() => {});
   if ('serviceWorker' in navigator) {
