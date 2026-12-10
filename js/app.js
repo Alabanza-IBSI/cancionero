@@ -687,6 +687,7 @@ function pantalla() {
   {
     if (!p.length || p[0] === 'inicio') return inicio();
     if (p[0] === 'canciones') return p[1] === 'cargar' || (p[1] === 'corregir' && CORRIGE) ? cargar() : songList();
+    if (p[0] === 'ajustes' && p[1] === 'usuarios') return usuarios();
     if (p[0] === 'ajustes') return p[1] !== 'revisiones' ? settings() : p[2] === 'corregir' && CORRIGE ? cargar() : revisiones();
     if (p[0] === 'reuniones') return p[1] === 'nueva' ? newSes() : sesList();
     if (p[0] === 'historial') return historial();
@@ -2538,14 +2539,15 @@ function settings() {
     <p class="hint">Convierte los Word de “Letra y Acordes”. Solo procesa los nuevos o modificados; si son muchos puede tardar varios minutos.</p>
     <div id="res" role="status"></div>
     <button type="button" class="rvbtn" id="rvb">Revisiones pendientes${REV_N ? ` <span class="rvn">${REV_N}</span>` : ''}</button>
+    ${ADMIN.rol === 'duenio' ? '<button type="button" class="rvbtn" id="usb">Usuarios</button>' : ''}
     ${ADMIN.rol === 'duenio' ? '<h3 class="ctah" id="avh">Avisos</h3><div id="avs"><p class="hint">Cargando…</p></div>' : ''}
     ${ADMIN.rol === 'duenio' && ADMIN.llave ? '<h3 class="ctah">Sesiones abiertas</h3><div id="sess"><p class="hint">Cargando…</p></div>' : ''}
-    ${ADMIN.rol === 'duenio' ? '<h3 class="ctah">Cuentas</h3><div id="ctas"><p class="hint">Cargando…</p></div>' : ''}
     ${sesion}`;
   perfilUI();
   $('#rvb').onclick = () => go('#/ajustes/revisiones');
+  $('#usb') && ($('#usb').onclick = () => go('#/ajustes/usuarios'));
   contarRevisiones(true);
-  if (ADMIN.rol === 'duenio') { avisosDuenio(); cuentasDuenio(); sesionesDuenio(); }
+  if (ADMIN.rol === 'duenio') { avisosDuenio(); sesionesDuenio(); }
   $('#out').onclick = () => { cerrarSesionMia(); settings(); };
   // Importar corre en segundo plano (08-12-2026): se puede seguir usando la app; aviso de progreso arriba y otro al terminar.
   const pintarImp = () => { const b = $('#imp'), res = $('#res'); if (!b) return; b.disabled = !!IMP.corre;
@@ -2885,6 +2887,13 @@ function avisosDuenio() {
 
 // ---------- Cuentas (solo Dueño, SPEC §13.5, fase 2) ----------
 // Cada cuenta que inició sesión: nombre, mail, canciones cargadas y la marca de Administrador (el Dueño no se toca).
+/** Pantalla Usuarios (v178, solo Dueño): las cuentas que entraron, con su rol; antes era una lista dentro de Ajustes. */
+function usuarios() {
+  setTabs(null); document.body.dataset.screen = 'usuarios';
+  app.innerHTML = `${back()}<h2 class="title">Usuarios</h2><p class="meta">Quienes entraron con su cuenta. Marcá quién es administrador.</p><div id="ctas"><p class="hint">Cargando…</p></div>`;
+  if (DEMO || !ADMIN || ADMIN.rol !== 'duenio') { $('#ctas').innerHTML = '<p class="hint">Solo el dueño ve los usuarios. Iniciá sesión en Ajustes.</p>'; return; }
+  cuentasDuenio();
+}
 function cuentasDuenio() {
   const box = $('#ctas'); if (!box) return;
   let pintar = L => {

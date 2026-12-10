@@ -927,3 +927,4 @@ body[data-screen="ajustes"] #app > section { border-top: 1px solid var(--line); 
 /* Actualizar y la versión siempre a mano en Ajustes: pegados arriba de la barra de pestañas. */
 body[data-screen="ajustes"] .status { position: sticky; bottom: calc(54px + env(safe-area-inset-bottom)); z-index: 19; background: var(--bg); padding-bottom: 10px; }
 .pfn + .hint { margin-top: -2px; }
+body[data-screen="usuarios"] #ctas { margin-top: 14px; }
