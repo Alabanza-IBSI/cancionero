@@ -2370,11 +2370,16 @@ function parts(r, i, abrirTono) {
 }
 
 // ---------- Ajustes (cuenta de Google y administración) ----------
-// { token, email, exp, rol }: rol = 'duenio' | 'admin' | 'usuario', lo dice el motor (miRol, SPEC §13.1). se guarda en este dispositivo hasta que vence el token de Google (~1 h);
-// después Google vuelve a ingresar solo (auto_select) o pregunta con un toque.
-const ADM_KEY = 'cancionero.admin';
+// { token, email, exp, rol, llave }: rol = 'duenio' | 'admin' | 'usuario', lo dice el motor (miRol, SPEC §13.1).
+// Fase 1 de PLAN-usuarios.md (09-12-2026): con llave = true, token es la LLAVE del motor (60 días desde el último uso,
+// tope 1 año; la vence o cierra el motor, no la app). Sin llave (sesión de antes, o motor viejo): token de Google de ~1 h,
+// que se cambia por una llave apenas se puede (migrarSesion).
+const ADM_KEY = 'cancionero.admin', LLAVE_MS = 60 * 864e5;
 const jwtDe = t => { try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch (e) { return {}; } };
-let ADMIN = (() => { try { const a = JSON.parse(localStorage.getItem(ADM_KEY)); return a && a.exp * 1000 > Date.now() + 60000 ? a : null; } catch (e) { return null; } })();
+let ADMIN = (() => { try { const a = JSON.parse(localStorage.getItem(ADM_KEY));
+  // Con llave se queda adentro siempre (también sin conexión); el motor dice si se cerró (evento 'sesion-cerrada').
+  if (a && a.llave) { a.exp = Math.floor((Date.now() + LLAVE_MS) / 1000); return a; }
+  return a && a.exp * 1000 > Date.now() + 60000 ? a : null; } catch (e) { return null; } })();
 // Hash corto del email de la sesión (igual que hashCuenta_ del motor): para saber si un link es propio sin mandar emails.
 // En el modo demo, "demo" (los links que se cargan ahí quedan a nombre de "Vos").
 let MI_H = DEMO ? 'demo' : '';
@@ -2384,19 +2389,50 @@ async function calcularMiHash() {
     MI_H = [...new Uint8Array(d)].slice(0, 6).map(b => b.toString(16).padStart(2, '0')).join(''); } catch (e) { MI_H = ''; }
 }
 calcularMiHash();
-const setAdmin = tok => {
-  if (!tok) { ADMIN = null; try { localStorage.removeItem(ADM_KEY); localStorage.removeItem('cancionero.cuentas'); localStorage.removeItem('cancionero.mias'); } catch (e) {}
+const guardarAdmin = () => { try { localStorage.setItem(ADM_KEY, JSON.stringify(ADMIN)); } catch (e) {} };
+// setAdmin(null) desde un error ('admin', 'cuenta'): con llave NO cierra (ese código también quiere decir "esta cuenta no
+// es admin"); la llave solo se pierde con 'sesion-cerrada' o "Cerrar sesión" (forzar = true).
+const setAdmin = (tok, forzar) => {
+  if (!tok) { if (ADMIN && ADMIN.llave && !forzar) return;
+    ADMIN = null; try { localStorage.removeItem(ADM_KEY); localStorage.removeItem('cancionero.cuentas'); localStorage.removeItem('cancionero.mias'); } catch (e) {}
     try { MIAS = []; MIAS_PEDIDAS = false; } catch (e) {} MI_H = ''; return; }   // las cargas propias se vuelven a pedir al ingresar
   const j = jwtDe(tok); ADMIN = { token: tok, email: j.email || '', exp: j.exp || 0 };
-  try { localStorage.setItem(ADM_KEY, JSON.stringify(ADMIN)); } catch (e) {}
-  calcularMiHash();
+  guardarAdmin(); calcularMiHash();
 };
+const dispositivo = () => { const u = navigator.userAgent;
+  const so = /iPhone|iPad|iPod/.test(u) ? 'iPhone' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'Mac' : 'Otro';
+  const nav = /CriOS|Chrome/.test(u) && !/Edg/.test(u) ? 'Chrome' : /Edg/.test(u) ? 'Edge' : /Firefox|FxiOS/.test(u) ? 'Firefox' : /Safari/.test(u) ? 'Safari' : '';
+  return so + (nav ? ' · ' + nav : '') + (matchMedia('(display-mode: standalone)').matches || navigator.standalone ? ' · app' : ''); };
+/** Cambia un ID token de Google (válido) por una llave del motor. Si el motor todavía no sabe (versión vieja), sigue con Google. */
+async function canjearGoogle(cred) {
+  if (!ds.entrar) { setAdmin(cred); return; }
+  try { const x = await ds.entrar(cred, dispositivo());
+    ADMIN = { token: x.llave, llave: true, email: x.email, nombre: x.nombre || '', rol: x.rol, exp: Math.floor((Date.now() + LLAVE_MS) / 1000) };
+    guardarAdmin(); calcularMiHash(); }
+  catch (e) { if (e.code === 'accion') setAdmin(cred); else throw e; }   // 'accion': motor sin a=entrar
+}
+// Sesión de antes (token de Google todavía válido): se cambia sola por una llave. La llave vieja del motor queda igual.
+const migrarSesion = () => { if (DEMO || !ADMIN || ADMIN.llave || !navigator.onLine) return;
+  canjearGoogle(ADMIN.token).catch(() => {}); };
+migrarSesion();
+// El motor dice que la llave ya no vale (60 días sin usar, 1 año, o el Dueño la cerró): se sale y se avisa.
+addEventListener('sesion-cerrada', () => { if (!ADMIN || !ADMIN.llave) return; setAdmin(null, true);
+  toast('Tu sesión se cerró. Entrá de nuevo desde Ajustes.'); if (document.body.dataset.screen === 'ajustes') settings(); });
+// Al abrir con conexión (y al volver la conexión) se revisa la sesión y el rol con el motor, sin esperar.
+const revisarSesion = () => { if (DEMO || !ADMIN || !ADMIN.llave || !navigator.onLine) return;
+  pedirRol().then(() => { if (document.body.dataset.screen === 'ajustes') settings(); }).catch(() => {}); };
+addEventListener('online', revisarSesion);
+setTimeout(revisarSesion, 1500);
+/** Cerrar sesión: borra la llave en el motor (si hay red) y en el teléfono. */
+const cerrarSesionMia = () => { const a = ADMIN; if (a && a.llave && navigator.onLine) ds.salir?.(a.token).catch(() => {});
+  setAdmin(null, true); window.google?.accounts?.id?.disableAutoSelect(); };
 const ROLES = { duenio: 'Dueño', admin: 'Administrador', usuario: 'Usuario' };
 const GLOG_HTML = '<div class="glog"><button type="button" class="primary" id="glog" tabindex="-1" aria-hidden="true">Iniciar sesión</button><div id="gbtn" class="gbtn"></div></div><p class="err" id="er" role="alert"></p>';
 /** Arma el ingreso de Google sobre GLOG_HTML (ya en la página); al entrar guarda la sesión y llama a alEntrar. */
 function botonGoogle(alEntrar) {
   loadGsi().then(() => {
-    google.accounts.id.initialize({ client_id: CONFIG.googleClientId, callback: r => { setAdmin(r.credential); alEntrar(); } });
+    google.accounts.id.initialize({ client_id: CONFIG.googleClientId, callback: r => { const er = $('#er'); if (er) er.textContent = 'Entrando…';
+      canjearGoogle(r.credential).then(alEntrar, e => { if (er) er.textContent = e.message || 'No se pudo entrar.'; }); } });
     const g = $('#gbtn'); if (!g) return;
     google.accounts.id.renderButton(g, { type: 'standard', size: 'large', text: 'signin', locale: 'es', width: Math.max(200, Math.min(400, Math.round($('#glog').getBoundingClientRect().width))) });
   }).catch(e => { const er = $('#er'); if (er) er.textContent = e.message; });
@@ -2404,9 +2440,8 @@ function botonGoogle(alEntrar) {
 /** Pide al motor el rol de la cuenta y lo guarda con la sesión. Si el token no sirve, cierra la sesión. */
 async function pedirRol() {
   if (!ADMIN || !ds.miRol) return;
-  try { const x = await ds.miRol(ADMIN.token); if (!ADMIN) return; ADMIN.rol = x.rol; ADMIN.email = x.email || ADMIN.email;
-    try { localStorage.setItem(ADM_KEY, JSON.stringify(ADMIN)); } catch (e) {} }
-  catch (x) { if (x.code === 'cuenta') setAdmin(null); else throw x; }
+  try { const x = await ds.miRol(ADMIN.token); if (!ADMIN) return; ADMIN.rol = x.rol; ADMIN.email = x.email || ADMIN.email; guardarAdmin(); }
+  catch (x) { if (x.code === 'cuenta' || x.code === 'sesion') setAdmin(null, x.code === 'sesion'); else throw x; }
 }
 const GSI = 'https://accounts.google.com/gsi/client';
 const loadGsi = () => window.google?.accounts?.id ? Promise.resolve() : new Promise((ok, ko) => {
@@ -2481,7 +2516,7 @@ function settings() {
   if (!ADMIN) {
     // Botón propio "Iniciar sesión" (estilo de la app, sin el nombre de la cuenta): el botón de Google va encima,
     // invisible, así el toque lo recibe Google (es la única forma de abrir su ingreso sin el cartel emergente).
-    box.innerHTML = '<p class="hint">Con tu cuenta de Google.</p>' + GLOG_HTML;
+    box.innerHTML = '<p class="hint">Entrás una sola vez con tu cuenta de Google y quedás adentro, también con la app cerrada.</p>' + GLOG_HTML;
     botonGoogle(() => settings());
     return;
   }
@@ -2493,7 +2528,7 @@ function settings() {
   if (!esAdmin()) {
     box.innerHTML = '<div id="mpl"></div><h3 class="ctah">Mis canciones cargadas</h3><div id="mcs"><p class="hint">Cargando…</p></div>' + sesion;
     misCargasUI(); misPedidosLinkUI();
-    $('#out').onclick = () => { setAdmin(null); window.google?.accounts?.id?.disableAutoSelect(); settings(); };
+    $('#out').onclick = () => { cerrarSesionMia(); settings(); };
     return;
   }
   // v91: primero Importar (lo que se usa); la sesión y "Cerrar sesión" (en rojo) quedan abajo de todo.
@@ -2503,11 +2538,12 @@ function settings() {
     <button type="button" class="rvbtn" id="rvb">Revisiones pendientes${REV_N ? ` <span class="rvn">${REV_N}</span>` : ''}</button>
     ${ADMIN.rol === 'duenio' ? '<h3 class="ctah" id="avh">Avisos</h3><div id="avs"><p class="hint">Cargando…</p></div>' : ''}
     ${ADMIN.rol === 'duenio' ? '<h3 class="ctah">Cuentas</h3><div id="ctas"><p class="hint">Cargando…</p></div>' : ''}
+    ${ADMIN.rol === 'duenio' && ADMIN.llave ? '<h3 class="ctah">Sesiones abiertas</h3><div id="sess"><p class="hint">Cargando…</p></div>' : ''}
     ${sesion}`;
   $('#rvb').onclick = () => go('#/ajustes/revisiones');
   contarRevisiones(true);
-  if (ADMIN.rol === 'duenio') { avisosDuenio(); cuentasDuenio(); }
-  $('#out').onclick = () => { setAdmin(null); window.google?.accounts?.id?.disableAutoSelect(); settings(); };
+  if (ADMIN.rol === 'duenio') { avisosDuenio(); cuentasDuenio(); sesionesDuenio(); }
+  $('#out').onclick = () => { cerrarSesionMia(); settings(); };
   // Importar corre en segundo plano (08-12-2026): se puede seguir usando la app; aviso de progreso arriba y otro al terminar.
   const pintarImp = () => { const b = $('#imp'), res = $('#res'); if (!b) return; b.disabled = !!IMP.corre;
     res.innerHTML = IMP.corre ? `<p class="hint">${esc(IMP.msg)} Podés seguir usando la app.</p>` : IMP.fin || ''; };
@@ -2830,6 +2866,23 @@ function cuentasDuenio() {
   const pintar0 = pintar; pintar = L => pintar0(guardar(L));
   ds.cuentas(ADMIN.token).then(L => { if ($('#ctas') && !$$('[data-cta]').some(i => i.disabled)) pintar(L); })
     .catch(x => { if (!viejo) box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
+}
+
+/** Dueño: sesiones abiertas (cada teléfono donde alguien entró) y botón para cerrar la de otro (PLAN-usuarios.md, fase 1). */
+function sesionesDuenio() {
+  const box = $('#sess'); if (!box || !ds.sesiones) return;
+  const pintar = L => {
+    box.innerHTML = L.length ? `<ul class="ctas">${L.map(x => `<li><div class="ctan"><b>${esc(x.nombre || x.email)}</b>${x.nombre ? `<span>${esc(x.email)}</span>` : ''}
+      <span>${esc(x.disp || 'Dispositivo sin nombre')} · usada ${esc(fechaHora(x.uso))}</span></div>
+      <button type="button" class="neutro" data-ses="${esc(x.sid)}" aria-label="Cerrar la sesión de ${esc(x.nombre || x.email)} en ${esc(x.disp || 'ese dispositivo')}">Cerrar</button></li>`).join('')}</ul><p class="err" id="sese" role="alert"></p>`
+      : '<p class="hint">No hay sesiones abiertas.</p>';
+    $$('[data-ses]').forEach(b => b.onclick = async () => {
+      $$('[data-ses]').forEach(x => x.disabled = true);
+      try { pintar(await ds.cerrarSesion(ADMIN.token, b.dataset.ses)); listo(); }
+      catch (x) { $$('[data-ses]').forEach(y => y.disabled = false); const e = $('#sese'); if (e) e.textContent = x.message; }
+    });
+  };
+  ds.sesiones(ADMIN.token).then(L => { if ($('#sess')) pintar(L); }).catch(x => { box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
 }
 
 // ---------- Cargar canción: armador por partes (SPEC §13.2, fase 4) ----------

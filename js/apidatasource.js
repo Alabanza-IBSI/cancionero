@@ -52,6 +52,8 @@ export class ApiDataSource {
       const r = await fetch(this.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ iglesia: this.c, a, ...body }), redirect: 'follow' });
       j = await r.json();
     } catch (e) { throw new ClaveError('No se pudo conectar con el servidor. Probá de nuevo.', 'red'); }
+    // La llave de sesión ya no vale (vencida o cerrada por el Dueño): la app cierra la sesión (js/app.js, 'sesion-cerrada').
+    if (!j.ok && j.code === 'sesion') dispatchEvent(new Event('sesion-cerrada'));
     if (!j.ok) throw CLAVE_CODES.includes(j.code) ? new ClaveError(j.error, j.code) : Object.assign(new Error(j.error), { code: j.code });
     return j.data;
   }
@@ -88,6 +90,12 @@ export class ApiDataSource {
   editarDatos({ cancion, campos, idToken, version, autor }) { return this._post('editarDatos', { cancion, campos, idToken, version, autor }); }
   /** Rol de la cuenta de Google en esta iglesia (SPEC §13.1). → { email, rol: 'duenio' | 'admin' | 'usuario' } */
   miRol(idToken) { return this._post('miRol', { idToken }); }
+  /** Sesión de 60 días (PLAN-usuarios.md, fase 1): ID token de Google → { llave, email, nombre, rol }. */
+  entrar(idToken, disp) { return this._post('entrar', { idToken, disp }); }
+  salir(llave) { return this._post('salir', { idToken: llave }); }
+  /** Solo Dueño: sesiones abiertas → [{ sid, email, nombre, creada, uso, disp }]; cerrar una por su sid. */
+  sesiones(idToken) { return this._post('sesiones', { idToken }); }
+  cerrarSesion(idToken, sid) { return this._post('cerrarSesion', { idToken, sid }); }
   /** Solo Dueño: cuentas que iniciaron sesión, con su rol. */
   cuentas(idToken) { return this._post('cuentas', { idToken }); }
   /** Solo Dueño: avisos (por ejemplo, un Administrador cambió un dato con valor). */

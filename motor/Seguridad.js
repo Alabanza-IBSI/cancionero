@@ -81,7 +81,11 @@ function emailDeToken_(idToken, code) { return tokenInfo_(idToken, code).email; 
 /** Datos verificados del ID token de Google: { email, nombre }. */
 // Rapidez (30-11-2026): el token ya verificado se recuerda en la caché del motor hasta que vence (máx. 1 h), así
 // cada pedido no vuelve a preguntarle a Google (~0,5 s). La clave es el hash del token, nunca el token.
+// La iglesia del pedido en curso (la fija doPost): una llave de sesión solo vale en su iglesia (Sesiones.js).
+let IG_PEDIDO_ = null;
+/** { email, nombre } de un ID token de Google o de una llave de sesión del motor ("s1.…", Sesiones.js). */
 function tokenInfo_(idToken, code) {
+  if (esLlave_(idToken)) { if (!IG_PEDIDO_) throw apiError_('Pedido inválido.', 'formato'); return cuentaDeLlave_(IG_PEDIDO_, idToken); }
   const c = CacheService.getScriptCache();
   const k = 'tok:' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(idToken)));
   const g = c.get(k); if (g) return JSON.parse(g);
