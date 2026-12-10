@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { tonosDelItem, transposer, keyAt, tituloTransportado } from '../js/music.js';
-import { blocksOf, defArr, contenidoDe, variantesDe } from '../js/songs.js';
+import { blocksOf, defArr, contenidoDe, variantesDe, mismoOrden } from '../js/songs.js';
 
 const dir = new URL('.', import.meta.url);
 const SONGS = JSON.parse(fs.readFileSync(new URL('canciones-prueba.json', dir), 'utf8'));
@@ -227,6 +227,17 @@ if (process.argv[2]) {
   igual(transposer({ tono: 'B' }, 2, 0).line('/B-E-F#-G#m-F#-B/', false), '/Db-Gb-Ab-Bbm-Ab-Db/', 'transporta acordes entre barras, sin tocar barras ni guiones');
   igual(cg([{ t: 'ch', v: 'B  A' }, { t: 'ly', v: 'siempre' }]).length, 1, 'aviso Word: acordes sobre una letra suelta');
   igual(cg([{ t: 'ly', v: 'Coronado' }, { t: 'ch', v: 'B  A' }, { t: 'blank' }]).length, 0, 'aviso Word: renglones normales');
+}
+
+// v202: "orden modificado" solo por orden o estructura; corregir letra/acordes o poner tonos no lo dispara.
+for (const s of Object.values(SONGS).filter(x => defArr(x).length > 1).slice(0, 20)) {
+  const d = defArr(s);
+  igual(mismoOrden(s, d.map((e, j) => ({ ...e, pid: 'p' + j, lineas: [{ t: 'ly', v: 'corregida' }], editado: true, cambios: 1 }))), true, 'corrección no cambia el orden: ' + s.id);
+  igual(mismoOrden(s, d.map(e => ({ ...e, tono: 'A' }))), true, 'tonos no cambian el orden: ' + s.id);
+  igual(mismoOrden(s, [d[1], d[0], ...d.slice(2)]), false, 'otro orden: ' + s.id);
+  igual(mismoOrden(s, d.slice(1)), false, 'parte quitada: ' + s.id);
+  igual(mismoOrden(s, [...d, d[0]]), false, 'parte repetida: ' + s.id);
+  igual(mismoOrden(s, [...d, { src: 'x', label: 'Nueva', nueva: true }]), false, 'parte agregada: ' + s.id);
 }
 
 console.log(`${ok} pruebas bien, ${fallas} fallas`);

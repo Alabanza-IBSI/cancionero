@@ -1846,9 +1846,8 @@ function sesHTML(r, modo, atras = back()) {
   let nv = 0; const rows = r.canciones.map((c, i) => { if (esNota(c)) return P.verNotas === false ? '' : notaPlegada(c.nota);
     if (!itemOk(c)) return ''; nv++;
     const sc = songBy(c.id), arr = c.arr || [];
-    // v201: corregir letra o acordes (e.lineas) no se avisa: solo el orden de las partes y los tonos por parte.
-    const extra = c.tipo === 'medley' ? ' · medley' : !arr.length ? ''
-      : !mismoOrden(sc, arr) ? ' · orden modificado' : arr.some(e => e.tono) ? ' · tonos por parte' : '';
+    // v202: solo el orden o la estructura (partes repetidas, quitadas o agregadas); ni letra/acordes corregidos ni tonos.
+    const extra = c.tipo === 'medley' ? ' · medley' : arr.length && !mismoOrden(sc, arr) ? ' · orden modificado' : '';
     return `<li><button type="button" class="row" data-o="${i}"><span class="num">${nv}</span><span class="row-main"><b>${esc(tituloItem(c))}</b>
       <small>Dirige ${esc(c.quien)}${extra}</small></span><span class="key">${esc(c.tono)}</span></button></li>`; }).join('');
   const hayN = r.canciones.some(esNota), ver = P.verNotas !== false;
