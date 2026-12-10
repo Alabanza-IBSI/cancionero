@@ -37,7 +37,7 @@ Estado al 08-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibs
 
 ### Datos al día entre dispositivos y banda en la planilla (10-12, v188, motor de PRUEBA @97)
 - Hecho: la app muestra lo nuevo del motor aunque al abrir pida la cuenta (antes lo descartaba con la sesión iniciada); F5 y "Actualizar" piden todo fresco. Motor: una lectura que se cruza con un guardado ya no deja la copia vieja en su caché (generación por clave), y `fresco` vale para todo.
-- Banda: columna "banda (JSON)" (11.ª) en la pestaña Reuniones; se agregó sola en PRUEBA al guardar. **La planilla de IBSI también va a necesitar esa columna** (el motor la agrega solo al guardar la primera reunión, cuando se pase a estable).
+- Banda: columna "banda (JSON)" (11.ª) en la pestaña Reuniones; el motor la agrega solo la primera vez que se guarda una reunión. **La planilla de IBSI también va a necesitar esa columna** (el motor la agrega solo al guardar la primera reunión, cuando se pase a estable).
 - Revisado: en las fases 3, 4 y 5 no hay otro dato que viva solo durante el pedido o solo en el demo (perfiles, sesiones, avisos y la cola de notificaciones están en archivos de Datos).
 
 ### Notificaciones (10-12, v186, motor de PRUEBA @96; agrupado: 3 min sin cambios)
