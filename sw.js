@@ -1,7 +1,7 @@
 // Service worker: la app abre con los archivos guardados en el teléfono, sin esperar a la red (29-11-2026); los .json,
 // red primero y caché si no hay conexión. Una versión nueva llega con un sw.js nuevo (VERSION): se instala con los
 // archivos frescos del servidor, toma el control y la página se recarga sola (js/app.js, "controllerchange").
-const VERSION = 'v186-2026-12-10';
+const VERSION = 'v187-2026-12-10';
 // La copia de prueba (alabanza-ibsi.github.io/cancionero-prueba/) comparte el dominio con la app real: sus cachés llevan
 // otro nombre, así ninguna de las dos borra ni lee las de la otra.
 const PFX = self.registration.scope.includes('/cancionero-prueba/') ? 'prueba-' : '';
@@ -55,11 +55,15 @@ self.addEventListener('push', e => {
   e.waitUntil(self.registration.showNotification(d.title || 'Cancionero', { body: d.body || '', tag: 'r-' + (d.rid || ''), renotify: true,
     icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { rid: d.rid || '' } }));
 });
+// Al tocarla (v187): con la app abierta o en segundo plano, se la trae al frente y se le pide que vaya a la reunión
+// (sin recargar); con la app cerrada, se abre con "?r=<reunión>", que el arranque respeta en vez de ir a Inicio.
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  const url = self.registration.scope + (e.notification.data?.rid ? '#/reunion/' + e.notification.data.rid : '');
-  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(L => {
+  const rid = e.notification.data?.rid || '', url = self.registration.scope + (rid ? '?r=' + encodeURIComponent(rid) : '');
+  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async L => {
     const c = L.find(x => x.url.startsWith(self.registration.scope));
-    return c ? c.focus().then(w => (w || c).navigate(url)).catch(() => clients.openWindow(url)) : clients.openWindow(url);
+    if (!c) return clients.openWindow(url);
+    try { await c.focus(); } catch (x) {}
+    if (rid) c.postMessage({ abrirReunion: rid });
   }));
 });

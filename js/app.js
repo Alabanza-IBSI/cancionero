@@ -346,9 +346,15 @@ function compartido() {
   const B = leerCarga(); B.compartido = { texto, url: su }; guardarCarga();
   return true;
 }
+// Notificación tocada con la app cerrada (v187): sw.js abre "?r=<reunión>". Se va a esa reunión (o a Reuniones si ya no
+// existe) en vez de Inicio; el arranque espera los datos frescos si la reunión no estaba en lo guardado.
+const ABRIR_R = qs.get('r') || '';
+const destinoAviso = rid => sesBy(rid) ? '#/reunion/' + rid : '#/reuniones';
 function navInit() {
   const comp = compartido();
-  if (!esRecarga()) { desdeInicio(''); desdeRev(''); history.replaceState(null, '', location.pathname + location.search + (comp ? '#/canciones/cargar' : INICIO)); }
+  if (ABRIR_R) { const q = new URLSearchParams(location.search); q.delete('r'); desdeInicio(''); desdeRev('');
+    history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + destinoAviso(ABRIR_R)); }
+  else if (!esRecarga()) { desdeInicio(''); desdeRev(''); history.replaceState(null, '', location.pathname + location.search + (comp ? '#/canciones/cargar' : INICIO)); }
   const h = location.hash || INICIO;
   if (history.state && history.state.nav) { NIVEL = history.state.d;   // recarga: el historial ya está armado
     if (history.state.capa) { IGNORAR++; history.back(); }               // se recargó con una ventana abierta: ya no está
@@ -3734,11 +3740,19 @@ if (ds.info) {
   let guardado;
   try { guardado = await load(); }
   catch (e) { app.innerHTML = `<p class="err">${esc(e.message)} Revisá la conexión y recargá la página.</p>`; return; }
+  // Desde una notificación, a una reunión que no está en lo guardado (recién creada o cambiada): se esperan los datos nuevos.
+  if (guardado && ABRIR_R && !sesBy(ABRIR_R)) { try { aplicar(...await traer()); guardado = false; } catch (e) {} }
   navInit(); paintStatus(); render();
   if (guardado) porDetras();
   // Sesión guardada de antes de los roles (v96): se pide el rol por detrás, así ✎ y lo de admin quedan bien.
   if (ADMIN && !ADMIN.rol && !DEMO) pedirRol().catch(() => {});
   if ('serviceWorker' in navigator) {
+    // Notificación tocada con la app abierta o en segundo plano (v187): sw.js avisa y se va a la reunión sin recargar.
+    navigator.serviceWorker.addEventListener('message', async e => {
+      const rid = e.data && e.data.abrirReunion; if (!rid) return;
+      if (!sesBy(rid)) { try { aplicar(...await traer()); } catch (x) {} }
+      desdeInicio(''); go(destinoAviso(rid));
+    });
     // Versión nueva: al abrir la app o al volver a ella (desde segundo plano) se busca un sw.js nuevo; cuando
     // toma el control, la página se recarga sola en la misma pantalla (después de terminar los guardados pendientes).
     // Si antes no había service worker (primera visita) no se recarga.
