@@ -25,6 +25,10 @@ Estado al 08-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibs
 - **Corte del token de Google: el motor acepta la entrada directa con el token de Google hasta el 24-12-2026 inclusive.** Desde el 25-12-2026 (hora de Argentina) solo la llave; Google queda solo para entrar (a=entrar). Ya está programado en el motor (`FIN_TOKEN_GOOGLE_`, Seguridad.js): no hace falta desplegar nada ese día. Después del corte, borrar el código de la transición (migrarSesion en la app, el camino Google de tokenInfo_).
 - Falta: Lautaro prueba en Android e iPhone (entrar, cerrar la app, reiniciar, abrir y seguir adentro con su rol).
 
+### Publicación en Google y perfil (10-12, v173-v174)
+- **La app está publicada en Google (Producción) desde el 10-12-2026**, hecho por Lautaro. Política de privacidad en `privacidad.html` (contacto lautaro.arias14@outlook.com).
+- Fase 3, perfil básico: "Mi perfil" en Ajustes (nombre e instrumentos), en `Datos/perfiles.json`. Falta: Lautaro lo prueba en el celular.
+
 ### Prototipos de diseño (07-12, en pausa)
 - Rama `prototipos-diseno` (también en GitHub): Atril, Vitral, Cuaderno, Atril v2 y App actual v2, con capturas; los generadores en `prototipos-diseno/generadores/`. Atril, Vitral y Cuaderno publicados en `cancionero-prueba/prototipos/`. No borrar: Lautaro los quiere retomar.
 

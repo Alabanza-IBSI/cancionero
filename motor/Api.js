@@ -23,7 +23,9 @@
 //                    (además anota la cuenta en la pestaña Cuentas de la planilla: primera y última vez)
 //   a=entrar         { idToken (Google), disp } → { llave, sid, email, nombre, rol }  (sesión de 60 días, Sesiones.js; idToken en el resto puede ser la llave)
 //   a=salir          { idToken: llave } · a=sesiones { idToken } (Dueño) · a=cerrarSesion { idToken, sid } (Dueño)
-//   a=cuentas        { idToken } → [{ email, nombre, rol, primera, ultima, cargadas }]  (solo Dueño)
+//   a=cuentas        { idToken } → [{ email, nombre, rol, primera, ultima, cargadas }]  (solo Dueño; nombre del perfil si lo tiene)
+//   a=perfil         { idToken } → { nombre, instrumentos, opciones, google }  (Perfiles.js)
+//   a=guardarPerfil  { idToken, nombre, instrumentos } → igual que a=perfil
 //   a=nombrarAdmin   { idToken, email, admin: bool } → cuentas  (solo Dueño; el Dueño no se puede quitar)
 //   a=avisos         { idToken } → [{ id, fecha, quien, que, cancion, titulo, campo, antes, despues, leido }]  (solo Dueño; Datos/avisos.json)
 //   a=avisosLeidos   { idToken } → avisos  (solo Dueño: marca todos como leídos)
@@ -149,7 +151,7 @@ function doPost(e) {
       // Sesión (Sesiones.js): entrar con Google una vez → llave del motor; salir la borra; el Dueño ve y cierra las de otros.
       case 'entrar': { if (esLlave_(b.idToken)) throw apiError_('Para entrar hace falta Google.', 'cuenta');
         if (!b.idToken) throw apiError_('Esta acción necesita ingresar con Google.', 'cuenta');
-        const t = cuentaGoogle_(b.idToken, 'cuenta'); conLock_(() => anotarCuenta_(ig, t.email, t.nombre));
+        const t = conPerfil_(ig, cuentaGoogle_(b.idToken, 'cuenta')); conLock_(() => anotarCuenta_(ig, t.email, t.nombre));
         const llave = crearSesion_(ig, t, b.disp);
         return { llave, sid: hashLlave_(llave).slice(0, 12), email: t.email, nombre: t.nombre, rol: rolDe_(ig, t.email) }; }
       case 'salir': if (esLlave_(b.idToken)) cerrarSesion_(ig, b.idToken); return true;
@@ -164,10 +166,10 @@ function doPost(e) {
       }
       case 'misCargas': { const t = verificarCuenta_(b.idToken); if (b.detalle) return misCargasDetalle_(ig, t.email); return cargas_(ig).filter(x => x.email === t.email && x.song && (x.estado === 'publicada' || x.estado === 'solo-letra')).map(x => x.id); }
       case 'pedirBorrar': { const t = verificarCuenta_(b.idToken); return conLock_(() => pedirBorrar_(ig, b.id, t.email, t.nombre, b.motivo)); }
-      case 'pedidos': verificarAdmin_(ig, b.idToken); return pedidos_(ig).filter(p => !p.resuelto);
+      case 'pedidos': verificarAdmin_(ig, b.idToken); return conNombres_(ig, pedidos_(ig).filter(p => !p.resuelto), 'quien');
       case 'resolverPedidoDato': { const e = verificarAdmin_(ig, b.idToken); return conLock_(() => resolverPedidoDato_(ig, String(b.pid || ''), e, !!b.acepta)); }
       case 'descartarPedido': { const e = verificarAdmin_(ig, b.idToken); return conLock_(() => descartarPedido_(ig, String(b.pid || ''), e)); }
-      case 'revisiones': verificarAdmin_(ig, b.idToken); return { cargas: revisiones_(ig), pedidos: pedidos_(ig).filter(p => !p.resuelto), sugerencias: sugerenciasPendientes_(ig) };
+      case 'revisiones': verificarAdmin_(ig, b.idToken); return { cargas: conNombres_(ig, revisiones_(ig)), pedidos: conNombres_(ig, pedidos_(ig).filter(p => !p.resuelto), 'quien'), sugerencias: conNombres_(ig, sugerenciasPendientes_(ig)) };
       // Editar la letra y los acordes desde la lista (02-12-2026): Dueño y Administrador, al Word; Usuario, sugerencia.
       case 'editarCancion': { const t = verificarCuenta_(b.idToken), rol = rolDe_(ig, t.email);
         return conLock_(() => editarCancion_(ig, t, rol, String(b.cancion || ''), b.lineas, b.nota)); }
@@ -178,8 +180,12 @@ function doPost(e) {
       case 'aprobarCarga': { const e = verificarAdmin_(ig, b.idToken); return conLock_(() => aprobarCarga_(ig, String(b.id || ''), e, b)); }
       case 'rechazarCarga': { const e = verificarAdmin_(ig, b.idToken); return conLock_(() => rechazarCarga_(ig, String(b.id || ''), e, b.motivo)); }
       case 'publicar': { const t = verificarCuenta_(b.idToken); return conLock_(() => publicarCarga_(ig, t.email, t.nombre, b)); }
-      case 'cuentas': verificarDuenio_(ig, b.idToken); return cuentas_(ig);
-      case 'avisos': verificarDuenio_(ig, b.idToken); return avisos_(ig);
+      case 'cuentas': verificarDuenio_(ig, b.idToken); return conNombres_(ig, cuentas_(ig));
+      // Perfil (fase 3): nombre para mostrar e instrumentos. Cualquier cuenta, solo el suyo.
+      case 'perfil': { const t = verificarCuenta_(b.idToken), g = cuentaSinPerfil_(b.idToken); return Object.assign({ opciones: INSTRUMENTOS_, google: g.nombre || '' }, perfilDe_(ig, t.email, g.nombre)); }
+      case 'guardarPerfil': { const t = verificarCuenta_(b.idToken), g = cuentaSinPerfil_(b.idToken);
+        return conLock_(() => Object.assign({ opciones: INSTRUMENTOS_, google: g.nombre || '' }, guardarPerfil_(ig, t.email, g.nombre, b))); }
+      case 'avisos': verificarDuenio_(ig, b.idToken); return conNombres_(ig, avisos_(ig), 'quien');
       case 'avisosLeidos': { verificarDuenio_(ig, b.idToken); return conLock_(() => avisosLeidos_(ig)); }
       case 'nombrarAdmin': { verificarDuenio_(ig, b.idToken); return conLock_(() => nombrarAdmin_(ig, String(b.email || ''), !!b.admin)); }
       case 'importar': {

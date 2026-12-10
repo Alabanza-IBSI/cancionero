@@ -68,9 +68,9 @@ function cerrarSesion_(ig, llave) {
 /** Para el Dueño: sesiones abiertas (sin las llaves), las más usadas primero. */
 function sesionesLista_(ig) {
   const ahora = Date.now();
-  return sesionesLeer_(ig).filter(s => !vencida_(s, ahora))
+  return conNombres_(ig, sesionesLeer_(ig).filter(s => !vencida_(s, ahora))
     .map(s => ({ sid: sidDe_(s), email: s.email, nombre: s.nombre || '', creada: s.creada, uso: s.uso, disp: s.disp || '' }))
-    .sort((a, b) => b.uso.localeCompare(a.uso));
+    .sort((a, b) => b.uso.localeCompare(a.uso)));
 }
 /** Dueño: cierra una sesión de otro por su id corto. Devuelve la lista nueva. */
 function cerrarSesionDe_(ig, sid) {

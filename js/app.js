@@ -2527,8 +2527,8 @@ function settings() {
     return; }
   const sesion = `<div class="sesion"><p class="hint">Ingresaste como <b>${esc(ADMIN.email)}</b> · ${esc(ROLES[ADMIN.rol] || ADMIN.rol)}</p><button type="button" id="out">Cerrar sesión</button></div>`;
   if (!esAdmin()) {
-    box.innerHTML = '<div id="mpl"></div><h3 class="ctah">Mis canciones cargadas</h3><div id="mcs"><p class="hint">Cargando…</p></div>' + sesion;
-    misCargasUI(); misPedidosLinkUI();
+    box.innerHTML = PERFIL_HTML + '<div id="mpl"></div><h3 class="ctah">Mis canciones cargadas</h3><div id="mcs"><p class="hint">Cargando…</p></div>' + sesion;
+    perfilUI(); misCargasUI(); misPedidosLinkUI();
     $('#out').onclick = () => { cerrarSesionMia(); settings(); };
     return;
   }
@@ -2540,7 +2540,8 @@ function settings() {
     ${ADMIN.rol === 'duenio' ? '<h3 class="ctah" id="avh">Avisos</h3><div id="avs"><p class="hint">Cargando…</p></div>' : ''}
     ${ADMIN.rol === 'duenio' ? '<h3 class="ctah">Cuentas</h3><div id="ctas"><p class="hint">Cargando…</p></div>' : ''}
     ${ADMIN.rol === 'duenio' && ADMIN.llave ? '<h3 class="ctah">Sesiones abiertas</h3><div id="sess"><p class="hint">Cargando…</p></div>' : ''}
-    ${sesion}`;
+    ${PERFIL_HTML}${sesion}`;
+  perfilUI();
   $('#rvb').onclick = () => go('#/ajustes/revisiones');
   contarRevisiones(true);
   if (ADMIN.rol === 'duenio') { avisosDuenio(); cuentasDuenio(); sesionesDuenio(); }
@@ -2550,6 +2551,28 @@ function settings() {
     res.innerHTML = IMP.corre ? `<p class="hint">${esc(IMP.msg)} Podés seguir usando la app.</p>` : IMP.fin || ''; };
   pintarImp(); IMP.pintar = pintarImp;
   $('#imp').onclick = () => importarEnFondo();
+}
+
+// Mi perfil (fase 3, v174): nombre para mostrar e instrumentos; se guarda en el motor, por iglesia.
+const PERFIL_HTML = '<h3 class="ctah" id="pfh">Mi perfil</h3><div id="pf"><p class="hint">Cargando…</p></div>';
+function perfilUI() {
+  const box = $('#pf'); if (!box) return;
+  const pintar = p => {
+    box.innerHTML = `<label class="acn pfn">Nombre en la app<input id="pfn" value="${esc(p.nombre)}" maxlength="40" autocomplete="name" placeholder="${esc(p.google)}"></label>
+      <p class="hint">Así te ven los demás. Vacío: el de tu cuenta de Google${p.google ? ` (${esc(p.google)})` : ''}.</p>
+      <fieldset class="inst"><legend>Qué tocás</legend><div class="instl">${p.opciones.map(o =>
+        `<label class="ichip"><input type="checkbox" value="${esc(o)}"${p.instrumentos.includes(o) ? ' checked' : ''}><span>${esc(o)}</span></label>`).join('')}</div></fieldset>
+      <button type="button" class="primary" id="pfg">Guardar perfil</button><p class="err" id="pfe" role="alert"></p>`;
+    $('#pfg').onclick = async () => {
+      const b = $('#pfg'), e = $('#pfe'); b.disabled = true; e.textContent = '';
+      try {
+        const r = await ds.guardarPerfil(ADMIN.token, { nombre: $('#pfn').value, instrumentos: [...box.querySelectorAll('.ichip input:checked')].map(x => x.value) });
+        ADMIN.nombre = r.nombre; guardarAdmin(); pintar(r); listo(); toast('Perfil guardado.');
+      } catch (x) { b.disabled = false; e.textContent = x.message; }
+    };
+  };
+  ds.perfil(ADMIN.token).then(p => { if ($('#pf')) pintar(p); })
+    .catch(x => { if ($('#pf')) box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
 }
 
 /** Importar los Word en segundo plano: tandas de hasta ~4,5 min en el motor; reintenta solo si está ocupado o se corta. */

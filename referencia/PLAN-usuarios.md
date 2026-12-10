@@ -178,6 +178,12 @@ No comprobado (se prueba al empezar la fase):
 - Tiempos reales de la verificación de marca.
 
 ## Fase 2 hecha (10-12-2026, v173)
-- Página `privacidad.html` (responsable Lautaro Arias, contacto paisaarias@gmail.com), enlazada abajo de Ajustes y guardada para usar sin internet.
+- Página `privacidad.html` (responsable Lautaro Arias, contacto lautaro.arias14@outlook.com), enlazada abajo de Ajustes y guardada para usar sin internet.
 - Permisos: la app usa solo "Sign in with Google" (`google.accounts.id`), que pide `openid`, `email` y `profile`. Los permisos de Drive los usa el motor como dueño, nunca se piden a los usuarios.
-- Falta (Lautaro, en Google Cloud Console): completar la pantalla de consentimiento con el link de privacidad y tocar "Publicar app". Pasos en el mensaje del 10-12.
+- **Hecho por Lautaro (10-12-2026): la app está publicada en Google (pasó de Prueba a Producción).** Cualquier cuenta de Google puede entrar; los roles siguen saliendo del motor.
+
+## Fase 3 hecha (10-12-2026, v174, motor de PRUEBA @89)
+- "Mi perfil" en Ajustes (con sesión): nombre para mostrar (arranca con el de Google; vacío = vuelve al de Google) e instrumentos (Voz, Piano, Teclado, Guitarra acústica, Guitarra eléctrica, Bajo, Batería, Saxo, Trompeta, Otro; uno o varios).
+- Se guarda en `Datos/perfiles.json` de cada iglesia, por email (motor/Perfiles.js). No toca la planilla, las cuentas ni los roles.
+- El nombre del perfil reemplaza al de Google en Cuentas, Sesiones abiertas, avisos y Revisiones (cargas, pedidos, sugerencias), y en lo que se anota a nombre de la cuenta desde ahora.
+- Tests: `node pruebas/sesiones.test.cjs` (guardar, leer, validar, otra iglesia, listas, nombre vacío, rol sin cambios).

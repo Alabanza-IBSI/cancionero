@@ -30,7 +30,7 @@ vm.runInContext(`
   function escribirJson_(d, n, v) { F[d + '/' + n] = JSON.stringify(v); }
   const GOOGLE_CLIENT_ID_ = 'cid';
 `, ctx);
-for (const f of ['Seguridad', 'Sesiones']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
+for (const f of ['Seguridad', 'Sesiones', 'Perfiles']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
 const run = s => vm.runInContext(s, ctx);
 const A = { rootId: 'A', duenio: 'duenio@x', admins: ['admin@x'] }, B = { rootId: 'B', duenio: 'otro@x' };
 ctx.A = A; ctx.B = B;
@@ -106,6 +106,24 @@ const kn = run(`crearSesion_(A, { email: 'nueva@x' }, '')`); ctx.kn = kn;
 eq('y la llave anda después del corte', run(`tokenInfo_(kn).email`), 'nueva@x');
 eq('sid de entrar = sid de la lista', run(`sesionesLista_(A).some(s => s.sid === hashLlave_(kn).slice(0, 12))`), true);
 AHORA = guardado;
+
+// Perfil (fase 3, Perfiles.js): guardar, leer, validar y que el nombre se use en listas y en lo anotado.
+ctx.IG = A;
+eq('sin perfil: nombre de Google', run(`perfilDe_(A, 'u@x', 'Juan G')`), { nombre: 'Juan G', instrumentos: [] });
+eq('guardar', run(`guardarPerfil_(A, 'U@x', 'Juan G', { nombre: '  Juanchi  ', instrumentos: ['Bajo', 'Voz', 'Bajo'] })`), { nombre: 'Juanchi', instrumentos: ['Voz', 'Bajo'] });
+eq('leer', run(`perfilDe_(A, 'u@x', 'Juan G')`), { nombre: 'Juanchi', instrumentos: ['Voz', 'Bajo'] });
+eq('otra iglesia no lo ve', run(`perfilDe_(B, 'u@x', 'Juan G').nombre`), 'Juan G');
+t('instrumento inválido', () => run(`guardarPerfil_(A, 'u@x', 'J', { instrumentos: ['Ukelele'] })`), 'formato');
+t('nombre largo', () => run(`guardarPerfil_(A, 'u@x', 'J', { nombre: 'x'.repeat(41) })`), 'formato');
+eq('sigue el de antes', run(`perfilDe_(A, 'u@x', 'Juan G').nombre`), 'Juanchi');
+eq('listas con el nombre del perfil', run(`conNombres_(A, [{ email: 'u@x', nombre: 'Juan G' }, { quien: 'u@x' }, { email: 'z@x', nombre: 'Z' }]).map(x => x.nombre)`), ['Juanchi', undefined, 'Z']);
+eq('por quien', run(`conNombres_(A, [{ quien: 'u@x' }], 'quien')[0].nombre`), 'Juanchi');
+run(`IG_PEDIDO_ = A`); const kp = run(`crearSesion_(A, { email: 'u@x', nombre: 'Juan G' }, '')`); ctx.kp = kp;
+eq('lo anotado lleva el nombre del perfil', run(`verificarCuenta_(kp).nombre`), 'Juanchi');
+eq('sesiones abiertas con el nombre del perfil', run(`sesionesLista_(A).find(s => s.email === 'u@x').nombre`), 'Juanchi');
+eq('nombre vacío vuelve al de Google', run(`guardarPerfil_(A, 'u@x', 'Juan G', { nombre: '', instrumentos: [] })`), { nombre: 'Juan G', instrumentos: [] });
+eq('y deja de reemplazar', run(`verificarCuenta_(kp).nombre`), 'Juan G');
+eq('el rol no cambia', run(`rolDe_(A, 'u@x')`), 'usuario');
 
 console.log(`sesiones: ${ok} ok, ${bad} fallas`);
 process.exit(bad ? 1 : 0);

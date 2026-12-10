@@ -96,6 +96,9 @@ export class ApiDataSource {
   /** Solo Dueño: sesiones abiertas → [{ sid, email, nombre, creada, uso, disp }]; cerrar una por su sid. */
   sesiones(idToken) { return this._post('sesiones', { idToken }); }
   cerrarSesion(idToken, sid) { return this._post('cerrarSesion', { idToken, sid }); }
+  /** Perfil de la cuenta (fase 3): { nombre, instrumentos, opciones, google }. */
+  perfil(idToken) { return this._post('perfil', { idToken }); }
+  guardarPerfil(idToken, p) { return this._post('guardarPerfil', { idToken, nombre: p.nombre, instrumentos: p.instrumentos }); }
   /** Solo Dueño: cuentas que iniciaron sesión, con su rol. */
   cuentas(idToken) { return this._post('cuentas', { idToken }); }
   /** Solo Dueño: avisos (por ejemplo, un Administrador cambió un dato con valor). */

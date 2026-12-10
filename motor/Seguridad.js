@@ -60,6 +60,10 @@ function rolDe_(ig, email) {
 }
 /** Verifica un ID token de Google (de esta app, con email verificado). Devuelve el email. No mira el rol. */
 function verificarCuenta_(idToken) {
+  const t = cuentaSinPerfil_(idToken);
+  return IG_PEDIDO_ ? conPerfil_(IG_PEDIDO_, t) : t;   // nombre del perfil (fase 3) en lo que se anota a su nombre
+}
+function cuentaSinPerfil_(idToken) {
   if (!idToken) throw apiError_('Esta acción necesita ingresar con Google.', 'cuenta');
   return tokenInfo_(idToken, 'cuenta');
 }
