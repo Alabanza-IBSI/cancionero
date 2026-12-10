@@ -6,7 +6,7 @@ import { CONFIG } from './config.js';
 import { demoSeed, demoNovedades } from './demo.js';
 import { KEYS, keyAt, shiftTo, keyOption, showKey, transposer, tonosDelItem, tonoMas, intervalo, enTonos, tituloTransportado, CHORD, sugerirTono } from './music.js';
 import { lineasATexto, textoALineas, chordy, juntarAcordes, cambiosAlGuardar } from './texto.js';
-import { prepare, blocksOf, contenidoDe, SUBA, defArr, isDefArr, mismoOrden, variantesDe, blockText, norm, base, rOf, labOf, summary, historyOf, search, fmt, isoOf } from './songs.js';
+import { prepare, blocksOf, contenidoDe, SUBA, defArr, mismoOrden, variantesDe, blockText, norm, base, rOf, labOf, summary, historyOf, search, fmt, isoOf } from './songs.js';
 import { CONSERVA, OCULTAS, TITULOS } from './grupos.js';
 import { VISTA_CANCIONES, VISTA_REUNION } from './vista-tema.js';
 import { leerAcorde, notasDe, guitarra, svgPiano, svgBajo, svgGuitarra, instrumentoDe } from './acordes.js';
@@ -1846,8 +1846,9 @@ function sesHTML(r, modo, atras = back()) {
   let nv = 0; const rows = r.canciones.map((c, i) => { if (esNota(c)) return P.verNotas === false ? '' : notaPlegada(c.nota);
     if (!itemOk(c)) return ''; nv++;
     const sc = songBy(c.id), arr = c.arr || [];
-    const extra = c.tipo === 'medley' ? ' · medley' : !arr.length || isDefArr(sc, arr) ? ''
-      : !mismoOrden(sc, arr) ? ' · orden modificado' : arr.some(e => e.tono) ? ' · tonos por parte' : ' · arreglo modificado';
+    // v201: corregir letra o acordes (e.lineas) no se avisa: solo el orden de las partes y los tonos por parte.
+    const extra = c.tipo === 'medley' ? ' · medley' : !arr.length ? ''
+      : !mismoOrden(sc, arr) ? ' · orden modificado' : arr.some(e => e.tono) ? ' · tonos por parte' : '';
     return `<li><button type="button" class="row" data-o="${i}"><span class="num">${nv}</span><span class="row-main"><b>${esc(tituloItem(c))}</b>
       <small>Dirige ${esc(c.quien)}${extra}</small></span><span class="key">${esc(c.tono)}</span></button></li>`; }).join('');
   const hayN = r.canciones.some(esNota), ver = P.verNotas !== false;
