@@ -2048,7 +2048,13 @@ function persistBanda(r) {
 function bandaEd(r) {
   const box = $('#bnd'); if (!box) return;
   r.banda = r.banda || [];
-  let abierta = -1, pk = null;   // abierta: persona con la lista de instrumentos a la vista; pk: { k } eligiendo cuenta para la k, o { } agregando
+  let abierta = -1, pk = null, otro = false;   // abierta: persona con la lista de instrumentos a la vista; pk: { k } eligiendo cuenta para la k, o { } agregando
+  // v207: al agregar una cuenta, sus instrumentos del perfil son opciones para marcar (ninguno marcado; con uno solo, marcado).
+  const perf = {};   // cuenta → instrumentos de su perfil (solo de las agregadas ahora)
+  const conCuenta = (k, o) => { const P = orden(o.instrumentos || []);
+    if (P.length === 1) { r.banda[k].i = r.banda[k].i.length ? r.banda[k].i : P; return; }
+    if (P.length > 1) perf[o.c] = P;
+    if (!r.banda[k].i.length) { abierta = k; otro = !P.length; } };
   const orden = L => INSTRUMENTOS.filter(x => L.includes(x));
   const faltan = p => INSTRUMENTOS.filter(x => !p.i.includes(x));
   if (!BANDA_OPC || BANDA_OPC.id !== r.id) { BANDA_OPC = { id: r.id, L: null };
@@ -2064,9 +2070,11 @@ function bandaEd(r) {
       + (!L.length && !nuevo ? `<li class="empty">${BANDA_OPC.L ? (t ? 'No hay cuentas con ese nombre.' : 'Escribí un nombre.') : 'Cargando cuentas…'}</li>` : '');
     ul.querySelectorAll('[data-pc]').forEach(b => b.onclick = () => {
       const o = BANDA_OPC.L.find(x => x.c === b.dataset.pc);
-      if (pk.k != null) { const p = r.banda[pk.k]; r.banda[pk.k] = { n: o.nombre, c: o.c, i: p.i.length ? p.i : orden(o.instrumentos) }; }
-      else r.banda.push({ n: o.nombre, c: o.c, i: orden(o.instrumentos) });
-      pk = null; cambio(); $('#bad')?.focus();
+      let k = pk.k;
+      if (k != null) { const p = r.banda[k]; r.banda[k] = { n: o.nombre, c: o.c, i: p.i }; }
+      else { r.banda.push({ n: o.nombre, c: o.c, i: [] }); k = r.banda.length - 1; }
+      conCuenta(k, o);
+      pk = null; cambio(); (box.querySelector(`[data-bt="${k}"]`) || box.querySelector(`[data-ba="${k}"]`) || $('#bad'))?.focus();
     });
     const n = ul.querySelector('[data-pn]');
     if (n) n.onclick = () => { r.banda.push({ n: t.slice(0, 40), c: '', i: [] }); abierta = r.banda.length - 1; pk = null; cambio(); box.querySelector(`[data-ba="${abierta}"]`)?.focus(); };
@@ -2079,15 +2087,25 @@ function bandaEd(r) {
         <button type="button" class="bndx" data-bq="${k}" aria-label="Quitar a ${esc(p.n)} de la banda">×</button></div>
         <div class="instl">${p.i.map(o => `<span class="ichip">${esc(o)}<button type="button" class="ix" data-bk="${k}" data-bo="${esc(o)}" aria-label="Quitar ${esc(o)} a ${esc(p.n)}">×</button></span>`).join('')}
         ${faltan(p).length ? `<button type="button" class="iadd" data-ba="${k}" aria-expanded="${abierta === k}"><span aria-hidden="true">+</span>${p.i.length ? `<span class="sr">Agregar instrumento a ${esc(p.n)}</span>` : ' Voz o instrumento'}</button>` : ''}</div>
-        ${abierta === k ? `<div class="iopc">${faltan(p).map(o => `<button type="button" class="iop" data-bk="${k}" data-bn="${esc(o)}">${esc(o)}</button>`).join('')}</div>` : ''}</li>`).join('')}</ul>
+        ${abierta === k ? (perf[p.c] ? `<div class="iopc iperf" role="group" aria-label="Instrumentos de ${esc(p.n)} en esta reunión"><p class="hint">De su perfil: marcá lo que toca en esta reunión</p>
+          ${perf[p.c].map(o => `<button type="button" class="iop ichk" data-bt="${k}" data-bn="${esc(o)}" aria-pressed="${p.i.includes(o)}">${esc(o)}</button>`).join('')}
+          ${otro ? faltan(p).filter(o => !perf[p.c].includes(o)).map(o => `<button type="button" class="iop" data-bk="${k}" data-bn="${esc(o)}">${esc(o)}</button>`).join('') : `<button type="button" class="iop iotro" data-bo2="${k}">Otro</button>`}
+          <button type="button" class="ilisto" data-bl="${k}">Listo</button></div>`
+          : `<div class="iopc">${faltan(p).map(o => `<button type="button" class="iop" data-bk="${k}" data-bn="${esc(o)}">${esc(o)}</button>`).join('')}</div>`) : ''}</li>`).join('')}</ul>
       ${pk ? `<div class="bpk"><label class="acn pfn">${pk.k != null ? 'Cuenta de ' + esc(B[pk.k].n) : 'Persona'}<input id="bpq" type="search" autocomplete="off" placeholder="${pk.k != null ? 'Buscar su cuenta' : 'Buscar una cuenta o escribir un nombre'}" value="${pk.k != null ? esc(B[pk.k].n) : ''}"></label>
         <ul class="list sugg" id="bps"></ul><button type="button" id="bpc">Cancelar</button></div>`
         : `<button type="button" class="iadd bnda" id="bad"><span aria-hidden="true">+</span> Agregar persona</button>`}`;
     box.querySelectorAll('[data-bq]').forEach(b => b.onclick = () => { const k = +b.dataset.bq, p = r.banda[k];
       r.banda.splice(k, 1); abierta = -1; cambio(); avisoDeshacer(p.n + ' salió de la banda', () => { r.banda.splice(k, 0, p); cambio(); }); });
     box.querySelectorAll('[data-bo]').forEach(b => b.onclick = () => { const p = r.banda[+b.dataset.bk]; p.i = p.i.filter(x => x !== b.dataset.bo); cambio(); box.querySelector(`[data-ba="${b.dataset.bk}"]`)?.focus(); });
-    box.querySelectorAll('[data-ba]').forEach(b => b.onclick = () => { const k = +b.dataset.ba; abierta = abierta === k ? -1 : k; dibujar(); box.querySelector(abierta === k ? `[data-bn][data-bk="${k}"]` : `[data-ba="${k}"]`)?.focus(); });
-    box.querySelectorAll('[data-bn]').forEach(b => b.onclick = () => { const k = +b.dataset.bk, p = r.banda[k]; p.i = orden(p.i.concat(b.dataset.bn)); abierta = -1; cambio(); box.querySelector(`[data-ba="${k}"]`)?.focus(); });
+    box.querySelectorAll('[data-ba]').forEach(b => b.onclick = () => { const k = +b.dataset.ba; abierta = abierta === k ? -1 : k; otro = false; dibujar(); box.querySelector(abierta === k ? `[data-bn][data-bk="${k}"]` : `[data-ba="${k}"]`)?.focus(); });
+    box.querySelectorAll('[data-bn]:not([data-bt])').forEach(b => b.onclick = () => { const k = +b.dataset.bk, p = r.banda[k]; p.i = orden(p.i.concat(b.dataset.bn));
+      if (!perf[p.c]) abierta = -1; cambio(); (abierta === k ? box.querySelector(`[data-bl="${k}"]`) : box.querySelector(`[data-ba="${k}"]`))?.focus(); });
+    // Marcar / desmarcar un instrumento del perfil (queda abierta para marcar varios)
+    box.querySelectorAll('[data-bt]').forEach(b => b.onclick = () => { const k = +b.dataset.bt, p = r.banda[k], o = b.dataset.bn;
+      p.i = p.i.includes(o) ? p.i.filter(x => x !== o) : orden(p.i.concat(o)); cambio(); box.querySelector(`[data-bt="${k}"][data-bn="${CSS.escape(o)}"]`)?.focus(); });
+    box.querySelectorAll('[data-bo2]').forEach(b => b.onclick = () => { otro = true; dibujar(); box.querySelector(`[data-bk="${b.dataset.bo2}"][data-bn]`)?.focus(); });
+    box.querySelectorAll('[data-bl]').forEach(b => b.onclick = () => { const k = +b.dataset.bl; abierta = -1; otro = false; dibujar(); box.querySelector(`[data-ba="${k}"]`)?.focus(); });
     box.querySelectorAll('[data-bv]').forEach(b => b.onclick = () => { pk = { k: +b.dataset.bv }; abierta = -1; dibujar(); $('#bpq').focus(); buscar(); });
     const ad = $('#bad'); if (ad) ad.onclick = () => { pk = {}; abierta = -1; dibujar(); $('#bpq').focus(); buscar(); };
     const q = $('#bpq'); if (q) { q.oninput = buscar; q.onkeydown = e => { if (e.key === 'Escape') { pk = null; dibujar(); $('#bad')?.focus(); } }; buscar(); }
