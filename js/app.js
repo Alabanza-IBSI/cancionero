@@ -121,16 +121,17 @@ const linksDe = s => ({ yt: s && LINK_YT.test(String(s.link || '').trim()) ? Str
   sp: s && LINK_SP.test(String(s.spotify || '').trim()) ? String(s.spotify).trim() : '' });
 // v128 (pedido por Lautaro): los links se cargan y se cambian desde este mismo botón, al lado del BPM (o de lo último
 // del renglón), no en "Datos de la canción". Sin links dice "+ Link"; con alguno, "▶ Escuchar". Siempre abre la hoja.
-const escuchar = s => { if (!s || s.medley) return ''; const L = linksDe(s), hay = L.yt || L.sp;
-  return ` <button type="button" class="escuchar${hay ? '' : ' vacio'}" data-escuchar="${esc(s.id)}" aria-haspopup="dialog">${hay ? '▶ Escuchar' : '+ Link'}</button>`; };
+// v191: con un solo link abre directo (sin hoja); la hoja solo con los dos. Sin links no hay botón: se cargan en Datos de la canción.
+const botonLinks = (L, txt, attr) => L.yt && L.sp ? `<button type="button" class="escuchar" ${attr} aria-haspopup="dialog">${txt}</button>`
+  : L.yt || L.sp ? `<a class="escuchar" href="${esc(L.yt || L.sp)}" target="_blank" rel="noopener noreferrer">${txt}</a>` : '';
+const escuchar = s => !s || s.medley ? '' : ' ' + botonLinks(linksDe(s), '▶ Escuchar', `data-escuchar="${esc(s.id)}"`);
 // Playlist de la reunión (v189): YouTube (video o playlist) y Spotify (canción, álbum o playlist). Mismas reglas que el
 // motor (linkYoutubePlaylist_ / linkSpotify_). Sin links, no hay botón.
 const LINK_YTL = /^https?:\/\/(www\.|m\.|music\.)?youtube\.com\/playlist\?list=[\w-]{10,}([&#][\w=&%.-]*)?$/;
 const plYt = u => LINK_YT.test(u) || LINK_YTL.test(u);
 const linksPlaylist = r => { const p = (r && r.playlist) || {}, yt = String(p.yt || '').trim(), sp = String(p.sp || '').trim();
   return { yt: plYt(yt) ? yt : '', sp: LINK_SP.test(sp) ? sp : '' }; };
-const botonPlaylist = r => { const L = linksPlaylist(r);
-  return L.yt || L.sp ? `<p class="plsb"><button type="button" class="escuchar" data-playlist="${esc(r.id)}" aria-haspopup="dialog">▶ Playlist</button></p>` : ''; };
+const botonPlaylist = r => { const b = botonLinks(linksPlaylist(r), '▶ Playlist', `data-playlist="${esc(r.id)}"`); return b ? `<p class="plsb">${b}</p>` : ''; };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-playlist]'); if (!b) return;
   const r = sesBy(b.dataset.playlist); if (!r) return; const L = linksPlaylist(r);
@@ -158,13 +159,11 @@ const LOGO = {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-escuchar]'); if (!b) return;
   const s = songBy(b.dataset.escuchar); if (!s) return; const L = linksDe(s);
-  // Cada servicio: con link, se abre (y al lado "Cambiar" o "Pedir cambio"); sin link, "Cargar link de …".
-  const fila = (c, u, nom, logo) => u
-    ? `<div class="destr"><a class="dest" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${logo}<b>${nom}</b></a><button type="button" class="destx" data-dx="${c}">${puedeLink(s, c) ? 'Cambiar' : 'Pedir cambio'}</button></div>`
-    : `<button type="button" class="dest add" data-dx="${c}">${logo}<b>Cargar link de ${nom}</b></button>`;
+  // Solo con los dos links (v191): cada opción abre. Cargar, cambiar o pedir cambio: en Datos de la canción.
+  const fila = (c, u, nom, logo) => `<a class="dest" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${logo}<b>${nom}</b></a>`;
   const w = document.createElement('div'); w.className = 'tsheetw';
   w.innerHTML = `<div class="veil"></div><div class="tsheet" role="dialog" aria-modal="true" aria-labelledby="esc-t"><div class="bar"></div>
-    <h3 id="esc-t">${L.yt || L.sp ? '¿Dónde la escuchás?' : 'Link para escuchar'}</h3><p>${esc(s.titulo)}</p>
+    <h3 id="esc-t">¿Dónde la escuchás?</h3><p>${esc(s.titulo)}</p>
     <div class="vars">${fila('link', L.yt, 'YouTube', LOGO.yt)}${fila('spotify', L.sp, 'Spotify', LOGO.sp)}</div>
     <button type="button" class="ok">Cancelar</button></div>`;
   app.append(w);
@@ -173,10 +172,7 @@ document.addEventListener('click', e => {
   document.addEventListener('keydown', tecla);
   w.querySelector('.veil').onclick = cerrar; w.querySelector('.ok').onclick = cerrar;
   w.querySelectorAll('.vars a').forEach(a => a.addEventListener('click', () => setTimeout(cerrar, 50)));
-  w.querySelectorAll('[data-dx]').forEach(x => x.onclick = () => { const c = x.dataset.dx; cerrar();
-    if (!sesionG()) { toast('Para cargar o cambiar un link, iniciá sesión con Google en Ajustes.'); return; }
-    setTimeout(() => puedeLink(s, c) ? editarDato(s, c) : pedirCambioLink(s, c), 250); });
-  w.querySelector('.vars a, .vars button').focus({ preventScroll: true });
+  w.querySelector('.vars a').focus({ preventScroll: true });
   abrirHoja(w);
 });
 function tonoMeta(s) {
@@ -873,6 +869,9 @@ function pickMode(s) {
   activarBorrar(s);
   $$('[data-mode]').forEach(b => b.onclick = () => go(`#/cancion/${s.id}/${b.dataset.mode}`));
   $$('[data-dato]').forEach(b => b.onclick = () => editarDato(s, b.dataset.dato));
+  $$('[data-dlink]').forEach(b => b.onclick = () => { const c = b.dataset.dlink;   // links (v191): antes desde la hoja de ▶ Escuchar
+    if (!sesionG()) { toast('Para cargar o cambiar un link, iniciá sesión con Google en Ajustes.'); return; }
+    puedeLink(s, c) ? editarDato(s, c) : pedirCambioLink(s, c); });
   $('[data-nombre]')?.addEventListener('click', () => renombrar(s));
   const pp = $('#pp');
   if (pp) pp.onchange = () => {
@@ -910,7 +909,8 @@ function fichaDatos(s) {
   const nw = esAdmin() && puedeEditarWord(s) ? `<div class="dato"><dt>Nombre</dt><dd>${esc(baseWord(s))}</dd><button type="button" class="edd" data-nombre aria-haspopup="dialog" aria-label="Cambiar el nombre" title="Cambiar el nombre (admin)">✎</button></div>` : '';
   // Una sola versión por canción: los Word en otros tonos quedan solo en el Drive, no se ofrecen acá (sin la fila "Word" de la v148).
   return `<section class="datos" aria-label="Datos de la canción"><h3>Datos de la canción</h3><dl>${nw}${Object.entries(CAMPOS).filter(([c]) => !ES_LINK(c)).map(([c, n]) =>
-    `<div class="dato"><dt>${n}</dt><dd>${valorDato(s, c) ? esc(valorDato(s, c)) : '<i>sin cargar</i>'}</dd>${botonDato(s, c, n)}</div>`).join('')}</dl>
+    `<div class="dato"><dt>${n}</dt><dd>${valorDato(s, c) ? esc(valorDato(s, c)) : '<i>sin cargar</i>'}</dd>${botonDato(s, c, n)}</div>`).join('')}${s.medley ? '' : ['link', 'spotify'].map(c => { const v = valorDato(s, c), n = CAMPOS[c];
+    return `<div class="dato"><dt>${n}</dt><dd class="dlink">${v ? `<a href="${esc(v)}" target="_blank" rel="noopener noreferrer">${esc(v)}</a>` : '<i>sin cargar</i>'}</dd><button type="button" class="edd" data-dlink="${c}" aria-haspopup="dialog" aria-label="${v ? (puedeLink(s, c) ? 'Cambiar' : 'Pedir cambio del') : 'Cargar'} link de ${n}" title="${v ? (puedeLink(s, c) ? 'Cambiar' : 'Pedir cambio') : 'Cargar'}">✎</button></div>`; }).join('')}</dl>
     ${h.length ? `<details class="ach"><summary>Historial de cambios (${h.length})</summary><ul>${h.map(x => `<li>${esc(fechaHora(x.fecha))}${x.quien ? ' · ' + esc(x.quien) : ''}${x.admin ? ' · admin' : ''}:${esc(CAMPOS[x.campo] || x.campo)} «${esc(x.antes ?? '') || '—'}» → «${esc(x.despues ?? '') || '—'}»</li>`).join('')}</ul></details>` : ''}</section>`;
 }
 function editarDato(s, c) {
@@ -928,7 +928,7 @@ function editarDato(s, c) {
   app.append(w);
   const q = x => w.querySelector(x), err = q('#dd-err'), v = q('#dd-v'), ok = q('#dd-ok'), conf = q('#dd-c');
   const fallo = m => { err.textContent = m; err.hidden = false; };
-  const cerrar = () => { cerrarHoja(w); document.removeEventListener('keydown', tecla); const b = $(ES_LINK(c) ? '[data-escuchar]' : `[data-dato="${c}"]`); if (b) b.focus({ preventScroll: true }); };
+  const cerrar = () => { cerrarHoja(w); document.removeEventListener('keydown', tecla); const b = $(ES_LINK(c) ? `[data-dlink="${c}"]` : `[data-dato="${c}"]`); if (b) b.focus({ preventScroll: true }); };
   const tecla = ev => { if (ev.key === 'Escape') cerrar(); };
   document.addEventListener('keydown', tecla);
   q('.veil').onclick = cerrar; q('#dd-x').onclick = cerrar; v.focus(); abrirHoja(w);
@@ -1010,7 +1010,7 @@ function pedirCambioLink(s, c) {
   app.append(w);
   const q = x => w.querySelector(x), err = q('#pc-err'), v = q('#pc-v'), ok = q('#pc-ok');
   const fallo = m => { err.textContent = m; err.hidden = false; };
-  const cerrar = () => { cerrarHoja(w); document.removeEventListener('keydown', tecla); const b = $('[data-escuchar]'); if (b) b.focus({ preventScroll: true }); };
+  const cerrar = () => { cerrarHoja(w); document.removeEventListener('keydown', tecla); const b = $(`[data-dlink="${c}"]`); if (b) b.focus({ preventScroll: true }); };
   const tecla = ev => { if (ev.key === 'Escape') cerrar(); };
   document.addEventListener('keydown', tecla);
   q('.veil').onclick = cerrar; q('#pc-x').onclick = cerrar; v.focus(); abrirHoja(w);

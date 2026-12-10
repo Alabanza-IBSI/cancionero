@@ -50,7 +50,9 @@ export function demoSeed(songs) {
     { f: '', id: 'tumbas-a-jardines', t: 'D', q: 'Kelly' },
   ];
   // Un link cargado por otra persona, para ver "Pedir cambio" en el modo demo (v127).
-  const datos = by('alaba') ? { alaba: { v: { link: 'https://youtu.be/dQw4w9WgXcQ', linkDe: { link: { h: 'carlitos', n: 'Carlitos' } } }, cambios: [] } } : undefined;
+  // v191: Rey de Reyes con YouTube y Spotify (hoja para elegir); Alaba solo YouTube (abre directo).
+  const datos = by('alaba') ? { alaba: { v: { link: 'https://youtu.be/dQw4w9WgXcQ', linkDe: { link: { h: 'carlitos', n: 'Carlitos' } } }, cambios: [] },
+    ...(by('rey-de-reyes') ? { 'rey-de-reyes': { v: { link: 'https://youtu.be/dQw4w9WgXcQ', spotify: 'https://open.spotify.com/track/4aawyAB9vmqN3uQ7FjRGTy' }, cambios: [] } } : {}) } : undefined;
   return { reuniones, registro, datos };
 }
 

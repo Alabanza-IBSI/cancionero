@@ -956,3 +956,7 @@ body[data-screen="usuarios"] #ctas { margin-top: 14px; }
 /* Playlist de la reunión (v189): botón debajo del título, igual al ▶ Escuchar de la canción. */
 .plsb { margin: 2px 0 10px; }
 .pled .acn { margin: 0; }
+
+/* v191: ▶ Escuchar / ▶ Playlist con un solo link es un <a>; links en Datos de la canción. */
+a.escuchar { text-decoration: none; }
+.dato dd.dlink { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
