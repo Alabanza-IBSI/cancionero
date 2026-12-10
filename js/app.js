@@ -1161,6 +1161,7 @@ const xpose = (T, tok) => tok.split(/([-–|\s])/).map(p => CHORD.test(p.replace
 // - renglones propios, todos los que haga falta: antes de una parte (e.dinAntes[]) o al final de la canción (item.dinFin[]).
 const dinH = (t, cls = '') => t ? `<p class="din${cls}">▸ ${esc(t)}</p>` : '';
 const dlH = L => (L || []).map(t => dinH(t, ' dl')).join('');
+const INTRO_INTER = /^(intro|introducci[oó]n|inter|interludio|instrumental|solo|riff)\b/i;
 function sheetRows(item, mus, vari, ed) {
   const songs = {}; (item.tipo === 'medley' ? (item.canciones || []).map(c => c.id) : [item.id]).forEach(id => { const s = songBy(id); if (s) songs[id] = s; });
   const R = tonosDelItem(item, songs), medley = item.tipo === 'medley';
@@ -1184,6 +1185,8 @@ function sheetRows(item, mus, vari, ed) {
     const base_ = e.lineas || (b && b.lines);
     const clave = p.cancion + '#' + (b ? b.id : e.src) + (e.lineas ? '~' + JSON.stringify(e.lineas) : '') + '@' + tonoMas(p.tono, 0);
     let ls = base_ && !(mus && seen.has(clave)) ? base_ : [];
+    // v205: Intro o Inter (y Solo, Instrumental, Riff) repetido: al lado del título, sus acordes de la primera vez (solo vista).
+    if (mus && base_ && seen.has(clave) && INTRO_INTER.test(labOf(e) || '')) ls = base_.filter(l => l.t === 'ch' || (l.t === 'mix' && l.at == null));
     if (base_) seen.add(clave);
     info[k] = { escr, sh: shT, tono: p.tono, lines: base_ || [] };
     ls = ls.filter(l => (mus || (l.t !== 'ch' && l.t !== 'mix')) && !(l.t === 'ly' && SUBA.test(l.v.trim())))
