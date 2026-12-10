@@ -75,4 +75,22 @@ eq('y deja la caché al día', JSON.parse(MEM.get(k)), []);
 pedido(`perfilDe_(ig, 'b@x', 'Beto')`); pedido(`guardarPerfil_(ig, 'b@x', 'Beto', { nombre: 'Betito', instrumentos: ['Bajo'] })`);
 eq('perfil nuevo en otro pedido', pedido(`perfilDe_(ig, 'b@x', 'Beto').nombre`), 'Betito');
 
+// 4) Playlist de la reunión (v189): se guarda en un pedido y se lee en otro
+SH = hoja(VIEJA.map(f => f.slice())); MEM.clear();
+const YT = 'https://www.youtube.com/playlist?list=PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG', SP = 'https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M';
+ctx.YT = YT; ctx.SP = SP;
+pedido(`(() => { const r = reunionesTodas_(ig)[0]; r.playlist = limpiarPlaylist_({ yt: YT, sp: SP }); guardarReunion_(ig, r); })()`);
+eq('columna playlist con su encabezado', [SH.A[0][11], SH.A[1][11]], ['playlist', YT + ' ' + SP]);
+eq('otro pedido lee la playlist', pedido(`reunionesTodas_(ig)[0].playlist`), { yt: YT, sp: SP });
+eq('la app la recibe', pedido(`reuniones_(ig)[0].playlist`), { yt: YT, sp: SP });
+eq('video de YouTube también vale', pedido(`limpiarPlaylist_({ yt: 'https://youtu.be/dQw4w9WgXcQ' })`), { yt: 'https://youtu.be/dQw4w9WgXcQ' });
+eq('álbum de Spotify vale', pedido(`limpiarPlaylist_({ sp: 'https://open.spotify.com/album/4aawyAB9vmqN3uQ7FjRGTy' }).sp.includes('album')`), true);
+const err = x => { try { pedido(`limpiarPlaylist_(${JSON.stringify(x)})`); return 'sin error'; } catch (e) { return e.code; } };
+eq('link que no es de YouTube', err({ yt: 'https://vimeo.com/123' }), 'formato');
+eq('artista de Spotify no vale', err({ sp: 'https://open.spotify.com/artist/4aawyAB9vmqN3uQ7FjRGTy' }), 'formato');
+eq('vacío = sin playlist', pedido(`limpiarPlaylist_({ yt: ' ', sp: '' })`), null);
+pedido(`(() => { const r = reunionesTodas_(ig)[0]; delete r.playlist; guardarReunion_(ig, r); })()`);
+eq('quitarla la borra de la planilla', [SH.A[1][11], 'playlist' in pedido(`reunionesTodas_(ig)[0]`)], ['', false]);
+eq('reunión sin playlist: la app no la recibe', 'playlist' in pedido(`reuniones_(ig)[0]`), false);
+
 console.log(`persistencia: ${ok} ok, ${bad} fallas`); process.exit(bad ? 1 : 0);

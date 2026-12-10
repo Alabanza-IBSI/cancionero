@@ -952,3 +952,7 @@ body[data-screen="usuarios"] #ctas { margin-top: 14px; }
 .bpk { display: grid; gap: 8px; }
 .bpk .sugg { margin: 0; }
 .bpk #bpc { justify-self: start; }
+
+/* Playlist de la reunión (v189): botón debajo del título, igual al ▶ Escuchar de la canción. */
+.plsb { margin: 2px 0 10px; }
+.pled .acn { margin: 0; }

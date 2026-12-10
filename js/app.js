@@ -123,6 +123,32 @@ const linksDe = s => ({ yt: s && LINK_YT.test(String(s.link || '').trim()) ? Str
 // del renglón), no en "Datos de la canción". Sin links dice "+ Link"; con alguno, "▶ Escuchar". Siempre abre la hoja.
 const escuchar = s => { if (!s || s.medley) return ''; const L = linksDe(s), hay = L.yt || L.sp;
   return ` <button type="button" class="escuchar${hay ? '' : ' vacio'}" data-escuchar="${esc(s.id)}" aria-haspopup="dialog">${hay ? '▶ Escuchar' : '+ Link'}</button>`; };
+// Playlist de la reunión (v189): YouTube (video o playlist) y Spotify (canción, álbum o playlist). Mismas reglas que el
+// motor (linkYoutubePlaylist_ / linkSpotify_). Sin links, no hay botón.
+const LINK_YTL = /^https?:\/\/(www\.|m\.|music\.)?youtube\.com\/playlist\?list=[\w-]{10,}([&#][\w=&%.-]*)?$/;
+const plYt = u => LINK_YT.test(u) || LINK_YTL.test(u);
+const linksPlaylist = r => { const p = (r && r.playlist) || {}, yt = String(p.yt || '').trim(), sp = String(p.sp || '').trim();
+  return { yt: plYt(yt) ? yt : '', sp: LINK_SP.test(sp) ? sp : '' }; };
+const botonPlaylist = r => { const L = linksPlaylist(r);
+  return L.yt || L.sp ? `<p class="plsb"><button type="button" class="escuchar" data-playlist="${esc(r.id)}" aria-haspopup="dialog">▶ Playlist</button></p>` : ''; };
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-playlist]'); if (!b) return;
+  const r = sesBy(b.dataset.playlist); if (!r) return; const L = linksPlaylist(r);
+  const fila = (u, nom, logo) => u ? `<a class="dest" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${logo}<b>${nom}</b></a>` : '';
+  const w = document.createElement('div'); w.className = 'tsheetw';
+  w.innerHTML = `<div class="veil"></div><div class="tsheet" role="dialog" aria-modal="true" aria-labelledby="pl-t"><div class="bar"></div>
+    <h3 id="pl-t">¿Dónde la escuchás?</h3><p>Playlist de ${esc(nombreSes(r))}</p>
+    <div class="vars">${fila(L.yt, 'YouTube', LOGO.yt)}${fila(L.sp, 'Spotify', LOGO.sp)}</div>
+    <button type="button" class="ok">Cancelar</button></div>`;
+  app.append(w);
+  const cerrar = () => { cerrarHoja(w); document.removeEventListener('keydown', tecla); b.focus({ preventScroll: true, focusVisible: false }); };
+  const tecla = ev => { if (ev.key === 'Escape') cerrar(); };
+  document.addEventListener('keydown', tecla);
+  w.querySelector('.veil').onclick = cerrar; w.querySelector('.ok').onclick = cerrar;
+  w.querySelectorAll('.vars a').forEach(a => a.addEventListener('click', () => setTimeout(cerrar, 50)));
+  w.querySelector('.vars a').focus({ preventScroll: true });
+  abrirHoja(w);
+});
 // Logos de YouTube y Spotify (sus colores en --yt / --sp de css/app.css).
 const LOGO = {
   yt: '<svg viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="var(--yt)"/><path d="M11 5.5v9l8-4.5z" fill="#fff"/></svg>',
@@ -1731,7 +1757,7 @@ function sesHTML(r, modo, atras = back()) {
       <small>Dirige ${esc(c.quien)}${extra}</small></span><span class="key">${esc(c.tono)}</span></button></li>`; }).join('');
   const hayN = r.canciones.some(esNota), ver = P.verNotas !== false;
   const ojo = hayN ? `<button type="button" id="ojo" class="ojo" aria-pressed="${!ver}" aria-label="${ver ? 'Ocultar' : 'Mostrar'} las notas de la reunión" title="${ver ? 'Ocultar' : 'Mostrar'} notas">${ver ? OJO : OJO_NO}</button>` : '';
-  return `${atras}<div class="edtit"><h2 class="title">${esc(nombreSes(r))}</h2>${ojo}</div><p class="meta">Dirige ${esc(r.director)}</p>${avisoFaltan(r)}
+  return `${atras}<div class="edtit"><h2 class="title">${esc(nombreSes(r))}</h2>${ojo}</div><p class="meta">Dirige ${esc(r.director)}</p>${botonPlaylist(r)}${avisoFaltan(r)}
   <div class="ctl"><button type="button" id="sm2" class="modebtn" title="Cambiar modo">${modo === 'm' ? ICON.piano : ICON.mic}Modo: ${modo === 'm' ? 'Músico' : 'Cantante'} ⇄</button><span class="sp"></span>
     <button type="button" id="pr" title="Imprimir o guardar como PDF"${sinNotas(r.canciones).length ? '' : ' disabled'}>Imprimir</button><button type="button" id="ed">Editar</button><button type="button" id="del">Borrar</button></div>
   <div id="ask" class="askwrap"></div>
@@ -1741,7 +1767,7 @@ function sesHTML(r, modo, atras = back()) {
 }
 function openSes(r) {
   setTabs(null);
-  const head = `${back()}<h2 class="title">${esc(nombreSes(r))}</h2><p class="meta">Dirige ${esc(r.director)}</p>`;
+  const head = `${back()}<h2 class="title">${esc(nombreSes(r))}</h2><p class="meta">Dirige ${esc(r.director)}</p>${botonPlaylist(r)}`;
   if (!P.modos[r.id]) {
     app.innerHTML = `${head}<p class="ask">¿Cómo vas a estar en esta reunión?</p>${modeChooser()}
       <p class="hint">Se aplica a todas las canciones de la reunión. Lo podés cambiar después.</p>`;
@@ -1895,6 +1921,27 @@ function tomarIds(r, saved) {
 // Quién toca: personas con cuenta (elegidas de las cuentas, sin emails; arrancan con su perfil) o escritas por nombre.
 // Los instrumentos se cambian solo para esta reunión. Se guarda sola al cambiar, como las canciones.
 let BANDA_OPC = null;   // cuentas para elegir: se piden una vez por visita a Editar
+/** Playlist en Editar (v189): se valida y se guarda sola al salir del campo (o Enter), como la banda. */
+function playlistEd(r) {
+  const yt = $('#plyt'), sp = $('#plsp'), er = $('#plerr'); if (!yt) return;
+  const fallo = m => { er.textContent = m; er.hidden = !m; };
+  const guardar = () => {
+    const a = yt.value.trim(), b = sp.value.trim();
+    if (a && !plYt(a)) return fallo('El de YouTube no es un link de video ni de playlist (por ejemplo https://youtube.com/playlist?list=…).');
+    if (b && !LINK_SP.test(b)) return fallo('El de Spotify no es un link de canción, álbum ni playlist (por ejemplo https://open.spotify.com/playlist/…).');
+    fallo('');
+    const nueva = a || b ? Object.assign({}, a ? { yt: a } : {}, b ? { sp: b } : {}) : null;
+    if (JSON.stringify(nueva) === JSON.stringify(r.playlist || null)) return;
+    if (nueva) r.playlist = nueva; else delete r.playlist;
+    pendientes++;
+    colaGuardar = colaGuardar.then(async () => {
+      try { await ds.updateReunion(r.id, { playlist: nueva }, unlocked[r.id]); listo(); }
+      catch (x) { fallo(x.message || 'No se pudo guardar.'); }
+      finally { pendientes--; }
+    });
+  };
+  [yt, sp].forEach(i => { i.onchange = guardar; i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); i.blur(); } }; });
+}
 function persistBanda(r) {
   pendientes++;
   colaGuardar = colaGuardar.then(async () => {
@@ -2060,8 +2107,12 @@ function editSes(r) {
         <button type="button" class="primary" id="mbok" disabled>Crear y ordenar partes</button><button type="button" id="mbc">Cancelar</button></div>
     </div>
     <section class="banda-ed" id="bnd" aria-labelledby="bndt"></section>
+    <section class="banda-ed pled" aria-labelledby="plt"><h3 id="plt">Playlist</h3><p class="hint">Un link de YouTube, uno de Spotify o los dos (playlist, álbum o video). Se guarda sola.</p>
+      <label class="acn pfn">YouTube<input id="plyt" type="url" inputmode="url" maxlength="300" autocomplete="off" placeholder="https://youtube.com/playlist?list=…" value="${esc((r.playlist || {}).yt || '')}"></label>
+      <label class="acn pfn">Spotify<input id="plsp" type="url" inputmode="url" maxlength="300" autocomplete="off" placeholder="https://open.spotify.com/playlist/…" value="${esc((r.playlist || {}).sp || '')}"></label>
+      <p class="err" id="plerr" role="alert" hidden></p></section>
     <button type="button" class="primary" id="ok">Listo</button></div>`;
-  bandaEd(r);
+  bandaEd(r); playlistEd(r);
   // Al redibujar, cada fila se desliza desde donde estaba (ver moverFilas). filas = las canciones tal como se dibujaron.
   const filas = r.canciones.slice(), idx = li => { const b = li.querySelector('[data-pa],[data-ni]'); return b ? +(b.dataset.pa ?? b.dataset.ni) : -1; };
   const re = () => {

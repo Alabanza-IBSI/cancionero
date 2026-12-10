@@ -11,7 +11,7 @@
 // POST body (text/plain con JSON, evita el preflight de CORS): { iglesia, a, ... }
 //   a=crearReunion   { nombre, fecha, director, clave }
 //   a=verificarClave { id, clave }
-//   a=editarReunion  { id, clave | idToken, cambios: { nombre?, fecha?, director?, canciones?, banda? } }  (idToken: admin, sin clave; banda: [{ n, c, i }], Banda.js)
+//   a=editarReunion  { id, clave | idToken, cambios: { nombre?, fecha?, director?, canciones?, banda?, playlist?: { yt?, sp? } | null } }  (idToken: admin, sin clave; banda: [{ n, c, i }], Banda.js)
 //   a=bandaOpciones  { id, clave | idToken } → [{ c, nombre, instrumentos }]  (cuentas para la banda, sin emails)
 //   a=push  { idToken, token, quitar? }  (fase 5: token de avisos de este celular, Push.js). editarReunion acepta yo: sesión de quien edita con clave.
 //   a=adminReunion   { id, idToken, clave?, director? } → { reunion, historial }  (admin: nueva clave / otro director; sin cambios, solo lee el historial)
@@ -102,7 +102,8 @@ function doPost(e) {
       case 'bandaOpciones': { const r = buscar(); autorizar_(ig, r, b); return opcionesBanda_(ig); }
       case 'editarReunion': return conLock_(() => {
         const r = buscar(), c = b.cambios || {}, antes = JSON.parse(JSON.stringify(r));
-        const datos = (c.nombre != null && String(c.nombre).trim() !== r.nombre) || (c.fecha != null && c.fecha !== r.fecha) || (c.director != null && String(c.director).trim() !== r.director);
+        const pl = c.playlist !== undefined ? limpiarPlaylist_(c.playlist) : undefined;   // v189: valida antes de autorizar los cambios
+        const datos = (pl !== undefined && textoDePlaylist_(pl) !== textoDePlaylist_(r.playlist)) || (c.nombre != null && String(c.nombre).trim() !== r.nombre) || (c.fecha != null && c.fecha !== r.fecha) || (c.director != null && String(c.director).trim() !== r.director);
         const quien = autorizar_(ig, r, b, datos ? 'editó los datos' : Array.isArray(c.banda) && !Array.isArray(c.canciones) ? 'editó la banda' : 'editó las canciones');
         if (c.nombre != null) r.nombre = String(c.nombre).trim() || r.nombre;
         if (c.fecha != null && c.fecha !== r.fecha) {
@@ -116,6 +117,7 @@ function doPost(e) {
         if (c.director != null) r.director = String(c.director).trim();
         if (Array.isArray(c.canciones)) { const prev = partesPorPid_(r), pids = {}; r.canciones = c.canciones.map(x => limpiarItem_(x, prev, pids)); }
         if (Array.isArray(c.banda)) r.banda = limpiarBanda_(ig, c.banda, r.banda);   // fase 4: quién toca
+        if (pl !== undefined) { if (pl) r.playlist = pl; else delete r.playlist; }   // v189: playlist de la reunión
         guardarReunion_(ig, r);
         agregarPersonas_(ig, [r.director].concat(itemsPlanos_(ig, r).map(x => x.quien)));
         // Fase 5: avisos. Quien edita con la clave manda también su sesión (yo) para no avisarse a sí mismo.

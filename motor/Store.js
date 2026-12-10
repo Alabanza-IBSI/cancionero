@@ -121,7 +121,7 @@ function personas_(ig) {
 }
 
 // ---------- Reuniones (pestaña creada por el motor) ----------
-const REU_HEAD = ['id', 'nombre', 'fecha', 'director', 'clave (sal:hash)', 'canciones (JSON)', 'borrada', 'registrada', 'actualizada', 'historial admin (JSON)', 'banda (JSON)'];
+const REU_HEAD = ['id', 'nombre', 'fecha', 'director', 'clave (sal:hash)', 'canciones (JSON)', 'borrada', 'registrada', 'actualizada', 'historial admin (JSON)', 'banda (JSON)', 'playlist'];
 
 function hojaReuniones_(ss, crear) {
   let sh = ss.getSheetByName('Reuniones');
@@ -138,7 +138,8 @@ function filaAReunion_(r, i) {
   let historial = []; try { historial = JSON.parse(r[9] || '[]'); } catch (e) {}
   // Banda (fase 4, guardada en la planilla desde v188): [{ n, c, e, i }]; e (email) solo en el motor.
   let banda = []; try { banda = JSON.parse(r[10] || '[]'); } catch (e) {}
-  return Object.assign({ _row: i + 2, id: String(r[0]), nombre, fecha, director: String(r[3]),
+  const playlist = playlistDeTexto_(r[11]);
+  return Object.assign(playlist ? { playlist } : {}, { _row: i + 2, id: String(r[0]), nombre, fecha, director: String(r[3]),
            clave: String(r[4]), canciones, borrada: !!r[6], registrada: !!r[7], historial }, banda.length ? { banda } : {});
 }
 function reunionesTodas_(ig) {
@@ -148,7 +149,7 @@ function reunionesTodas_(ig) {
   return R;
 }
 const publica_ = r => Object.assign({ id: r.id, nombre: r.nombre, fecha: r.fecha, director: r.director, canciones: r.canciones, registrada: r.registrada },
-  r.banda ? { banda: bandaPublica_(r.banda) } : {});   // banda: fase 4 (Banda.js), sin emails
+  r.banda ? { banda: bandaPublica_(r.banda) } : {}, r.playlist ? { playlist: r.playlist } : {});   // banda: fase 4 (Banda.js), sin emails
 
 function reuniones_(ig) {
   const k = ck_(ig, 'reuniones'); const c = medir_('reuniones-cache', () => cacheGet_(k)); if (c) return c;
@@ -189,7 +190,7 @@ function agregarPersonas_(ig, nombres) {
 function guardarReunion_(ig, r) {
   respaldar_(ig);
   const sh = hojaReuniones_(planilla_(ig), true);
-  const fila = [r.id, r.nombre, r.fecha, r.director, r.clave, JSON.stringify(r.canciones || []), r.borrada ? new Date() : '', r.registrada ? 'sí' : '', new Date(), JSON.stringify(r.historial || []), (r.banda || []).length ? JSON.stringify(r.banda) : ''];
+  const fila = [r.id, r.nombre, r.fecha, r.director, r.clave, JSON.stringify(r.canciones || []), r.borrada ? new Date() : '', r.registrada ? 'sí' : '', new Date(), JSON.stringify(r.historial || []), (r.banda || []).length ? JSON.stringify(r.banda) : '', textoDePlaylist_(r.playlist)];
   // Hojas creadas antes de la columna del historial: se agrega el encabezado.
   if (sh.getLastColumn() < REU_HEAD.length) for (let k = Math.max(sh.getLastColumn(), 9); k < REU_HEAD.length; k++) sh.getRange(1, k + 1).setValue(REU_HEAD[k]);
   // Texto plano ANTES de escribir: si no, Hojas convierte "2026-11-29" o "Domingo 29-11-2026" en fecha con hora.
@@ -490,6 +491,24 @@ function datosPlanilla_(ig, fresco) {
  * intérpretes distintos, no se aplica: no sabe cuál es y se perdería una versión.
  */
 /** Link de Spotify válido (canción, álbum o lista en open.spotify.com), o ''. */
+// Playlist de la reunión (v189): YouTube (video, o playlist /playlist?list=) y Spotify (track, álbum o playlist).
+// En la planilla, columna "playlist": los links separados por un espacio. A la app: { yt?, sp? }.
+function linkYoutubePlaylist_(v) {
+  const t = String(v == null ? '' : v).trim();
+  return linkYoutube_(t) || (/^https?:\/\/(www\.|m\.|music\.)?youtube\.com\/playlist\?list=[\w-]{10,}([&#][\w=&%.-]*)?$/.test(t) ? t.slice(0, 300) : '');
+}
+/** { yt, sp } de la app → validado (error si un link no sirve); null si no queda ninguno. */
+function limpiarPlaylist_(p) {
+  p = p || {}; const o = {}, yt = String(p.yt || '').trim(), sp = String(p.sp || '').trim();
+  if (yt) { o.yt = linkYoutubePlaylist_(yt); if (!o.yt) throw apiError_('No es un link de YouTube (video o playlist).', 'formato'); }
+  if (sp) { o.sp = linkSpotify_(sp); if (!o.sp) throw apiError_('No es un link de Spotify (canción, álbum o playlist).', 'formato'); }
+  return o.yt || o.sp ? o : null;
+}
+const textoDePlaylist_ = p => p ? [p.yt, p.sp].filter(Boolean).join(' ') : '';
+function playlistDeTexto_(t) {
+  const o = {}; String(t || '').split(/\s+/).forEach(x => { if (linkYoutubePlaylist_(x)) o.yt = linkYoutubePlaylist_(x); else if (linkSpotify_(x)) o.sp = linkSpotify_(x); });
+  return o.yt || o.sp ? o : null;
+}
 function linkSpotify_(v) {
   const t = String(v == null ? '' : v).trim();
   return /^https:\/\/open\.spotify\.com\/(intl-[a-z-]+\/)?(track|album|playlist)\/[A-Za-z0-9]{22}([?#][\w=&%.:-]*)?$/.test(t) ? t.slice(0, 300) : '';
