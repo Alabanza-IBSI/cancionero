@@ -1262,6 +1262,7 @@ function drawSheet(anim) {
   $('#sm').onclick = tam(-1);
   $('#bg').onclick = tam(1);
   $('#auto').onclick = () => AUTO.on ? autoParar() : autoPrender(s.id);
+  if (AUTO.id) autoPintar();
   $('#sw').onclick = () => {
     view.mode = mus ? 'c' : 'm';
     if (r) { P.modos[r.id] = view.mode; savePrefs(); } else replaceHash(`#/cancion/${s.id}/${view.mode}`);
@@ -3731,15 +3732,21 @@ function autoVel(d) {
 function autoPintar(quitar) {
   const b = $('#auto'); if (b) { b.textContent = AUTO.on ? '❚❚' : '▶'; b.setAttribute('aria-pressed', AUTO.on); b.setAttribute('aria-label', AUTO.on ? 'Pausar' : 'Desplazamiento automático'); }
   let p = document.getElementById('autop');
-  document.body.classList.toggle('autoon', !quitar && !!AUTO.id);   // espacio abajo para que la pastilla no tape letra (v194)
+  // v195: en una canción de reunión los controles van dentro de la barra de "Siguiente" (en lugar de "2 de 3"), sin tapar
+  // letra. Fuera de una reunión, pastilla flotante, con espacio abajo para que no tape la última línea (v194).
+  const nav = document.querySelector('.snav');
+  document.body.classList.toggle('autoon', !quitar && !!AUTO.id && !nav);
   if (quitar || !AUTO.id) { if (p) p.remove(); return; }
   if (!p) { p = document.createElement('div'); p.id = 'autop'; p.className = 'autop'; p.setAttribute('role', 'group'); p.setAttribute('aria-label', 'Desplazamiento automático');
     p.innerHTML = '<button type="button" data-av="-1" aria-label="Más lento">−</button><span aria-live="polite"></span><button type="button" data-av="1" aria-label="Más rápido">+</button><button type="button" data-ap class="ap"></button><button type="button" data-ax aria-label="Cerrar">✕</button>';
     p.querySelectorAll('[data-av]').forEach(x => x.onclick = () => autoVel(+x.dataset.av));
     p.querySelector('[data-ap]').onclick = () => AUTO.on ? autoParar() : autoPrender(AUTO.id);
     p.querySelector('[data-ax]').onclick = () => autoParar(true);
-    document.body.append(p); }
-  p.querySelector('span').textContent = 'Velocidad ' + (AUTO.vel + 1);
+  }
+  if (nav && p.parentNode !== nav) nav.insertBefore(p, nav.querySelector('.nx'));
+  else if (!nav && p.parentNode !== document.body) document.body.append(p);
+  p.classList.toggle('en-nav', !!nav);
+  const sp = p.querySelector('span'); sp.textContent = nav ? String(AUTO.vel + 1) : 'Velocidad ' + (AUTO.vel + 1); sp.setAttribute('aria-label', 'Velocidad ' + (AUTO.vel + 1));
   p.querySelector('[data-av="-1"]').disabled = AUTO.vel === 0; p.querySelector('[data-av="1"]').disabled = AUTO.vel === VELS.length - 1;
   const a = p.querySelector('[data-ap]'); a.textContent = AUTO.on ? '❚❚' : '▶'; a.setAttribute('aria-label', AUTO.on ? 'Pausar' : 'Seguir');
 }

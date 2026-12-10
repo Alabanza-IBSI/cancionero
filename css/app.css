@@ -979,3 +979,10 @@ a.escuchar { text-decoration: none; }
 
 /* v194: con la pastilla visible, la canción deja abajo su alto y un margen; así la última línea se lee entera al final. */
 body.autoon .sheet { padding-bottom: 72px; }
+
+/* v195: controles del desplazamiento dentro de la barra de la reunión (en lugar de "2 de 3"), compactos para 375 px. */
+.snav .autop.en-nav { position: static; transform: none; box-shadow: none; border: 0; background: none; padding: 0; gap: 3px; flex: none; }
+.snav .autop.en-nav button { min-width: 32px; width: 32px; height: 36px; min-height: 36px; padding: 0; justify-content: center; border-radius: 999px; }
+.snav .autop.en-nav span { padding: 0 2px; min-width: 12px; text-align: center; font-variant-numeric: tabular-nums; }
+.snav:has(.autop) .pos { display: none; }
+.snav:has(.autop) { gap: 6px; }
