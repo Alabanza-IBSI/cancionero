@@ -176,3 +176,8 @@ No comprobado (se prueba al empezar la fase):
 - Google Sign-In dentro de la app instalada en iPhone (ventana aparte o no).
 - Que Apps Script no tenga ECDSA: sale de la referencia de `Utilities` que conozco (solo RSA/HMAC); no la volví a abrir hoy.
 - Tiempos reales de la verificación de marca.
+
+## Fase 2 hecha (10-12-2026, v173)
+- Página `privacidad.html` (responsable Lautaro Arias, contacto paisaarias@gmail.com), enlazada abajo de Ajustes y guardada para usar sin internet.
+- Permisos: la app usa solo "Sign in with Google" (`google.accounts.id`), que pide `openid`, `email` y `profile`. Los permisos de Drive los usa el motor como dueño, nunca se piden a los usuarios.
+- Falta (Lautaro, en Google Cloud Console): completar la pantalla de consentimiento con el link de privacidad y tocar "Publicar app". Pasos en el mensaje del 10-12.

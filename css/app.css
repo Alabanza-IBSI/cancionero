@@ -888,3 +888,6 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
 
 /* Sesiones abiertas (v172): la de este dispositivo, marcada. */
 .ctan .sesyo-t, .sesyo-t { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: var(--r-pill); background: var(--acc-soft); color: var(--ink); font-size: var(--fs-xs); font-weight: 600; vertical-align: 1px; }
+/* Enlace a la política de privacidad (v173), abajo de Ajustes. */
+.privl { margin: 28px 0 8px; font-size: var(--fs-sm); }
+.privl a { display: inline-flex; align-items: center; min-height: 44px; color: var(--mute); }
