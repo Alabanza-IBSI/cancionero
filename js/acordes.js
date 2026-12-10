@@ -51,13 +51,30 @@ export function leerAcorde(txt) {
   const tipo = m[3], d = T[tipo];
   if (!d) return null;
   const raiz = pcDe(m[1] + m[2]), bajo = m[4] ? pcDe(m[4]) : null;
-  return { nombre: t, raiz, tipo, id: d[0], iv: d[1], bajo: bajo === raiz ? null : bajo };
+  return { nombre: t, raiz, tipo, id: d[0], iv: d[1], bajo: bajo === raiz ? null : bajo, raizTxt: m[1] + m[2], bajoTxt: m[4] || '' };
 }
 
 /** Nombres de las notas del acorde, de la raíz para arriba (el bajo, si es otra nota, primero). */
+// v200: cada nota con # o b según el acorde (F# → A#, Bb → D F, B7dim → Ab): letra por grado desde la raíz;
+// si saldría E#, B#, Cb, Fb o doble alteración, el nombre simple con la alteración de la raíz.
+const LETRAS = 'CDEFGAB', NAT = [0, 2, 4, 5, 7, 9, 11];
+const SOST = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'], BEM = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+export function nombreNota(a, p) {
+  p = ((p % 12) + 12) % 12;
+  if (a.bajo != null && p === a.bajo && a.bajoTxt) return a.bajoTxt;
+  const r = a.raizTxt || NOM[a.raiz], i = (p - a.raiz + 12) % 12;
+  let g = [0, 1, 1, 2, 2, 3, 4, 4, 4, 5, 6, 6][i];
+  if (i === 9 && a.id === 'dim7') g = 6;
+  if (i === 3 && a.iv.some(x => x % 12 === 4)) g = 1;      // #9
+  if (i === 6 && a.id === 'maj11') g = 3;                   // #11
+  const L = LETRAS[(LETRAS.indexOf(r[0]) + g) % 7], d = (p - NAT[LETRAS.indexOf(L)] + 12) % 12;
+  const n = d === 0 ? L : d === 1 ? L + '#' : d === 11 ? L + 'b' : '';
+  if (n && !['E#', 'B#', 'Cb', 'Fb'].includes(n)) return n;
+  return (r.includes('b') || r === 'F' ? BEM : SOST)[p];
+}
 export function notasDe(a) {
-  const n = [...new Set(a.iv.map(i => (a.raiz + i) % 12))].map(p => NOM[p]);
-  return a.bajo != null ? [NOM[a.bajo], ...n.filter(x => x !== NOM[a.bajo])] : n;
+  const ps = [...new Set(a.iv.map(i => (a.raiz + i) % 12))];
+  return (a.bajo != null ? [a.bajo, ...ps.filter(p => p !== a.bajo)] : ps).map(p => nombreNota(a, p));
 }
 
 // Mano derecha (intervalos desde la raíz). El resto: el acorde entero (tríada o tétrada) en la MD.
@@ -88,7 +105,8 @@ export function piano(a) {
   // v198: la MI va en la octava de abajo y la MD siempre arriba de ella: lo que quedó en o debajo de la MI sube una octava.
   let D = md.map(p => p <= mi ? p + 12 : p);
   // Con bajo, el acorde X desde su raíz (A/C# = A C# E arriba del C#): lo que quedó debajo de su raíz sube una octava.
-  if (a.bajo != null) D = D.map(p => p < D[0] ? p + 12 : p);
+  // v200: con o sin bajo, el acorde desde su raíz (posición fundamental): lo que quedó debajo de la primera nota sube.
+  D = D.map(p => p < D[0] ? p + 12 : p);
   return { mi: [mi], md: [...new Set(D)].sort((x, y) => x - y) };
 }
 
@@ -111,7 +129,7 @@ export function guitarra(a) {
     if (con) return { pos: con, bajoAparte: '' };
   }
   const pos = k[s]; if (!pos) return null;
-  return { pos, bajoAparte: a.bajo != null ? NOM[a.bajo] : '' };
+  return { pos, bajoAparte: a.bajo != null ? nombreNota(a, a.bajo) : '' };
 }
 
 // ---------- Dibujos (SVG, colores por variables de css/app.css) ----------
@@ -123,7 +141,7 @@ export function svgPiano(a) {
   const x = p => { const i = blancas.filter(b => b < p).length; return NEGRA.includes(p % 12) ? i * W - 6 : i * W; };
   const marca = p => mi.includes(p) ? 'mi' : md.includes(p) ? 'md' : '';
   const punto = (p, cx, cy) => { const m = marca(p); return m ? `<circle class="acd-${m}" cx="${cx}" cy="${cy}" r="6"/><text class="acd-t" x="${cx}" y="${cy + 3.5}">${m === 'mi' ? 'I' : 'D'}</text>` : ''; };
-  let s = `<svg class="acd-piano" viewBox="-1 -1 ${blancas.length * W + 2} ${H + 2}" role="img" aria-label="Piano: mano izquierda ${mi.map(p => NOM[p % 12]).join(', ')}; mano derecha ${md.map(p => NOM[p % 12]).join(', ')}">`;
+  let s = `<svg class="acd-piano" viewBox="-1 -1 ${blancas.length * W + 2} ${H + 2}" role="img" aria-label="Piano: mano izquierda ${mi.map(p => nombreNota(a, p)).join(', ')}; mano derecha ${md.map(p => nombreNota(a, p)).join(', ')}">`;
   blancas.forEach(p => { s += `<rect class="acd-bl${marca(p) ? ' on' : ''}" x="${x(p)}" y="0" width="${W}" height="${H}" rx="3"/>`; });
   for (let p = 0; p < N; p++) if (NEGRA.includes(p % 12)) s += `<rect class="acd-ne" x="${x(p)}" y="0" width="12" height="58" rx="2"/>`;
   blancas.forEach(p => { s += punto(p, x(p) + W / 2, H - 14); });
@@ -134,7 +152,7 @@ export function svgPiano(a) {
 export function svgBajo(a) {
   const { fuerte, suave } = bajo(a), F = 38, S = 20, X0 = 36, Y0 = 12, nombres = ['E', 'A', 'D', 'G'];
   const y = s => Y0 + (3 - s) * S, cx = f => f === 0 ? X0 - 12 : X0 + (f - .5) * F;
-  let o = `<svg class="acd-bajo" viewBox="0 0 ${X0 + 7 * F + 6} ${Y0 * 2 + 3 * S + 12}" role="img" aria-label="Bajo: nota ${NOM[a.bajo != null ? a.bajo : a.raiz]}">`;
+  let o = `<svg class="acd-bajo" viewBox="0 0 ${X0 + 7 * F + 6} ${Y0 * 2 + 3 * S + 12}" role="img" aria-label="Bajo: nota ${nombreNota(a, a.bajo != null ? a.bajo : a.raiz)}">`;
   for (let f = 0; f <= 7; f++) o += `<line class="acd-tr${f === 0 ? ' cejuela' : ''}" x1="${X0 + f * F}" x2="${X0 + f * F}" y1="${Y0}" y2="${Y0 + 3 * S}"/>`;
   [3, 5, 7].forEach(f => { o += `<circle class="acd-ref" cx="${X0 + (f - .5) * F}" cy="${Y0 + 3 * S + 9}" r="2.5"/>`; });
   for (let s = 0; s < 4; s++) o += `<line class="acd-cu" x1="${X0}" x2="${X0 + 7 * F}" y1="${y(s)}" y2="${y(s)}"/><text class="acd-cn" x="3" y="${y(s) + 4}">${nombres[s]}</text>`;

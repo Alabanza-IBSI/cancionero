@@ -1,15 +1,15 @@
 // Fase 7: cada acorde de los Word (lista de referencia/acordes-inventario.md §7) da un dibujo o, al menos, sus notas.
 // Correr: node pruebas/acordes.test.mjs
 import fs from 'fs';
-import { leerAcorde, notasDe, piano, bajo, guitarra, svgPiano, svgBajo, svgGuitarra } from '../js/acordes.js';
+import { leerAcorde, notasDe, nombreNota, piano, bajo, guitarra, svgPiano, svgBajo, svgGuitarra } from '../js/acordes.js';
 let ok = 0, bad = 0;
 const eq = (n, a, b) => { if (JSON.stringify(a) === JSON.stringify(b)) ok++; else { bad++; console.log('FALLA', n, JSON.stringify(a), '≠', JSON.stringify(b)); } };
 
 // Ejemplos de Lautaro
-eq('B2 = add2', notasDe(leerAcorde('B2')), ['B', 'C#', 'Eb', 'F#']);
-eq('E9 = add9 sin 7.ª', notasDe(leerAcorde('E9')), ['E', 'Ab', 'B', 'F#']);
+eq('B2 = add2', notasDe(leerAcorde('B2')), ['B', 'C#', 'D#', 'F#']);
+eq('E9 = add9 sin 7.ª', notasDe(leerAcorde('E9')), ['E', 'G#', 'B', 'F#']);
 eq('Fadd9 no es latino', notasDe(leerAcorde('Fadd9')), ['F', 'A', 'C', 'G']);
-eq('F#4 = add4 con 3.ª', notasDe(leerAcorde('F#4')), ['F#', 'Bb', 'B', 'C#']);
+eq('F#4 = add4 con 3.ª', notasDe(leerAcorde('F#4')), ['F#', 'A#', 'B', 'C#']);
 eq('B7dim = dim7', notasDe(leerAcorde('B7dim')), ['B', 'D', 'F', 'Ab']);
 eq('Bb74 = 7sus4', notasDe(leerAcorde('Bb74')), ['Bb', 'Eb', 'F', 'Ab']);
 eq('C/E: bajo primero', notasDe(leerAcorde('C/E')), ['E', 'C', 'G']);
@@ -22,13 +22,23 @@ eq('Am7: C E G arriba del A', piano(leerAcorde('Am7')), { mi: [9], md: [12, 16, 
 eq('C/E: la MI toca el bajo', piano(leerAcorde('C/E')).mi, [4]);
 // v199: con bajo, MI = solo el bajo; MD = el acorde X entero desde su raíz, arriba de la MI
 const nn = p => ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'][p % 12];
-const manos = c => { const p = piano(leerAcorde(c)); return [p.mi.map(nn).join(' '), p.md.map(nn).join(' ')]; };
+const manos = c => { const a = leerAcorde(c), p = piano(a); return [p.mi.map(x => nombreNota(a, x)).join(' '), p.md.map(x => nombreNota(a, x)).join(' ')]; };
 eq('A/C#', manos('A/C#'), ['C#', 'A C# E']);
 eq('C/D', manos('C/D'), ['D', 'C E G']);
 eq('D/F#', manos('D/F#'), ['F#', 'D F# A']);
 eq('G2/E', manos('G2/E'), ['E', 'G A B D']);
 eq('G/A (Al único que es digno)', manos('G/A'), ['A', 'G B D']);
-eq('Lavado: F# (sin bajo, MD arriba de la MI)', manos('F#'), ['F#', 'Bb C# F#']);
+eq('Lavado: F# en fundamental, una octava arriba', manos('F#'), ['F#', 'F# A# C#']);
+eq('F#: MD empieza una octava arriba de la MI', (p => p.md[0] - p.mi[0])(piano(leerAcorde('F#'))), 12);
+eq('C: C | C E G', manos('C'), ['C', 'C E G']);
+eq('Bb: Bb | Bb D F', manos('Bb'), ['Bb', 'Bb D F']);
+eq('notas de Bb', notasDe(leerAcorde('Bb')), ['Bb', 'D', 'F']);
+eq('notas de F#', notasDe(leerAcorde('F#')), ['F#', 'A#', 'C#']);
+eq('notas de Eb', notasDe(leerAcorde('Eb')), ['Eb', 'G', 'Bb']);
+eq('notas de B7dim', notasDe(leerAcorde('B7dim')), ['B', 'D', 'F', 'Ab']);
+eq('notas de Fm', notasDe(leerAcorde('Fm')), ['F', 'Ab', 'C']);
+eq('notas de A#/F (bajo como está escrito)', notasDe(leerAcorde('A#/F')), ['F', 'A#', 'D']);
+eq('guitarra: bajo aparte con su nombre', guitarra(leerAcorde('G2/B')).bajoAparte, 'B');
 eq('Dm11: MD b3 b7 9 11 sin 5.ª', piano(leerAcorde('Dm11')).md.map(p => p % 12).sort((a, b) => a - b), [0, 4, 5, 7]);
 eq('teclas dentro de 3 octavas', [...'CDEFGAB'].every(r => ['', 'm7', 'maj11', 'm11', '11', 'add9', 'maj9'].every(t => { const p = piano(leerAcorde(r + t)); return [...p.mi, ...p.md].every(x => x >= 0 && x <= 35); })), true);
 eq('bajo: la nota fuerte es el bajo', bajo(leerAcorde('D/F#')).fuerte[0], [0, 2]);
