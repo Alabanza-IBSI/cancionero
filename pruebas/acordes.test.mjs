@@ -20,6 +20,15 @@ eq('G2/E: G A B D arriba del E', piano(leerAcorde('G2/E')), { mi: [4], md: [7, 9
 eq('Cmaj7: Em sobre C', piano(leerAcorde('Cmaj7')), { mi: [0], md: [4, 7, 11] });
 eq('Am7: C E G arriba del A', piano(leerAcorde('Am7')), { mi: [9], md: [12, 16, 19] });
 eq('C/E: la MI toca el bajo', piano(leerAcorde('C/E')).mi, [4]);
+// v199: con bajo, MI = solo el bajo; MD = el acorde X entero desde su raíz, arriba de la MI
+const nn = p => ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'][p % 12];
+const manos = c => { const p = piano(leerAcorde(c)); return [p.mi.map(nn).join(' '), p.md.map(nn).join(' ')]; };
+eq('A/C#', manos('A/C#'), ['C#', 'A C# E']);
+eq('C/D', manos('C/D'), ['D', 'C E G']);
+eq('D/F#', manos('D/F#'), ['F#', 'D F# A']);
+eq('G2/E', manos('G2/E'), ['E', 'G A B D']);
+eq('G/A (Al único que es digno)', manos('G/A'), ['A', 'G B D']);
+eq('Lavado: F# (sin bajo, MD arriba de la MI)', manos('F#'), ['F#', 'Bb C# F#']);
 eq('Dm11: MD b3 b7 9 11 sin 5.ª', piano(leerAcorde('Dm11')).md.map(p => p % 12).sort((a, b) => a - b), [0, 4, 5, 7]);
 eq('teclas dentro de 3 octavas', [...'CDEFGAB'].every(r => ['', 'm7', 'maj11', 'm11', '11', 'add9', 'maj9'].every(t => { const p = piano(leerAcorde(r + t)); return [...p.mi, ...p.md].every(x => x >= 0 && x <= 35); })), true);
 eq('bajo: la nota fuerte es el bajo', bajo(leerAcorde('D/F#')).fuerte[0], [0, 2]);

@@ -217,26 +217,21 @@ function hojaAcorde(txt, kd, r) {
 // Área de toque: el texto del acorde, hasta 8 px más a cada costado (si es angosto) y 10 px arriba; no baja a la letra.
 const dentro = (e, R) => { const mx = Math.min(8, Math.max(0, (44 - R.width) / 2));
   return e.clientX >= R.left - mx && e.clientX <= R.right + mx && e.clientY >= R.top - 10 && e.clientY <= R.bottom + 2; };
+// v199: cada acorde por separado, también dentro de un grupo ("(C/D D/F#)", "(F#-B-C#-F#)", "[A]", "{Bm}"): se miden
+// las palabras de los textos de acordes del renglón y gana la más cercana al dedo que sea un acorde.
+const SEP_AC = /[^\s|\-–()[\]{},]+/g;
 function acordeTocado(e) {
-  // Sobre la letra: el <b> mide 0 de ancho (el texto se desborda), así que se mide el texto de cada acorde del renglón.
-  // (No se mira el renglón de abajo: tocar la letra nunca abre un acorde, ni el del renglón siguiente.)
-  const prs = [e.target.closest('.pair')].filter(Boolean);
-  if (prs.length) { let mejor = '', dm = 1e9;
-    prs.forEach(pr => pr.querySelectorAll('.sg > b').forEach(b => { if (!b.firstChild || !b.textContent.trim()) return;
-      const rr = document.createRange(); rr.selectNodeContents(b); const R = rr.getBoundingClientRect();
-      const dx = Math.abs(e.clientX - (R.left + R.right) / 2);
-      if (dentro(e, R) && dx < dm) { dm = dx; mejor = b.textContent.trim(); } }));
-    return mejor; }
-  const d = e.target.closest('.ch, .mix'); if (!d) return '';
-  const rg = document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : null;
-  const pz = rg ? { n: rg.startContainer, o: rg.startOffset } : document.caretPositionFromPoint ? (p => p && { n: p.offsetNode, o: p.offset })(document.caretPositionFromPoint(e.clientX, e.clientY)) : null;
-  if (!pz || pz.n.nodeType !== 3) return '';
-  const t = pz.n.textContent, sep = /[\s|\-–]/; let i = pz.o, j = pz.o;
-  while (i > 0 && !sep.test(t[i - 1])) i--; while (j < t.length && !sep.test(t[j])) j++;
-  if (i === j) return '';
-  const rr = document.createRange(); rr.setStart(pz.n, i); rr.setEnd(pz.n, j); const R = rr.getBoundingClientRect();
-  if (!dentro(e, R)) return '';
-  return t.slice(i, j).replace(/^[([{/]+|[)\]}/,.]+$/g, '');
+  // Sobre la letra (.pair): solo los <b> (el <b> mide 0 de ancho: se mide el texto). Tocar la letra nunca abre nada.
+  const pr = e.target.closest('.pair'), d = !pr && e.target.closest('.ch, .mix');
+  const nodos = pr ? [...pr.querySelectorAll('.sg > b')].map(b => b.firstChild) : d ? (w => { const L = []; let n; while ((n = w.nextNode())) L.push(n); return L; })(document.createTreeWalker(d, NodeFilter.SHOW_TEXT)) : [];
+  const kd = keyAt(view.song, view.shift); let mejor = '', dm = 1e9;
+  nodos.forEach(n => { if (!n || n.nodeType !== 3) return; let m; SEP_AC.lastIndex = 0;
+    while ((m = SEP_AC.exec(n.textContent))) {
+      const tok = m[0].replace(/^\/+|[/,.;:]+$/g, ''); if (!tok || !leerAcorde(acordeEnLetras(tok, kd))) continue;
+      const a0 = m.index + m[0].indexOf(tok), rr = document.createRange(); rr.setStart(n, a0); rr.setEnd(n, a0 + tok.length);
+      const R = rr.getBoundingClientRect(), dx = Math.abs(e.clientX - (R.left + R.right) / 2);
+      if (dentro(e, R) && dx < dm) { dm = dx; mejor = tok; } } });
+  return mejor;
 }
 document.addEventListener('click', e => {
   if (!view.song || view.mode !== 'm' || !e.target.closest('.sheet .lines:not(.singer):not(.editando)')) return;

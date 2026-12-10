@@ -70,7 +70,8 @@ const ONCE = new Set(['11', 'm11', 'maj11']);
  * más alta de las notas de abajo, agrupadas; en las de 11.ª se comparan con la raíz de la estructura de arriba. */
 export function piano(a) {
   const mi = a.bajo != null ? a.bajo : a.raiz;
-  const ivs = (MD[a.id] || a.iv).slice().sort((x, y) => x - y);
+  // v199: con bajo (X/Y), la MD es el acorde X entero (tríada con sus agregados), aunque repita la nota del bajo.
+  const ivs = (a.bajo != null ? a.iv : MD[a.id] || a.iv).slice().sort((x, y) => x - y);
   const md = []; let arriba = null;
   ivs.forEach(i => {
     let p;
@@ -85,7 +86,10 @@ export function piano(a) {
     md.push(p);
   });
   // v198: la MI va en la octava de abajo y la MD siempre arriba de ella: lo que quedó en o debajo de la MI sube una octava.
-  return { mi: [mi], md: [...new Set(md.map(p => p <= mi ? p + 12 : p))].sort((x, y) => x - y) };
+  let D = md.map(p => p <= mi ? p + 12 : p);
+  // Con bajo, el acorde X desde su raíz (A/C# = A C# E arriba del C#): lo que quedó debajo de su raíz sube una octava.
+  if (a.bajo != null) D = D.map(p => p < D[0] ? p + 12 : p);
+  return { mi: [mi], md: [...new Set(D)].sort((x, y) => x - y) };
 }
 
 /** Bajo de 4 cuerdas (E A D G), trastes 0–7: dónde está el bajo (fuerte) y las otras notas (suaves). */
