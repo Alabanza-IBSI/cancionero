@@ -702,6 +702,7 @@ function cruzarSello(viejo, rv, nuevo, dir) {
 
 
 function render() {
+  autoSalir();   // fase 6: otra pantalla (siguiente canción, volver) apaga el desplazamiento
   // Versión nueva que llegó mientras había una copia para imprimir: se recarga recién al cambiar de pantalla.
   if (recargaPendiente) { location.reload(); return; }
   limpiarImpresion();
@@ -1172,6 +1173,7 @@ function sheetRows(item, mus, vari, ed) {
 
 /** HTML de la pantalla de una canción (v: { song, mode, shift, ctx, editAc }); atras: la flecha de arriba. */
 function hojaHTML(v, atras = back()) {
+  autoSalir();   // fase 6: la canción siguiente (o anterior) se dibuja sin pasar por render()
   const { song: s, mode, shift, ctx } = v, mus = mode === 'm';
   const c = ctx && ctx.item;
   const item = c ? conDelta(c, shift - shiftTo(s, c.tono)) : { id: rid(s), tono: keyAt(s, shift), arr: defArr(s) };
@@ -1195,7 +1197,8 @@ function hojaHTML(v, atras = back()) {
       <button type="button" id="orig" title="Volver al tono original"${shift !== shOrig(s) ? '' : ' disabled'}>Orig.</button>
       <button type="button" id="not" title="Cambiar cifrado: C / Do / grados">${['C', 'Do', 'I'][P.not]}</button><span class="sp"></span>` : '<span class="sp"></span>')
     + `<span class="grp"><button type="button" id="sm" aria-label="Achicar letra">A−</button><button type="button" id="bg" aria-label="Agrandar letra">A+</button></span>
-       <button type="button" id="sw">${mus ? 'Cantante' : 'Músico'}</button>`;
+       <button type="button" id="sw">${mus ? 'Cantante' : 'Músico'}</button>
+       <button type="button" id="auto" class="autob" aria-pressed="${AUTO.on}" aria-label="${AUTO.on ? 'Pausar' : 'Desplazamiento automático'}">${AUTO.on ? '❚❚' : '▶'}</button>`;
 
   const r = ctx && ctx.ses, i = ctx && ctx.i;
   let nav = '';
@@ -1258,6 +1261,7 @@ function drawSheet(anim) {
     if (mus) P.adj = v; else P.sadj = v; savePrefs(); drawSheet(); });
   $('#sm').onclick = tam(-1);
   $('#bg').onclick = tam(1);
+  $('#auto').onclick = () => AUTO.on ? autoParar() : autoPrender(s.id);
   $('#sw').onclick = () => {
     view.mode = mus ? 'c' : 'm';
     if (r) { P.modos[r.id] = view.mode; savePrefs(); } else replaceHash(`#/cancion/${s.id}/${view.mode}`);
@@ -3692,11 +3696,62 @@ const novedades = () => { const lim = Date.now() - NOV_DIAS * 864e5;
 const cuandoNov = f => { const d = Math.round((new Date(isoOf(new Date()) + 'T00:00') - new Date(isoOf(new Date(f)) + 'T00:00')) / 864e5);
   return d <= 0 ? 'hoy' : d === 1 ? 'ayer' : 'hace ' + d + ' días'; };
 
+// ---------- Desplazamiento automático (fase 6, v193) ----------
+// ▶ en los controles de la canción. 5 velocidades a mano (– / + en la pastilla de abajo), la última se recuerda por canción
+// en el dispositivo. Tocar la pantalla pausa; ▶ sigue. Se detiene solo al final y al cambiar de pantalla (siguiente canción).
+// Un requestAnimationFrame por cuadro con posición fraccionaria (sin saltos); el navegador lo frena con la pantalla oculta.
+const VELS = [10, 16, 24, 34, 48];   // px por segundo
+const AUTO = { on: false, vel: 2, id: '', raf: 0, t: 0, y: 0 };
+const velesGuardadas = () => { try { return JSON.parse(localStorage.getItem('cancionero-autovel') || '{}'); } catch (e) { return {}; } };
+function autoPrender(id) {
+  AUTO.h = location.hash;
+  if (AUTO.id !== id) { AUTO.id = id; const v = velesGuardadas()[id]; AUTO.vel = v >= 0 && v < VELS.length ? v : 2; }
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) scrollTo(0, 0);   // ya al final: arranca de arriba
+  AUTO.on = true; AUTO.t = 0; AUTO.y = scrollY; autoPintar(); mantenerEncendida();
+  const paso = t => { if (!AUTO.on) return;
+    const max = document.documentElement.scrollHeight - innerHeight;
+    if (AUTO.t) { AUTO.y += VELS[AUTO.vel] * Math.min(t - AUTO.t, 100) / 1000; scrollTo(0, AUTO.y); }
+    AUTO.t = t;
+    if (AUTO.y >= max) { autoParar(); return; }   // llegó al final (comparando con lo pedido: scrollY puede quedar medio px antes)
+    AUTO.raf = requestAnimationFrame(paso); };
+  AUTO.raf = requestAnimationFrame(paso);
+}
+function autoParar(quitar) {
+  AUTO.on = false; cancelAnimationFrame(AUTO.raf); mantenerEncendida();
+  if (quitar) AUTO.id = '';
+  autoPintar(quitar);
+}
+function autoVel(d) {
+  AUTO.vel = Math.max(0, Math.min(VELS.length - 1, AUTO.vel + d));
+  const V = velesGuardadas(); V[AUTO.id] = AUTO.vel; try { localStorage.setItem('cancionero-autovel', JSON.stringify(V)); } catch (e) {}
+  autoPintar();
+}
+// Pastilla de abajo (fuera de #app: no se borra al redibujar la canción): – velocidad + y ▶ / ❚❚.
+function autoPintar(quitar) {
+  const b = $('#auto'); if (b) { b.textContent = AUTO.on ? '❚❚' : '▶'; b.setAttribute('aria-pressed', AUTO.on); b.setAttribute('aria-label', AUTO.on ? 'Pausar' : 'Desplazamiento automático'); }
+  let p = document.getElementById('autop');
+  if (quitar || !AUTO.id) { if (p) p.remove(); return; }
+  if (!p) { p = document.createElement('div'); p.id = 'autop'; p.className = 'autop'; p.setAttribute('role', 'group'); p.setAttribute('aria-label', 'Desplazamiento automático');
+    p.innerHTML = '<button type="button" data-av="-1" aria-label="Más lento">−</button><span aria-live="polite"></span><button type="button" data-av="1" aria-label="Más rápido">+</button><button type="button" data-ap class="ap"></button><button type="button" data-ax aria-label="Cerrar">✕</button>';
+    p.querySelectorAll('[data-av]').forEach(x => x.onclick = () => autoVel(+x.dataset.av));
+    p.querySelector('[data-ap]').onclick = () => AUTO.on ? autoParar() : autoPrender(AUTO.id);
+    p.querySelector('[data-ax]').onclick = () => autoParar(true);
+    document.body.append(p); }
+  p.querySelector('span').textContent = 'Velocidad ' + (AUTO.vel + 1);
+  p.querySelector('[data-av="-1"]').disabled = AUTO.vel === 0; p.querySelector('[data-av="1"]').disabled = AUTO.vel === VELS.length - 1;
+  const a = p.querySelector('[data-ap]'); a.textContent = AUTO.on ? '❚❚' : '▶'; a.setAttribute('aria-label', AUTO.on ? 'Pausar' : 'Seguir');
+}
+// Tocar la pantalla (fuera de los botones del desplazamiento) pausa. Cambiar de pantalla lo apaga del todo.
+document.addEventListener('pointerdown', e => { if (AUTO.on && !e.target.closest('#autop, #auto')) autoParar(); }, true);
+// (go() cambia la dirección sin hashchange: lo revisa render().)
+const autoSalir = () => { if (AUTO.id && location.hash !== AUTO.h) autoParar(true); };
+
 // Pantalla siempre encendida (v157, Ajustes): pide al navegador que no apague la pantalla mientras la app esté a la vista.
+// v193: también mientras corre el desplazamiento automático.
 let LOCK = null;
 async function mantenerEncendida() {
   if (!('wakeLock' in navigator)) return;
-  if (!P.encendida || document.visibilityState !== 'visible') { if (LOCK) { LOCK.release().catch(() => {}); LOCK = null; } return; }
+  if (!(P.encendida || AUTO.on) || document.visibilityState !== 'visible') { if (LOCK) { LOCK.release().catch(() => {}); LOCK = null; } return; }
   if (!LOCK) try { LOCK = await navigator.wakeLock.request('screen'); LOCK.addEventListener('release', () => { LOCK = null; }); } catch (e) {}
 }
 document.addEventListener('visibilitychange', mantenerEncendida);   // al volver a la app el navegador lo soltó: se pide de nuevo

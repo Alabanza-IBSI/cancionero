@@ -965,3 +965,14 @@ a.escuchar { text-decoration: none; }
 #status.act .dot { animation: latido 1s ease-in-out infinite; }
 @keyframes latido { 50% { opacity: .3; } }
 @media (prefers-reduced-motion: reduce) { #status.act .dot { animation: none; } }
+
+/* Desplazamiento automático (v193): ▶ en los controles; pastilla flotante abajo con – velocidad + y pausa. */
+.ctl-c > .autob { flex: 0 0 auto; min-width: 34px; }
+.autop { position: fixed; z-index: 30; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 76px);
+  display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; background: var(--card, #fff); color: var(--ink, inherit);
+  box-shadow: 0 4px 18px rgba(0,0,0,.18); border: 1px solid var(--line, rgba(0,0,0,.08)); }
+.autop button { min-width: 40px; height: 40px; border-radius: 999px; border: 0; background: var(--acc-soft); color: var(--acc); font: inherit; font-weight: 600; cursor: pointer; }
+.autop button:disabled { opacity: .4; }
+.autop .ap { background: var(--acc); color: var(--on-acc); }
+.autop span { padding: 0 6px; font-size: var(--fs-sm); white-space: nowrap; }
+@media print { .autop { display: none; } }

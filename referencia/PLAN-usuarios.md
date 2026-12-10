@@ -76,6 +76,7 @@ Revisión independiente: se mandó a Codex (claudex-loop) y volvió **BLOCKED**:
 **Riesgo:** medio. Agrega una pieza nueva (Firebase) y una clave de cuenta de servicio guardada en Script Properties. El service worker (`sw.js`) se toca: un error ahí afecta la app sin conexión. FCM con iPhone: **no comprobado en la doc** (la doc de FCM no menciona Safari explícitamente); se prueba al principio de esa fase y si falla se va al plan B.
 
 ### 6. Desplazamiento automático
+**Hecho (v193, 10-12-2026):** ▶ en la fila de controles, pastilla abajo con 5 velocidades, pausa al tocar, se detiene al final y al cambiar de canción, pantalla encendida mientras corre.
 **Cómo:** botón ▶ en la canción (Cantante y Músico). Baja la pantalla suave a velocidad elegida (5 niveles, o según BPM y duración si los hay). Pausa al tocar la pantalla o al deslizar, sigue con otro toque. La velocidad se recuerda por canción en el teléfono. Usa la pantalla siempre encendida que ya existe.
 **Riesgo:** bajo. Choca con: el ajuste automático del tamaño de letra, deslizar para pasar de canción, el pedal y el pie nuevo. Se prueba con todos. (Nota: la memoria del proyecto dice que antes se decidió **no** hacer autoscroll; ahora lo pedís, se respeta lo nuevo.)
 
