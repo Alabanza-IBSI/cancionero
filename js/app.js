@@ -1060,7 +1060,7 @@ function renombrar(s) {
   const w = document.createElement('div'); w.className = 'tsheetw';
   w.innerHTML = `<div class="veil"></div><div class="tsheet" role="dialog" aria-modal="true" aria-labelledby="rn-t"><div class="bar"></div>
     <h3 id="rn-t">Cambiar el nombre</h3>
-    <p>Cambia el nombre del Word en "Letra y Acordes"${resto ? ` (${esc(resto)} queda igual)` : ''}. La canción sigue en sus reuniones y su historial. El Word anterior va a la papelera del Drive (30 días).${ADMIN.rol === 'admin' ? ' El dueño recibe un aviso.' : ''}${cw.length ? ' Ojo, el Word cambia además en: ' + esc(cw.join(' ')) : ''}</p>
+    <p>Cambia el nombre del Word en "Letra y Acordes"${resto ? ` (${esc(resto)} queda igual)` : ''}. La canción sigue en sus reuniones y su historial.${ADMIN.rol === 'admin' ? ' El dueño recibe un aviso.' : ''}${cw.length ? ' Ojo, el Word cambia además en: ' + esc(cw.join(' ')) : ''}</p>
     <label class="acn">Nombre<input id="rn-v" value="${esc(antes)}" maxlength="120" autocomplete="off"></label>
     <p class="err" id="rn-err" role="alert" hidden></p>
     <button type="button" class="ok primary" id="rn-ok">Guardar</button>
@@ -1650,7 +1650,7 @@ function editarConCarga(s) {
 /** Guardar en el Word (Dueño y Administrador; el Dueño recibe un aviso si fue un Administrador) o sugerir el cambio (Usuario). */
 function guardarEdicion(s) {
   const z = $('#edz'), adm = esAdmin(), n = Object.keys(view.edW).length, cw = cambiosAlGuardar(lineasConCambios(s, view.edW));
-  z.innerHTML = adm ? confirmHTML(`¿Guardar ${n === 1 ? 'el cambio' : `los ${n} cambios`} en el Word? El Word anterior va a la papelera del Drive (se puede recuperar durante 30 días).${ADMIN.rol === 'admin' ? ' El dueño recibe un aviso.' : ''}${cw.length ? ' Ojo, el Word cambia además en: ' + cw.join(' ') : ''}`, 'Sí, guardar')
+  z.innerHTML = adm ? confirmHTML(`¿Guardar ${n === 1 ? 'el cambio' : `los ${n} cambios`} en el Word?${ADMIN.rol === 'admin' ? ' El dueño recibe un aviso.' : ''}${cw.length ? ' Ojo, el Word cambia además en: ' + cw.join(' ') : ''}`, 'Sí, guardar')
     : `<div class="askf confirm" role="alertdialog" aria-label="Sugerir cambio"><p class="cq">Un administrador revisa tu sugerencia antes de cambiar la canción. ¿Querés agregar un comentario? (opcional)</p>
       <textarea id="sgn" rows="2" maxlength="300" placeholder="Por ejemplo: en el coro el acorde es Em"></textarea>
       <div class="cbtn"><button type="button" class="neutro" id="n">Cancelar</button><button type="button" class="primary" id="y">Sugerir cambio</button></div></div>`;
@@ -3293,7 +3293,7 @@ function nombresPartes(L) {
 function guardarEditada(C, b, out) {
   const s = songBy(C.edita), adm = esAdmin(), lineas = armarCancion(C).song.lineas, cw = cambiosAlGuardar(lineas);
   if (!s) { out.innerHTML = '<p class="err">Esa canción ya no está en la lista.</p>'; return; }
-  out.innerHTML = adm ? confirmHTML(`¿Guardar los cambios en el Word? El Word anterior va a la papelera del Drive (se puede recuperar durante 30 días).${ADMIN.rol === 'admin' ? ' El dueño recibe un aviso.' : ''}${cw.length ? ' Ojo, el Word cambia además en: ' + cw.join(' ') : ''}`, 'Sí, guardar')
+  out.innerHTML = adm ? confirmHTML(`¿Guardar los cambios en el Word?${ADMIN.rol === 'admin' ? ' El dueño recibe un aviso.' : ''}${cw.length ? ' Ojo, el Word cambia además en: ' + cw.join(' ') : ''}`, 'Sí, guardar')
     : `<div class="askf confirm" role="alertdialog" aria-label="Sugerir cambio"><p class="cq">Un administrador revisa tu sugerencia antes de cambiar la canción. ¿Querés agregar un comentario? (opcional)</p>
       <textarea id="sgn" rows="2" maxlength="300" placeholder="Por ejemplo: la intro es /Bsus2/"></textarea>
       <div class="cbtn"><button type="button" class="neutro" id="n">Cancelar</button><button type="button" class="primary" id="y">Sugerir cambio</button></div></div>`;

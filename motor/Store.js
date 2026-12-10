@@ -163,6 +163,7 @@ function reuniones_(ig) {
 // ---------- Escrituras (siempre dentro de un lock) ----------
 function conLock_(fn) {
   const lock = LockService.getScriptLock();
+  if (lock.hasLock()) return fn();                   // reentrante (guardarEnWord_ dentro de renombrar/resolver)
   if (!lock.tryLock(20000)) throw apiError_('El servidor está ocupado. Probá de nuevo en unos segundos.', 'ocupado');
   try { return fn(); } finally { lock.releaseLock(); }
 }

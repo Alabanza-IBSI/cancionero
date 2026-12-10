@@ -76,10 +76,15 @@ function wordDeCancion_(ig, id) {
   return { file, nombre: file.getName(), estado, datos };
 }
 
-/** Guarda las líneas en el Word de la canción (reemplaza el archivo). Devuelve la canción nueva (con datos). */
+/**
+ * Guarda las líneas en el Word de la canción: una versión nueva del MISMO archivo (mismo id, mismo "Abrir" de la
+ * planilla, historial de versiones del Drive; v204, servicio avanzado Drive v3). Devuelve la canción nueva (con datos).
+ * Lo lento (armar el .docx y subirlo) va SIN el candado general; los JSON del motor, con el candado (conLock_ es
+ * reentrante: si quien llama ya lo tiene, se usa ese).
+ */
 function guardarEnWord_(ig, id, lineas, nombreNuevo) {
   if (!ig.letrasId) throw apiError_('Falta configurar la carpeta "Letra y Acordes" de esta iglesia.', 'config');
-  const w = wordDeCancion_(ig, id), { file, estado, datos } = w, nombre = nombreNuevo || w.nombre;
+  const w = wordDeCancion_(ig, id), { file, estado } = w, nombre = nombreNuevo || w.nombre, fid = file.getId();
   const viejo = estado.canciones && estado.canciones[id];
   const tono = (/\[([^\]]+)\]\s*(?:\.docx)?$/i.exec(nombre) || [])[1] || (viejo && viejo.tono) || 'C';
   const titulo = nombre.replace(/\.docx$/i, '').replace(/\s*\[[^\]]*\]\s*$/, '').trim();
@@ -88,34 +93,29 @@ function guardarEnWord_(ig, id, lineas, nombreNuevo) {
   // Antes de tocar el Drive: el texto se vuelve a convertir; si no queda con letra, no se guarda nada.
   const prueba = convertirParrafos_(parrafosDe_(texto, neg));
   if (!prueba.lineas.some(l => l.t === 'pair' || l.t === 'ly' || l.t === 'mix')) throw apiError_('La canción quedó sin letra: no se guardó.', 'formato');
-  const carpeta = DriveApp.getFolderById(ig.letrasId);
-  const f = medir_('word-crear', () => carpeta.createFile(docxDe_(texto, nombre, neg)));
+  const r = cancionDe_(nombre, parrafosDe_(texto, neg), id, {}, []);
+  r.song.id = id;
+  let upd;
   try {
-    const r = cancionDe_(nombre, parrafosDe_(texto, neg), id, {}, []);
-    r.song.id = id;
+    const meta = medir_('word-subir', () => Drive.Files.update(nombre !== w.nombre ? { name: nombre } : {}, fid, docxDe_(texto, nombre, neg), { fields: 'id,modifiedTime', supportsAllDrives: true }));
+    upd = Date.parse(meta.modifiedTime) || Date.now();
+  } catch (e) { throw apiError_('No se pudo guardar el Word: ' + (e && e.message || e), 'word'); }
+  return conLock_(() => medir_('word-datos', () => {
+    const datos = datos_(ig), est = leerJson_(datos, 'import-estado.json', { archivos: {}, canciones: {} });
+    const v0 = est.canciones && est.canciones[id];
     // Lo que no sale del Word se conserva (título de la planilla, intérprete del nombre del archivo, estado).
-    if (viejo) { if (!nombreNuevo) r.song.titulo = viejo.titulo || r.song.titulo; if (viejo.interprete && !r.song.interprete) r.song.interprete = viejo.interprete; }
-    const fidViejo = Object.keys(estado.archivos).find(k => estado.archivos[k].id === id && !estado.archivos[k].error);
-    const prev = estado.archivos[fidViejo] || {};
-    delete estado.archivos[fidViejo];
-    estado.canciones[id] = r.song;
-    estado.archivos[f.getId()] = { upd: f.getLastUpdated().getTime(), v: CONV_V, nombre, id, enPlanilla: prev.enPlanilla, dudas: r.dudas, cambio: true };
-    escribirJson_(datos, 'import-estado.json', estado);
+    if (v0) { if (!nombreNuevo) r.song.titulo = v0.titulo || r.song.titulo; if (v0.interprete && !r.song.interprete) r.song.interprete = v0.interprete; }
+    const prev = est.archivos[fid] || {};
+    est.canciones[id] = r.song;
+    est.archivos[fid] = { upd, v: CONV_V, nombre, id, enPlanilla: prev.enPlanilla, dudas: r.dudas, cambio: true };
+    escribirJson_(datos, 'import-estado.json', est);
     escribirJson_(subcarpeta_(datos, 'canciones'), id + '.json', r.song);
     const todas = leerJson_(datos, 'cancionero.json', []).map(s => s.id === id ? r.song : s);
     escribirJson_(datos, 'cancionero.json', todas);
     cacheDel_(ck_(ig, 'cancionero'));
-    // El Word viejo, a la papelera (se recupera desde Drive durante 30 días).
-    try { file.setTrashed(true); } catch (e) { /* queda duplicado; la próxima importación lo muestra */ }
-    // El Word nuevo tiene otro id: el "Abrir" de la planilla (solo PRUEBA escribe en la planilla) pasa al nuevo.
-    if (ig.prueba) try { abrirAlWordNuevo_(ig, fidViejo, f.getId()); } catch (e) { agregarAviso_(ig, { que: 'planilla', cancion: id, titulo: r.song.titulo, campos: ['Abrir'], error: String(e && e.message || e).slice(0, 200) }); }
     anotarNovedad_(ig, id, 'actualizada');
     return conDatos_(r.song, leerJson_(datos, 'datos-canciones.json', {}));
-  } catch (e) {
-    try { f.setTrashed(true); } catch (e2) {}
-    if (e && e.api) throw e;
-    throw apiError_('No se pudo guardar el Word: ' + (e && e.message || e), 'word');
-  }
+  }));
 }
 
 /** "Digno (Elevation) [C].docx" → { base: "Digno (Elevation)", resto: " [C].docx" }: lo que se puede renombrar y lo que queda. */
@@ -155,8 +155,8 @@ function editarCancion_(ig, t, rol, id, lineas, nota) {
   if (!s) throw apiError_('No existe esa canción.', 'no-existe');
   const L = lineasValidas_(lineas);
   if (rol === 'duenio' || rol === 'admin') {
-    const cancion = guardarEnWord_(ig, id, L);
-    if (rol === 'admin') agregarAviso_(ig, { quien: t.email, que: 'letra', cancion: id, titulo: s.titulo });
+    const cancion = guardarEnWord_(ig, id, L);   // toma el candado solo para los JSON
+    if (rol === 'admin') conLock_(() => agregarAviso_(ig, { quien: t.email, que: 'letra', cancion: id, titulo: s.titulo }));
     return { guardada: true, cancion };
   }
   const S = sugerencias_(ig), hora = Date.now() - 3600000;
@@ -164,8 +164,7 @@ function editarCancion_(ig, t, rol, id, lineas, nota) {
   if (S.filter(x => x.estado === 'pendiente').length >= LIM_SUG_.total) throw apiError_('Hay demasiadas sugerencias esperando revisión.', 'limite');
   const sg = { id: 'g-' + Utilities.getUuid().slice(0, 8), cancion: id, titulo: s.titulo, email: t.email, nombre: t.nombre || '', fecha: new Date().toISOString(),
     estado: 'pendiente', nota: String(nota || '').trim().slice(0, 300), lineas: L };
-  S.unshift(sg); if (S.length > 500) S.length = 500;
-  escribirJson_(datos_(ig), 'sugerencias.json', S);
+  conLock_(() => { const S2 = sugerencias_(ig); S2.unshift(sg); if (S2.length > 500) S2.length = 500; escribirJson_(datos_(ig), 'sugerencias.json', S2); });
   return { guardada: false, sugerencia: sg.id };
 }
 
