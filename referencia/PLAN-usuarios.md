@@ -81,6 +81,7 @@ Revisión independiente: se mandó a Codex (claudex-loop) y volvió **BLOCKED**:
 **Riesgo:** bajo. Choca con: el ajuste automático del tamaño de letra, deslizar para pasar de canción, el pedal y el pie nuevo. Se prueba con todos. (Nota: la memoria del proyecto dice que antes se decidió **no** hacer autoscroll; ahora lo pedís, se respeta lo nuevo.)
 
 ### 7. Diagrama del acorde
+**Hecho (v197, 10-12-2026):** hojita al tocar un acorde en Músico, Piano / Guitarra / Bajo, instrumento de la reunión → perfil → piano. Inventario en `referencia/acordes-inventario.md`.
 **Cómo:** tocar un acorde abre una hojita con el diagrama:
 - **Piano:** teclado de 2 octavas con las teclas del acorde marcadas (se calcula de las notas, no hace falta tabla).
 - **Guitarra:** forma más común (tabla de posiciones abiertas y con cejilla por tipo de acorde: mayor, menor, 7, maj7, m7, sus2, sus4, add9, dim, aug, con bajo /X).

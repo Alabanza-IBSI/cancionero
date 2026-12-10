@@ -996,3 +996,34 @@ body.autoon .sheet { padding-bottom: 72px; }
 .snav .autop.en-nav span { min-width: 10px; padding: 0 1px; }
 .snav:has(.autop) { gap: 4px; }
 .snav:has(.autop) .nx { padding: 0 8px; gap: 5px; }
+
+/* Diagrama del acorde (fase 7, v197). Mano izquierda: color del acorde; mano derecha: color principal. */
+.lines:not(.singer):not(.editando) .sg > b, .lines:not(.singer):not(.editando) .ch, .lines:not(.singer):not(.editando) .mix { cursor: pointer; }
+.tsheet.acd h3 { font: 700 26px var(--f-key, inherit); color: var(--ch); margin-bottom: 0; }
+.acd-notas { color: var(--mute); margin: 2px 0 10px; }
+.acd-seg { display: flex; gap: 4px; margin-bottom: 12px; }
+.acd-seg button { flex: 1; min-height: 40px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-weight: 600; }
+.acd-seg button[aria-pressed="true"] { background: var(--acc); color: var(--on-acc); border-color: var(--acc); }
+.acd-dib { min-height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.acd-dib svg { display: block; width: 100%; max-width: 360px; height: auto; }
+.acd-guit { max-width: 200px !important; }
+.acd-gw { display: flex; align-items: center; gap: 8px; width: 100%; justify-content: center; }
+.acd-gw button { width: 40px; height: 40px; border-radius: 999px; border: 0; background: var(--acc-soft); color: var(--acc); font-size: 22px; flex: none; }
+.acd-gw button:disabled { opacity: .3; }
+.acd-ley { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; font-size: var(--fs-sm); color: var(--mute); margin: 8px 0 0; }
+.acd-ley span { display: inline-block; width: 12px; height: 12px; border-radius: 999px; }
+.acd-bl { fill: #fff; stroke: var(--line); }
+.acd-bl.on { fill: #fff; }
+.acd-ne { fill: #1d2236; }
+.acd-mi, circle.acd-mi { fill: var(--ch); background: var(--ch); }
+.acd-md, circle.acd-md { fill: var(--sec); background: var(--sec); }
+.acd-t { fill: #fff; font: 700 9px sans-serif; text-anchor: middle; }
+.acd-tr { stroke: var(--mute); stroke-width: 1.2; } .acd-tr.cejuela { stroke: var(--ink); stroke-width: 4; }
+.acd-cu { stroke: var(--mute); stroke-width: 1.2; }
+.acd-cn { fill: var(--mute); font: 600 12px sans-serif; }
+.acd-ref { fill: var(--line); }
+.acd-fuerte, circle.acd-fuerte { fill: var(--ch); background: var(--ch); }
+.acd-suave, circle.acd-suave { fill: none; stroke: var(--ch); stroke-width: 2; background: none; box-shadow: inset 0 0 0 2px var(--ch); }
+.acd-cej { fill: var(--ch); }
+.acd-aire { fill: none; stroke: var(--ink); stroke-width: 1.6; }
+.acd-x { fill: var(--mute); font: 600 14px sans-serif; text-anchor: middle; }

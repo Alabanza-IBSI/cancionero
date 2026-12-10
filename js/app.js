@@ -9,6 +9,7 @@ import { lineasATexto, textoALineas, chordy, juntarAcordes, cambiosAlGuardar } f
 import { prepare, blocksOf, contenidoDe, SUBA, defArr, isDefArr, mismoOrden, variantesDe, blockText, norm, base, rOf, labOf, summary, historyOf, search, fmt, isoOf } from './songs.js';
 import { CONSERVA, OCULTAS, TITULOS } from './grupos.js';
 import { VISTA_CANCIONES, VISTA_REUNION } from './vista-tema.js';
+import { leerAcorde, notasDe, guitarra, svgPiano, svgBajo, svgGuitarra, instrumentoDe } from './acordes.js';
 import { partirCancion } from './pegar.js';
 import { limpiarSitio } from './limpiar.js';
 
@@ -149,6 +150,83 @@ document.addEventListener('click', e => {
   w.querySelectorAll('.vars a').forEach(a => a.addEventListener('click', () => setTimeout(cerrar, 50)));
   w.querySelector('.vars a').focus({ preventScroll: true });
   abrirHoja(w);
+});
+// ---------- Diagrama del acorde (fase 7, v197) ----------
+// En Músico, tocar un acorde abre una hojita con el diagrama. Instrumento: el que la persona toca en la banda de esa reunión,
+// si no el de su perfil, si no piano; los botones Piano · Guitarra · Bajo lo cambian (se recuerda por reunión, en el teléfono).
+const DEG_I = { I: 0, II: 2, III: 4, IV: 5, V: 7, VI: 9, VII: 11 };
+/** Acorde tal como se ve (C, Do o grados) → en letras, para leerlo. */
+function acordeEnLetras(t, kd) {
+  if (P.not !== 2) return t;
+  const ton = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'], k0 = (leerAcorde(kd.replace(/m$/, '')) || { raiz: 0 }).raiz;
+  const g = (acc, d) => ton[(k0 + DEG_I[d.toUpperCase()] + (acc === 'b' ? 11 : acc === '#' ? 1 : 0)) % 12];
+  return t.replace(/^([b#]?)(VII|VI|IV|V|III|II|I|vii|vi|iv|v|iii|ii|i)/, (m, a, d) => g(a, d) + (d === d.toLowerCase() ? 'm' : ''))
+    .replace(/\/([b#]?)(VII|VI|IV|V|III|II|I)$/, (m, a, d) => '/' + g(a, d));
+}
+let MI_CUENTA = '';   // id de cuenta en la banda (como cuentaId_ del motor: SHA-256 de "iglesia:email", 12 hex)
+async function miCuenta() {
+  if (DEMO || !ADMIN || !ADMIN.email || !crypto.subtle || !ds.c) return '';
+  if (MI_CUENTA) return MI_CUENTA;
+  try { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ds.c + ':' + ADMIN.email.trim().toLowerCase()));
+    MI_CUENTA = [...new Uint8Array(d)].slice(0, 6).map(b => b.toString(16).padStart(2, '0')).join(''); } catch (e) {}
+  return MI_CUENTA;
+}
+const DIAG_K = 'cancionero-diagrama';
+async function instrumentoDiagrama(r) {
+  try { const o = JSON.parse(localStorage.getItem(DIAG_K) || '{}')[r ? r.id : '']; if (o) return o; } catch (e) {}
+  const c = r && r.banda ? await miCuenta() : '';
+  const yo = c && r.banda.find(x => x.c === c);
+  const de = L => (L || []).map(instrumentoDe).find(Boolean);
+  return (yo && de(yo.i)) || de(CTA && CTA.perfil && CTA.perfil.instrumentos) || 'piano';
+}
+function hojaAcorde(txt, kd, r) {
+  const a = leerAcorde(acordeEnLetras(txt, kd)); if (!a) { toast('No conozco ese acorde.'); return; }
+  const w = document.createElement('div'); w.className = 'tsheetw';
+  w.innerHTML = `<div class="veil"></div><div class="tsheet acd" role="dialog" aria-modal="true" aria-labelledby="acd-t"><div class="bar"></div>
+    <h3 id="acd-t">${esc(txt)}</h3><p class="acd-notas">${esc(notasDe(a).join(' – '))}</p>
+    <div class="seg acd-seg" role="group" aria-label="Instrumento">${['piano', 'guitarra', 'bajo'].map(i => `<button type="button" data-ins="${i}">${i[0].toUpperCase() + i.slice(1)}</button>`).join('')}</div>
+    <div class="acd-dib"></div>
+    <button type="button" class="ok">Cerrar</button></div>`;
+  app.append(w);
+  const dib = w.querySelector('.acd-dib'); let pos = 0;
+  const pintar = ins => {
+    w.querySelectorAll('[data-ins]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ins === ins));
+    if (ins === 'piano') dib.innerHTML = svgPiano(a) + '<p class="acd-ley"><span class="acd-mi"></span>Mano izquierda <span class="acd-md"></span>Mano derecha</p>';
+    else if (ins === 'bajo') dib.innerHTML = svgBajo(a) + '<p class="acd-ley"><span class="acd-fuerte"></span>Bajo <span class="acd-suave"></span>Otras notas del acorde</p>';
+    else { const g = guitarra(a);
+      if (!g) { dib.innerHTML = '<p class="hint">No tengo la posición de guitarra: tocá estas notas.</p>'; return; }
+      pos = Math.min(pos, g.pos.length - 1);
+      dib.innerHTML = `<div class="acd-gw">${g.pos.length > 1 ? `<button type="button" class="acd-pv" aria-label="Posición anterior"${pos ? '' : ' disabled'}>‹</button>` : ''}${svgGuitarra(g.pos[pos])}${g.pos.length > 1 ? `<button type="button" class="acd-nx" aria-label="Posición siguiente"${pos < g.pos.length - 1 ? '' : ' disabled'}>›</button>` : ''}</div>`
+        + `<p class="acd-ley">${g.pos.length > 1 ? `Posición ${pos + 1} de ${g.pos.length}` : ''}${g.bajoAparte ? `${g.pos.length > 1 ? ' · ' : ''}Bajo en ${esc(g.bajoAparte)}` : ''}</p>`;
+      const mv = d => { pos += d; pintar('guitarra'); };
+      dib.querySelector('.acd-pv') && (dib.querySelector('.acd-pv').onclick = () => mv(-1));
+      dib.querySelector('.acd-nx') && (dib.querySelector('.acd-nx').onclick = () => mv(1)); }
+  };
+  w.querySelectorAll('[data-ins]').forEach(b => b.onclick = () => {
+    try { const o = JSON.parse(localStorage.getItem(DIAG_K) || '{}'); o[r ? r.id : ''] = b.dataset.ins; localStorage.setItem(DIAG_K, JSON.stringify(o)); } catch (e) {}
+    pintar(b.dataset.ins); });
+  const cerrar = () => { cerrarHoja(w); document.removeEventListener('keydown', tecla); };
+  const tecla = ev => { if (ev.key === 'Escape') cerrar(); };
+  document.addEventListener('keydown', tecla);
+  w.querySelector('.veil').onclick = cerrar; w.querySelector('.ok').onclick = cerrar;
+  pintar('piano'); instrumentoDiagrama(r).then(pintar);
+  abrirHoja(w);
+}
+// Acorde tocado: sobre la letra (.sg b) o en un renglón de acordes (.ch / .mix: la palabra bajo el dedo).
+function acordeTocado(e) {
+  const b = e.target.closest('.sg > b'); if (b) return b.textContent.trim();
+  const d = e.target.closest('.ch, .mix'); if (!d) return '';
+  const rg = document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : null;
+  const pz = rg ? { n: rg.startContainer, o: rg.startOffset } : document.caretPositionFromPoint ? (p => p && { n: p.offsetNode, o: p.offset })(document.caretPositionFromPoint(e.clientX, e.clientY)) : null;
+  if (!pz || pz.n.nodeType !== 3) return '';
+  const t = pz.n.textContent, sep = /[\s|\-–]/; let i = pz.o, j = pz.o;
+  while (i > 0 && !sep.test(t[i - 1])) i--; while (j < t.length && !sep.test(t[j])) j++;
+  return t.slice(i, j).replace(/^[([{/]+|[)\]}/,.]+$/g, '');
+}
+document.addEventListener('click', e => {
+  if (!view.song || view.mode !== 'm' || !e.target.closest('.sheet .lines:not(.singer):not(.editando)')) return;
+  const t = acordeTocado(e); if (!t || !leerAcorde(acordeEnLetras(t, keyAt(view.song, view.shift)))) return;
+  hojaAcorde(t, keyAt(view.song, view.shift), view.ctx && view.ctx.ses);
 });
 // Logos de YouTube y Spotify (sus colores en --yt / --sp de css/app.css).
 const LOGO = {
