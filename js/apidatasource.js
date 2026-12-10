@@ -61,13 +61,41 @@ export class ApiDataSource {
   // fresco: el motor vuelve a leer la planilla en ese momento, sin su caché de 10 minutos ("Actualizar").
   async getSongs(fresco) {
     if (this.songs) return this.songs;
-    this.songs = await this._get('canciones', fresco ? { fresco: 1 } : {});
+    this.songs = await this._pieza('canciones', fresco);
     if (this.online) { this.updatedAt = Date.now(); this._write('at', this.updatedAt); }
     return this.songs;
   }
-  getRegistro() { return this._get('historial'); }
-  getPersonas() { return this._get('personas'); }
-  listReuniones() { return this._get('reuniones'); }
+  getRegistro() { return this._pieza('historial'); }
+  getPersonas() { return this._pieza('personas'); }
+  listReuniones() { return this._pieza('reuniones'); }
+
+  // Un solo pedido para todas las lecturas (v181, a=todo). Cada vuelta (abrir, por detrás, Actualizar) pide cada parte
+  // una vez: si una parte ya se usó de este pedido, sale uno nuevo. Motor viejo sin a=todo: una por una, como antes.
+  async _pieza(k, fresco) {
+    if (!this._L || fresco || this._L.usado.has(k)) this._L = { p: this._todo(fresco), usado: new Set() };
+    this._L.usado.add(k);
+    const d = await this._L.p;
+    if (d === null) return this._get(k, fresco ? { fresco: 1 } : {});
+    if (d === 'sin-red') {
+      const cached = this._read(k, undefined);
+      if (cached === undefined) throw new Error('Sin conexión y sin datos guardados en este teléfono.');
+      return cached;
+    }
+    return d[k];
+  }
+  async _todo(fresco) {
+    const q = new URLSearchParams({ iglesia: this.c, a: 'todo', ...(fresco ? { fresco: 1 } : {}) });
+    let j;
+    try { const r = await fetch(this.url + '?' + q, { redirect: 'follow' }); j = await r.json(); }
+    catch (e) { this.online = false; return 'sin-red'; }
+    if (!j.ok) { if (j.code === 'accion') return null; throw Object.assign(new Error(j.error), { code: j.code, server: true }); }
+    this.online = true;
+    for (const k of ['info', 'canciones', 'historial', 'reuniones', 'personas']) {
+      const s = JSON.stringify(j.data[k]);
+      try { if (localStorage.getItem(this.P + k) !== s) { this.cambio = true; localStorage.setItem(this.P + k, s); } } catch (x) { this.cambio = true; }
+    }
+    return j.data;
+  }
 
   // Los nombres nuevos se agregan en el servidor al guardar la reunión.
   async addPersona(n) { return String(n || '').trim(); }
@@ -129,7 +157,7 @@ export class ApiDataSource {
   publicar(idToken, carga) { return this._post('publicar', { idToken, ...carga }); }
   registrarUso(id, clave) { return this._post('registrarUso', { id, clave }); }
 
-  info() { return this._get('info'); }
+  info() { return this._pieza('info'); }
   /** Admin: convierte los Word de Drive (por tandas de ~4,5 min; repetir hasta completo). */
   async importar(idToken) {
     this.escrituras++;

@@ -2395,7 +2395,7 @@ const guardarAdmin = () => { try { localStorage.setItem(ADM_KEY, JSON.stringify(
 // es admin"); la llave solo se pierde con 'sesion-cerrada' o "Cerrar sesión" (forzar = true).
 const setAdmin = (tok, forzar) => {
   if (!tok) { if (ADMIN && ADMIN.llave && !forzar) return;
-    ADMIN = null; try { localStorage.removeItem(ADM_KEY); localStorage.removeItem('cancionero.cuentas'); localStorage.removeItem('cancionero.mias'); localStorage.removeItem(CTA_K); } catch (e) {} CTA = {}; CTA_P = null;
+    ADMIN = null; try { localStorage.removeItem(ADM_KEY); localStorage.removeItem('cancionero.cuentas'); localStorage.removeItem('cancionero.mias'); localStorage.removeItem(CTA_K); Object.keys(localStorage).filter(k => k.startsWith('cancionero.v:')).forEach(k => localStorage.removeItem(k)); } catch (e) {} CTA = {}; CTA_P = null;
     try { MIAS = []; MIAS_PEDIDAS = false; } catch (e) {} MI_H = ''; return; }   // las cargas propias se vuelven a pedir al ingresar
   const j = jwtDe(tok); ADMIN = { token: tok, email: j.email || '', exp: j.exp || 0 };
   guardarAdmin(); calcularMiHash();
@@ -2420,6 +2420,16 @@ migrarSesion();
 addEventListener('sesion-cerrada', () => { if (!ADMIN || !ADMIN.llave) return; setAdmin(null, true);
   toast('Tu sesión se cerró. Entrá de nuevo desde Ajustes.'); if (document.body.dataset.screen === 'ajustes') settings(); });
 // Al abrir con conexión (y al volver la conexión) se revisa la sesión y el rol con el motor, sin esperar.
+// Lo guardado en el teléfono al instante y lo nuevo por detrás (v181): Revisiones, Mis canciones cargadas y pedidos de
+// links. pintar(d) solo se vuelve a llamar si lo nuevo es distinto. Se borra al cerrar sesión (claves "cancionero.v:").
+function alInstante(k, pedir, pintar, error) {
+  const K = 'cancionero.v:' + k + ':' + (ADMIN ? ADMIN.email : '');
+  let viejo = null; try { viejo = JSON.parse(localStorage.getItem(K)); } catch (e) {}
+  if (viejo != null) pintar(viejo);
+  return pedir().then(d => { const s = JSON.stringify(d);
+    if (s !== JSON.stringify(viejo)) { try { localStorage.setItem(K, s); } catch (e) {} viejo = d; pintar(d); } return d; })
+    .catch(x => { if (viejo == null) error(x); });
+}
 // ---------- Datos de la cuenta (v180) ----------
 // Rol, perfil, revisiones, avisos y sesiones abiertas llegan en UN pedido al motor (a=cuenta) y se guardan en el
 // teléfono: Ajustes muestra al instante lo último guardado y lo actualiza por detrás. Pedidos seguidos (abrir la app,
@@ -2828,8 +2838,8 @@ function revisiones() {
         catch (x) { e.target.disabled = false; if (x.code === 'admin') setAdmin(null); err(x.message); } };
     });
   };
-  const recargar = () => ds.revisiones(ADMIN.token).then(r => { if (document.body.dataset.screen === 'revisiones') pintar(r); })
-    .catch(x => { if (x.code === 'admin') setAdmin(null); box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
+  const recargar = () => alInstante('revisiones', () => ds.revisiones(ADMIN.token), r => { if (document.body.dataset.screen === 'revisiones') pintar(r); },
+    x => { if (x.code === 'admin') setAdmin(null); box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
   recargar();
 }
 /** Qué cambia una sugerencia: el texto de la canción (como en el Word) renglón por renglón; lo quitado tachado, lo nuevo resaltado. */
@@ -2878,19 +2888,19 @@ function activarPedidosLink(root, attr, L, recargar, err) {
 }
 function misPedidosLinkUI() {
   const box = $('#mpl'); if (!box || !ds.misPedidosLink) return;
-  const recargar = () => ds.misPedidosLink(ADMIN.token).then(L => {
+  const recargar = () => alInstante('pedidosLink', () => ds.misPedidosLink(ADMIN.token), L => { if (!$('#mpl')) return;
     box.innerHTML = L.length ? `<h3 class="ctah">Pedidos sobre tus links (${L.length})</h3><ul class="ctas avs">${L.map(p => pedidoLinkHTML(p, 'ml')).join('')}</ul><p class="err" id="mle" role="alert"></p>` : '';
     activarPedidosLink(box, 'ml', L, recargar, m => { const e = $('#mle'); if (e) e.textContent = m; });
-  }).catch(() => { box.innerHTML = ''; });
+  }, () => { box.innerHTML = ''; });
   recargar();
 }
 function misCargasUI() {
   const box = $('#mcs'); if (!box || !ds.misCargasDetalle) return;
-  ds.misCargasDetalle(ADMIN.token).then(L => {
+  alInstante('mias', () => ds.misCargasDetalle(ADMIN.token), L => { if (!$('#mcs')) return;
     box.innerHTML = L.length ? `<ul class="ctas">${L.map(c => `<li><div class="ctan"><b>${esc(c.titulo)}</b>
       <span>${esc(ESTADO_MIA[c.estado] || c.estado)}${c.estado === 'rechazada' && c.rechazo ? ': «' + esc(c.rechazo) + '»' : ''} · ${esc(fechaHora(c.fecha))}</span></div></li>`).join('')}</ul>`
       : '<p class="hint">Todavía no cargaste canciones.</p>';
-  }).catch(x => { box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
+  }, x => { box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
 }
 
 // ---------- Avisos (solo Dueño, SPEC §13.5, fase 3) ----------

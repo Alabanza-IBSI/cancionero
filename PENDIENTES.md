@@ -31,7 +31,9 @@ Estado al 08-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibs
 
 ### Tiempos de Ajustes (10-12, v180, motor de PRUEBA @90)
 - Hecho: un solo pedido al motor (a=cuenta) con rol, perfil, revisiones, avisos y sesiones; se guarda en el teléfono y Ajustes se ve al instante. Guardar perfil y marcar admin no esperan al motor.
-- Demoras que quedan (sin arreglar): al abrir la app, 5 pedidos de lectura por separado (info, canciones, reuniones, historial, personas) y canciones pesa ~126 KB comprimido; Revisiones pendientes no guarda nada en el teléfono (espera al motor cada vez); Mis canciones cargadas y mis pedidos de links (Usuario) igual; 4 hojas de letras de Google (2 de la app y 2 de los temas) frenan el primer dibujo; el ingreso de Google (GSI) se baja recién al abrir Ajustes sin sesión.
+- v181 (motor de PRUEBA @91): las 5 lecturas del arranque en un pedido (a=todo); Revisiones, Mis canciones cargadas y pedidos de links al instante desde el teléfono; las letras de Google de la app ya no frenan el primer dibujo.
+- Queda: canciones pesa ~126 KB comprimido; el ingreso de Google (GSI) se baja recién al abrir Ajustes sin sesión.
+- **Al pasar a estable: subir también el motor estable.** La app de desarrollo necesita el motor @91 o más nuevo (a=cuenta desde @90, a=todo desde @91). Con un motor más viejo, las lecturas siguen andando (vuelven a pedirse una por una), pero Mi perfil y Sesiones abiertas no cargan.
 
 ### Prototipos de diseño (07-12, en pausa)
 - Rama `prototipos-diseno` (también en GitHub): Atril, Vitral, Cuaderno, Atril v2 y App actual v2, con capturas; los generadores en `prototipos-diseno/generadores/`. Atril, Vitral y Cuaderno publicados en `cancionero-prueba/prototipos/`. No borrar: Lautaro los quiere retomar.
