@@ -23,7 +23,7 @@ function sesionesLeer_(ig) {
 function sesionesGuardar_(ig, L) {
   const ahora = Date.now();
   L = L.filter(s => !vencida_(s, ahora));           // las vencidas se limpian al guardar
-  escribirJson_(datos_(ig), 'sesiones.json', L); cachePut_(ck_(ig, 'sesiones'), L); return L;
+  escribirJson_(datos_(ig), 'sesiones.json', L); cacheDel_(ck_(ig, 'sesiones')); return L;
 }
 function vencida_(s, ahora) {
   return ahora - Date.parse(s.uso) > SES_DIAS * DIA_MS || ahora - Date.parse(s.creada) > SES_TOPE_DIAS * DIA_MS;

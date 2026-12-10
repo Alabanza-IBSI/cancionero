@@ -33,7 +33,12 @@ Estado al 08-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibs
 - Hecho: un solo pedido al motor (a=cuenta) con rol, perfil, revisiones, avisos y sesiones; se guarda en el teléfono y Ajustes se ve al instante. Guardar perfil y marcar admin no esperan al motor.
 - v181 (motor de PRUEBA @91): las 5 lecturas del arranque en un pedido (a=todo); Revisiones, Mis canciones cargadas y pedidos de links al instante desde el teléfono; las letras de Google de la app ya no frenan el primer dibujo.
 - Queda: canciones pesa ~126 KB comprimido; el ingreso de Google (GSI) se baja recién al abrir Ajustes sin sesión.
-- **Al pasar a estable: subir también el motor estable.** La app de desarrollo necesita el motor @93 o más nuevo (a=cuenta desde @90, a=todo desde @91, banda desde @92, grupos de notas desde @93, conversor 19 desde @94, avisos desde @95, agrupado de 3 min desde @96). Con un motor más viejo, las lecturas siguen andando (vuelven a pedirse una por una), pero Mi perfil y Sesiones abiertas no cargan.
+- **Al pasar a estable: subir también el motor estable.** La app de desarrollo necesita el motor @93 o más nuevo (a=cuenta desde @90, a=todo desde @91, banda desde @92, grupos de notas desde @93, conversor 19 desde @94, avisos desde @95, agrupado de 3 min desde @96, banda en planilla y caché sin copias viejas desde @97). Con un motor más viejo, las lecturas siguen andando (vuelven a pedirse una por una), pero Mi perfil y Sesiones abiertas no cargan.
+
+### Datos al día entre dispositivos y banda en la planilla (10-12, v188, motor de PRUEBA @97)
+- Hecho: la app muestra lo nuevo del motor aunque al abrir pida la cuenta (antes lo descartaba con la sesión iniciada); F5 y "Actualizar" piden todo fresco. Motor: una lectura que se cruza con un guardado ya no deja la copia vieja en su caché (generación por clave), y `fresco` vale para todo.
+- Banda: columna "banda (JSON)" (11.ª) en la pestaña Reuniones; se agregó sola en PRUEBA al guardar. **La planilla de IBSI también va a necesitar esa columna** (el motor la agrega solo al guardar la primera reunión, cuando se pase a estable).
+- Revisado: en las fases 3, 4 y 5 no hay otro dato que viva solo durante el pedido o solo en el demo (perfiles, sesiones, avisos y la cola de notificaciones están en archivos de Datos).
 
 ### Notificaciones (10-12, v186, motor de PRUEBA @96; agrupado: 3 min sin cambios)
 - Hecho (PLAN-usuarios.md, fase 5). Falta: probar en Android e iPhone reales; que FCM entregue a iPhone no está comprobado (si falla, plan B Cloudflare Worker). Al pasar a estable: `FCM_SA` en el motor estable.

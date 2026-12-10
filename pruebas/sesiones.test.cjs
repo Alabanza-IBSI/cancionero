@@ -24,7 +24,7 @@ vm.createContext(ctx);
 vm.runInContext(`
   function apiError_(m, c) { const e = new Error(m); e.code = c; return e; }
   var F = {}; const ck_ = (ig, w) => ig.rootId + ':' + w;
-  function cacheGet_() { return null; } function cachePut_() {} function cacheDel_() {}
+  function cacheGet_() { return null; } function cachePut_() {} function cacheDel_() {} function cacheDel_() {}
   function datos_(ig) { return ig.rootId; }
   function leerJson_(d, n, def) { return F[d + '/' + n] ? JSON.parse(F[d + '/' + n]) : def; }
   function escribirJson_(d, n, v) { F[d + '/' + n] = JSON.stringify(v); }

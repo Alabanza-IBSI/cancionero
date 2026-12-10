@@ -6,6 +6,10 @@ import { ClaveError } from './datasource.js';
 
 const CLAVE_CODES = ['clave', 'bloqueo', 'formato', 'no-existe'];
 
+// Pedidos POST que no cambian canciones, reuniones, historial ni personas (v188): no cuentan como "escritura", así los
+// datos nuevos que llegan por detrás no se descartan (antes, a=cuenta al abrir con sesión hacía descartarlos siempre).
+const SIN_CAMBIO = new Set(['cuenta', 'miRol', 'perfil', 'guardarPerfil', 'sesiones', 'cerrarSesion', 'entrar', 'salir', 'verificarClave',
+  'revisiones', 'misCargas', 'cuentas', 'nombrarAdmin', 'avisos', 'avisosLeidos', 'pedidos', 'misPedidosLink', 'bandaOpciones', 'push']);
 const auth = c => c && typeof c === 'object' ? { idToken: c.idToken } : { clave: c };
 
 export class ApiDataSource {
@@ -44,7 +48,7 @@ export class ApiDataSource {
   }
 
   async _post(a, body) {
-    this.escrituras++;
+    if (!SIN_CAMBIO.has(a)) this.escrituras++;
     if (!navigator.onLine) throw new ClaveError('Para guardar cambios hace falta conexión.', 'offline');
     let j;
     try {

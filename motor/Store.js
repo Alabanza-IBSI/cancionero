@@ -5,9 +5,15 @@
 
 // ---------- Caché (CacheService con trozos de 90 KB) ----------
 const CACHE_TTL = 6 * 60 * 60;
+// Sin copias viejas (v188): una lectura que no encontró la caché anota la "generación" de esa clave; al guardar su
+// resultado, solo lo pone si nadie guardó mientras tanto (cacheDel_ cambia la generación). Antes, una lectura que
+// leía la planilla justo antes de un guardado dejaba en la caché la copia vieja por 6 horas.
+// FRESCO_ (a=todo&fresco=1, "Actualizar" y F5): no se usa la caché, se lee todo de nuevo.
+var FRESCO_ = false, GEN_LEIDA_ = {};
+const genDe_ = (c, key) => c.get(key + ':gen') || '0';
 function cacheGet_(key) {
-  const c = CacheService.getScriptCache(), head = c.get(key);
-  if (!head) return null;
+  const c = CacheService.getScriptCache(), head = FRESCO_ ? null : c.get(key);
+  if (!head) { GEN_LEIDA_[key] = genDe_(c, key); return null; }
   if (head.indexOf('chunks:') !== 0) return JSON.parse(head);
   const n = +head.slice(7), keys = []; for (let i = 0; i < n; i++) keys.push(key + ':' + i);
   const parts = c.getAll(keys), out = [];
@@ -16,12 +22,14 @@ function cacheGet_(key) {
 }
 function cachePut_(key, val) {
   const c = CacheService.getScriptCache(), s = JSON.stringify(val), size = 90000;
+  const g = GEN_LEIDA_[key]; delete GEN_LEIDA_[key];
+  if (genDe_(c, key) !== (g || '0')) return;   // alguien guardó mientras se leía: no se pone la copia vieja
   if (s.length < size) { c.put(key, s, CACHE_TTL); return; }
   const m = {}; let n = 0;
   for (let i = 0; i < s.length; i += size) m[key + ':' + (n++)] = s.slice(i, i + size);
   c.putAll(m, CACHE_TTL); c.put(key, 'chunks:' + n, CACHE_TTL);
 }
-function cacheDel_(key) { CacheService.getScriptCache().remove(key); }
+function cacheDel_(key) { const c = CacheService.getScriptCache(); c.put(key + ':gen', String(Date.now()) + Math.random().toString(36).slice(2, 6), CACHE_TTL); c.remove(key); }
 const ck_ = (ig, what) => 'v5:' + ig.rootId + ':' + what; // v5: reuniones con las partes al día (28-11-2026)
 
 // ---------- Datos/ ----------
@@ -113,7 +121,7 @@ function personas_(ig) {
 }
 
 // ---------- Reuniones (pestaña creada por el motor) ----------
-const REU_HEAD = ['id', 'nombre', 'fecha', 'director', 'clave (sal:hash)', 'canciones (JSON)', 'borrada', 'registrada', 'actualizada', 'historial admin (JSON)'];
+const REU_HEAD = ['id', 'nombre', 'fecha', 'director', 'clave (sal:hash)', 'canciones (JSON)', 'borrada', 'registrada', 'actualizada', 'historial admin (JSON)', 'banda (JSON)'];
 
 function hojaReuniones_(ss, crear) {
   let sh = ss.getSheetByName('Reuniones');
@@ -128,8 +136,10 @@ function filaAReunion_(r, i) {
   // Reuniones guardadas antes del arreglo: Hojas pudo haber convertido el nombre en fecha.
   const nombre = r[1] instanceof Date ? nombreDeFecha_(isoDe_(r[1]) || fecha) : String(r[1]);
   let historial = []; try { historial = JSON.parse(r[9] || '[]'); } catch (e) {}
-  return { _row: i + 2, id: String(r[0]), nombre, fecha, director: String(r[3]),
-           clave: String(r[4]), canciones, borrada: !!r[6], registrada: !!r[7], historial };
+  // Banda (fase 4, guardada en la planilla desde v188): [{ n, c, e, i }]; e (email) solo en el motor.
+  let banda = []; try { banda = JSON.parse(r[10] || '[]'); } catch (e) {}
+  return Object.assign({ _row: i + 2, id: String(r[0]), nombre, fecha, director: String(r[3]),
+           clave: String(r[4]), canciones, borrada: !!r[6], registrada: !!r[7], historial }, banda.length ? { banda } : {});
 }
 function reunionesTodas_(ig) {
   const sh = hojaReuniones_(planilla_(ig), false);
@@ -179,9 +189,9 @@ function agregarPersonas_(ig, nombres) {
 function guardarReunion_(ig, r) {
   respaldar_(ig);
   const sh = hojaReuniones_(planilla_(ig), true);
-  const fila = [r.id, r.nombre, r.fecha, r.director, r.clave, JSON.stringify(r.canciones || []), r.borrada ? new Date() : '', r.registrada ? 'sí' : '', new Date(), JSON.stringify(r.historial || [])];
+  const fila = [r.id, r.nombre, r.fecha, r.director, r.clave, JSON.stringify(r.canciones || []), r.borrada ? new Date() : '', r.registrada ? 'sí' : '', new Date(), JSON.stringify(r.historial || []), (r.banda || []).length ? JSON.stringify(r.banda) : ''];
   // Hojas creadas antes de la columna del historial: se agrega el encabezado.
-  if (sh.getLastColumn() < REU_HEAD.length) sh.getRange(1, REU_HEAD.length).setValue(REU_HEAD[REU_HEAD.length - 1]);
+  if (sh.getLastColumn() < REU_HEAD.length) for (let k = Math.max(sh.getLastColumn(), 9); k < REU_HEAD.length; k++) sh.getRange(1, k + 1).setValue(REU_HEAD[k]);
   // Texto plano ANTES de escribir: si no, Hojas convierte "2026-11-29" o "Domingo 29-11-2026" en fecha con hora.
   const fil = r._row || sh.getLastRow() + 1;
   sh.getRange(fil, 1, 1, 4).setNumberFormat('@');

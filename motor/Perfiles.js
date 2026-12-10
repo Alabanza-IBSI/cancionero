@@ -21,7 +21,7 @@ function guardarPerfil_(ig, email, nombreGoogle, b) {
   if (L.some(x => !INSTRUMENTOS_.includes(x))) throw apiError_('Instrumento inválido.', 'formato');
   const P = Object.assign({}, perfiles_(ig));
   P[email] = { nombre: nombre && nombre !== nombreGoogle ? nombre : '', instrumentos: INSTRUMENTOS_.filter(x => L.includes(x)), act: new Date().toISOString() };
-  escribirJson_(datos_(ig), 'perfiles.json', P); cachePut_(ck_(ig, 'perfiles'), P);
+  escribirJson_(datos_(ig), 'perfiles.json', P); cacheDel_(ck_(ig, 'perfiles'));
   return perfilDe_(ig, email, nombreGoogle);
 }
 /** La cuenta verificada con el nombre de su perfil (si lo cambió). */

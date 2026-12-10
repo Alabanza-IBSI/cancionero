@@ -3680,7 +3680,7 @@ document.addEventListener('touchend', e => {
 const ESQ_LISTA = `<div class="esq" aria-busy="true" aria-label="Cargando"><span class="esq-back"></span><span class="esq-tit"></span><span class="esq-buscar"></span>${'<span class="esq-fila"><i></i><i></i><b></b></span>'.repeat(9)}</div>`;
 /** Devuelve true si mostró lo guardado (y hay que pedir lo nuevo por detrás). */
 async function load(force) {
-  NUEVOS = null; CARGA++;
+  NUEVOS = null; CARGA++; ds.cambio = false;
   const g = !force && !DEMO && ds.guardado ? ds.guardado() : null;
   if (g) { aplicar(g.canciones, g.historial, g.reuniones, g.personas); return true; }
   if (CARGA === 1 && /^#\/(canciones|reuniones|historial)$/.test(location.hash)) app.innerHTML = ESQ_LISTA;
@@ -3691,9 +3691,11 @@ async function load(force) {
 // Datos nuevos que llegaron por detrás. Se descartan si mientras tanto se guardó algo (lo de la pantalla es más nuevo).
 // También se descartan si mientras tanto se tocó "Actualizar" (CARGA cambia): lo de esa carga es más nuevo.
 let NUEVOS = null, MANTENER = null, CARGA = 0;
-async function porDetras() {
-  const n = ds.escrituras, c = CARGA; ds.cambio = false;
-  let d; try { d = await traer(); } catch (e) { paintStatus(); return; }
+async function porDetras(fresco) {
+  // ds.cambio se pone en false en load(), antes de mostrar lo guardado: si el pedido que salió antes (info) ya trajo
+  // algo distinto, cuenta igual (v188).
+  const n = ds.escrituras, c = CARGA;
+  let d; try { d = await traer(fresco); } catch (e) { paintStatus(); return; }
   paintStatus();
   if (!ds.cambio || ds.escrituras !== n || CARGA !== c) return;
   NUEVOS = { d, n }; redibujar();
@@ -3743,7 +3745,8 @@ if (ds.info) {
   // Desde una notificación, a una reunión que no está en lo guardado (recién creada o cambiada): se esperan los datos nuevos.
   if (guardado && ABRIR_R && !sesBy(ABRIR_R)) { try { aplicar(...await traer()); guardado = false; } catch (e) {} }
   navInit(); paintStatus(); render();
-  if (guardado) porDetras();
+  // F5 (v188): primero lo normal (rápido) y después lo último del motor sin su caché (fresco, tarda más).
+  if (guardado) porDetras().then(() => { if (esRecarga()) { ds.cambio = false; return porDetras(true); } });
   // Sesión guardada de antes de los roles (v96): se pide el rol por detrás, así ✎ y lo de admin quedan bien.
   if (ADMIN && !ADMIN.rol && !DEMO) pedirRol().catch(() => {});
   if ('serviceWorker' in navigator) {

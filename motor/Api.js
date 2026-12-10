@@ -71,7 +71,7 @@ function doGet(e) {
       case 'personas': return personas_(ig);
       case 'reuniones': anotarPasadas_(ig); return reuniones_(ig);
       // Todo lo que la app lee al abrir, en un pedido (v181): antes eran 5 (cada uno ~1,3 s de arranque del motor).
-      case 'todo': anotarPasadas_(ig); return { info: { nombre: ig.nombre, version: ig.version || '1', prueba: !!ig.prueba, actualizado: ig.importado || null },
+      case 'todo': FRESCO_ = p.fresco === '1'; anotarPasadas_(ig); return { info: { nombre: ig.nombre, version: ig.version || '1', prueba: !!ig.prueba, actualizado: ig.importado || null },
         canciones: cancioneroConDatos_(ig, p.fresco === '1'), historial: registro_(ig), reuniones: reuniones_(ig), personas: personas_(ig) };
       default: throw apiError_('Acción desconocida.', 'accion');
     }
