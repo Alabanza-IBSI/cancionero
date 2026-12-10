@@ -2487,6 +2487,7 @@ function settings() {
   const st = ds.status();
   app.innerHTML = `<h2 class="title">Ajustes</h2>
     <p class="meta">${esc(INFO.nombre || (DEMO ? 'Modo demo' : ''))}${INFO.actualizado ? ' · canciones importadas el ' + esc(fmt(INFO.actualizado.slice(0, 10))) : ''}</p>
+    <section class="adm" id="pfs" hidden><h3>Mi perfil</h3><div id="pf"></div></section>
     ${seccionInstalar()}
     <section class="adm"><h3>Pantalla</h3><p class="hint">Solo en este dispositivo.</p>
       ${'wakeLock' in navigator ? `<label class="encd"><input type="checkbox" role="switch" id="encendida"${P.encendida ? ' checked' : ''}><span>Pantalla siempre encendida<small>Mientras la app esté abierta, el teléfono no se apaga solo.</small></span></label>` : ''}
@@ -2527,7 +2528,7 @@ function settings() {
     return; }
   const sesion = `<div class="sesion"><p class="hint">Ingresaste como <b>${esc(ADMIN.email)}</b> · ${esc(ROLES[ADMIN.rol] || ADMIN.rol)}</p><button type="button" id="out">Cerrar sesión</button></div>`;
   if (!esAdmin()) {
-    box.innerHTML = PERFIL_HTML + '<div id="mpl"></div><h3 class="ctah">Mis canciones cargadas</h3><div id="mcs"><p class="hint">Cargando…</p></div>' + sesion;
+    box.innerHTML = '<div id="mpl"></div><h3 class="ctah">Mis canciones cargadas</h3><div id="mcs"><p class="hint">Cargando…</p></div>' + sesion;
     perfilUI(); misCargasUI(); misPedidosLinkUI();
     $('#out').onclick = () => { cerrarSesionMia(); settings(); };
     return;
@@ -2538,9 +2539,9 @@ function settings() {
     <div id="res" role="status"></div>
     <button type="button" class="rvbtn" id="rvb">Revisiones pendientes${REV_N ? ` <span class="rvn">${REV_N}</span>` : ''}</button>
     ${ADMIN.rol === 'duenio' ? '<h3 class="ctah" id="avh">Avisos</h3><div id="avs"><p class="hint">Cargando…</p></div>' : ''}
-    ${ADMIN.rol === 'duenio' ? '<h3 class="ctah">Cuentas</h3><div id="ctas"><p class="hint">Cargando…</p></div>' : ''}
     ${ADMIN.rol === 'duenio' && ADMIN.llave ? '<h3 class="ctah">Sesiones abiertas</h3><div id="sess"><p class="hint">Cargando…</p></div>' : ''}
-    ${PERFIL_HTML}${sesion}`;
+    ${ADMIN.rol === 'duenio' ? '<h3 class="ctah">Cuentas</h3><div id="ctas"><p class="hint">Cargando…</p></div>' : ''}
+    ${sesion}`;
   perfilUI();
   $('#rvb').onclick = () => go('#/ajustes/revisiones');
   contarRevisiones(true);
@@ -2554,15 +2555,15 @@ function settings() {
 }
 
 // Mi perfil (fase 3, v174): nombre para mostrar e instrumentos; se guarda en el motor, por iglesia.
-const PERFIL_HTML = '<h3 class="ctah" id="pfh">Mi perfil</h3><div id="pf"><p class="hint">Cargando…</p></div>';
 function perfilUI() {
   const box = $('#pf'); if (!box) return;
+  $('#pfs').hidden = false; if (!box.innerHTML) box.innerHTML = '<p class="hint">Cargando…</p>';
   const pintar = p => {
     box.innerHTML = `<label class="acn pfn">Nombre en la app<input id="pfn" value="${esc(p.nombre)}" maxlength="40" autocomplete="name" placeholder="${esc(p.google)}"></label>
       <p class="hint">Así te ven los demás. Vacío: el de tu cuenta de Google${p.google ? ` (${esc(p.google)})` : ''}.</p>
       <fieldset class="inst"><legend>Qué tocás</legend><div class="instl">${p.opciones.map(o =>
         `<label class="ichip"><input type="checkbox" value="${esc(o)}"${p.instrumentos.includes(o) ? ' checked' : ''}><span>${esc(o)}</span></label>`).join('')}</div></fieldset>
-      <button type="button" class="primary" id="pfg">Guardar perfil</button><p class="err" id="pfe" role="alert"></p>`;
+      <button type="button" class="primary" id="pfg">Guardar</button><p class="err" id="pfe" role="alert"></p>`;
     $('#pfg').onclick = async () => {
       const b = $('#pfg'), e = $('#pfe'); b.disabled = true; e.textContent = '';
       try {
