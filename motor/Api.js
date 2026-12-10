@@ -24,6 +24,7 @@
 //   a=entrar         { idToken (Google), disp } → { llave, sid, email, nombre, rol }  (sesión de 60 días, Sesiones.js; idToken en el resto puede ser la llave)
 //   a=salir          { idToken: llave } · a=sesiones { idToken } (Dueño) · a=cerrarSesion { idToken, sid } (Dueño)
 //   a=cuentas        { idToken } → [{ email, nombre, rol, primera, ultima, cargadas }]  (solo Dueño; nombre del perfil si lo tiene)
+//   a=cuenta         { idToken, que: ['revisiones','avisos','sesiones'] } → { email, rol, sid?, perfil, revisiones?, avisos?, sesiones? }  (un solo pedido para Ajustes y al abrir)
 //   a=perfil         { idToken } → { nombre, instrumentos, opciones, google }  (Perfiles.js)
 //   a=guardarPerfil  { idToken, nombre, instrumentos } → igual que a=perfil
 //   a=nombrarAdmin   { idToken, email, admin: bool } → cuentas  (solo Dueño; el Dueño no se puede quitar)
@@ -157,6 +158,17 @@ function doPost(e) {
       case 'salir': if (esLlave_(b.idToken)) cerrarSesion_(ig, b.idToken); return true;
       case 'sesiones': verificarDuenio_(ig, b.idToken); return sesionesLista_(ig);
       case 'cerrarSesion': verificarDuenio_(ig, b.idToken); return cerrarSesionDe_(ig, b.sid);
+      // Todo lo de la cuenta en un pedido (v180): rol, perfil y, según el rol, revisiones, avisos y sesiones abiertas.
+      // Antes eran 4 o 5 pedidos (cada uno ~1,3 s de arranque del motor). que: ['revisiones', 'avisos', 'sesiones'].
+      case 'cuenta': { const t = verificarCuenta_(b.idToken), g = cuentaSinPerfil_(b.idToken), rol = rolDe_(ig, t.email);
+        conLock_(() => anotarCuenta_(ig, t.email, t.nombre));
+        const que = Array.isArray(b.que) ? b.que : [], adm = rol === 'duenio' || rol === 'admin';
+        const r = { email: t.email, rol, perfil: Object.assign({ opciones: INSTRUMENTOS_, google: g.nombre || '' }, perfilDe_(ig, t.email, g.nombre)) };
+        if (esLlave_(b.idToken)) r.sid = hashLlave_(b.idToken).slice(0, 12);
+        if (adm && que.includes('revisiones')) r.revisiones = { cargas: conNombres_(ig, revisiones_(ig)), pedidos: conNombres_(ig, pedidos_(ig).filter(p => !p.resuelto), 'quien'), sugerencias: conNombres_(ig, sugerenciasPendientes_(ig)) };
+        if (rol === 'duenio' && que.includes('avisos')) r.avisos = conNombres_(ig, avisos_(ig), 'quien');
+        if (rol === 'duenio' && que.includes('sesiones')) r.sesiones = sesionesLista_(ig);
+        return r; }
       case 'miRol': { const t = verificarCuenta_(b.idToken); conLock_(() => anotarCuenta_(ig, t.email, t.nombre)); return Object.assign({ email: t.email, rol: rolDe_(ig, t.email) }, esLlave_(b.idToken) ? { sid: hashLlave_(b.idToken).slice(0, 12) } : {}); }
       case 'borrarCancion': {
         // Dueño o Administrador; o quien la cargó, mientras siga sin revisar (01-12-2026).

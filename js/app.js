@@ -2395,7 +2395,7 @@ const guardarAdmin = () => { try { localStorage.setItem(ADM_KEY, JSON.stringify(
 // es admin"); la llave solo se pierde con 'sesion-cerrada' o "Cerrar sesión" (forzar = true).
 const setAdmin = (tok, forzar) => {
   if (!tok) { if (ADMIN && ADMIN.llave && !forzar) return;
-    ADMIN = null; try { localStorage.removeItem(ADM_KEY); localStorage.removeItem('cancionero.cuentas'); localStorage.removeItem('cancionero.mias'); } catch (e) {}
+    ADMIN = null; try { localStorage.removeItem(ADM_KEY); localStorage.removeItem('cancionero.cuentas'); localStorage.removeItem('cancionero.mias'); localStorage.removeItem(CTA_K); } catch (e) {} CTA = {}; CTA_P = null;
     try { MIAS = []; MIAS_PEDIDAS = false; } catch (e) {} MI_H = ''; return; }   // las cargas propias se vuelven a pedir al ingresar
   const j = jwtDe(tok); ADMIN = { token: tok, email: j.email || '', exp: j.exp || 0 };
   guardarAdmin(); calcularMiHash();
@@ -2420,8 +2420,32 @@ migrarSesion();
 addEventListener('sesion-cerrada', () => { if (!ADMIN || !ADMIN.llave) return; setAdmin(null, true);
   toast('Tu sesión se cerró. Entrá de nuevo desde Ajustes.'); if (document.body.dataset.screen === 'ajustes') settings(); });
 // Al abrir con conexión (y al volver la conexión) se revisa la sesión y el rol con el motor, sin esperar.
+// ---------- Datos de la cuenta (v180) ----------
+// Rol, perfil, revisiones, avisos y sesiones abiertas llegan en UN pedido al motor (a=cuenta) y se guardan en el
+// teléfono: Ajustes muestra al instante lo último guardado y lo actualiza por detrás. Pedidos seguidos (abrir la app,
+// Inicio, Ajustes) dentro de 30 s comparten el mismo pedido.
+const INSTRUMENTOS = ['Voz', 'Piano', 'Teclado', 'Guitarra acústica', 'Guitarra eléctrica', 'Bajo', 'Batería', 'Saxo', 'Trompeta', 'Otro'];
+const CTA_K = 'cancionero.cta';
+let CTA = (() => { try { return JSON.parse(localStorage.getItem(CTA_K)) || {}; } catch (e) { return {}; } })(), CTA_P = null, CTA_T = 0;
+const guardarCta = () => { try { localStorage.setItem(CTA_K, JSON.stringify(CTA)); } catch (e) {} };
+const ctaMia = () => ADMIN && CTA.email && CTA.email === ADMIN.email ? CTA : {};
+function datosCuenta(fuerza) {
+  if (!ADMIN || !ds.cuenta) return Promise.reject(new Error('Sin sesión.'));
+  if (!fuerza && CTA_P && Date.now() - CTA_T < 30000) return CTA_P;
+  CTA_T = Date.now();
+  const p = CTA_P = ds.cuenta(ADMIN.token, ['revisiones', 'avisos', 'sesiones']).then(x => {
+    if (!ADMIN) return x;
+    x.rolCambio = ADMIN.rol !== x.rol;
+    ADMIN.rol = x.rol; ADMIN.email = x.email || ADMIN.email; if (x.sid) ADMIN.sid = x.sid; if (x.perfil) ADMIN.nombre = x.perfil.nombre; guardarAdmin();
+    CTA = { email: ADMIN.email, perfil: x.perfil, avisos: x.avisos, sesiones: x.sesiones }; guardarCta();
+    if (x.revisiones) { const r = x.revisiones; REV_N = r.cargas.length + r.pedidos.length + (r.sugerencias || []).length; REV_AT = Date.now(); pintarNumerito();
+      const b = $('#rvb'); if (b) b.innerHTML = `Revisiones pendientes${REV_N ? ` <span class="rvn">${REV_N}</span>` : ''}`; }
+    return x;
+  }).catch(e => { if (CTA_P === p) CTA_P = null; if (e.code === 'cuenta' || e.code === 'sesion') setAdmin(null, e.code === 'sesion'); throw e; });
+  return p;
+}
 const revisarSesion = () => { if (DEMO || !ADMIN || !ADMIN.llave || !navigator.onLine) return;
-  pedirRol().then(() => { if (document.body.dataset.screen === 'ajustes') settings(); }).catch(() => {}); };
+  datosCuenta().then(x => { if (x.rolCambio && document.body.dataset.screen === 'ajustes') settings(); }).catch(() => {}); };
 addEventListener('online', revisarSesion);
 setTimeout(revisarSesion, 1500);
 /** Cerrar sesión: borra la llave en el motor (si hay red) y en el teléfono. */
@@ -2525,7 +2549,7 @@ function settings() {
   }
   // Sin rol todavía (recién ingresó, o sesión guardada de antes de los roles): se lo pide al motor y vuelve a armar.
   if (!ADMIN.rol) { box.innerHTML = '<p class="hint">Revisando tu cuenta…</p><p class="err" id="er" role="alert"></p>';
-    pedirRol().then(() => { if (document.body.dataset.screen === 'ajustes') settings(); }).catch(e => { const er = $('#er'); if (er) er.textContent = e.message; });
+    datosCuenta().then(() => { if (document.body.dataset.screen === 'ajustes') settings(); }).catch(e => { const er = $('#er'); if (er) er.textContent = e.message; });
     return; }
   const sesion = `<div class="sesion"><p class="hint">Ingresaste como <b>${esc(ADMIN.email)}</b> · ${esc(ROLES[ADMIN.rol] || ADMIN.rol)}</p><button type="button" id="out">Cerrar sesión</button></div>`;
   if (!esAdmin()) {
@@ -2559,10 +2583,10 @@ function settings() {
 // Mi perfil (fase 3, v174): nombre para mostrar e instrumentos; se guarda en el motor, por iglesia.
 function perfilUI() {
   const box = $('#pf'); if (!box) return;
-  $('#pfs').hidden = false; if (!box.innerHTML) box.innerHTML = '<p class="hint">Cargando…</p>';
+  $('#pfs').hidden = false;
   // Instrumentos como aptitudes (v177): se ven solo los elegidos; "+" abre la lista de los que faltan.
-  const pintar = p => {
-    let sel = p.instrumentos.slice(), abierta = false;
+  const pintar = p0 => {
+    let p = p0, sel = p.instrumentos.slice(), abierta = false;
     box.innerHTML = `<label class="acn pfn">Nombre en la app<input id="pfn" value="${esc(p.nombre)}" maxlength="40" autocomplete="name" placeholder="${esc(p.google)}"></label>
       <p class="hint">Así te ven los demás.</p>
       <div class="inst"><p class="instt" id="insth">Instrumentos</p><div class="instl" id="instl" aria-labelledby="insth"></div><div class="iopc" id="iopc" hidden></div></div>
@@ -2585,16 +2609,20 @@ function perfilUI() {
       cambio();
     };
     dibujar();
-    $('#pfg').onclick = async () => {
-      const b = $('#pfg'), e = $('#pfe'); b.disabled = true; e.textContent = '';
-      try {
-        const r = await ds.guardarPerfil(ADMIN.token, { nombre: $('#pfn').value, instrumentos: sel });
-        ADMIN.nombre = r.nombre; guardarAdmin(); pintar(r); listo(); toast('Perfil guardado.');
-      } catch (x) { b.disabled = false; e.textContent = x.message; }
+    // Guardar sin esperar al motor (v180): se ve guardado al instante; si el motor falla, vuelve el botón con el error.
+    $('#pfg').onclick = () => {
+      const nombre = $('#pfn').value.replace(/\s+/g, ' ').trim(), nuevo = Object.assign({}, p, { nombre: nombre || p.google, instrumentos: sel.slice() });
+      const antes = p; p = nuevo; $('#pfe').textContent = ''; cambio();
+      CTA.perfil = nuevo; ADMIN.nombre = nuevo.nombre; guardarCta(); guardarAdmin(); listo(); toast('Perfil guardado.');
+      ds.guardarPerfil(ADMIN.token, { nombre, instrumentos: sel }).then(r => { CTA.perfil = r; guardarCta(); })
+        .catch(x => { p = antes; CTA.perfil = antes; guardarCta(); if ($('#pfe')) { $('#pfe').textContent = 'No se guardó: ' + x.message; cambio(); } });
     };
   };
-  ds.perfil(ADMIN.token).then(p => { if ($('#pf')) pintar(p); })
-    .catch(x => { if ($('#pf')) box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
+  const enEdicion = () => $('#pfg') && !$('#pfg').hidden;
+  const mio = ctaMia().perfil;
+  pintar(mio || { nombre: ADMIN.nombre || '', instrumentos: [], opciones: INSTRUMENTOS, google: ADMIN.nombre || '' });
+  datosCuenta().then(x => { if ($('#pf') && !enEdicion() && JSON.stringify(x.perfil) !== JSON.stringify(mio)) pintar(x.perfil); })
+    .catch(x => { if ($('#pf') && !mio) box.insertAdjacentHTML('beforeend', `<p class="err">${esc(x.message)}</p>`); });
 }
 
 /** Importar los Word en segundo plano: tandas de hasta ~4,5 min en el motor; reintenta solo si está ocupado o se corta. */
@@ -2703,8 +2731,7 @@ function contarRevisiones(ya) {
   if (DEMO || !ds.revisiones || !esAdmin() || !ADMIN || ADMIN.exp * 1000 < Date.now() + 60000) { REV_N = 0; pintarNumerito(); return; }
   if (!ya && Date.now() - REV_AT < 120000) { pintarNumerito(); return; }
   REV_AT = Date.now();
-  ds.revisiones(ADMIN.token).then(r => { REV_N = r.cargas.length + r.pedidos.length + (r.sugerencias || []).length; pintarNumerito();
-    const b = $('#rvb'); if (b) b.innerHTML = `Revisiones pendientes${REV_N ? ` <span class="rvn">${REV_N}</span>` : ''}`; }).catch(() => {});
+  datosCuenta(ya && Date.now() - CTA_T > 30000).catch(() => {});
 }
 function revisiones() {
   setTabs(null); document.body.dataset.screen = 'revisiones';
@@ -2885,9 +2912,11 @@ function avisosDuenio() {
       ${nuevos ? '<button type="button" id="avl">Marcar como leídos</button>' : ''}<p class="err" id="ave" role="alert"></p>`;
     const b = $('#avl');
     if (b) b.onclick = async () => { b.disabled = true;
-      try { pintar(await ds.avisosLeidos(ADMIN.token)); } catch (x) { b.disabled = false; $('#ave').textContent = x.message; } };
+      try { const L = await ds.avisosLeidos(ADMIN.token); CTA.avisos = L; guardarCta(); pintar(L); } catch (x) { b.disabled = false; $('#ave').textContent = x.message; } };
   };
-  ds.avisos(ADMIN.token).then(pintar).catch(x => { box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
+  const mio = ctaMia().avisos; if (mio) pintar(mio);
+  datosCuenta().then(x => { if ($('#avs') && x.avisos && JSON.stringify(x.avisos) !== JSON.stringify(mio)) pintar(x.avisos); })
+    .catch(x => { if (!mio && $('#avs')) box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
 }
 
 // ---------- Cuentas (solo Dueño, SPEC §13.5, fase 2) ----------
@@ -2906,10 +2935,12 @@ function cuentasDuenio() {
       <span>${c.cargadas === 1 ? '1 canción cargada' : (c.cargadas || 0) + ' canciones cargadas'}</span></div>
       ${c.rol === 'duenio' ? '<span class="ctar">Dueño</span>' : `<label class="ctar"><input type="checkbox" data-cta="${esc(c.email)}"${c.rol === 'admin' ? ' checked' : ''}> Administrador</label>`}</li>`).join('')}</ul>
       <p class="err" id="ctae" role="alert"></p>`;
-    $$('[data-cta]').forEach(i => i.onchange = async () => {
-      $$('[data-cta]').forEach(x => x.disabled = true); $('#ctae').textContent = '';
-      try { pintar(await ds.nombrarAdmin(ADMIN.token, i.dataset.cta, i.checked)); listo(); }
-      catch (x) { i.checked = !i.checked; $$('[data-cta]').forEach(x => x.disabled = false); $('#ctae').textContent = x.message; }
+    // Marcar sin esperar al motor (v180): queda marcado al instante; si el motor falla, se desmarca con el error.
+    $$('[data-cta]').forEach(i => i.onchange = () => {
+      const email = i.dataset.cta, admin = i.checked; $('#ctae').textContent = '';
+      const marcar = v => { L.forEach(c => { if (c.email === email) c.rol = v ? 'admin' : 'usuario'; }); guardar(L); };
+      marcar(admin); listo();
+      ds.nombrarAdmin(ADMIN.token, email, admin).catch(x => { marcar(!admin); const j = $(`[data-cta="${CSS.escape(email)}"]`); if (j) j.checked = !admin; const e = $('#ctae'); if (e) e.textContent = x.message; });
     });
   };
   // Rapidez: se muestra al instante la última lista guardada en el teléfono y se pide la nueva por detrás.
@@ -2917,7 +2948,7 @@ function cuentasDuenio() {
   let viejo = null; try { viejo = JSON.parse(localStorage.getItem(K)); } catch (e) {}
   if (Array.isArray(viejo)) pintar(viejo);
   const pintar0 = pintar; pintar = L => pintar0(guardar(L));
-  ds.cuentas(ADMIN.token).then(L => { if ($('#ctas') && !$$('[data-cta]').some(i => i.disabled)) pintar(L); })
+  ds.cuentas(ADMIN.token).then(L => { if ($('#ctas') && JSON.stringify(L) !== JSON.stringify(viejo)) pintar(L); else guardar(L); })
     .catch(x => { if (!viejo) box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
 }
 
@@ -2941,14 +2972,15 @@ function sesionesDuenio() {
       z.querySelector('#y').onclick = async e => {
         e.target.disabled = true; $$('[data-ses]').forEach(y => y.disabled = true);
         if (mia) { cerrarSesionMia(); settings(); return; }
-        try { pintar(await ds.cerrarSesion(ADMIN.token, x.sid)); listo(); }
+        try { const L = await ds.cerrarSesion(ADMIN.token, x.sid); CTA.sesiones = L; guardarCta(); pintar(L); listo(); }
         catch (er) { $$('[data-ses]').forEach(y => y.disabled = false); z.innerHTML = ''; const m = $('#sese'); if (m) m.textContent = er.message; }
       };
       z.scrollIntoView({ block: 'nearest' });
     });
   };
-  // Sesión de antes de v172 sin su id: primero se lo pide al motor (miRol), así se marca la de este dispositivo.
-  (ADMIN.sid ? Promise.resolve() : pedirRol().catch(() => {})).then(() => ds.sesiones(ADMIN.token)).then(L => { if ($('#sess')) pintar(L); }).catch(x => { box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
+  // Al instante lo guardado en el teléfono; el pedido combinado trae la lista nueva y el id de esta sesión.
+  const mio = ctaMia().sesiones; if (mio) pintar(mio);
+  datosCuenta().then(x => { if ($('#sess') && x.sesiones && JSON.stringify(x.sesiones) !== JSON.stringify(mio)) pintar(x.sesiones); }).catch(x => { box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
 }
 
 // ---------- Cargar canción: armador por partes (SPEC §13.2, fase 4) ----------

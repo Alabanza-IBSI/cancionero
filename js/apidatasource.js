@@ -90,6 +90,8 @@ export class ApiDataSource {
   editarDatos({ cancion, campos, idToken, version, autor }) { return this._post('editarDatos', { cancion, campos, idToken, version, autor }); }
   /** Rol de la cuenta de Google en esta iglesia (SPEC §13.1). → { email, rol: 'duenio' | 'admin' | 'usuario' } */
   miRol(idToken) { return this._post('miRol', { idToken }); }
+  /** Todo lo de la cuenta en un pedido (v180): { email, rol, sid?, perfil, revisiones?, avisos?, sesiones? }. */
+  cuenta(idToken, que) { return this._post('cuenta', { idToken, que }); }
   /** Sesión de 60 días (PLAN-usuarios.md, fase 1): ID token de Google → { llave, email, nombre, rol }. */
   entrar(idToken, disp) { return this._post('entrar', { idToken, disp }); }
   salir(llave) { return this._post('salir', { idToken: llave }); }

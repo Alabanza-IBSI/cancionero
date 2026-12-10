@@ -29,6 +29,15 @@ Estado al 08-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibs
 - **La app está publicada en Google (Producción) desde el 10-12-2026**, hecho por Lautaro. Política de privacidad en `privacidad.html` (contacto lautaro.arias14@outlook.com).
 - Fase 3, perfil básico: "Mi perfil" en Ajustes (nombre e instrumentos), en `Datos/perfiles.json`. Falta: Lautaro lo prueba en el celular.
 
+### Sesión que no se cierra (PLAN-usuarios.md, fase 1, 09/10-12, v171-v172, motor de PRUEBA @87-@88)
+- Hecho: llave del motor de 60 días (tope 1 año); el Dueño ve "Sesiones abiertas", la de este dispositivo marcada, y cierra con confirmación. Tests: `node pruebas/sesiones.test.cjs`.
+- **Corte del token de Google: el motor acepta la entrada directa con el token de Google hasta el 24-12-2026 inclusive.** Desde el 25-12-2026 (hora de Argentina) solo la llave; Google queda solo para entrar (a=entrar). Ya está programado en el motor (`FIN_TOKEN_GOOGLE_`, Seguridad.js): no hace falta desplegar nada ese día. Después del corte, borrar el código de la transición (migrarSesion en la app, el camino Google de tokenInfo_).
+- Falta: Lautaro prueba en Android e iPhone (entrar, cerrar la app, reiniciar, abrir y seguir adentro con su rol).
+
+### Tiempos de Ajustes (10-12, v180, motor de PRUEBA @90)
+- Hecho: un solo pedido al motor (a=cuenta) con rol, perfil, revisiones, avisos y sesiones; se guarda en el teléfono y Ajustes se ve al instante. Guardar perfil y marcar admin no esperan al motor.
+- Demoras que quedan (sin arreglar): al abrir la app, 5 pedidos de lectura por separado (info, canciones, reuniones, historial, personas) y canciones pesa ~126 KB comprimido; Revisiones pendientes no guarda nada en el teléfono (espera al motor cada vez); Mis canciones cargadas y mis pedidos de links (Usuario) igual; 4 hojas de letras de Google (2 de la app y 2 de los temas) frenan el primer dibujo; el ingreso de Google (GSI) se baja recién al abrir Ajustes sin sesión.
+
 ### Prototipos de diseño (07-12, en pausa)
 - Rama `prototipos-diseno` (también en GitHub): Atril, Vitral, Cuaderno, Atril v2 y App actual v2, con capturas; los generadores en `prototipos-diseno/generadores/`. Atril, Vitral y Cuaderno publicados en `cancionero-prueba/prototipos/`. No borrar: Lautaro los quiere retomar.
 
