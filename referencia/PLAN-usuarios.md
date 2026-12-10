@@ -187,3 +187,10 @@ No comprobado (se prueba al empezar la fase):
 - Se guarda en `Datos/perfiles.json` de cada iglesia, por email (motor/Perfiles.js). No toca la planilla, las cuentas ni los roles.
 - El nombre del perfil reemplaza al de Google en Cuentas, Sesiones abiertas, avisos y Revisiones (cargas, pedidos, sugerencias), y en lo que se anota a nombre de la cuenta desde ahora.
 - Tests: `node pruebas/sesiones.test.cjs` (guardar, leer, validar, otra iglesia, listas, nombre vacío, rol sin cambios).
+
+## Fase 4 hecha (10-12-2026, v182, motor de PRUEBA @92)
+- Editar reunión → "Banda": agregar personas eligiendo una cuenta (sin ver emails) o escribiendo un nombre; a alguien agregado por nombre se le puede elegir su cuenta después. Cada persona: Voz y/o instrumentos; con cuenta arranca con su perfil y se cambia solo para esa reunión. Se guarda sola, con las mismas reglas que editar la reunión (clave del director, Dueño o Admin).
+- En la reunión: arriba de la lista, compacta (Voces / Instrumentos). Inicio sin cambios. Reuniones viejas sin banda; "Como la última vez" no la copia.
+- Motor (motor/Banda.js): r.banda = [{ n, c, e, i }] dentro de la reunión. c = id opaco de la cuenta (sha256 de iglesia + email, 12 letras); e = email, solo en el motor (la app nunca lo ve). a=bandaOpciones da las cuentas para elegir.
+- Para la fase 5: `cuentasEnReunion_(r)` (emails de los que tienen cuenta). Para la fase 7: `instrumentosEn_(r, email o nombre)`.
+- Tests: `node pruebas/banda.test.cjs`.

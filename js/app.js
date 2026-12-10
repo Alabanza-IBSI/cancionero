@@ -1705,6 +1705,14 @@ function newSes() {
   };
 }
 
+/** Banda de la reunión, compacta (fase 4): Voces (nombres) e Instrumentos (nombre · instrumento). Sin banda, nada. */
+function bandaVista(r) {
+  const B = r.banda || []; if (!B.length) return '';
+  const sinVoz = p => p.i.filter(x => x !== 'Voz');
+  const voces = B.filter(p => p.i.includes('Voz')), inst = B.filter(p => sinVoz(p).length || !p.i.length);
+  return `<div class="bandav">${voces.length ? `<p><b>Voces</b><span>${voces.map(p => `<span class="bvi">${esc(p.n)}</span>`).join('')}</span></p>` : ''}
+    ${inst.length ? `<p><b>Instrumentos</b><span>${inst.map(p => `<span class="bvi">${esc(p.n)}${sinVoz(p).length ? ' · ' + esc(sinVoz(p).join(', ')) : ''}</span>`).join('')}</span></p>` : ''}</div>`;
+}
 /** HTML de la pantalla de una reunión ya con modo elegido (modo: 'm' | 'c'); atras: la flecha de arriba. */
 function sesHTML(r, modo, atras = back()) {
   let nv = 0; const rows = r.canciones.map((c, i) => { if (esNota(c)) return P.verNotas === false ? '' : notaPlegada(c.nota);
@@ -1720,6 +1728,7 @@ function sesHTML(r, modo, atras = back()) {
   <div class="ctl"><button type="button" id="sm2" class="modebtn" title="Cambiar modo">${modo === 'm' ? ICON.piano : ICON.mic}Modo: ${modo === 'm' ? 'Músico' : 'Cantante'} ⇄</button><span class="sp"></span>
     <button type="button" id="pr" title="Imprimir o guardar como PDF"${sinNotas(r.canciones).length ? '' : ' disabled'}>Imprimir</button><button type="button" id="ed">Editar</button><button type="button" id="del">Borrar</button></div>
   <div id="ask" class="askwrap"></div>
+  ${bandaVista(r)}
   <ol class="list setlist">${rows || '<li class="empty">Sin canciones todavía. Tocá “Editar” para agregarlas.</li>'}</ol>
   ${r.registrada ? '<p class="hint reg">✓ Anotada en el historial de la planilla.</p>' : ''}`;
 }
@@ -1875,6 +1884,69 @@ function tomarIds(r, saved) {
     (x.arr || []).forEach((p, j) => { if (c.arr && c.arr[j] && !c.arr[j].pid) c.arr[j].pid = p.pid; });
   });
 }
+// ---------- Banda de la reunión (fase 4, v182) ----------
+// Quién toca: personas con cuenta (elegidas de las cuentas, sin emails; arrancan con su perfil) o escritas por nombre.
+// Los instrumentos se cambian solo para esta reunión. Se guarda sola al cambiar, como las canciones.
+let BANDA_OPC = null;   // cuentas para elegir: se piden una vez por visita a Editar
+function persistBanda(r) {
+  pendientes++;
+  colaGuardar = colaGuardar.then(async () => {
+    try { const s = await ds.updateReunion(r.id, { banda: r.banda }, unlocked[r.id]); if (pendientes === 1 && s && s.banda) r.banda = s.banda; listo(); }
+    catch (x) { toast(x.message || 'No se pudo guardar.'); }
+    finally { pendientes--; }
+  });
+  return colaGuardar;
+}
+function bandaEd(r) {
+  const box = $('#bnd'); if (!box) return;
+  r.banda = r.banda || [];
+  let abierta = -1, pk = null;   // abierta: persona con la lista de instrumentos a la vista; pk: { k } eligiendo cuenta para la k, o { } agregando
+  const orden = L => INSTRUMENTOS.filter(x => L.includes(x));
+  const faltan = p => INSTRUMENTOS.filter(x => !p.i.includes(x));
+  if (!BANDA_OPC || BANDA_OPC.id !== r.id) { BANDA_OPC = { id: r.id, L: null };
+    (ds.bandaOpciones ? ds.bandaOpciones(r.id, unlocked[r.id]) : Promise.resolve([])).then(L => { BANDA_OPC.L = L; if (pk) buscar(); }).catch(() => { BANDA_OPC.L = []; }); }
+  const cambio = () => { persistBanda(r); dibujar(); };
+  const buscar = () => {
+    const q = $('#bpq'), ul = $('#bps'); if (!q || !ul) return;
+    const t = q.value.replace(/\s+/g, ' ').trim(), nt = norm(t), ya = new Set(r.banda.map(p => p.c).filter(Boolean));
+    const L = (BANDA_OPC.L || []).filter(o => !ya.has(o.c) && (!nt || norm(o.nombre).includes(nt))).slice(0, 8);
+    const nuevo = pk.k == null && t && !L.some(o => norm(o.nombre) === nt);
+    ul.innerHTML = L.map(o => `<li><button type="button" class="row" data-pc="${esc(o.c)}"><span class="row-main"><b>${esc(o.nombre)}</b><small>${esc(o.instrumentos.join(', ') || 'Con cuenta')}</small></span></button></li>`).join('')
+      + (nuevo ? `<li><button type="button" class="row" data-pn><span class="row-main"><b>Agregar «${esc(t)}»</b><small>Sin cuenta: solo el nombre</small></span></button></li>` : '')
+      + (!L.length && !nuevo ? `<li class="empty">${BANDA_OPC.L ? (t ? 'No hay cuentas con ese nombre.' : 'Escribí un nombre.') : 'Cargando cuentas…'}</li>` : '');
+    ul.querySelectorAll('[data-pc]').forEach(b => b.onclick = () => {
+      const o = BANDA_OPC.L.find(x => x.c === b.dataset.pc);
+      if (pk.k != null) { const p = r.banda[pk.k]; r.banda[pk.k] = { n: o.nombre, c: o.c, i: p.i.length ? p.i : orden(o.instrumentos) }; }
+      else r.banda.push({ n: o.nombre, c: o.c, i: orden(o.instrumentos) });
+      pk = null; cambio(); $('#bad')?.focus();
+    });
+    const n = ul.querySelector('[data-pn]');
+    if (n) n.onclick = () => { r.banda.push({ n: t.slice(0, 40), c: '', i: [] }); abierta = r.banda.length - 1; pk = null; cambio(); box.querySelector(`[data-ba="${abierta}"]`)?.focus(); };
+  };
+  const dibujar = () => {
+    const B = r.banda;
+    box.innerHTML = `<h3 id="bndt">Banda</h3>${B.length ? '' : '<p class="hint">Quién toca en esta reunión. Se guarda sola.</p>'}
+      <ul class="bnd">${B.map((p, k) => `<li><div class="bndh"><b>${esc(p.n)}</b>${p.c ? '' : '<small>sin cuenta</small>'}<span class="sp"></span>
+        ${p.c ? '' : `<button type="button" class="bndv" data-bv="${k}">Elegir su cuenta</button>`}
+        <button type="button" class="bndx" data-bq="${k}" aria-label="Quitar a ${esc(p.n)} de la banda">×</button></div>
+        <div class="instl">${p.i.map(o => `<span class="ichip">${esc(o)}<button type="button" class="ix" data-bk="${k}" data-bo="${esc(o)}" aria-label="Quitar ${esc(o)} a ${esc(p.n)}">×</button></span>`).join('')}
+        ${faltan(p).length ? `<button type="button" class="iadd" data-ba="${k}" aria-expanded="${abierta === k}"><span aria-hidden="true">+</span>${p.i.length ? `<span class="sr">Agregar instrumento a ${esc(p.n)}</span>` : ' Voz o instrumento'}</button>` : ''}</div>
+        ${abierta === k ? `<div class="iopc">${faltan(p).map(o => `<button type="button" class="iop" data-bk="${k}" data-bn="${esc(o)}">${esc(o)}</button>`).join('')}</div>` : ''}</li>`).join('')}</ul>
+      ${pk ? `<div class="bpk"><label class="acn pfn">${pk.k != null ? 'Cuenta de ' + esc(B[pk.k].n) : 'Persona'}<input id="bpq" type="search" autocomplete="off" placeholder="${pk.k != null ? 'Buscar su cuenta' : 'Buscar una cuenta o escribir un nombre'}" value="${pk.k != null ? esc(B[pk.k].n) : ''}"></label>
+        <ul class="list sugg" id="bps"></ul><button type="button" id="bpc">Cancelar</button></div>`
+        : `<button type="button" class="iadd bnda" id="bad"><span aria-hidden="true">+</span> Agregar persona</button>`}`;
+    box.querySelectorAll('[data-bq]').forEach(b => b.onclick = () => { const k = +b.dataset.bq, p = r.banda[k];
+      r.banda.splice(k, 1); abierta = -1; cambio(); avisoDeshacer(p.n + ' salió de la banda', () => { r.banda.splice(k, 0, p); cambio(); }); });
+    box.querySelectorAll('[data-bo]').forEach(b => b.onclick = () => { const p = r.banda[+b.dataset.bk]; p.i = p.i.filter(x => x !== b.dataset.bo); cambio(); box.querySelector(`[data-ba="${b.dataset.bk}"]`)?.focus(); });
+    box.querySelectorAll('[data-ba]').forEach(b => b.onclick = () => { const k = +b.dataset.ba; abierta = abierta === k ? -1 : k; dibujar(); box.querySelector(abierta === k ? `[data-bn][data-bk="${k}"]` : `[data-ba="${k}"]`)?.focus(); });
+    box.querySelectorAll('[data-bn]').forEach(b => b.onclick = () => { const k = +b.dataset.bk, p = r.banda[k]; p.i = orden(p.i.concat(b.dataset.bn)); abierta = -1; cambio(); box.querySelector(`[data-ba="${k}"]`)?.focus(); });
+    box.querySelectorAll('[data-bv]').forEach(b => b.onclick = () => { pk = { k: +b.dataset.bv }; abierta = -1; dibujar(); $('#bpq').focus(); buscar(); });
+    const ad = $('#bad'); if (ad) ad.onclick = () => { pk = {}; abierta = -1; dibujar(); $('#bpq').focus(); buscar(); };
+    const q = $('#bpq'); if (q) { q.oninput = buscar; q.onkeydown = e => { if (e.key === 'Escape') { pk = null; dibujar(); $('#bad')?.focus(); } }; buscar(); }
+    const c = $('#bpc'); if (c) c.onclick = () => { pk = null; dibujar(); $('#bad')?.focus(); };
+  };
+  dibujar();
+}
 function persist(r) {
   pendientes++;
   colaGuardar = colaGuardar.then(async () => {
@@ -1980,7 +2052,9 @@ function editSes(r) {
       <div class="edr"><label>Tono de inicio<select id="mbt"></select></label>
         <button type="button" class="primary" id="mbok" disabled>Crear y ordenar partes</button><button type="button" id="mbc">Cancelar</button></div>
     </div>
+    <section class="banda-ed" id="bnd" aria-labelledby="bndt"></section>
     <button type="button" class="primary" id="ok">Listo</button></div>`;
+  bandaEd(r);
   // Al redibujar, cada fila se desliza desde donde estaba (ver moverFilas). filas = las canciones tal como se dibujaron.
   const filas = r.canciones.slice(), idx = li => { const b = li.querySelector('[data-pa],[data-ni]'); return b ? +(b.dataset.pa ?? b.dataset.ni) : -1; };
   const re = () => {

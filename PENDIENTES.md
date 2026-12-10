@@ -33,7 +33,10 @@ Estado al 08-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibs
 - Hecho: un solo pedido al motor (a=cuenta) con rol, perfil, revisiones, avisos y sesiones; se guarda en el teléfono y Ajustes se ve al instante. Guardar perfil y marcar admin no esperan al motor.
 - v181 (motor de PRUEBA @91): las 5 lecturas del arranque en un pedido (a=todo); Revisiones, Mis canciones cargadas y pedidos de links al instante desde el teléfono; las letras de Google de la app ya no frenan el primer dibujo.
 - Queda: canciones pesa ~126 KB comprimido; el ingreso de Google (GSI) se baja recién al abrir Ajustes sin sesión.
-- **Al pasar a estable: subir también el motor estable.** La app de desarrollo necesita el motor @91 o más nuevo (a=cuenta desde @90, a=todo desde @91). Con un motor más viejo, las lecturas siguen andando (vuelven a pedirse una por una), pero Mi perfil y Sesiones abiertas no cargan.
+- **Al pasar a estable: subir también el motor estable.** La app de desarrollo necesita el motor @92 o más nuevo (a=cuenta desde @90, a=todo desde @91, banda desde @92). Con un motor más viejo, las lecturas siguen andando (vuelven a pedirse una por una), pero Mi perfil y Sesiones abiertas no cargan.
+
+### Banda de la reunión (10-12, v182, motor de PRUEBA @92)
+- Hecho: sección "Banda" en Editar reunión y banda compacta en la reunión (PLAN-usuarios.md, fase 4). Falta: Lautaro lo prueba en el celular con cuentas reales.
 
 ### Prototipos de diseño (07-12, en pausa)
 - Rama `prototipos-diseno` (también en GitHub): Atril, Vitral, Cuaderno, Atril v2 y App actual v2, con capturas; los generadores en `prototipos-diseno/generadores/`. Atril, Vitral y Cuaderno publicados en `cancionero-prueba/prototipos/`. No borrar: Lautaro los quiere retomar.

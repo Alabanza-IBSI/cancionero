@@ -104,8 +104,11 @@ export class ApiDataSource {
   // `clave`: los 4 números del director, o { idToken } con la sesión de admin (sin clave).
   async checkClave(id, clave) { await this._post('verificarClave', { id, ...auth(clave) }); }
   updateReunion(id, cambios, clave) {
-    const { nombre, fecha, director, canciones } = cambios;
-    return this._post('editarReunion', { id, ...auth(clave), cambios: { nombre, fecha, director, canciones } });
+    const { nombre, fecha, director, canciones, banda } = cambios;
+    return this._post('editarReunion', { id, ...auth(clave), cambios: { nombre, fecha, director, canciones, banda } });
+  }
+  /** Banda (fase 4): cuentas para elegir, sin emails → [{ c, nombre, instrumentos }]. Con la clave o sesión de admin. */
+  bandaOpciones(id, clave) { return this._post('bandaOpciones', { id, ...auth(clave) });
   }
   async deleteReunion(id, clave) { await this._post('borrarReunion', { id, ...auth(clave) }); }
   /** Admin: nueva clave y/o otro director; sin cambios devuelve solo el historial. → { reunion, historial } */

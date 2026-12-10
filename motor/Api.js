@@ -11,7 +11,8 @@
 // POST body (text/plain con JSON, evita el preflight de CORS): { iglesia, a, ... }
 //   a=crearReunion   { nombre, fecha, director, clave }
 //   a=verificarClave { id, clave }
-//   a=editarReunion  { id, clave | idToken, cambios: { nombre?, fecha?, director?, canciones? } }  (idToken: admin, sin clave)
+//   a=editarReunion  { id, clave | idToken, cambios: { nombre?, fecha?, director?, canciones?, banda? } }  (idToken: admin, sin clave; banda: [{ n, c, i }], Banda.js)
+//   a=bandaOpciones  { id, clave | idToken } → [{ c, nombre, instrumentos }]  (cuentas para la banda, sin emails)
 //   a=adminReunion   { id, idToken, clave?, director? } → { reunion, historial }  (admin: nueva clave / otro director; sin cambios, solo lee el historial)
 //   a=borrarReunion  { id, clave }                       (borrado lógico)
 //   a=registrarUso   { id, clave }                       (agrega filas a Registro, una sola vez; también se hace solo al día siguiente de la reunión)
@@ -96,10 +97,12 @@ function doPost(e) {
         return publica_(r);
       });
       case 'verificarClave': { const r = buscar(); autorizar_(ig, r, b); return true; }
+      // Banda (fase 4): cuentas para elegir, sin emails. Con la clave de la reunión o sesión de Dueño/Admin.
+      case 'bandaOpciones': { const r = buscar(); autorizar_(ig, r, b); return opcionesBanda_(ig); }
       case 'editarReunion': return conLock_(() => {
         const r = buscar(), c = b.cambios || {};
         const datos = (c.nombre != null && String(c.nombre).trim() !== r.nombre) || (c.fecha != null && c.fecha !== r.fecha) || (c.director != null && String(c.director).trim() !== r.director);
-        autorizar_(ig, r, b, datos ? 'editó los datos' : 'editó las canciones');
+        autorizar_(ig, r, b, datos ? 'editó los datos' : Array.isArray(c.banda) && !Array.isArray(c.canciones) ? 'editó la banda' : 'editó las canciones');
         if (c.nombre != null) r.nombre = String(c.nombre).trim() || r.nombre;
         if (c.fecha != null && c.fecha !== r.fecha) {
           if (!/^\d{4}-\d{2}-\d{2}$/.test(c.fecha)) throw apiError_('Fecha inválida.', 'formato');
@@ -111,6 +114,7 @@ function doPost(e) {
         }
         if (c.director != null) r.director = String(c.director).trim();
         if (Array.isArray(c.canciones)) { const prev = partesPorPid_(r), pids = {}; r.canciones = c.canciones.map(x => limpiarItem_(x, prev, pids)); }
+        if (Array.isArray(c.banda)) r.banda = limpiarBanda_(ig, c.banda, r.banda);   // fase 4: quién toca
         guardarReunion_(ig, r);
         agregarPersonas_(ig, [r.director].concat(itemsPlanos_(ig, r).map(x => x.quien)));
         return publica_(r);

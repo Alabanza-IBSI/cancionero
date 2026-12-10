@@ -137,7 +137,8 @@ function reunionesTodas_(ig) {
   const R = sh.getRange(2, 1, sh.getLastRow() - 1, REU_HEAD.length).getValues().map(filaAReunion_).filter(r => r.id);
   return R;
 }
-const publica_ = r => ({ id: r.id, nombre: r.nombre, fecha: r.fecha, director: r.director, canciones: r.canciones, registrada: r.registrada });
+const publica_ = r => Object.assign({ id: r.id, nombre: r.nombre, fecha: r.fecha, director: r.director, canciones: r.canciones, registrada: r.registrada },
+  r.banda ? { banda: bandaPublica_(r.banda) } : {});   // banda: fase 4 (Banda.js), sin emails
 
 function reuniones_(ig) {
   const k = ck_(ig, 'reuniones'); const c = medir_('reuniones-cache', () => cacheGet_(k)); if (c) return c;
