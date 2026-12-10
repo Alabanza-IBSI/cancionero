@@ -3898,6 +3898,41 @@ document.addEventListener('touchend', e => {
   for (let n = t0.t; n && n !== document.body; n = n.parentElement) if (n.scrollWidth > n.clientWidth + 2 && getComputedStyle(n).overflowX !== 'visible') return;
   pasar(dx < 0 ? 1 : -1);
 }, { passive: true });
+// v208: deslizar entre las 4 pantallas principales, en el orden de la barra de abajo. Solo en esas pantallas, sin hoja
+// abierta; libres los bordes (volver de Android), solo gestos claramente horizontales y no sobre lo que se desplaza
+// de costado. La pantalla acompaña al dedo; al soltar, si pasó un cuarto del ancho (o fue rápido) cambia; si no, vuelve.
+const PANT = ['#/inicio', '#/canciones', '#/reuniones', '#/ajustes'], BORDE_GESTO = 28;
+let PG = null;
+const pantIdx = () => PANT.indexOf(location.hash || INICIO);
+const desplazaCostado = t => { for (let n = t; n && n !== document.body; n = n.parentElement) if (n.scrollWidth > n.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(n).overflowX)) return true; return false; };
+const ponX = (x, anim) => { app.style.transition = anim && !reduced() ? 'transform .22s cubic-bezier(.2,.8,.2,1)' : 'none'; app.style.transform = x ? `translateX(${x}px)` : ''; };
+document.addEventListener('touchstart', e => {
+  PG = null; const i = pantIdx(), t = e.touches[0];
+  if (i < 0 || e.touches.length !== 1 || document.querySelector('.tsheetw:not(.cierra), .askf, .acwrap')) return;
+  if (t.clientX < BORDE_GESTO || t.clientX > innerWidth - BORDE_GESTO) return;
+  if (e.target.closest('input, textarea, select, [contenteditable], #tabbar') || desplazaCostado(e.target)) return;
+  PG = { i, x: t.clientX, y: t.clientY, t0: Date.now(), dir: 0, dx: 0 };
+}, { passive: true });
+document.addEventListener('touchmove', e => {
+  if (!PG) return; const t = e.touches[0], dx = t.clientX - PG.x, dy = t.clientY - PG.y;
+  if (!PG.dir) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; PG.dir = Math.abs(dx) > Math.abs(dy) * 1.5 ? 1 : -1; }
+  if (PG.dir < 0) { PG = null; return; }
+  const fuera = (dx > 0 && PG.i === 0) || (dx < 0 && PG.i === PANT.length - 1);
+  PG.dx = dx; if (!reduced()) ponX(fuera ? dx * .2 : dx);   // en los extremos, un leve rebote
+}, { passive: true });
+const finGesto = () => {
+  const g = PG; PG = null; if (!g || g.dir !== 1) return;
+  const v = Math.abs(g.dx) / Math.max(1, Date.now() - g.t0), j = g.i + (g.dx < 0 ? 1 : -1);
+  if (j < 0 || j >= PANT.length || (Math.abs(g.dx) < innerWidth / 4 && !(v > .5 && Math.abs(g.dx) > 40))) { ponX(0, true); return; }
+  const lado = g.dx < 0 ? 1 : -1;
+  const ir = () => { go(PANT[j]); if (reduced()) { ponX(0); return; }
+    ponX(lado * innerWidth * .35); requestAnimationFrame(() => requestAnimationFrame(() => ponX(0, true))); };
+  if (reduced()) return ir();
+  ponX(-lado * innerWidth, true); setTimeout(ir, 180);
+};
+document.addEventListener('touchend', finGesto, { passive: true });
+document.addEventListener('touchcancel', () => { if (PG) { PG = null; ponX(0, true); } }, { passive: true });
+
 // Primera carga sin nada guardado: la forma de la pantalla en gris mientras llegan los datos. index.html ya trae la del
 // Inicio; en una lista (al recargar ahí) se pone la de la lista.
 const ESQ_LISTA = `<div class="esq" aria-busy="true" aria-label="Cargando"><span class="esq-back"></span><span class="esq-tit"></span><span class="esq-buscar"></span>${'<span class="esq-fila"><i></i><i></i><b></b></span>'.repeat(9)}</div>`;
