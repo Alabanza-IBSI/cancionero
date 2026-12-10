@@ -1778,13 +1778,9 @@ function openSes(r) {
   $$('[data-o]').forEach(b => b.onclick = () => go(`#/reunion/${r.id}/${b.dataset.o}`));
   $('#pr').onclick = () => {
     const mus = P.modos[r.id] === 'm';
-    // Las notas de la reunión van arriba de la canción que sigue (o al final de la última), solo con el ojito abierto.
-    let pre = '', hojas = '';
-    for (const c of r.canciones) {
-      if (esNota(c)) { if (P.verNotas !== false) pre += `<p class="pnota">📝 ${esc(c.nota)}</p>`; continue; }
-      if (!itemOk(c)) continue; hojas += hojaImpresa(c, mus, pre); pre = '';
-    }
-    if (pre) hojas = hojas.replace(/<\/div><\/article>$/, '</div>' + pre + '</article>');
+    // Solo las canciones (v190, SPEC §0): las notas de la reunión no se imprimen nunca, con el ojito abierto o cerrado.
+    // Las dinámicas de cada canción sí (son parte de la canción, van en hojaImpresa).
+    const hojas = r.canciones.filter(c => !esNota(c) && itemOk(c)).map(c => hojaImpresa(c, mus)).join('');
     imprimir(hojas, encabezadoSes(r), encabezadoSes(r));
   };
   $('#ojo') && ($('#ojo').onclick = () => { P.verNotas = P.verNotas === false; savePrefs(); const y = scrollY; openSes(r); scrollTo(0, y); $('#ojo')?.focus(); });
