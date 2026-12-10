@@ -20,6 +20,11 @@ Estado al 08-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibs
 - Hecho: ✎ abre el editor de la carga; importar en segundo plano con tiempos; motor más liviano (1 cambio 34 s, sin cambios 11 s); aviso de progreso arriba con colores del tema.
 - 7 canciones tienen acordes o letra antes del primer título y al editarlas aparece una parte "Letra" de más (Alaba, Mas allá de todo, Mi testimonio, No me soltarás, Socorro, Ven ante Su trono, Yeshua): se renombra a mano en el editor.
 
+### Sesión que no se cierra (PLAN-usuarios.md, fase 1, 09/10-12, v171-v172, motor de PRUEBA @87-@88)
+- Hecho: llave del motor de 60 días (tope 1 año); el Dueño ve "Sesiones abiertas", la de este dispositivo marcada, y cierra con confirmación. Tests: `node pruebas/sesiones.test.cjs`.
+- **Corte del token de Google: el motor acepta la entrada directa con el token de Google hasta el 24-12-2026 inclusive.** Desde el 25-12-2026 (hora de Argentina) solo la llave; Google queda solo para entrar (a=entrar). Ya está programado en el motor (`FIN_TOKEN_GOOGLE_`, Seguridad.js): no hace falta desplegar nada ese día. Después del corte, borrar el código de la transición (migrarSesion en la app, el camino Google de tokenInfo_).
+- Falta: Lautaro prueba en Android e iPhone (entrar, cerrar la app, reiniciar, abrir y seguir adentro con su rol).
+
 ### Prototipos de diseño (07-12, en pausa)
 - Rama `prototipos-diseno` (también en GitHub): Atril, Vitral, Cuaderno, Atril v2 y App actual v2, con capturas; los generadores en `prototipos-diseno/generadores/`. Atril, Vitral y Cuaderno publicados en `cancionero-prueba/prototipos/`. No borrar: Lautaro los quiere retomar.
 

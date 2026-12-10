@@ -83,9 +83,17 @@ function emailDeToken_(idToken, code) { return tokenInfo_(idToken, code).email; 
 // cada pedido no vuelve a preguntarle a Google (~0,5 s). La clave es el hash del token, nunca el token.
 // La iglesia del pedido en curso (la fija doPost): una llave de sesión solo vale en su iglesia (Sesiones.js).
 let IG_PEDIDO_ = null;
-/** { email, nombre } de un ID token de Google o de una llave de sesión del motor ("s1.…", Sesiones.js). */
+// Transición (PLAN-usuarios.md, fase 1): el token de Google directo se acepta hasta el 24-12-2026 inclusive (hora de
+// Argentina). Desde el 25-12-2026 solo la llave; Google sirve únicamente para a=entrar (cuentaGoogle_).
+const FIN_TOKEN_GOOGLE_ = Date.parse('2026-12-25T00:00:00-03:00');
+/** { email, nombre } de una llave de sesión del motor ("s1.…", Sesiones.js) o, hasta el corte, de un ID token de Google. */
 function tokenInfo_(idToken, code) {
   if (esLlave_(idToken)) { if (!IG_PEDIDO_) throw apiError_('Pedido inválido.', 'formato'); return cuentaDeLlave_(IG_PEDIDO_, idToken); }
+  if (idToken && Date.now() >= FIN_TOKEN_GOOGLE_) throw apiError_('Tu sesión se cerró. Entrá de nuevo con Google.', 'sesion');
+  return cuentaGoogle_(idToken, code);
+}
+/** { email, nombre } de un ID token de Google (con caché hasta que vence). Lo usa a=entrar y, hasta el corte, tokenInfo_. */
+function cuentaGoogle_(idToken, code) {
   const c = CacheService.getScriptCache();
   const k = 'tok:' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(idToken)));
   const g = c.get(k); if (g) return JSON.parse(g);

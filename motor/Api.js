@@ -21,7 +21,7 @@
 //   a=pedirCambioLink { idToken, cancion, campo, valor, motivo? } · a=misPedidosLink { idToken } · a=resolverPedidoLink { idToken, pid, acepta }
 //   a=miRol          { idToken } → { email, rol: 'duenio' | 'admin' | 'usuario' }  (cualquier cuenta de Google; SPEC §13.1)
 //                    (además anota la cuenta en la pestaña Cuentas de la planilla: primera y última vez)
-//   a=entrar         { idToken (Google), disp } → { llave, email, nombre, rol }  (sesión de 60 días, Sesiones.js; idToken en el resto puede ser la llave)
+//   a=entrar         { idToken (Google), disp } → { llave, sid, email, nombre, rol }  (sesión de 60 días, Sesiones.js; idToken en el resto puede ser la llave)
 //   a=salir          { idToken: llave } · a=sesiones { idToken } (Dueño) · a=cerrarSesion { idToken, sid } (Dueño)
 //   a=cuentas        { idToken } → [{ email, nombre, rol, primera, ultima, cargadas }]  (solo Dueño)
 //   a=nombrarAdmin   { idToken, email, admin: bool } → cuentas  (solo Dueño; el Dueño no se puede quitar)
@@ -148,12 +148,14 @@ function doPost(e) {
       });
       // Sesión (Sesiones.js): entrar con Google una vez → llave del motor; salir la borra; el Dueño ve y cierra las de otros.
       case 'entrar': { if (esLlave_(b.idToken)) throw apiError_('Para entrar hace falta Google.', 'cuenta');
-        const t = verificarCuenta_(b.idToken); conLock_(() => anotarCuenta_(ig, t.email, t.nombre));
-        return { llave: crearSesion_(ig, t, b.disp), email: t.email, nombre: t.nombre, rol: rolDe_(ig, t.email) }; }
+        if (!b.idToken) throw apiError_('Esta acción necesita ingresar con Google.', 'cuenta');
+        const t = cuentaGoogle_(b.idToken, 'cuenta'); conLock_(() => anotarCuenta_(ig, t.email, t.nombre));
+        const llave = crearSesion_(ig, t, b.disp);
+        return { llave, sid: hashLlave_(llave).slice(0, 12), email: t.email, nombre: t.nombre, rol: rolDe_(ig, t.email) }; }
       case 'salir': if (esLlave_(b.idToken)) cerrarSesion_(ig, b.idToken); return true;
       case 'sesiones': verificarDuenio_(ig, b.idToken); return sesionesLista_(ig);
       case 'cerrarSesion': verificarDuenio_(ig, b.idToken); return cerrarSesionDe_(ig, b.sid);
-      case 'miRol': { const t = verificarCuenta_(b.idToken); conLock_(() => anotarCuenta_(ig, t.email, t.nombre)); return { email: t.email, rol: rolDe_(ig, t.email) }; }
+      case 'miRol': { const t = verificarCuenta_(b.idToken); conLock_(() => anotarCuenta_(ig, t.email, t.nombre)); return Object.assign({ email: t.email, rol: rolDe_(ig, t.email) }, esLlave_(b.idToken) ? { sid: hashLlave_(b.idToken).slice(0, 12) } : {}); }
       case 'borrarCancion': {
         // Dueño o Administrador; o quien la cargó, mientras siga sin revisar (01-12-2026).
         const t = verificarCuenta_(b.idToken), adm = ['duenio', 'admin'].includes(rolDe_(ig, t.email));

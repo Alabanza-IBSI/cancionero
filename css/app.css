@@ -885,3 +885,6 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
 .cgsaque pre { white-space: pre-wrap; word-break: break-word; max-height: 40vh; overflow: auto; font-size: 12px; background: var(--card, transparent); border: 1px solid var(--line); border-radius: var(--r-in); padding: 8px; margin: 6px 0 0; }
 /* Renglón de letra sin acorde arriba (ej. varios renglones con un solo acorde): misma letra que los que tienen acorde. */
 .lines .ly { font-family: var(--f-letra); font-weight: var(--w-letra); margin-bottom: .15em; }
+
+/* Sesiones abiertas (v172): la de este dispositivo, marcada. */
+.ctan .sesyo-t, .sesyo-t { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: var(--r-pill); background: var(--acc-soft); color: var(--ink); font-size: var(--fs-xs); font-weight: 600; vertical-align: 1px; }

@@ -34,7 +34,7 @@ Revisión independiente: se mandó a Codex (claudex-loop) y volvió **BLOCKED**:
 - Las acciones con PIN de reunión siguen igual: la llave reemplaza al token de Google, no al PIN.
 - La app: quita la cuenta regresiva de 1 h; al abrir, si hay llave, ya estás adentro (sin red: se asume adentro y se revisa al volver la conexión).
 - "Que se sienta como entrar a la app": pantalla propia "Entrar al Cancionero" con un solo botón "Continuar con Google"; después, nunca más. Se prueba **One Tap / entrar automático** de GIS para que la primera vez sea un toque.
-- **Transición:** las sesiones de hoy (token de Google guardado) se cambian solas por una llave la primera vez que la app nueva abre con un token todavía válido; si venció, se pide entrar una vez más. Durante 2 semanas el motor acepta **las dos cosas** (token de Google o llave), así una app vieja en caché no se rompe.
+- **Transición:** las sesiones de hoy (token de Google guardado) se cambian solas por una llave la primera vez que la app nueva abre con un token todavía válido; si venció, se pide entrar una vez más. Hasta el 24-12-2026 inclusive el motor acepta **las dos cosas** (token de Google o llave), así una app vieja en caché no se rompe.
 
 **Riesgo:** alto si se hace mal (es la puerta de todo), bajo para los datos.
 - Robar la llave del teléfono = entrar como esa persona hasta que se cierre. Se mitiga: llave larga, solo el hash en el servidor, cierre remoto por el Dueño, HTTPS siempre.
@@ -144,7 +144,9 @@ Cada fase: sube `VERSION` en `sw.js`, va a `desarrollo` con push, se prueba con 
 
 - Motor: `motor/Sesiones.js` (llave `s1.…`, hash en `Datos/sesiones.json` por iglesia), acciones `entrar`, `salir`, `sesiones`, `cerrarSesion`; `tokenInfo_` acepta llave o token de Google (transición). Una llave que no vale da siempre el código `sesion`.
 - App: `entrar` al volver de Google; las sesiones viejas se cambian solas por una llave; sin conexión sigue adentro; al abrir y al volver la red revisa el rol; "Cerrar sesión" borra la llave; el Dueño ve y cierra sesiones en Ajustes. Un error "no sos admin" ya no saca de la sesión.
-- Tests: `node pruebas/sesiones.test.cjs` (crear, usar, renovar, vencer a los 60 días y al año, salir, Dueño cerrando la de otro, admin quitado, token de Google).
+- Tests: `node pruebas/sesiones.test.cjs` (crear, usar, renovar, vencer a los 60 días y al año, salir, Dueño cerrando la de otro, admin quitado, token de Google, corte).
+- **Corte de la transición (decidido 10-12-2026):** la entrada directa con el token de Google se acepta **hasta el 24-12-2026 inclusive**; desde el 25-12-2026 (hora de Argentina) solo la llave, y Google sirve únicamente para `entrar`. Programado en el motor (`FIN_TOKEN_GOOGLE_`); quien tenga una sesión vieja sin cambiar a llave tendrá que entrar de nuevo una vez.
+- v172 (10-12): en "Sesiones abiertas" la de este dispositivo aparece primera con "Este dispositivo" (el motor da su id al entrar y al revisar el rol); cerrar cualquiera pide confirmación.
 
 ## d) Dudas para decidir (respondidas arriba)
 

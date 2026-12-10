@@ -2407,7 +2407,7 @@ const dispositivo = () => { const u = navigator.userAgent;
 async function canjearGoogle(cred) {
   if (!ds.entrar) { setAdmin(cred); return; }
   try { const x = await ds.entrar(cred, dispositivo());
-    ADMIN = { token: x.llave, llave: true, email: x.email, nombre: x.nombre || '', rol: x.rol, exp: Math.floor((Date.now() + LLAVE_MS) / 1000) };
+    ADMIN = { token: x.llave, llave: true, sid: x.sid || '', email: x.email, nombre: x.nombre || '', rol: x.rol, exp: Math.floor((Date.now() + LLAVE_MS) / 1000) };
     guardarAdmin(); calcularMiHash(); }
   catch (e) { if (e.code === 'accion') setAdmin(cred); else throw e; }   // 'accion': motor sin a=entrar
 }
@@ -2440,7 +2440,7 @@ function botonGoogle(alEntrar) {
 /** Pide al motor el rol de la cuenta y lo guarda con la sesión. Si el token no sirve, cierra la sesión. */
 async function pedirRol() {
   if (!ADMIN || !ds.miRol) return;
-  try { const x = await ds.miRol(ADMIN.token); if (!ADMIN) return; ADMIN.rol = x.rol; ADMIN.email = x.email || ADMIN.email; guardarAdmin(); }
+  try { const x = await ds.miRol(ADMIN.token); if (!ADMIN) return; ADMIN.rol = x.rol; ADMIN.email = x.email || ADMIN.email; if (x.sid) ADMIN.sid = x.sid; guardarAdmin(); }
   catch (x) { if (x.code === 'cuenta' || x.code === 'sesion') setAdmin(null, x.code === 'sesion'); else throw x; }
 }
 const GSI = 'https://accounts.google.com/gsi/client';
@@ -2871,18 +2871,31 @@ function cuentasDuenio() {
 /** Dueño: sesiones abiertas (cada teléfono donde alguien entró) y botón para cerrar la de otro (PLAN-usuarios.md, fase 1). */
 function sesionesDuenio() {
   const box = $('#sess'); if (!box || !ds.sesiones) return;
+  // La de este dispositivo va primero y marcada ("Este dispositivo"): su sid lo dio el motor al entrar (v172).
+  const esta = x => !!ADMIN.sid && x.sid === ADMIN.sid;
   const pintar = L => {
-    box.innerHTML = L.length ? `<ul class="ctas">${L.map(x => `<li><div class="ctan"><b>${esc(x.nombre || x.email)}</b>${x.nombre ? `<span>${esc(x.email)}</span>` : ''}
+    L = L.slice().sort((a, b) => esta(b) - esta(a));
+    box.innerHTML = L.length ? `<ul class="ctas">${L.map(x => `<li${esta(x) ? ' class="sesyo"' : ''}><div class="ctan"><b>${esc(x.nombre || x.email)}${esta(x) ? ' <span class="sesyo-t">Este dispositivo</span>' : ''}</b>${x.nombre ? `<span>${esc(x.email)}</span>` : ''}
       <span>${esc(x.disp || 'Dispositivo sin nombre')} · usada ${esc(fechaHora(x.uso))}</span></div>
-      <button type="button" class="neutro" data-ses="${esc(x.sid)}" aria-label="Cerrar la sesión de ${esc(x.nombre || x.email)} en ${esc(x.disp || 'ese dispositivo')}">Cerrar</button></li>`).join('')}</ul><p class="err" id="sese" role="alert"></p>`
+      <button type="button" class="neutro" data-ses="${esc(x.sid)}" aria-label="Cerrar la sesión de ${esc(x.nombre || x.email)} en ${esc(esta(x) ? 'este dispositivo' : x.disp || 'ese dispositivo')}">Cerrar</button></li>`).join('')}</ul><div id="sesc"></div><p class="err" id="sese" role="alert"></p>`
       : '<p class="hint">No hay sesiones abiertas.</p>';
-    $$('[data-ses]').forEach(b => b.onclick = async () => {
-      $$('[data-ses]').forEach(x => x.disabled = true);
-      try { pintar(await ds.cerrarSesion(ADMIN.token, b.dataset.ses)); listo(); }
-      catch (x) { $$('[data-ses]').forEach(y => y.disabled = false); const e = $('#sese'); if (e) e.textContent = x.message; }
+    $$('[data-ses]').forEach(b => b.onclick = () => {
+      const x = L.find(y => y.sid === b.dataset.ses), mia = esta(x), z = $('#sesc');
+      // Confirmación en la página (como el resto de la app), no un cartel del navegador.
+      z.innerHTML = confirmHTML(mia ? 'Vas a cerrar la sesión de este dispositivo: tenés que volver a entrar con Google.'
+        : `¿Cerrar la sesión de ${esc(x.nombre || x.email)} en ${esc(x.disp || 'ese dispositivo')}? La próxima vez que abra la app con internet tiene que volver a entrar con Google.`, 'Sí, cerrar', true);
+      z.querySelector('#n').onclick = () => { z.innerHTML = ''; };
+      z.querySelector('#y').onclick = async e => {
+        e.target.disabled = true; $$('[data-ses]').forEach(y => y.disabled = true);
+        if (mia) { cerrarSesionMia(); settings(); return; }
+        try { pintar(await ds.cerrarSesion(ADMIN.token, x.sid)); listo(); }
+        catch (er) { $$('[data-ses]').forEach(y => y.disabled = false); z.innerHTML = ''; const m = $('#sese'); if (m) m.textContent = er.message; }
+      };
+      z.scrollIntoView({ block: 'nearest' });
     });
   };
-  ds.sesiones(ADMIN.token).then(L => { if ($('#sess')) pintar(L); }).catch(x => { box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
+  // Sesión de antes de v172 sin su id: primero se lo pide al motor (miRol), así se marca la de este dispositivo.
+  (ADMIN.sid ? Promise.resolve() : pedirRol().catch(() => {})).then(() => ds.sesiones(ADMIN.token)).then(L => { if ($('#sess')) pintar(L); }).catch(x => { box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
 }
 
 // ---------- Cargar canción: armador por partes (SPEC §13.2, fase 4) ----------
