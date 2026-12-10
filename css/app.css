@@ -986,3 +986,13 @@ body.autoon .sheet { padding-bottom: 72px; }
 .snav .autop.en-nav span { padding: 0 2px; min-width: 12px; text-align: center; font-variant-numeric: tabular-nums; }
 .snav:has(.autop) .pos { display: none; }
 .snav:has(.autop) { gap: 6px; }
+
+/* v196: ▶ de arriba resaltado mientras el desplazamiento está prendido (tocarlo lo cierra); en la barra, sin ✕ y más
+   angosto, para que el título de la siguiente se lea. */
+.ctl-c > .autob.on { background: var(--acc); color: var(--on-acc); }
+.snav .autop.en-nav [data-ax] { display: none; }
+.snav .autop.en-nav { gap: 2px; }
+.snav .autop.en-nav button { min-width: 30px; width: 30px; }
+.snav .autop.en-nav span { min-width: 10px; padding: 0 1px; }
+.snav:has(.autop) { gap: 4px; }
+.snav:has(.autop) .nx { padding: 0 8px; gap: 5px; }

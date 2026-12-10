@@ -1198,7 +1198,7 @@ function hojaHTML(v, atras = back()) {
       <button type="button" id="not" title="Cambiar cifrado: C / Do / grados">${['C', 'Do', 'I'][P.not]}</button><span class="sp"></span>` : '<span class="sp"></span>')
     + `<span class="grp"><button type="button" id="sm" aria-label="Achicar letra">A−</button><button type="button" id="bg" aria-label="Agrandar letra">A+</button></span>
        <button type="button" id="sw">${mus ? 'Cantante' : 'Músico'}</button>
-       <button type="button" id="auto" class="autob" aria-pressed="${AUTO.on}" aria-label="${AUTO.on ? 'Pausar' : 'Desplazamiento automático'}">${AUTO.on ? '❚❚' : '▶'}</button>`;
+       <button type="button" id="auto" class="autob${AUTO.id ? ' on' : ''}" aria-pressed="${!!AUTO.id}" aria-label="Desplazamiento automático">▶</button>`;
 
   const r = ctx && ctx.ses, i = ctx && ctx.i;
   let nav = '';
@@ -1261,7 +1261,7 @@ function drawSheet(anim) {
     if (mus) P.adj = v; else P.sadj = v; savePrefs(); drawSheet(); });
   $('#sm').onclick = tam(-1);
   $('#bg').onclick = tam(1);
-  $('#auto').onclick = () => AUTO.on ? autoParar() : autoPrender(s.id);
+  $('#auto').onclick = () => AUTO.id ? autoParar(true) : autoPrender(s.id);   // v196: prende o cierra (pausa: en la barra / pastilla)
   if (AUTO.id) autoPintar();
   $('#sw').onclick = () => {
     view.mode = mus ? 'c' : 'm';
@@ -3730,7 +3730,7 @@ function autoVel(d) {
 }
 // Pastilla de abajo (fuera de #app: no se borra al redibujar la canción): – velocidad + y ▶ / ❚❚.
 function autoPintar(quitar) {
-  const b = $('#auto'); if (b) { b.textContent = AUTO.on ? '❚❚' : '▶'; b.setAttribute('aria-pressed', AUTO.on); b.setAttribute('aria-label', AUTO.on ? 'Pausar' : 'Desplazamiento automático'); }
+  const b = $('#auto'); if (b) { const on = !quitar && !!AUTO.id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
   let p = document.getElementById('autop');
   // v195: en una canción de reunión los controles van dentro de la barra de "Siguiente" (en lugar de "2 de 3"), sin tapar
   // letra. Fuera de una reunión, pastilla flotante, con espacio abajo para que no tape la última línea (v194).
