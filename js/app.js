@@ -2566,8 +2566,12 @@ function perfilUI() {
     box.innerHTML = `<label class="acn pfn">Nombre en la app<input id="pfn" value="${esc(p.nombre)}" maxlength="40" autocomplete="name" placeholder="${esc(p.google)}"></label>
       <p class="hint">Así te ven los demás.</p>
       <div class="inst"><p class="instt" id="insth">Instrumentos</p><div class="instl" id="instl" aria-labelledby="insth"></div><div class="iopc" id="iopc" hidden></div></div>
-      <button type="button" class="primary" id="pfg">Guardar</button><p class="err" id="pfe" role="alert"></p>`;
+      <button type="button" class="primary" id="pfg" hidden>Guardar</button><p class="err" id="pfe" role="alert"></p>`;
     const L = $('#instl'), O = $('#iopc');
+    // Guardar aparece solo si algo cambió respecto de lo guardado.
+    const cambio = () => { const n = $('#pfn').value.replace(/\s+/g, ' ').trim();
+      $('#pfg').hidden = (n || p.google) === p.nombre && sel.join('|') === p.instrumentos.join('|'); };
+    $('#pfn').oninput = cambio;
     const dibujar = foco => {
       const faltan = p.opciones.filter(o => !sel.includes(o));
       L.innerHTML = sel.map(o => `<span class="ichip">${esc(o)}<button type="button" class="ix" data-q="${esc(o)}" aria-label="Quitar ${esc(o)}">×</button></span>`).join('')
@@ -2578,6 +2582,7 @@ function perfilUI() {
       O.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { sel = p.opciones.filter(x => x === b.dataset.a || sel.includes(x)); abierta = false; dibujar('#iadd'); });
       const a = $('#iadd'); if (a) a.onclick = () => { abierta = !abierta; dibujar(abierta ? '.iop' : '#iadd'); };
       if (foco) { const f = box.querySelector(foco) || $('#pfn'); f && f.focus({ preventScroll: true }); }
+      cambio();
     };
     dibujar();
     $('#pfg').onclick = async () => {
