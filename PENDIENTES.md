@@ -33,7 +33,10 @@ Estado al 08-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibs
 - Hecho: un solo pedido al motor (a=cuenta) con rol, perfil, revisiones, avisos y sesiones; se guarda en el teléfono y Ajustes se ve al instante. Guardar perfil y marcar admin no esperan al motor.
 - v181 (motor de PRUEBA @91): las 5 lecturas del arranque en un pedido (a=todo); Revisiones, Mis canciones cargadas y pedidos de links al instante desde el teléfono; las letras de Google de la app ya no frenan el primer dibujo.
 - Queda: canciones pesa ~126 KB comprimido; el ingreso de Google (GSI) se baja recién al abrir Ajustes sin sesión.
-- **Al pasar a estable: subir también el motor estable.** La app de desarrollo necesita el motor @92 o más nuevo (a=cuenta desde @90, a=todo desde @91, banda desde @92). Con un motor más viejo, las lecturas siguen andando (vuelven a pedirse una por una), pero Mi perfil y Sesiones abiertas no cargan.
+- **Al pasar a estable: subir también el motor estable.** La app de desarrollo necesita el motor @93 o más nuevo (a=cuenta desde @90, a=todo desde @91, banda desde @92, grupos de notas desde @93). Con un motor más viejo, las lecturas siguen andando (vuelven a pedirse una por una), pero Mi perfil y Sesiones abiertas no cargan.
+
+### Grupos de notas entre paréntesis (10-12, v183, motor de PRUEBA @93)
+- Un paréntesis con varias notas o acordes ("(F# B C# F#)", "(B-F#-B)") ahora es UN grupo, tal cual, y se transporta cada nota. Antes era "cada uno opcional". Comparados los 311 Word de D:\OneDrive\Songs: cambian 47 (lista en la conversación del 10-12). Hay que reimportarlos para verlo.
 
 ### Banda de la reunión (10-12, v182, motor de PRUEBA @92)
 - Hecho: sección "Banda" en Editar reunión y banda compacta en la reunión (PLAN-usuarios.md, fase 4). Falta: Lautaro lo prueba en el celular con cuentas reales.

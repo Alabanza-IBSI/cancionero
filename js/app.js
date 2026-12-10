@@ -1089,7 +1089,7 @@ function sheetRows(item, mus, vari, ed) {
         if (!mus) return `<div${dl()}>${esc(l.segs.map(x => x[1]).join('').trim())}</div>`;
         const g = l.puente || l.modula || l.repite ? gruposAcordes(l.segs.map(x => x[0]), l.puente) : [];
         // Una nota con palabras ("(Para repetir coro: C#/F)") va entera; se transportan solo sus acordes.
-        const ac = (X, c) => /\s/.test(c) ? xpose(X, c) : X.chord(c);
+        const ac = (X, c) => /\s|^\([^()]*[-–]/.test(c) ? xpose(X, c) : X.chord(c);
         const segs = l.segs.map(([c, t], i) => [!c ? '' : g[i] ? (VER[g[i]] ? ac(TG[g[i]], c) : '') : ac(T, c), t]);
         const it = []; segs.forEach(([c, t]) => t.split(/(\s+)/).forEach((x, j) => { if (j === 0 || x) it.push({ c: j === 0 ? c : '', t: x }); }));
         const words = []; let cur = [];
@@ -1365,7 +1365,7 @@ function hojaAcordes(r, i, k, inf, arrUsado) {
   const e0 = (c.arr || []).length ? c.arr[k] : arrUsado[k]; if (!e0) return;
   const TD = transposer({ tono: inf.escr || 'C' }, inf.sh || 0, 0);                    // escrito → tocado (cifrado americano)
   const TB = transposer({ tono: tonoMas(inf.escr || 'C', inf.sh || 0) }, -(inf.sh || 0), 0);  // tocado → escrito
-  const ac = X => t => /\s/.test(t) ? xpose(X, t) : X.chord(t);
+  const ac = X => t => /\s|^\([^()]*[-–]/.test(t) ? xpose(X, t) : X.chord(t);
   const ln = X => (v, mix) => X.line(v, mix);
   const texto0 = lineasATexto(inf.lines, ac(TD), ln(TD));
   const conPuente = inf.lines.some(l => l.puente);
@@ -1471,7 +1471,7 @@ function hojaParteW(s, k, inf, arr) {
   const e0 = arr[k], b = e0 && contenidoDe(s, e0.src); if (!b || !inf) return;
   const TD = transposer({ tono: inf.escr || 'C' }, inf.sh || 0, 0);
   const TB = transposer({ tono: tonoMas(inf.escr || 'C', inf.sh || 0) }, -(inf.sh || 0), 0);
-  const ac = X => t => /\s/.test(t) ? xpose(X, t) : X.chord(t), ln = X => (v, mix) => X.line(v, mix);
+  const ac = X => t => /\s|^\([^()]*[-–]/.test(t) ? xpose(X, t) : X.chord(t), ln = X => (v, mix) => X.line(v, mix);
   const texto0 = lineasATexto(inf.lines, ac(TD), ln(TD)), conPuente = b.lines.some(l => l.puente);
   const mismas = arr.map((x, j) => j).filter(j => { const o = contenidoDe(s, arr[j].src); return o && o.id === b.id; });
   const nombre = labOf(e0) || 'la parte', cambiada = !!view.edW[b.id];

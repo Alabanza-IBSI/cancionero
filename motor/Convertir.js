@@ -27,7 +27,7 @@ const ancho_ = (ch, bold) => ((bold ? W_BOLD : W_REG)[ch] ?? 500) * (ch === ' ' 
 // entre paréntesis (E7(#9)). Un bajo con calidad ("E/C#m", "D/Bm7") o dos acordes pegados no son acordes: quedan como texto.
 const CH_RE = /^\(?[A-G][#b]?(m|maj|min|sus|add|dim|aug|M|º|°)?\d*(sus\d*|add\d*|maj\d*|dim\d*|aug\d*|M\d*|b\d+|#\d+|\((?:[#b]?\d+[+-]?,?)+\))*(\/[A-G][#b]?)?\)?[,.]?$/;
 // Paréntesis (regla cerrada, SPEC §0, 29-11-2026): un acorde entre ( ) es opcional ("a veces se hace") y se transporta como
-// cualquiera. Si un paréntesis encierra varios, todos son opcionales, cada uno con el suyo: "(Gm   F)" = "(Gm)   (F)".
+// cualquiera. Si un paréntesis encierra varios, es un grupo (voz del piano) y queda tal cual: "(F# B C# F#)", "(B-F#-B)" (10-12-2026).
 // Los pegados se separan: "D(F#m)" = "D (F#m)".
 const ALT_RE_ = /\((?:[#b]?\d+[+-]?,?)+\)/g;                       // alteraciones: E7(#9), C(9)
 /** Separa los acordes pegados por un paréntesis: "D(F#m)" → "D (F#m)", "(F#m)A9" → "(F#m) A9", "(Am-)G" → "(Am)-G". Un bajo entre paréntesis ("A9/(C#)") no se toca. */
@@ -39,16 +39,16 @@ function parenSolo_(c) {
   if (b > a) { const k = c.lastIndexOf(')'); return c.slice(0, k) + c.slice(k + 1); }
   return c;
 }
-/** Un acorde de un paréntesis que abarca varios, con su propio paréntesis: "(Gm" → "(Gm)", "D" → "(D)", "F)" → "(F)". */
-function envolver_(c) {
-  const x = String(c).replace(ALT_RE_, ''), b = (x.match(/\)/g) || []).length;
-  let a = (x.match(/\(/g) || []).length;
-  if (a <= b) { c = c.replace(/^([\[{]*)/, '$1('); a++; }
-  return a > b ? c.replace(/([\]},.]*)$/, ')$1') : c;
+/** Grupo de notas en un paréntesis, separadas por espacios o guiones: "(F# B C# F#)", "(B-F#-B)". */
+function esGrupo_(g) {
+  const m = /^\(([^()]+)\)$/.exec(g); if (!m) return false;
+  const p = m[1].trim().split(/\s*[-–]\s*|\s+/);
+  return p.length > 1 && p.every(x => CH_RE.test(x));
 }
 /**
  * La regla de los paréntesis sobre los acordes de un renglón, en orden (cada elemento puede traer varios: "D (F#m)").
- * Un paréntesis que abarca varios acordes los hace opcionales a todos, cada uno con el suyo: "(A  D  F#m)" → "(A)  (D)  (F#m)".
+ * Un paréntesis que abarca varios acordes o notas es UN grupo (una voz del piano, 10-12-2026): queda tal cual, con su separador:
+ * "(F# B C# F#)", "(B-F#-B)". Un paréntesis de un solo acorde sigue siendo opcional.
  * Si no se cierra en el renglón, solo el primero queda opcional ("(Gm7  F  A# D#" → "(Gm7)  F  A# D#"); se corrige en el Word.
  */
 function parenLista_(arr) {
@@ -60,7 +60,7 @@ function parenLista_(arr) {
   ch.forEach((q, n) => {
     const d = dif(q);
     if (ini < 0) { if (d > 0) ini = n; else if (d < 0) solo(q); return; }
-    if (d < 0) { for (let m = ini; m <= n; m++) { const [e, k] = ch[m]; P[e][k] = envolver_(P[e][k]); } ini = -1; }
+    if (d < 0) { ini = -1; return; }   // grupo: queda como está
     else if (d > 0) { solo(ch[ini]); ini = n; }
   });
   if (ini >= 0) solo(ch[ini]);
@@ -281,6 +281,8 @@ function convertirParrafos_(ps) {
           if (/\s/.test(tc[k])) { k++; continue; }
           const st = k, nn = notas.find(n => n[0] === st);
           if (nn) k = nn[1]; else while (k < tc.length && !/\s/.test(tc[k])) k++;
+          let gr = esGrupo_(tc.slice(st, k).join(''));
+          if (!nn && !gr && tc[st] === '(' && !tc.slice(st, k).includes(')')) { const z = tc.indexOf(')', k); if (z > 0 && esGrupo_(tc.slice(st, z + 1).join(''))) { k = z + 1; gr = true; } }
           if (st < labLen) continue;
           const tok = tc.slice(st, k).join(''), x = cx[st];
           let j = 0; for (let q = 1; q < lx.length; q++) if (Math.abs(lx[q] - x) < Math.abs(lx[j] - x)) j = q;
@@ -289,9 +291,9 @@ function convertirParrafos_(ps) {
           const limpio = z => z.replace(/[[\]{}]/g, '');
           // "-" y el guion largo "–" separan acordes pegados ("D#m-B", "Bm–G").
           // "(Am-)G" → "(Am)-G": primero se despegan los paréntesis (regla de 28-11-2026), después se separa por el guion.
-          const tk = nn ? tok : despegar_(tok);
-          const parts = /[-–]/.test(tk) && tk.split(/[-–]/).every(z => CH_RE.test(limpio(z))) ? tk.split(/[-–]/) : [tk];
-          parts.forEach(c => pos.push([j, c, !nn]));
+          const tk = nn || gr ? tok : despegar_(tok);
+          const parts = !gr && /[-–]/.test(tk) && tk.split(/[-–]/).every(z => CH_RE.test(limpio(z))) ? tk.split(/[-–]/) : [tk];
+          parts.forEach(c => pos.push([j, c, !nn && !gr]));
         }
         // Un paréntesis puede abarcar varios acordes del renglón: la regla se aplica al renglón entero (las notas no cuentan).
         { const q = pos.filter(x => x[2]), v = parenLista_(q.map(x => x[1])); q.forEach((x, n) => { x[1] = v[n]; }); }

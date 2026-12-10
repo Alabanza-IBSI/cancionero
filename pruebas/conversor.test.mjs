@@ -17,7 +17,10 @@ const igual = (a, b, msg) => {
 
 // Acordes entre paréntesis (regla cerrada 29-11-2026).
 [
-  ['(A  D  A  F#m)', '(A)  (D)  (A)  (F#m)'],  // varios en un paréntesis: todos opcionales, cada uno con el suyo
+  ['(A  D  A  F#m)', '(A  D  A  F#m)'],         // varios en un paréntesis: un grupo, queda tal cual (10-12-2026)
+  ['(F# B C# F#)', '(F# B C# F#)'],             // Lavado: voz del piano con espacios
+  ['(B-F#-B)', '(B-F#-B)'],                     // Lavado: con guiones
+  ['E   (F#)', 'E   (F#)'],                     // un solo acorde: sigue opcional
   ['D(F#m)', 'D (F#m)'],                       // pegados se separan
   ['(Am)C9', '(Am) C9'],
   ['(Am-)G', '(Am)-G'],
@@ -126,6 +129,20 @@ Cumple Señor`);
   const err = n => { try { rn({}, 'a@b', 'duenio', 'x', n); return 'sin error'; } catch (e) { return e.code; } };
   ['', '   ', 'a/b', 'a\\b', 'Tono [C]', 'a:b', 'x'.repeat(121)].forEach(n => igual(err(n), 'formato', 'renombrar: rechaza ' + JSON.stringify(n.slice(0, 12))));
   igual(err('Al estar aquí (Marcos Witt)'), 'no-existe', 'renombrar: nombre válido pasa la validación');
+}
+
+// Grupos de notas sobre la letra (Lavado, 10-12-2026): un solo acorde, en la posición de su primera nota, y se transporta cada nota.
+{
+  const segs = t => convertirParrafos_(word('Lavado [B]\n' + t.replace('    ', ' '.repeat(12)))).lineas[0].segs;
+  igual(segs('E    (F# B C# F#)\nDios, tu amor'), [['E', 'Dios, tu '], ['(F# B C# F#)', 'amor']], 'grupo con espacios sobre la letra');
+  igual(segs('E    (B-F#-B)\nDios, tu amor'), [['E', 'Dios, tu '], ['(B-F#-B)', 'amor']], 'grupo con guiones sobre la letra');
+  igual(segs('E    (F#)\nDios, tu amor'), [['E', 'Dios, tu '], ['(F#)', 'amor']], 'un solo acorde sigue aparte');
+  igual(convertirParrafos_(word('Lavado [B]\n(B-F#-B)')).lineas[0], { t: 'ch', v: '(B-F#-B)' }, 'grupo solo en un renglón de acordes');
+  const { transposer } = await import('../js/music.js'), { textoALineas } = await import('../js/texto.js');
+  const T = transposer({ tono: 'B' }, 2, 0), L = textoALineas('E    (F# B C# F#)\nDios, tu amor\n\nE    (B-F#-B)\nDios, tu amor', T.chord, T.line).lineas || textoALineas('E    (F# B C# F#)\nDios, tu amor\n\nE    (B-F#-B)\nDios, tu amor', T.chord, T.line);
+  const cs = (Array.isArray(L) ? L : L.L || []).filter(l => l.t === 'pair').map(l => l.segs[1][0]);
+  igual(cs, ['(Ab Db Eb Ab)', '(Db-Ab-Db)'], 'grupos transportados +2, juntos');
+  igual(T.line('(B-F#-B)', false), '(Db-Ab-Db)', 'renglón de acordes con el grupo, transportado');
 }
 
 console.log(`${ok} pruebas bien, ${fallas} fallas`);
