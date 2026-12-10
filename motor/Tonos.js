@@ -72,8 +72,25 @@ function mismoNombre_(a, b) {
   const [pa, na] = partesNombre_(a), [pb, nb] = partesNombre_(b);
   return na === nb && (pa === pb || (pa.length > 3 && pb.length > 3 && distancia_(pa, pb) <= 1));
 }
-function arrAlDia_(song, arr) {
+// v206: la estructura de un arreglo (qué parte y cuántas veces), sin nombres ni formato.
+// Una parte que en el Word es solo el título ("[Inter 1]" repetido) cuenta como la parte a la que remite.
+const firmaArr_ = (a, B) => (a || []).map(p => (p.nueva ? 'n' : B && B[p.src] && !B[p.src].has && B[p.src].ref != null ? B[p.src].ref : p.src) + 'x' + (p.rep || 1)).join(',');
+/** La reunión no cambió el orden a propósito: sigue al Word de hoy (nombres, partes agregadas o quitadas en el Word),
+ *  conservando de cada parte lo propio de la reunión (pid, tono, acordes corregidos, dinámicas). */
+function alWord_(A, D) {
+  const pon = (p, d) => p.variante ? p : Object.assign({}, p, { src: d.src, label: d.label, rep: d.rep });
+  if (A.length === D.length) return D.map((d, j) => pon(A[j], d));
+  const usada = {};
+  return D.map(d => { const k = A.findIndex((p, i) => !usada[i] && !p.nueva && (mismoNombre_(p.label, d.label) || p.src === d.src));
+    if (k < 0) return Object.assign({}, d); usada[k] = 1; return pon(A[k], d); });
+}
+function arrAlDia_(song, arr, propio) {
   if (!song || !arr || !arr.length) return arr;
+  // propio: true = orden cambiado en la reunión; false = no; undefined (reuniones de antes) = si la estructura es la del Word.
+  if (propio === false || (propio == null && firmaArr_(arr, bloques_(song.lineas)) === firmaArr_(arrBase_(song), bloques_(song.lineas)))) {
+    const D = arrBase_(song), N = alWord_(arr, D);
+    return N.length === arr.length && N.every((p, j) => ['src', 'label', 'rep'].every(k => p[k] === arr[j][k])) ? arr : N;
+  }
   const B = bloques_(song.lineas);
   const vale = p => !!p.nueva || (p.src != null && !!B[p.src] && B[p.src].base === nombreParte_(p.label));
   if (arr.every(vale)) return arr;
@@ -107,7 +124,7 @@ function itemAlDia_(item, songs) {
     arr = []; let i = 0;
     while (i < item.arr.length) { let j = i; while (j < item.arr.length && item.arr[j].cancion === item.arr[i].cancion) j++;
       arr = arr.concat(arrAlDia_(songs[item.arr[i].cancion], item.arr.slice(i, j))); i = j; }
-  } else arr = arrAlDia_(songs[item.id], item.arr);
+  } else arr = arrAlDia_(songs[item.id], item.arr, item.ordenPropio);
   return arr.length === item.arr.length && arr.every((p, j) => p === item.arr[j]) ? item : Object.assign({}, item, { arr });
 }
 

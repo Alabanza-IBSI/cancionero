@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { tonosDelItem, transposer, keyAt, tituloTransportado } from '../js/music.js';
-import { blocksOf, defArr, contenidoDe, variantesDe, mismoOrden } from '../js/songs.js';
+import { blocksOf, defArr, contenidoDe, variantesDe, mismoOrden, ordenCambiado } from '../js/songs.js';
 
 const dir = new URL('.', import.meta.url);
 const SONGS = JSON.parse(fs.readFileSync(new URL('canciones-prueba.json', dir), 'utf8'));
@@ -238,6 +238,40 @@ for (const s of Object.values(SONGS).filter(x => defArr(x).length > 1).slice(0, 
   igual(mismoOrden(s, d.slice(1)), false, 'parte quitada: ' + s.id);
   igual(mismoOrden(s, [...d, d[0]]), false, 'parte repetida: ' + s.id);
   igual(mismoOrden(s, [...d, { src: 'x', label: 'Nueva', nueva: true }]), false, 'parte agregada: ' + s.id);
+}
+
+// v206: "orden modificado" solo a propósito; la reunión se adapta al Word nuevo (motor arrAlDia_).
+{
+  const c3 = vm.createContext({}); vm.runInContext(fs.readFileSync(new URL('../motor/Tonos.js', dir), 'utf8') + ';this.f = arrAlDia_;', c3);
+  const AL = (song, arr, propio) => JSON.parse(JSON.stringify(c3.f(song, arr, propio)));
+  const W = secs => ({ id: 'w', lineas: [].concat(...secs.map(x => x.endsWith('*') ? [{ t: 'sec', v: x.slice(0, -1) }] : [{ t: 'sec', v: x }, { t: 'ch', v: 'C G' }])) });
+  const viejo = W(['Intro', 'Verso 1', 'Coro', 'Inter', 'Verso 2', 'Coro*', 'Inter*']);
+  const nuevo = W(['Intro', 'Estrofa 1', 'Coro', 'Inter 1', 'Estrofa 2', 'Coro*', 'Inter 1*']);
+  const arr0 = defArr(viejo).map((e, j) => ({ ...e, pid: 'p' + j }));
+  // Lo harás otra vez: partes renombradas en el Word (Verso → Estrofa, Inter → Inter 1); misma estructura
+  igual(ordenCambiado(nuevo, { arr: arr0 }), false, 'renombrar partes en el Word: sin aviso (reunión de antes)');
+  igual(AL(nuevo, arr0).map(e => e.label).join('|'), 'Intro|Estrofa 1|Coro|Inter 1|Estrofa 2|Coro|Inter 1', 'la reunión toma los nombres del Word nuevo');
+  igual(AL(nuevo, arr0).map(e => e.pid).join(','), arr0.map(e => e.pid).join(','), 'conserva los pid (acordes corregidos)');
+  // Corrección de letra/acordes: sin aviso
+  igual(ordenCambiado(viejo, { ordenPropio: false, arr: arr0.map(e => ({ ...e, lineas: [{ t: 'ch', v: 'D' }] })) }), false, 'corregir acordes: sin aviso');
+  // Word con [Final] agregado después: sin aviso y la reunión lo suma
+  const conFinal = W(['Intro', 'Verso 1', 'Coro', 'Inter', 'Verso 2', 'Coro*', 'Inter*', 'Final']);
+  const f = AL(conFinal, arr0, false);
+  igual(f.map(e => e.label).join('|'), 'Intro|Verso 1|Coro|Inter|Verso 2|Coro|Inter|Final', 'Word con [Final]: la reunión lo suma');
+  igual(ordenCambiado(conFinal, { ordenPropio: false, arr: f }), false, 'Word con [Final]: sin aviso');
+  // Orden cambiado a propósito: aviso y no se toca
+  const mov = [arr0[0], arr0[2], arr0[1], ...arr0.slice(3)];
+  igual(ordenCambiado(viejo, { ordenPropio: true, arr: mov }), true, 'orden cambiado a propósito: aviso');
+  igual(ordenCambiado(viejo, { arr: mov }), true, 'reunión de antes con otro orden: aviso');
+  igual(AL(conFinal, mov, true).length, mov.length, 'orden propio: no se adapta al Word');
+  igual(ordenCambiado(viejo, { ordenPropio: true, arr: [...arr0, arr0[2]] }), true, 'parte repetida: aviso');
+  igual(ordenCambiado(viejo, { ordenPropio: true, arr: arr0.slice(1) }), true, 'parte quitada: aviso');
+  // Lo harás otra vez: la reunión guardó la posición de la repetición (src 6); en el Word nuevo es solo el título (remite a la 3)
+  const conCont = W(['Intro', 'Verso 1', 'Coro', 'Inter', 'Verso 2', 'Coro*', 'Inter']);
+  const arrG = defArr(conCont).map((e, j) => ({ ...e, pid: 'p' + j }));
+  igual(arrG[6].src, 6, 'la reunión guardó src 6');
+  igual(ordenCambiado(nuevo, { arr: arrG }), false, 'parte que pasó a ser solo título en el Word: sin aviso');
+  igual(AL(nuevo, arrG).map(e => e.label + ':' + e.src).join('|'), 'Intro:0|Estrofa 1:1|Coro:2|Inter 1:3|Estrofa 2:4|Coro:2|Inter 1:3', 'y se adapta al Word nuevo');
 }
 
 console.log(`${ok} pruebas bien, ${fallas} fallas`);

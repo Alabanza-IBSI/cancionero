@@ -6,7 +6,7 @@ import { CONFIG } from './config.js';
 import { demoSeed, demoNovedades } from './demo.js';
 import { KEYS, keyAt, shiftTo, keyOption, showKey, transposer, tonosDelItem, tonoMas, intervalo, enTonos, tituloTransportado, CHORD, sugerirTono } from './music.js';
 import { lineasATexto, textoALineas, chordy, juntarAcordes, cambiosAlGuardar } from './texto.js';
-import { prepare, blocksOf, contenidoDe, SUBA, defArr, mismoOrden, variantesDe, blockText, norm, base, rOf, labOf, summary, historyOf, search, fmt, isoOf } from './songs.js';
+import { prepare, blocksOf, contenidoDe, SUBA, defArr, mismoOrden, ordenCambiado, mismaEstructura, variantesDe, blockText, norm, base, rOf, labOf, summary, historyOf, search, fmt, isoOf } from './songs.js';
 import { CONSERVA, OCULTAS, TITULOS } from './grupos.js';
 import { VISTA_CANCIONES, VISTA_REUNION } from './vista-tema.js';
 import { leerAcorde, notasDe, guitarra, svgPiano, svgBajo, svgGuitarra, instrumentoDe } from './acordes.js';
@@ -1850,7 +1850,7 @@ function sesHTML(r, modo, atras = back()) {
     if (!itemOk(c)) return ''; nv++;
     const sc = songBy(c.id), arr = c.arr || [];
     // v202: solo el orden o la estructura (partes repetidas, quitadas o agregadas); ni letra/acordes corregidos ni tonos.
-    const extra = c.tipo === 'medley' ? ' · medley' : arr.length && !mismoOrden(sc, arr) ? ' · orden modificado' : '';
+    const extra = c.tipo === 'medley' ? ' · medley' : ordenCambiado(sc, c) ? ' · orden modificado' : '';
     return `<li><button type="button" class="row" data-o="${i}"><span class="num">${nv}</span><span class="row-main"><b>${esc(tituloItem(c))}</b>
       <small>Dirige ${esc(c.quien)}${extra}</small></span><span class="key">${esc(c.tono)}</span></button></li>`; }).join('');
   const hayN = r.canciones.some(esNota), ver = P.verNotas !== false;
@@ -2242,7 +2242,7 @@ function editSes(r) {
     const s = songBy(b.dataset.a); if (!s) return;
     const g = tonoPersona(r, s.id, r.director);
     const agregar = it => { if (g && it.tono !== g.t) cambiarInicio(it, g.t); r.canciones.push(it); re(); $('#ad')?.focus(); };
-    const base = { id: rid(s), tono: g ? g.t : tonoInicial(s), quien: r.director, desde: 'base', arr: defArr(s) };
+    const base = { id: rid(s), tono: g ? g.t : tonoInicial(s), quien: r.director, desde: 'base', arr: defArr(s), ordenPropio: false };
     const ult = ultimaVezItem(r, s.id);
     if (!ult) return agregar(base);
     ad.blur(); sg.innerHTML = '';
@@ -2445,7 +2445,8 @@ function parts(r, i, abrirTono) {
   // En un medley, el orden de las canciones (y el nombre "A + B + C") sigue a la primera parte de cada una.
   const ordenar = () => { if (!medley) return; const pos = id => { const k = c.arr.findIndex(e => e.cancion === id); return k < 0 ? 1e9 : k; };
     c.canciones = c.canciones.map((x, n) => [x, n]).sort((a, b) => pos(a[0].id) - pos(b[0].id) || a[1] - b[1]).map(a => a[0]); };
-  const re = abrir => { ordenar(); persist(r); const y = scrollY; parts(r, i, abrir); scrollTo(0, y); };
+  // v206: el orden queda marcado como propio solo si la estructura difiere de la del Word ("Volver al orden original" lo quita).
+  const re = abrir => { ordenar(); if (!medley) c.ordenPropio = !mismaEstructura(SG[c.id], c.arr); persist(r); const y = scrollY; parts(r, i, abrir); scrollTo(0, y); };
   if (medley && tramos.length > 1) {
     const L = [...$('.pl').children];
     arrastrar($('.pl'), tramos.map(t => L.slice(t.a, t.b + 1)), tramos.map((t, k) => $(`[data-sh="${k}"]`)), (a, b, tecla) => {

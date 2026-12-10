@@ -98,6 +98,12 @@ export function contenidoDe(s, id) {
 export const defArr = s => blocksOf(s).map(b => ({ src: b.has ? b.id : b.ref, label: b.label, rep: repOf(b.label) }));
 /** Mismas partes, en el mismo orden y con las mismas repeticiones que el Word (sin mirar tonos ni acordes editados). */
 export const mismoOrden = (s, arr) => JSON.stringify((arr || []).map(e => ({ src: e.nueva ? null : e.src, label: e.label, rep: e.rep }))) === JSON.stringify(defArr(s));
+// v206: misma estructura (qué parte y cuántas veces) que el Word, sin mirar nombres ni formato.
+// Una parte que en el Word es solo el título ("[Inter 1]" repetido) cuenta como la parte a la que remite.
+const firmaArr = (a, B) => (a || []).map(p => (p.nueva ? 'n' : B[p.src] && !B[p.src].has && B[p.src].ref != null ? B[p.src].ref : p.src) + 'x' + (p.rep || 1)).join(',');
+export const mismaEstructura = (s, arr) => firmaArr(arr, blocksOf(s)) === firmaArr(defArr(s), blocksOf(s));
+/** "orden modificado": solo si en la reunión se cambió el orden a propósito (ordenPropio); en reuniones de antes, si la estructura no es la del Word. */
+export const ordenCambiado = (s, c) => c.tipo !== 'medley' && (c.arr || []).length > 0 && (c.ordenPropio === true || (c.ordenPropio == null && !!s && !mismaEstructura(s, c.arr)));
 export const isDefArr = (s, arr) => mismoOrden(s, arr) && !(arr || []).some(e => e.tono || e.nueva || e.lineas);
 
 /** Líneas a mostrar según el arreglo. En modo músico los bloques repetidos se muestran solo con su título. */

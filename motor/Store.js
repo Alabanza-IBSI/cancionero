@@ -320,6 +320,7 @@ function limpiarItem_(x, previo, pidsItems) {
   const o = { pid, id: String(x.id), tono: String(x.tono || ''), quien: String(x.quien || ''), arr };
   if (fin) o.dinFin = fin;
   if (x.modulante != null) o.modulante = !!x.modulante;
+  if (x.ordenPropio != null) o.ordenPropio = !!x.ordenPropio;   // v206: orden cambiado a propósito en la reunión
   if (desde) o.desde = desde;
   return o;
 }
