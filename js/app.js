@@ -2558,16 +2558,30 @@ function settings() {
 function perfilUI() {
   const box = $('#pf'); if (!box) return;
   $('#pfs').hidden = false; if (!box.innerHTML) box.innerHTML = '<p class="hint">Cargando…</p>';
+  // Instrumentos como aptitudes (v177): se ven solo los elegidos; "+" abre la lista de los que faltan.
   const pintar = p => {
+    let sel = p.instrumentos.slice(), abierta = false;
     box.innerHTML = `<label class="acn pfn">Nombre en la app<input id="pfn" value="${esc(p.nombre)}" maxlength="40" autocomplete="name" placeholder="${esc(p.google)}"></label>
       <p class="hint">Así te ven los demás.</p>
-      <fieldset class="inst"><legend>Qué tocás</legend><div class="instl">${p.opciones.map(o =>
-        `<label class="ichip"><input type="checkbox" value="${esc(o)}"${p.instrumentos.includes(o) ? ' checked' : ''}><span>${esc(o)}</span></label>`).join('')}</div></fieldset>
+      <div class="inst"><p class="instt" id="insth">Instrumentos</p><div class="instl" id="instl" aria-labelledby="insth"></div><div class="iopc" id="iopc" hidden></div></div>
       <button type="button" class="primary" id="pfg">Guardar</button><p class="err" id="pfe" role="alert"></p>`;
+    const L = $('#instl'), O = $('#iopc');
+    const dibujar = foco => {
+      const faltan = p.opciones.filter(o => !sel.includes(o));
+      L.innerHTML = sel.map(o => `<span class="ichip">${esc(o)}<button type="button" class="ix" data-q="${esc(o)}" aria-label="Quitar ${esc(o)}">×</button></span>`).join('')
+        + (faltan.length ? `<button type="button" class="iadd" id="iadd" aria-expanded="${abierta}" aria-controls="iopc">${sel.length ? '<span aria-hidden="true">+</span><span class="sr">Agregar instrumento</span>' : '<span aria-hidden="true">+</span> Agregar instrumento'}</button>` : '');
+      O.hidden = !abierta || !faltan.length;
+      O.innerHTML = faltan.map(o => `<button type="button" class="iop" data-a="${esc(o)}">${esc(o)}</button>`).join('');
+      L.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { sel = sel.filter(x => x !== b.dataset.q); dibujar('#iadd'); });
+      O.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { sel = p.opciones.filter(x => x === b.dataset.a || sel.includes(x)); abierta = false; dibujar('#iadd'); });
+      const a = $('#iadd'); if (a) a.onclick = () => { abierta = !abierta; dibujar(abierta ? '.iop' : '#iadd'); };
+      if (foco) { const f = box.querySelector(foco) || $('#pfn'); f && f.focus({ preventScroll: true }); }
+    };
+    dibujar();
     $('#pfg').onclick = async () => {
       const b = $('#pfg'), e = $('#pfe'); b.disabled = true; e.textContent = '';
       try {
-        const r = await ds.guardarPerfil(ADMIN.token, { nombre: $('#pfn').value, instrumentos: [...box.querySelectorAll('.ichip input:checked')].map(x => x.value) });
+        const r = await ds.guardarPerfil(ADMIN.token, { nombre: $('#pfn').value, instrumentos: sel });
         ADMIN.nombre = r.nombre; guardarAdmin(); pintar(r); listo(); toast('Perfil guardado.');
       } catch (x) { b.disabled = false; e.textContent = x.message; }
     };

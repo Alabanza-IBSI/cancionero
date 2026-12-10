@@ -895,19 +895,27 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
 .pfn { display: grid; gap: 6px; width: 100%; font-size: 13px; color: var(--mute); }
 .pfn input { width: 100%; min-height: 46px; padding: 0 14px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 16px; }
 .pfn input:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; border-color: transparent; }
-.inst { border: 0; margin: 6px 0 4px; padding: 0; min-width: 0; width: 100%; }
-.inst legend { padding: 0; margin-bottom: 10px; font-size: 13px; color: var(--mute); }
-.instl { display: flex; flex-wrap: wrap; gap: 8px; }
-.ichip { position: relative; }
-.ichip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-.ichip span { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; border-radius: var(--r-pill); border: 1px solid transparent;
-  background: color-mix(in srgb, var(--ink) 6%, var(--card)); color: var(--ink); font-size: 14px; font-weight: 500;
-  transition: background-color .16s ease, color .16s ease, transform .12s ease; }
-.ichip input:active + span { transform: scale(.96); }
-.ichip input:checked + span { background: var(--acc); color: var(--on-acc); font-weight: 600; }
-.ichip input:checked + span::before { content: ''; width: 12px; height: 7px; margin-top: -3px; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(-45deg); }
-.ichip input:focus-visible + span { outline: 2px solid var(--acc); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .ichip span { transition: none; } .ichip input:active + span { transform: none; } }
+.inst { width: 100%; margin: 8px 0 4px; }
+.instt { margin: 0 0 10px; font-size: 13px; color: var(--mute); }
+.instl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ichip { display: inline-flex; align-items: center; gap: 2px; min-height: 40px; padding: 0 4px 0 16px; border-radius: var(--r-pill); background: var(--acc); color: var(--on-acc); font-size: 14px; font-weight: 600; }
+.ichip .ix { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; font-size: 18px; line-height: 1; opacity: .8; cursor: pointer; }
+.ichip .ix:hover, .ichip .ix:focus-visible { opacity: 1; background: color-mix(in srgb, var(--on-acc) 18%, transparent); }
+.iadd { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 40px; min-height: 40px; padding: 0 14px; border-radius: var(--r-pill);
+  border: 1.5px dashed color-mix(in srgb, var(--acc) 55%, var(--line)); background: transparent; color: var(--acc); font-size: 14px; font-weight: 600; cursor: pointer; }
+.iadd span[aria-hidden] { font-size: 20px; line-height: 1; font-weight: 500; }
+.iadd:has(.sr) { padding: 0; width: 40px; }
+.iadd[aria-expanded="true"] { border-style: solid; background: var(--acc-soft); }
+.iadd[aria-expanded="true"] span[aria-hidden] { transform: rotate(45deg); }
+.iadd span[aria-hidden] { transition: transform .18s ease; }
+.iopc { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding: 10px; border-radius: var(--r-card, 14px); background: color-mix(in srgb, var(--ink) 5%, var(--card)); border: 1px solid var(--line); }
+.iopc:not([hidden]) { animation: iopc-in .18s ease-out; }
+@keyframes iopc-in { from { opacity: 0; transform: translateY(-4px); } }
+.iop { min-height: 38px; padding: 0 14px; border: 0; border-radius: var(--r-pill); background: var(--card); color: var(--ink); font-size: 14px; font-weight: 500; cursor: pointer; box-shadow: 0 0 0 1px var(--line); }
+.iop::before { content: '+ '; color: var(--acc); font-weight: 600; }
+.iop:active { transform: scale(.96); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .iopc:not([hidden]) { animation: none; } .iadd span[aria-hidden] { transition: none; } }
 
 /* Ajustes (v175): cada sección separada por una línea, como las filas del buscador; títulos con aire. */
 body[data-screen="ajustes"] #app > section { border-top: 1px solid var(--line); padding-top: 20px; margin-top: 22px; }
