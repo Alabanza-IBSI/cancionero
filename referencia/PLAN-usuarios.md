@@ -194,3 +194,10 @@ No comprobado (se prueba al empezar la fase):
 - Motor (motor/Banda.js): r.banda = [{ n, c, e, i }] dentro de la reunión. c = id opaco de la cuenta (sha256 de iglesia + email, 12 letras); e = email, solo en el motor (la app nunca lo ve). a=bandaOpciones da las cuentas para elegir.
 - Para la fase 5: `cuentasEnReunion_(r)` (emails de los que tienen cuenta). Para la fase 7: `instrumentosEn_(r, email o nombre)`.
 - Tests: `node pruebas/banda.test.cjs`.
+
+## Fase 5 hecha (10-12-2026, v185, motor de PRUEBA @95)
+- Ajustes → "Notificaciones": interruptor (pide permiso al tocarlo). Sin soporte lo dice (iPhone: iOS 16.4+ y app en pantalla de inicio). Sin cuenta: pide entrar.
+- Firebase proyecto `cancionero-516004`; config y clave pública en js/config.js; clave privada solo en Propiedades del script del motor de PRUEBA (`FCM_SA`). SDK 13.5.0 desde gstatic, solo al activar.
+- Motor (motor/Push.js): tokens por cuenta en Datos/push.json (un celular = una cuenta, hasta 6 por cuenta). Al guardar una reunión: "Te agregaron a la banda." al nuevo; "Cambiaron las canciones / la fecha / la banda." al resto de la banda con cuenta. Nunca a quien editó (con clave, la app manda su sesión en `yo`). Agrupado: un aviso de cambios por persona y reunión cada 10 minutos (el primero sale enseguida); además el celular reemplaza el aviso anterior de la misma reunión (tag). Datos/pushenv.json guarda cuándo se avisó.
+- sw.js muestra el aviso y al tocarlo abre `#/reunion/<id>`.
+- Tests: `node pruebas/push.test.cjs`. Al pasar a estable: poner `FCM_SA` también en el motor estable.

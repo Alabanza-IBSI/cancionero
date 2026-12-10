@@ -18,6 +18,7 @@ const IGLESIA = qs.get('c') || CONFIG.iglesia;
 // La copia de prueba (…/cancionero-prueba/) es siempre demo: nunca habla con el motor ni con el Drive.
 const DEMO = location.pathname.startsWith('/cancionero-prueba/') || qs.has('demo') || !IGLESIA || !CONFIG.motor[CONFIG.entorno];
 const ds = DEMO ? new LocalDataSource({ seedFn: demoSeed, novFn: demoNovedades }) : new ApiDataSource({ url: CONFIG.motor[CONFIG.entorno], iglesia: IGLESIA });
+ds.yo = () => ADMIN?.token;   // fase 5: quien edita con la clave manda su sesión, así no se avisa a sí mismo
 
 // ---------- Estado ----------
 const prefs = (() => { try { return JSON.parse(localStorage.getItem('cancionero:prefs') || '{}'); } catch (e) { return {}; } })();
@@ -2534,6 +2535,7 @@ addEventListener('online', revisarSesion);
 setTimeout(revisarSesion, 1500);
 /** Cerrar sesión: borra la llave en el motor (si hay red) y en el teléfono. */
 const cerrarSesionMia = () => { const a = ADMIN; if (a && a.llave && navigator.onLine) ds.salir?.(a.token).catch(() => {});
+  pushApagar(a, true);
   setAdmin(null, true); window.google?.accounts?.id?.disableAutoSelect(); };
 const ROLES = { duenio: 'Dueño', admin: 'Administrador', usuario: 'Usuario' };
 const GLOG_HTML = '<div class="glog"><button type="button" class="primary" id="glog" tabindex="-1" aria-hidden="true">Iniciar sesión</button><div id="gbtn" class="gbtn"></div></div><p class="err" id="er" role="alert"></p>';
@@ -2566,6 +2568,50 @@ let PEDIR_INSTALAR = null;
 const comoApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 addEventListener('beforeinstallprompt', e => { PEDIR_INSTALAR = e; });
 addEventListener('appinstalled', () => { PEDIR_INSTALAR = null; const b = $('#inst'); if (b) { b.closest('section').querySelector('.hint').textContent = 'Listo: la app quedó instalada. Abrila desde la pantalla de inicio del teléfono.'; b.remove(); } });
+// ---------- Notificaciones (fase 5, v185) ----------
+// Firebase Cloud Messaging: el SDK (de gstatic, solo al activarlas) saca el token de este celular con nuestro sw.js;
+// el motor lo guarda por cuenta y avisa al cambiar una reunión donde estás. sw.js muestra el aviso y abre la reunión.
+const PUSH_K = 'cancionero.push', FB_V = '13.5.0';
+const pushSoporta = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const esIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let FB_M = null;
+async function fbMessaging() {
+  if (FB_M) return FB_M;
+  const [{ initializeApp }, m] = await Promise.all([import(`https://www.gstatic.com/firebasejs/${FB_V}/firebase-app.js`), import(`https://www.gstatic.com/firebasejs/${FB_V}/firebase-messaging.js`)]);
+  FB_M = { m, msg: m.getMessaging(initializeApp(CONFIG.firebase)) };
+  return FB_M;
+}
+async function pushPrender() {
+  if (await Notification.requestPermission() !== 'granted') throw new Error(Notification.permission === 'denied' ? 'Las bloqueaste en este celular: habilitalas en los ajustes del navegador.' : 'No diste permiso.');
+  const { m, msg } = await fbMessaging();
+  const token = await m.getToken(msg, { vapidKey: CONFIG.vapid, serviceWorkerRegistration: await navigator.serviceWorker.ready });
+  if (!token) throw new Error('No se pudo activar en este celular.');
+  await ds.push(ADMIN.token, token);
+  localStorage.setItem(PUSH_K, token);
+}
+/** Apaga los avisos de este celular (también al cerrar sesión: a: la sesión que se cierra). */
+async function pushApagar(a = ADMIN, callado) {
+  const token = localStorage.getItem(PUSH_K); if (!token) return;
+  localStorage.removeItem(PUSH_K);
+  try { if (a && ds.push) await ds.push(a.token, token, true); } catch (e) { if (!callado) throw e; }
+  try { const { m, msg } = await fbMessaging(); await m.deleteToken(msg); } catch (e) {}
+}
+function notifUI() {
+  const box = $('#nt'); if (!box) return;
+  const h = t => { box.innerHTML = `<p class="hint">${t}</p>`; };
+  if (DEMO || !ds.push || !CONFIG.firebase) return h('En modo demo no hay notificaciones.');
+  if (!pushSoporta()) return h(esIOS() ? 'En iPhone hacen falta iOS 16.4 o más y la app agregada a la pantalla de inicio (abrila desde ese ícono).' : 'Este navegador no puede recibir notificaciones. En Android, usá la app instalada desde Chrome.');
+  if (!ADMIN) return h('Entrá con tu cuenta (más abajo) para recibirlas.');
+  const on = !!localStorage.getItem(PUSH_K) && Notification.permission === 'granted';
+  box.innerHTML = `<label class="encd"><input type="checkbox" role="switch" id="ntsw"${on ? ' checked' : ''}><span>Avisos de mis reuniones<small>Cuando te suman a la banda o cambia una reunión donde estás, aunque la app esté cerrada.</small></span></label><p class="hint" id="nth" role="status"></p>`;
+  const sw = $('#ntsw'), msg = $('#nth');
+  sw.onchange = async () => {
+    sw.disabled = true; msg.textContent = sw.checked ? 'Activando…' : 'Desactivando…';
+    try { if (sw.checked) await pushPrender(); else await pushApagar(); msg.textContent = sw.checked ? 'Activadas en este celular.' : 'Desactivadas.'; }
+    catch (e) { sw.checked = !sw.checked; msg.textContent = e.message || 'No se pudo.'; }
+    finally { sw.disabled = false; }
+  };
+}
 function seccionInstalar() {
   if (comoApp()) return '';
   return `<section class="adm"><h3>Instalar la app</h3><p class="hint">Queda en la pantalla de inicio y abre sin internet.</p>
@@ -2598,6 +2644,7 @@ function settings() {
     <p class="meta">${esc(INFO.nombre || (DEMO ? 'Modo demo' : ''))}${INFO.actualizado ? ' · canciones importadas el ' + esc(fmt(INFO.actualizado.slice(0, 10))) : ''}</p>
     <section class="adm" id="pfs" hidden><h3>Mi perfil</h3><div id="pf"></div></section>
     ${seccionInstalar()}
+    <section class="adm" id="nts"><h3>Notificaciones</h3><div id="nt"></div></section>
     <section class="adm"><h3>Pantalla</h3><p class="hint">Solo en este dispositivo.</p>
       ${'wakeLock' in navigator ? `<label class="encd"><input type="checkbox" role="switch" id="encendida"${P.encendida ? ' checked' : ''}><span>Pantalla siempre encendida<small>Mientras la app esté abierta, el teléfono no se apaga solo.</small></span></label>` : ''}
       <div class="seg" role="radiogroup" aria-label="Modo de pantalla">${[['', 'Automático'], ['light', 'Claro'], ['dark', 'Oscuro']].map(([v, t]) =>
@@ -2608,7 +2655,7 @@ function settings() {
     <section class="adm"><h3 id="admt">${esAdmin() ? 'Administración' : 'Cuenta'}</h3><div id="adm"></div></section>
     <p class="privl"><a href="privacidad.html">Política de privacidad</a></p>
 `;
-  activarInstalar();
+  activarInstalar(); notifUI();
   $('#encendida') && ($('#encendida').onchange = e => { P.encendida = e.target.checked; savePrefs(); mantenerEncendida(); });
   if (!VER) versionApp().then(v => { VER = [v, CONFIG.versionMotor?.[CONFIG.entorno] && 'motor ' + CONFIG.versionMotor[CONFIG.entorno]].filter(Boolean).join(' · '); paintStatus(); });
   $$('[data-tema]').forEach(b => b.onclick = () => { P.tema = b.dataset.tema; savePrefs(); aplicarTema();

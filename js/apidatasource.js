@@ -105,7 +105,7 @@ export class ApiDataSource {
   async checkClave(id, clave) { await this._post('verificarClave', { id, ...auth(clave) }); }
   updateReunion(id, cambios, clave) {
     const { nombre, fecha, director, canciones, banda } = cambios;
-    return this._post('editarReunion', { id, ...auth(clave), cambios: { nombre, fecha, director, canciones, banda } });
+    return this._post('editarReunion', { id, ...auth(clave), yo: this.yo?.() || undefined, cambios: { nombre, fecha, director, canciones, banda } });
   }
   /** Banda (fase 4): cuentas para elegir, sin emails → [{ c, nombre, instrumentos }]. Con la clave o sesión de admin. */
   bandaOpciones(id, clave) { return this._post('bandaOpciones', { id, ...auth(clave) });
@@ -130,6 +130,8 @@ export class ApiDataSource {
   sesiones(idToken) { return this._post('sesiones', { idToken }); }
   cerrarSesion(idToken, sid) { return this._post('cerrarSesion', { idToken, sid }); }
   /** Perfil de la cuenta (fase 3): { nombre, instrumentos, opciones, google }. */
+  /** Notificaciones (fase 5): guarda o saca el token de este celular. */
+  push(idToken, token, quitar) { return this._post('push', { idToken, token, quitar: !!quitar }); }
   perfil(idToken) { return this._post('perfil', { idToken }); }
   guardarPerfil(idToken, p) { return this._post('guardarPerfil', { idToken, nombre: p.nombre, instrumentos: p.instrumentos }); }
   /** Solo Dueño: cuentas que iniciaron sesión, con su rol. */

@@ -13,6 +13,7 @@
 //   a=verificarClave { id, clave }
 //   a=editarReunion  { id, clave | idToken, cambios: { nombre?, fecha?, director?, canciones?, banda? } }  (idToken: admin, sin clave; banda: [{ n, c, i }], Banda.js)
 //   a=bandaOpciones  { id, clave | idToken } → [{ c, nombre, instrumentos }]  (cuentas para la banda, sin emails)
+//   a=push  { idToken, token, quitar? }  (fase 5: token de avisos de este celular, Push.js). editarReunion acepta yo: sesión de quien edita con clave.
 //   a=adminReunion   { id, idToken, clave?, director? } → { reunion, historial }  (admin: nueva clave / otro director; sin cambios, solo lee el historial)
 //   a=borrarReunion  { id, clave }                       (borrado lógico)
 //   a=registrarUso   { id, clave }                       (agrega filas a Registro, una sola vez; también se hace solo al día siguiente de la reunión)
@@ -100,9 +101,9 @@ function doPost(e) {
       // Banda (fase 4): cuentas para elegir, sin emails. Con la clave de la reunión o sesión de Dueño/Admin.
       case 'bandaOpciones': { const r = buscar(); autorizar_(ig, r, b); return opcionesBanda_(ig); }
       case 'editarReunion': return conLock_(() => {
-        const r = buscar(), c = b.cambios || {};
+        const r = buscar(), c = b.cambios || {}, antes = JSON.parse(JSON.stringify(r));
         const datos = (c.nombre != null && String(c.nombre).trim() !== r.nombre) || (c.fecha != null && c.fecha !== r.fecha) || (c.director != null && String(c.director).trim() !== r.director);
-        autorizar_(ig, r, b, datos ? 'editó los datos' : Array.isArray(c.banda) && !Array.isArray(c.canciones) ? 'editó la banda' : 'editó las canciones');
+        const quien = autorizar_(ig, r, b, datos ? 'editó los datos' : Array.isArray(c.banda) && !Array.isArray(c.canciones) ? 'editó la banda' : 'editó las canciones');
         if (c.nombre != null) r.nombre = String(c.nombre).trim() || r.nombre;
         if (c.fecha != null && c.fecha !== r.fecha) {
           if (!/^\d{4}-\d{2}-\d{2}$/.test(c.fecha)) throw apiError_('Fecha inválida.', 'formato');
@@ -117,6 +118,9 @@ function doPost(e) {
         if (Array.isArray(c.banda)) r.banda = limpiarBanda_(ig, c.banda, r.banda);   // fase 4: quién toca
         guardarReunion_(ig, r);
         agregarPersonas_(ig, [r.director].concat(itemsPlanos_(ig, r).map(x => x.quien)));
+        // Fase 5: avisos. Quien edita con la clave manda también su sesión (yo) para no avisarse a sí mismo.
+        let actor = quien; if (!actor && b.yo) try { actor = cuentaSinPerfil_(b.yo).email; } catch (e) {}
+        avisarReunion_(ig, antes, r, actor);
         return publica_(r);
       });
       // Músicos, sin clave: acordes de una parte del arreglo (SPEC §7 "Arreglo compartido").
@@ -201,6 +205,8 @@ function doPost(e) {
       case 'publicar': { const t = verificarCuenta_(b.idToken); return conLock_(() => publicarCarga_(ig, t.email, t.nombre, b)); }
       case 'cuentas': verificarDuenio_(ig, b.idToken); return conNombres_(ig, cuentas_(ig));
       // Perfil (fase 3): nombre para mostrar e instrumentos. Cualquier cuenta, solo el suyo.
+      // Fase 5: el token de avisos de este celular (Push.js). quitar: lo saca.
+      case 'push': { const t = verificarCuenta_(b.idToken); return conLock_(() => guardarTokenPush_(ig, t.email, b.token, !!b.quitar)); }
       case 'perfil': { const t = verificarCuenta_(b.idToken), g = cuentaSinPerfil_(b.idToken); return Object.assign({ opciones: INSTRUMENTOS_, google: g.nombre || '' }, perfilDe_(ig, t.email, g.nombre)); }
       case 'guardarPerfil': { const t = verificarCuenta_(b.idToken), g = cuentaSinPerfil_(b.idToken);
         return conLock_(() => Object.assign({ opciones: INSTRUMENTOS_, google: g.nombre || '' }, guardarPerfil_(ig, t.email, g.nombre, b))); }

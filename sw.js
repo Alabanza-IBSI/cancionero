@@ -1,7 +1,7 @@
 // Service worker: la app abre con los archivos guardados en el teléfono, sin esperar a la red (29-11-2026); los .json,
 // red primero y caché si no hay conexión. Una versión nueva llega con un sw.js nuevo (VERSION): se instala con los
 // archivos frescos del servidor, toma el control y la página se recarga sola (js/app.js, "controllerchange").
-const VERSION = 'v184-2026-12-10';
+const VERSION = 'v185-2026-12-10';
 // La copia de prueba (alabanza-ibsi.github.io/cancionero-prueba/) comparte el dominio con la app real: sus cachés llevan
 // otro nombre, así ninguna de las dos borra ni lee las de la otra.
 const PFX = self.registration.scope.includes('/cancionero-prueba/') ? 'prueba-' : '';
@@ -46,4 +46,20 @@ self.addEventListener('fetch', e => {
   if (url.origin !== location.origin) return;
   if (url.pathname.endsWith('.json')) return e.respondWith(networkFirst(e.request, DATA));
   e.respondWith(cacheFirst(e.request));
+});
+
+// Notificaciones (fase 5, v185): el motor manda por Firebase { rid, title, body }; acá se muestra y, al tocarla, abre la reunión.
+self.addEventListener('push', e => {
+  let j = {}; try { j = e.data ? e.data.json() : {}; } catch (x) {}
+  const d = j.data || j;
+  e.waitUntil(self.registration.showNotification(d.title || 'Cancionero', { body: d.body || '', tag: 'r-' + (d.rid || ''), renotify: true,
+    icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { rid: d.rid || '' } }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = self.registration.scope + (e.notification.data?.rid ? '#/reunion/' + e.notification.data.rid : '');
+  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(L => {
+    const c = L.find(x => x.url.startsWith(self.registration.scope));
+    return c ? c.focus().then(w => (w || c).navigate(url)).catch(() => clients.openWindow(url)) : clients.openWindow(url);
+  }));
 });
