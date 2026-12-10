@@ -107,6 +107,8 @@ function guardarEnWord_(ig, id, lineas, nombreNuevo) {
     cacheDel_(ck_(ig, 'cancionero'));
     // El Word viejo, a la papelera (se recupera desde Drive durante 30 días).
     try { file.setTrashed(true); } catch (e) { /* queda duplicado; la próxima importación lo muestra */ }
+    // El Word nuevo tiene otro id: el "Abrir" de la planilla (solo PRUEBA escribe en la planilla) pasa al nuevo.
+    if (ig.prueba) try { abrirAlWordNuevo_(ig, fidViejo, f.getId()); } catch (e) { agregarAviso_(ig, { que: 'planilla', cancion: id, titulo: r.song.titulo, campos: ['Abrir'], error: String(e && e.message || e).slice(0, 200) }); }
     anotarNovedad_(ig, id, 'actualizada');
     return conDatos_(r.song, leerJson_(datos, 'datos-canciones.json', {}));
   } catch (e) {

@@ -81,6 +81,15 @@ function agregarFilaPlanilla_(ig, s, word) {
   return f;
 }
 
+/** Al reescribir un Word (nuevo id): las celdas de la planilla que abrían el Word viejo pasan a abrir el nuevo. */
+function abrirAlWordNuevo_(ig, viejo, nuevo) {
+  if (!viejo || !nuevo || viejo === nuevo) return 0;
+  const sh = hojaCanciones_(ig).sh, rg = sh.getDataRange(), F = rg.getFormulas(); let n = 0;
+  F.forEach((fila, i) => fila.forEach((x, j) => { if (x && x.indexOf(viejo) >= 0) { sh.getRange(i + 1, j + 1).setFormula(x.split(viejo).join(nuevo)); n++; } }));
+  if (n) CacheService.getScriptCache().remove(ck_(ig, 'planilla-datos'));
+  return n;
+}
+
 // ---------- Datos que carga un Usuario: se ven al instante y quedan en revisión (05-12-2026, SPEC §0) ----------
 // Van a Datos/pedidos.json (tipo 'dato'), en Revisiones pendientes. Aprobar: se escriben en la planilla (prueba).
 // Rechazar: se borran de la app (vuelve lo que había). Si el dato cambió después (otro lo editó), no se pisa.

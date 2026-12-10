@@ -47,8 +47,8 @@ export class ApiDataSource {
     }
   }
 
-  async _post(a, body) {
-    if (!SIN_CAMBIO.has(a)) this.escrituras++;
+  async _post(a, body, intento = 0) {
+    if (!intento && !SIN_CAMBIO.has(a)) this.escrituras++;
     if (!navigator.onLine) throw new ClaveError('Para guardar cambios hace falta conexión.', 'offline');
     let j;
     try {
@@ -58,6 +58,8 @@ export class ApiDataSource {
     } catch (e) { throw new ClaveError('No se pudo conectar con el servidor. Probá de nuevo.', 'red'); }
     // La llave de sesión ya no vale (vencida o cerrada por el Dueño): la app cierra la sesión (js/app.js, 'sesion-cerrada').
     if (!j.ok && j.code === 'sesion') dispatchEvent(new Event('sesion-cerrada'));
+    // v203: "ocupado" = el motor no consiguió el lock y no escribió nada; se reintenta solo (2 veces) antes de mostrarlo.
+    if (!j.ok && j.code === 'ocupado' && intento < 2) { await new Promise(ok => setTimeout(ok, 2000 + intento * 3000)); return this._post(a, body, intento + 1); }
     if (!j.ok) throw CLAVE_CODES.includes(j.code) ? new ClaveError(j.error, j.code) : Object.assign(new Error(j.error), { code: j.code });
     return j.data;
   }
