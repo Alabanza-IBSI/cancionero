@@ -9,7 +9,7 @@ const CLAVE_CODES = ['clave', 'bloqueo', 'formato', 'no-existe'];
 // Pedidos POST que no cambian canciones, reuniones, historial ni personas (v188): no cuentan como "escritura", así los
 // datos nuevos que llegan por detrás no se descartan (antes, a=cuenta al abrir con sesión hacía descartarlos siempre).
 const SIN_CAMBIO = new Set(['cuenta', 'miRol', 'perfil', 'guardarPerfil', 'sesiones', 'cerrarSesion', 'entrar', 'salir', 'verificarClave',
-  'revisiones', 'misCargas', 'cuentas', 'nombrarAdmin', 'avisos', 'avisosLeidos', 'pedidos', 'misPedidosLink', 'bandaOpciones', 'push']);
+  'revisiones', 'misCargas', 'cuentas', 'nombrarAdmin', 'avisos', 'avisosLeidos', 'pedidos', 'misPedidosLink', 'bandaOpciones', 'push', 'misNotas']);
 const auth = c => c && typeof c === 'object' ? { idToken: c.idToken } : { clave: c };
 
 export class ApiDataSource {
@@ -110,9 +110,11 @@ export class ApiDataSource {
   // `clave`: los 4 números del director, o { idToken } con la sesión de admin (sin clave).
   async checkClave(id, clave) { await this._post('verificarClave', { id, ...auth(clave) }); }
   updateReunion(id, cambios, clave) {
-    const { nombre, fecha, director, canciones, banda, playlist } = cambios;
-    return this._post('editarReunion', { id, ...auth(clave), yo: this.yo?.() || undefined, cambios: { nombre, fecha, director, canciones, banda, playlist } });
+    const { nombre, fecha, director, canciones, banda, playlist, privOk } = cambios;
+    return this._post('editarReunion', { id, ...auth(clave), yo: this.yo?.() || undefined, cambios: { nombre, fecha, director, canciones, banda, playlist, privOk } });
   }
+  /** Mis notas "Solo para mí" (v209) → { rid: [{ pid, nota, priv, tras }] }. */
+  misNotas(idToken) { return this._post('misNotas', { idToken }); }
   /** Banda (fase 4): cuentas para elegir, sin emails → [{ c, nombre, instrumentos }]. Con la clave o sesión de admin. */
   bandaOpciones(id, clave) { return this._post('bandaOpciones', { id, ...auth(clave) });
   }

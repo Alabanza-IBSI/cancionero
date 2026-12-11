@@ -115,15 +115,17 @@ function doPost(e) {
           r.fecha = c.fecha;
         }
         if (c.director != null) r.director = String(c.director).trim();
-        if (Array.isArray(c.canciones)) { const prev = partesPorPid_(r), pids = {}; r.canciones = c.canciones.map(x => limpiarItem_(x, prev, pids)); }
+        let actor = quien; if (!actor && b.yo) try { actor = cuentaSinPerfil_(b.yo).email; } catch (e) {}
+        if (Array.isArray(c.canciones)) { const prev = partesPorPid_(r), pids = {}; r.canciones = notasPrivadas_(r.canciones, c.canciones.map(x => limpiarItem_(x, prev, pids)), actor, !!c.privOk); }
         if (Array.isArray(c.banda)) r.banda = limpiarBanda_(ig, c.banda, r.banda);   // fase 4: quién toca
         if (pl !== undefined) { if (pl) r.playlist = pl; else delete r.playlist; }   // v189: playlist de la reunión
         guardarReunion_(ig, r);
         agregarPersonas_(ig, [r.director].concat(itemsPlanos_(ig, r).map(x => x.quien)));
         // Fase 5: avisos. Quien edita con la clave manda también su sesión (yo) para no avisarse a sí mismo.
-        let actor = quien; if (!actor && b.yo) try { actor = cuentaSinPerfil_(b.yo).email; } catch (e) {}
-        avisarReunion_(ig, antes, r, actor);
-        return publica_(r);
+        // Las notas privadas no avisan a nadie (v209).
+        const sinPriv = x => Object.assign({}, x, { canciones: conPrivadas_(x.canciones, null) });
+        avisarReunion_(ig, sinPriv(antes), sinPriv(r), actor);
+        return publica_(r, actor);
       });
       // Músicos, sin clave: acordes de una parte del arreglo (SPEC §7 "Arreglo compartido").
       case 'editarAcordes': return conLock_(() => {
@@ -168,6 +170,7 @@ function doPost(e) {
         const t = conPerfil_(ig, cuentaGoogle_(b.idToken, 'cuenta')); conLock_(() => anotarCuenta_(ig, t.email, t.nombre));
         const llave = crearSesion_(ig, t, b.disp);
         return { llave, sid: hashLlave_(llave).slice(0, 12), email: t.email, nombre: t.nombre, rol: rolDe_(ig, t.email) }; }
+      case 'misNotas': { const t = verificarCuenta_(b.idToken); return misNotas_(ig, t.email); }   // v209: notas "Solo para mí"
       case 'salir': if (esLlave_(b.idToken)) cerrarSesion_(ig, b.idToken); return true;
       case 'sesiones': verificarDuenio_(ig, b.idToken); return sesionesLista_(ig);
       case 'cerrarSesion': verificarDuenio_(ig, b.idToken); return cerrarSesionDe_(ig, b.sid);

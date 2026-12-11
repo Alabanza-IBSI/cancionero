@@ -48,6 +48,7 @@ const savePrefs = () => { try { localStorage.setItem('cancionero:prefs', JSON.st
 if (ADJ_CORREGIDO) savePrefs();
 
 let SONGS = [], REG = [], SES = [], PERS = [], INFO = {}, SWREG = null, ACTUALIZANDO = false;
+let NOTAS_M = null, NOTAS_T = 0;   // notas "Solo para mí" (v209, ver ponerNotasMias)
 const unlocked = {};             // id de reunión → clave verificada (solo en memoria)
 let view = { shift: 0 };          // estado de la hoja abierta
 let lastQ = '';
@@ -340,10 +341,11 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-fx]'
 const esNota = c => !!c && c.nota != null;
 // En la lista de la reunión, cada nota es un renglón fino con su título (la primera línea); al tocarlo se despliega el resto.
 const tituloNota = t => String(t).split('\n')[0];
-const notaPlegada = t => { const [tit, ...resto] = String(t).split('\n'), cuerpo = resto.join('\n').trim();
+const CANDADO = '<svg class="cand" viewBox="0 0 24 24" role="img" aria-label="Solo para mí"><title>Solo para mí</title><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+const notaPlegada = (t, priv) => { const [tit0, ...resto] = String(t).split('\n'), cuerpo = resto.join('\n').trim(), tit = esc(tit0) + (priv ? ' ' + CANDADO : '');
   // Sin texto abajo no hay nada que desplegar: renglón simple, completo (si es largo, ocupa más de una línea).
-  if (!cuerpo) return `<li class="rnota"><div class="rns">📝 ${esc(tit)}</div></li>`;
-  return `<li class="rnota"><details><summary><span class="rnt">📝 ${esc(tit)}</span></summary><div class="rnb">${esc(cuerpo)}</div></details></li>`; };
+  if (!cuerpo) return `<li class="rnota"><div class="rns">📝 ${tit}</div></li>`;
+  return `<li class="rnota"><details><summary><span class="rnt">📝 ${tit}</span></summary><div class="rnb">${esc(cuerpo)}</div></details></li>`; };
 const sinNotas = L => (L || []).filter(c => !esNota(c));
 // Canción anterior o siguiente de la reunión (d = -1 | 1), salteando notas y canciones que ya no están.
 const vecino = (r, i, d) => { for (let k = i + d; k >= 0 && k < r.canciones.length; k += d) if (itemOk(r.canciones[k])) return k; return -1; };
@@ -671,17 +673,23 @@ const fundir = (el, c) => { if (el && !reduced()) el.classList.add(c); };
 const OJO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const OJO_NO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>';
 /** Hoja con un solo texto (notas de la reunión, dinámicas): Guardar llama guardar(texto recortado; '' = quitar). */
-function hojaTexto(titulo, valor, max, ayuda, guardar) {
+function hojaTexto(titulo, valor, max, ayuda, guardar, priv) {
   const w = document.createElement('div'), foco = document.activeElement; w.className = 'tsheetw';
+  // Notas de la reunión (v209): priv = false | true → "Para todos" / "Solo para mí" (necesita la cuenta).
+  const conPriv = priv != null, cta = !!ADMIN;
+  let pv = !!priv && cta;
+  const sel = !conPriv ? '' : `<div class="seg pvsel" role="radiogroup" aria-label="Quién la ve"><button type="button" role="radio" data-pv="0" aria-checked="${!pv}">Para todos</button><button type="button" role="radio" data-pv="1" aria-checked="${pv}"${cta ? '' : ' disabled'}>${CANDADO} Solo para mí</button></div>${cta ? '' : '<p class="hint">“Solo para mí” necesita entrar con tu cuenta (con la clave sola, la nota es para todos).</p>'}`;
   w.innerHTML = `<div class="veil"></div><div class="tsheet" role="dialog" aria-modal="true" aria-labelledby="ht-t"><div class="bar"></div>
     <h3 id="ht-t">${esc(titulo)}</h3><form class="form" id="htf"><textarea id="htx" rows="3" maxlength="${max}" aria-label="${esc(titulo)}">${esc(valor)}</textarea>
-    <p class="hint">${esc(ayuda)}</p>
+    ${sel}<p class="hint">${esc(ayuda)}</p>
     <div class="edr"><button class="primary">Guardar</button><button type="button" id="htc">Cancelar</button>${valor ? '<button type="button" id="htb" class="del">Quitar</button>' : ''}</div></form></div>`;
   app.append(w); abrirHoja(w);
   const tecla = ev => { if (ev.key === 'Escape') cerrar(); };
   const cerrar = () => { cerrarHoja(w); document.removeEventListener('keydown', tecla); if (foco && foco.isConnected) foco.focus({ preventScroll: true }); };
   document.addEventListener('keydown', tecla);
-  const fin = t => { document.removeEventListener('keydown', tecla); cerrarHoja(w); guardar(t); };
+  const fin = t => { document.removeEventListener('keydown', tecla); cerrarHoja(w); guardar(t, pv); };
+  w.querySelectorAll('[data-pv]').forEach(b => b.onclick = () => { pv = b.dataset.pv === '1';
+    w.querySelectorAll('[data-pv]').forEach(x => x.setAttribute('aria-checked', String((x.dataset.pv === '1') === pv))); });
   w.querySelector('.veil').onclick = cerrar; w.querySelector('#htc').onclick = cerrar;
   const b = w.querySelector('#htb'); if (b) b.onclick = () => fin('');
   w.querySelector('#htf').onsubmit = ev => { ev.preventDefault(); fin(w.querySelector('#htx').value.trim().slice(0, max)); };
@@ -1846,7 +1854,7 @@ function bandaVista(r) {
 }
 /** HTML de la pantalla de una reunión ya con modo elegido (modo: 'm' | 'c'); atras: la flecha de arriba. */
 function sesHTML(r, modo, atras = back()) {
-  let nv = 0; const rows = r.canciones.map((c, i) => { if (esNota(c)) return P.verNotas === false ? '' : notaPlegada(c.nota);
+  let nv = 0; const rows = r.canciones.map((c, i) => { if (esNota(c)) return P.verNotas === false ? '' : notaPlegada(c.nota, c.priv);
     if (!itemOk(c)) return ''; nv++;
     const sc = songBy(c.id), arr = c.arr || [];
     // v202: solo el orden o la estructura (partes repetidas, quitadas o agregadas); ni letra/acordes corregidos ni tonos.
@@ -2116,7 +2124,8 @@ function bandaEd(r) {
 function persist(r) {
   pendientes++;
   colaGuardar = colaGuardar.then(async () => {
-    try { const saved = await ds.updateReunion(r.id, { canciones: r.canciones }, unlocked[r.id]); if (pendientes === 1) { tomarIds(r, saved); listo(); } }
+    if (NOTAS_M) NOTAS_M[r.id] = privDe(r.canciones);
+    try { const saved = await ds.updateReunion(r.id, { canciones: r.canciones, privOk: !ADMIN || !!NOTAS_M }, unlocked[r.id]); if (pendientes === 1) { tomarIds(r, saved); listo(); } }
     catch (x) { toast(x.message || 'No se pudo guardar.'); }
     finally { pendientes--; }
   });
@@ -2198,7 +2207,7 @@ function editSes(r) {
   };
   const herr = i => `<span class="tools"><button type="button" data-up="${i}" aria-label="Subir"${i ? '' : ' disabled'}>▲</button><button type="button" data-dn="${i}" aria-label="Bajar"${i < r.canciones.length - 1 ? '' : ' disabled'}>▼</button><button type="button" data-rm="${i}" aria-label="Quitar">✕</button></span>`;
   let nv = 0; const rows = r.canciones.map((c, i) => {
-    if (esNota(c)) return `<li class="ed ednota"><div class="edh"><button type="button" class="edn" data-ni="${i}" aria-label="Editar nota: ${esc(tituloNota(c.nota))}"><span class="num">📝</span><span class="edt">${esc(tituloNota(c.nota))}</span></button>${herr(i)}</div></li>`;
+    if (esNota(c)) return `<li class="ed ednota"><div class="edh"><button type="button" class="edn" data-ni="${i}" aria-label="Editar nota: ${esc(tituloNota(c.nota))}"><span class="num">📝</span><span class="edt">${esc(tituloNota(c.nota))}${c.priv ? ' ' + CANDADO : ''}</span></button>${herr(i)}</div></li>`;
     if (!itemOk(c)) return ''; nv++;
     // Tocar el nombre abre el editor de partes (el renglón de tono y Dirige no abre nada).
     return `<li class="ed"><div class="edh"><button type="button" class="edn" data-pa="${i}" aria-label="${esc(tituloItem(c))}: ordenar partes"><span class="num">${nv}</span>${nombreFila(c)}${ICON.chev}</button><span class="tools">
@@ -2243,8 +2252,8 @@ function editSes(r) {
   $$('[data-pa]').forEach(b => b.onclick = () => go(`#/reunion/${r.id}/editar/${b.dataset.pa}`));
   // Notas de la reunión: se escriben en una hoja; vacía = se quita. "+ Nota" la agrega al final (se mueve con ▲ ▼).
   $$('[data-ni]').forEach(b => b.onclick = () => { const c = r.canciones[+b.dataset.ni];
-    hojaTexto('Nota de la reunión', c.nota, 1000, 'La primera línea es el título; lo demás se ve al tocarla. Vacía, se quita.', t => { if (t) c.nota = t; else r.canciones.splice(+b.dataset.ni, 1); re(); }); });
-  $('#nn').onclick = () => hojaTexto('Nota de la reunión', '', 1000, 'La primera línea es el título (ej.: “Lectura”); abajo, lo que se dice o se lee. Después la movés con ▲ ▼.', t => { if (t) { r.canciones.push({ nota: t }); re(); } });
+    hojaTexto('Nota de la reunión', c.nota, 1000, 'La primera línea es el título; lo demás se ve al tocarla. Vacía, se quita.', (t, pv) => { if (t) { c.nota = t; if (pv) c.priv = true; else delete c.priv; } else r.canciones.splice(+b.dataset.ni, 1); re(); }, !!c.priv); });
+  $('#nn').onclick = () => hojaTexto('Nota de la reunión', '', 1000, 'La primera línea es el título (ej.: “Lectura”); abajo, lo que se dice o se lee. Después la movés con ▲ ▼.', (t, pv) => { if (t) { r.canciones.push(pv ? { nota: t, priv: true } : { nota: t }); re(); } }, false);
   const ad = $('#ad'), sg = $('#sg');
   // Al tocar el buscador aparece la lista completa; al escribir se va filtrando.
   const showSg = () => {
@@ -2641,6 +2650,7 @@ const guardarAdmin = () => { try { localStorage.setItem(ADM_KEY, JSON.stringify(
 const setAdmin = (tok, forzar) => {
   if (!tok) { if (ADMIN && ADMIN.llave && !forzar) return;
     ADMIN = null; try { localStorage.removeItem(ADM_KEY); localStorage.removeItem('cancionero.cuentas'); localStorage.removeItem('cancionero.mias'); localStorage.removeItem(CTA_K); Object.keys(localStorage).filter(k => k.startsWith('cancionero.v:')).forEach(k => localStorage.removeItem(k)); } catch (e) {} CTA = {}; CTA_P = null;
+    NOTAS_M = null; NOTAS_T = 0; if (!DEMO) SES.forEach(r => { r.canciones = (r.canciones || []).filter(x => !x.priv); });
     try { MIAS = []; MIAS_PEDIDAS = false; } catch (e) {} MI_H = ''; return; }   // las cargas propias se vuelven a pedir al ingresar
   const j = jwtDe(tok); ADMIN = { token: tok, email: j.email || '', exp: j.exp || 0 };
   guardarAdmin(); calcularMiHash();
@@ -2654,7 +2664,7 @@ async function canjearGoogle(cred) {
   if (!ds.entrar) { setAdmin(cred); return; }
   try { const x = await ds.entrar(cred, dispositivo());
     ADMIN = { token: x.llave, llave: true, sid: x.sid || '', email: x.email, nombre: x.nombre || '', rol: x.rol, exp: Math.floor((Date.now() + LLAVE_MS) / 1000) };
-    guardarAdmin(); calcularMiHash(); }
+    guardarAdmin(); calcularMiHash(); NOTAS_T = 0; pedirNotas(); }
   catch (e) { if (e.code === 'accion') setAdmin(cred); else throw e; }   // 'accion': motor sin a=entrar
 }
 // Sesión de antes (token de Google todavía válido): se cambia sola por una llave. La llave vieja del motor queda igual.
@@ -3781,6 +3791,22 @@ function ponerDatosLocales(songs) {
     if (fechaDatos(s) >= fechaDatos(v)) { delete DATOS_LOC[s.id]; cambio = true; } else Object.assign(s, v); });
   if (cambio) try { localStorage.setItem(DATOS_KEY, JSON.stringify(DATOS_LOC)); } catch (e) {}
 }
+// Notas "Solo para mí" (v209): no vienen en la lista pública; con la cuenta se piden aparte (misNotas) y se ponen
+// detrás del mismo ítem que en el motor. NOTAS_M = null hasta tenerlas: mientras, guardar no las borra (privOk).
+const privDe = L => { const o = []; (L || []).forEach((x, i) => { if (x && x.priv) { let k = i - 1; while (k >= 0 && L[k].priv) k--; o.push({ pid: x.pid, nota: x.nota, priv: true, tras: k < 0 ? null : L[k].pid }); } }); return o; };
+function ponerNotasMias() {
+  if (!NOTAS_M || DEMO) return;
+  SES.forEach(r => { const M = NOTAS_M[r.id]; if (!M) return;
+    const L = (r.canciones || []).filter(x => !x.priv);
+    M.forEach(n => { const j = n.tras == null ? 0 : L.findIndex(x => x.pid === n.tras) + 1; L.splice(j > 0 || n.tras == null ? j : L.length, 0, { pid: n.pid, nota: n.nota, priv: true }); });
+    r.canciones = L; });
+}
+function pedirNotas() {
+  if (DEMO || !ADMIN || !ds.misNotas || !navigator.onLine || Date.now() - NOTAS_T < 30000) return;
+  NOTAS_T = Date.now(); const yo = ADMIN.email;
+  ds.misNotas(ADMIN.token).then(m => { if (!ADMIN || ADMIN.email !== yo) return; NOTAS_M = m || {}; ponerNotasMias();
+    if (/^#\/reunion\/[^/]+$/.test(location.hash) && Object.keys(NOTAS_M).length) render(); }).catch(() => { NOTAS_T = 0; });
+}
 function aplicar(songs, reg, ses, pers) {
   songs = songs.filter(s => !s.verDe);   // las versiones de la planilla se vuelven a armar abajo
   ponerDatosLocales(songs);
@@ -3797,6 +3823,7 @@ function aplicar(songs, reg, ses, pers) {
   }));
   SONGS = prepare(songs.concat(extra));
   REG = reg; SES = ses; PERS = pers;
+  ponerNotasMias(); pedirNotas();
   armarGrupos();
 }
 // Novedades del Inicio (v160): las manda el motor en cada canción ("nov": { tipo, f }), iguales para todos, de los

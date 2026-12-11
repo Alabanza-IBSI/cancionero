@@ -148,7 +148,9 @@ function reunionesTodas_(ig) {
   const R = sh.getRange(2, 1, sh.getLastRow() - 1, REU_HEAD.length).getValues().map(filaAReunion_).filter(r => r.id);
   return R;
 }
-const publica_ = r => Object.assign({ id: r.id, nombre: r.nombre, fecha: r.fecha, director: r.director, canciones: r.canciones, registrada: r.registrada },
+// Notas "Solo para mí" (v209): { pid, nota, priv: true, de: email }. La lista pública no las lleva; la de su autor (email), sí (sin "de").
+const conPrivadas_ = (L, email) => (L || []).filter(x => !(x && x.priv) || (email && x.de === email)).map(x => x && x.priv ? { pid: x.pid, nota: x.nota, priv: true } : x);
+const publica_ = (r, email) => Object.assign({ id: r.id, nombre: r.nombre, fecha: r.fecha, director: r.director, canciones: conPrivadas_(r.canciones, email), registrada: r.registrada },
   r.banda ? { banda: bandaPublica_(r.banda) } : {}, r.playlist ? { playlist: r.playlist } : {});   // banda: fase 4 (Banda.js), sin emails
 
 function reuniones_(ig) {
@@ -306,7 +308,7 @@ function limpiarItem_(x, previo, pidsItems) {
   let pid = x.pid ? String(x.pid).slice(0, 20) : '';
   if (!pid || (pidsItems && pidsItems[pid])) pid = nuevoPid_();
   if (pidsItems) pidsItems[pid] = 1;
-  if (x.nota != null) return { pid, nota: String(x.nota).slice(0, 1000) };
+  if (x.nota != null) return x.priv ? { pid, nota: String(x.nota).slice(0, 1000), priv: true } : { pid, nota: String(x.nota).slice(0, 1000) };
   const arr = Array.isArray(x.arr) ? x.arr.map(parte) : [];
   const fin = renglonesDin_(x.dinFin);
   const desde = x.desde ? String(x.desde).slice(0, 60) : undefined;
@@ -635,4 +637,38 @@ function propioPendiente_(ig, id, c, cuenta, autor, actual) {
   if (!email && !autor) return false;
   return pedidos_(ig).some(p => p.tipo === 'dato' && !p.resuelto && p.cancion === id && p.campo === c && String(p.valor) === String(actual)
     && ((email && p.quien === email) || (autor && p.autor === autor)));
+}
+
+/**
+ * Notas privadas al guardar la lista (v209, puro). antes: lo guardado; L: lo que manda el editor (ya limpio); actor: email o null.
+ * Una privada ajena no cambia ni se pierde (el editor no la ve: vuelve detrás del mismo ítem que antes). Elegir "Solo para mí"
+ * pide cuenta. La privada propia que falta se borró, salvo que el editor no la tuviera todavía (privOk falso).
+ */
+function notasPrivadas_(antes, L, actor, privOk) {
+  const V = {}; (antes || []).forEach(x => { if (x && x.nota != null && x.pid) V[x.pid] = x; });
+  const out = L.map(x => {
+    if (x.nota == null) return x;
+    const v = V[x.pid];
+    if (v && v.priv && v.de !== actor) return v;
+    if (!x.priv) return x;
+    if (!actor) throw apiError_('"Solo para mí" necesita entrar con la cuenta: con la clave sola, la nota es para todos.', 'cuenta');
+    return Object.assign({}, x, { de: actor });
+  });
+  const en = {}; out.forEach(x => { en[x.pid] = 1; });
+  (antes || []).forEach((x, i) => {
+    if (!x || !x.priv || en[x.pid] || (x.de === actor && privOk)) return;
+    let k = i - 1; while (k >= 0 && !en[antes[k].pid]) k--;
+    const j = k < 0 ? 0 : out.findIndex(y => y.pid === antes[k].pid) + 1;
+    out.splice(j, 0, x); en[x.pid] = 1;
+  });
+  return out;
+}
+/** Mis notas privadas por reunión (v209): { rid: [{ pid, nota, priv, tras }] }; tras = pid del ítem de antes (null = al principio). */
+function misNotas_(ig, email) {
+  const o = {};
+  reunionesTodas_(ig).filter(r => !r.borrada).forEach(r => { const L = r.canciones || [];
+    L.forEach((x, i) => { if (!x || !x.priv || x.de !== email) return;
+      let k = i - 1; while (k >= 0 && L[k].priv && L[k].de !== email) k--;
+      (o[r.id] || (o[r.id] = [])).push({ pid: x.pid, nota: x.nota, priv: true, tras: k < 0 ? null : L[k].pid }); }); });
+  return o;
 }

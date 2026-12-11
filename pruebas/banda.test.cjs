@@ -17,7 +17,7 @@ vm.runInContext(`
   function filasCuentas_(ig) { return FILAS[ig.rootId] || []; }
 `, ctx);
 for (const f of ['Perfiles', 'Banda']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
-vm.runInContext(fs.readFileSync(M + 'Store.js', 'utf8').match(/const publica_ = [\s\S]*?sin emails\r?\n/)[0], ctx);
+vm.runInContext(fs.readFileSync(M + 'Store.js', 'utf8').match(/const conPrivadas_ = [\s\S]*?sin emails\r?\n/)[0], ctx);
 const run = s => vm.runInContext(s, ctx);
 const A = { rootId: 'A', duenio: 'duenio@x', admins: ['admin@x'] }, B = { rootId: 'B', duenio: 'otro@x' };
 ctx.A = A; ctx.B = B;
