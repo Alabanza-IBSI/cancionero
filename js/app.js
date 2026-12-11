@@ -23,7 +23,7 @@ ds.yo = () => ADMIN?.token;   // fase 5: quien edita con la clave manda su sesi�
 
 // ---------- Estado ----------
 const prefs = (() => { try { return JSON.parse(localStorage.getItem('cancionero:prefs') || '{}'); } catch (e) { return {}; } })();
-const P = { not: prefs.not || 0, adj: prefs.adj || 0, sadj: prefs.sadj || 0, modos: prefs.modos || {}, tema: prefs.tema || '', estilo: prefs.estilo || '', nombre: prefs.nombre || '', verNotas: prefs.verNotas !== false };
+const P = { not: prefs.not || 0, adj: prefs.adj || 0, sadj: prefs.sadj || 0, modos: prefs.modos || {}, tema: prefs.tema || '', estilo: prefs.estilo || '', nombre: prefs.nombre || '', verNotas: prefs.verNotas !== false, tonos: prefs.tonos || {} };
 // A− / A+ (v82): P.adj (Músico) y P.sadj (Cantante) son px de más o de menos sobre el tamaño que entra a lo ancho. Lo
 // guardado de antes podía quedar muy lejos (el contador seguía de largo en los topes): al abrir se acota a lo que alguna
 // hoja puede mostrar. Músico: final 9–40 px, partida 11–18; Cantante: final 10–44, partida 12–28 (ver TAM y topesTam).
@@ -44,6 +44,12 @@ function aplicarTema() {
   metas.forEach(m => { m.content = de(t || (m.media.includes('dark') ? 'dark' : 'light')); });
 }
 aplicarTema();
+// Tono propio en una reunión (v211): medios tonos de distancia al tono de la reunión, por reunión y canción, en este celular.
+// Guardar la distancia (no el tono) hace que siga igual si el director cambia el tono.
+const tonoPropioK = (r, c) => r.id + '|' + (c.id || tituloItem(c));
+const tonoPropio = (r, c) => P.tonos[tonoPropioK(r, c)] || 0;
+// Cuánto transportar el teclado: tono de la reunión menos tono en que leo, por el camino corto (−2½ … +3).
+const difTeclado = d => { d = ((d % 12) + 12) % 12; return d > 6 ? d - 12 : d; };
 const savePrefs = () => { try { localStorage.setItem('cancionero:prefs', JSON.stringify(P)); } catch (e) {} };
 if (ADJ_CORREGIDO) savePrefs();
 
@@ -1293,7 +1299,7 @@ function hojaHTML(v, atras = back()) {
   const ctl = (mus ? `<span class="grp"><button type="button" id="dn" aria-label="Bajar medio tono">−½</button>
       <span class="now" id="now" title="Tono actual" aria-live="polite">${esc(kd)}</span>
       <button type="button" id="up" aria-label="Subir medio tono">+½</button></span>
-      <button type="button" id="orig" title="Volver al tono original"${shift !== shOrig(s) ? '' : ' disabled'}>Orig.</button>
+      <button type="button" id="orig" title="${c ? 'Volver al tono de la reunión' : 'Volver al tono original'}"${shift !== (c ? shiftTo(s, c.tono) : shOrig(s)) ? '' : ' disabled'}>Orig.</button>
       <button type="button" id="not" title="Cambiar cifrado: C / Do / grados">${['C', 'Do', 'I'][P.not]}</button><span class="sp"></span>` : '<span class="sp"></span>')
     + `<span class="grp"><button type="button" id="sm" aria-label="Achicar letra">A−</button><button type="button" id="bg" aria-label="Agrandar letra">A+</button></span>
        <button type="button" id="sw">${mus ? 'Cantante' : 'Músico'}</button>
@@ -1324,7 +1330,7 @@ function hojaHTML(v, atras = back()) {
   <article class="sheet">
     <header class="songhead"><div><h2 class="title">${esc(s.titulo)}${puedeEd || puedeW ? `<button type="button" class="edm${ed ? ' on' : ''}" id="edm" aria-pressed="${ed}" aria-label="${ed ? 'Salir del modo edición' : 'Editar letra y acordes'}" title="Editar letra y acordes">✎</button>` : ''}</h2><p class="meta">${meta}</p>${s.estado === 'nueva' ? `<p class="meta nueva-m"><span class="nueva">Nueva · sin revisar</span>${mus && s.sinAcordes ? ' Sin acordes todavía.' : ''}</p>` : ''}</div>
       ${!mus ? '' : !c ? stamp(kd, shift !== shOrig(s) ? 'Ahora' : 'Tono') : enReu ? stamp(kd, 'Reunión')
-        : `<button type="button" class="stamp volver" id="vreu" aria-label="Tono ${esc(kd)}. Volver al tono de la reunión, ${esc(kReu)}"><span class="stamp-k">${esc(kd)}</span><span class="stamp-l">↺ Volver a ${esc(kReu)}</span></button>`}</header>
+        : `<button type="button" class="stamp volver" id="vreu" aria-label="Leés en ${esc(kd)}: transportá el teclado ${esc(enTonos(difTeclado(shReu - shift)))} y suena en ${esc(kReu)}. Tocá para volver al tono de la reunión"><span class="stamp-k">${esc(kd)}</span><span class="stamp-l">${esc(enTonos(difTeclado(shReu - shift)))} → ${esc(kReu)}</span></button>`}</header>
     <div class="ctl ctl-c" role="toolbar" aria-label="Controles">${ctl}</div>
     ${edW ? `<div class="edbar edw" role="status"><span><b>Editar la canción</b>${nW ? `${nW === 1 ? 'Cambiaste 1 parte' : `Cambiaste ${nW} partes`}. Podés seguir tocando otras.` : 'Tocá una parte para cambiar letra y acordes.'}</span>
       <span class="edbt"><button type="button" class="neutro" id="edx">Cancelar</button><button type="button" class="primary" id="edok">${!nW ? 'Listo' : esAdmin() ? 'Guardar en el Word' : 'Sugerir cambio'}</button></span></div><div id="edz"></div>`
@@ -1338,7 +1344,8 @@ function hojaHTML(v, atras = back()) {
 function drawSheet(anim) {
   const shift = view.shift;
   const selloViejo = anim && !reduced() ? $('.stamp') : null, selloRect = selloViejo?.getBoundingClientRect();
-  const { html, s, mus, item, vari, puedeEd, claveEd, ed, info, arrUsado, r, i, shReu, kd, puedeW, claveW, edW, nW } = hojaHTML(view);
+  const { html, s, mus, c, item, vari, puedeEd, claveEd, ed, info, arrUsado, r, i, shReu, kd, puedeW, claveW, edW, nW } = hojaHTML(view);
+  if (r && c) { const k = tonoPropioK(r, c), d = difTeclado(shift - shReu); if ((P.tonos[k] || 0) !== d) { if (d) P.tonos[k] = d; else delete P.tonos[k]; savePrefs(); } }
   app.innerHTML = html;
   TOPE = mus ? fitSheet() : fitSinger();
   anchorMixes();
@@ -1352,7 +1359,7 @@ function drawSheet(anim) {
   if (mus) {
     $('#dn').onclick = keep(() => { view.shift--; drawSheet(-1); });
     $('#up').onclick = keep(() => { view.shift++; drawSheet(1); });
-    $('#orig').onclick = keep(() => { view.shift = shOrig(s); drawSheet(1); });
+    $('#orig').onclick = keep(() => { view.shift = c ? shReu : shOrig(s); drawSheet(1); });
     if ($('#vreu')) $('#vreu').onclick = keep(() => { view.shift = shReu; drawSheet(1); });
     $('#not').onclick = keep(() => { P.not = (P.not + 1) % 3; savePrefs(); drawSheet(); });
   }
@@ -1367,7 +1374,7 @@ function drawSheet(anim) {
     if (r) { P.modos[r.id] = view.mode; savePrefs(); } else replaceHash(`#/cancion/${s.id}/${view.mode}`);
     morphModo(() => drawSheet(), !mus);
   };
-  $('#pr').onclick = () => imprimir(hojaImpresa(item, mus), `${s.titulo} [${kd}]`, r ? encabezadoSes(r) : '');
+  $('#pr').onclick = () => imprimir(hojaImpresa(item, mus, '', c ? difTeclado(shReu - shift) : 0), `${s.titulo} [${kd}]`, r ? encabezadoSes(r) : '');
   if (vari) $$('[data-var]').forEach(b => b.onclick = () => hojaVariante(r, i, +b.dataset.var));
   if (puedeEd) {
     const modo = on => { view.editAc = on ? claveEd : null; const y = scrollY; drawSheet(); scrollTo(0, y); if (!on) $('#edm')?.focus({ preventScroll: true }); };
@@ -1886,7 +1893,7 @@ function openSes(r) {
     const mus = P.modos[r.id] === 'm';
     // Solo las canciones (v190, SPEC §0): las notas de la reunión no se imprimen nunca, con el ojito abierto o cerrado.
     // Las dinámicas de cada canción sí (son parte de la canción, van en hojaImpresa).
-    const hojas = r.canciones.filter(c => !esNota(c) && itemOk(c)).map(c => hojaImpresa(c, mus)).join('');
+    const hojas = r.canciones.filter(c => !esNota(c) && itemOk(c)).map(c => { const d = tonoPropio(r, c); return hojaImpresa(conDelta(c, d), mus, '', difTeclado(-d)); }).join('');
     imprimir(hojas, encabezadoSes(r), encabezadoSes(r));
   };
   $('#ojo') && ($('#ojo').onclick = () => { P.verNotas = P.verNotas === false; savePrefs(); const y = scrollY; openSes(r); scrollTo(0, y); $('#ojo')?.focus(); });
@@ -1923,9 +1930,10 @@ function openSes(r) {
 // Hoja como los documentos de la iglesia: "Nombre [Tono]" centrado, en una línea; sin otros datos.
 // Encabezado de cada hoja al imprimir una reunión: su nombre; si no trae la fecha, " - dd-mm-aaaa".
 const encabezadoSes = r => { const n = nombreSes(r); return /\d{1,2}[-/]\d{1,2}[-/]\d{2,4}/.test(n) ? n : `${n} - ${fmt(r.fecha)}`; };
-function hojaImpresa(item, mus, pre = '') {
+function hojaImpresa(item, mus, pre = '', dif = 0) {
   const { rows, kd } = sheetRows(item, mus);
-  return `<article class="phoja">${pre}<h2>${esc(tituloItem(item))} [${esc(kd)}]</h2><div class="lines ${mus ? '' : 'singer'}">${rows}</div></article>`;
+  // dif: el teclado transportado respecto del tono de la reunión (v211): "Lavado [B] (+½)".
+  return `<article class="phoja">${pre}<h2>${esc(tituloItem(item))} [${esc(kd)}]${dif ? ` (${enTonos(dif)})` : ''}</h2><div class="lines ${mus ? '' : 'singer'}">${rows}</div></article>`;
 }
 // Alto de la hoja: A4 o carta (se usa el menor de los dos para que entre en ambos). El margen de 9 mm lo pone
 // el padding de .phoja, que ya está incluido en scrollHeight.
@@ -2002,7 +2010,7 @@ function openSesSong(r, i) {
   if (!c || !itemOk(c)) return openSes(r);
   const s = c.tipo === 'medley' ? { titulo: tituloItem(c), tono: c.tono, interprete: '', medley: true } : songBy(c.id);
   if (!P.modos[r.id]) { P.modos[r.id] = 'm'; savePrefs(); }
-  openSheet(s, P.modos[r.id], { ses: r, i, item: c, quien: c.quien, shift: shiftTo(s, c.tono) });
+  openSheet(s, P.modos[r.id], { ses: r, i, item: c, quien: c.quien, shift: shiftTo(s, c.tono) + tonoPropio(r, c) });
 }
 
 // ---------- Editar reunión ----------
