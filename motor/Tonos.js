@@ -1,5 +1,5 @@
 // Tono por parte, transiciones, acordes puente y Modulante (SPEC §5–§7).
-// Sin APIs de Apps Script: se puede probar con Node (ver motor/test-tonos.js).
+// Sin APIs de Apps Script: se prueba con Node en pruebas/tonos.test.mjs.
 
 const NOTA_PC_ = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const NOMBRE_MAY_ = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];

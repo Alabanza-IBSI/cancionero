@@ -26,7 +26,7 @@ Los roles **no** salen de la planilla: viven en la propiedad `IGLESIAS` del moto
 
 | | **PRUEBA** (hoy) | **Estable / IBSI** |
 |---|---|---|
-| Rama de GitHub | `desarrollo` | `main` (SPEC §3 la llama `estable`; en el repo la rama estable es `main`) |
+| Rama de GitHub | `desarrollo` | `main` |
 | Link | https://alabanza-ibsi.github.io/cancionero/ (GitHub Pages desde `desarrollo`, SPEC §0 del 30-11) | Mismo repo; ver [capítulo 12](12-pasar-a-estable.md) |
 | Motor | Despliegue "prueba" (`CONFIG.motor.prueba`), versión `@104` (`js/config.js` → `versionMotor`) | Despliegue "estable", versión `@2`, sin tocar (PENDIENTES.md) |
 | Iglesia | "Cancionero PRUEBA": copia de la planilla de IBSI en el Drive del dueño; **lee y escribe la carpeta "Letra y Acordes" real de IBSI** (autorizado el 01-12-2026) | IBSI MAS, datos reales; se registra con `registrarIBSI()` recién al pasar a estable |

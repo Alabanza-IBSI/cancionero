@@ -68,7 +68,7 @@ node docs/manual/herramientas/mapa-repo.js .
 ```
 
   Si el archivo nuevo no tiene descripción, el script lo dice y no escribe nada: agregarla en el objeto `D` (o en un patrón de `PFX`) del script.
-- Los índices de funciones (capítulos 4.16 y 5.12) tienen números de línea: después de cambios grandes en `js/app.js` o `motor/`, actualizar los `#Lnnn` buscando cada función (`git grep -n "function nombre"`).
+- Los índices de funciones (capítulos 4.16 y 5.12) listan archivo y nombre, sin números de línea: para ubicar una, `git grep -n "nombre"`. Si se agrega o se borra una función, sumarla o sacarla de la tabla.
 - Revisar que los links anden y que no haya secretos:
 
 ```powershell
@@ -76,4 +76,11 @@ node docs/manual/herramientas/verificar.js .
 ```
 
 - El archivo único `docs/MANUAL-PROGRAMADOR-completo.md` se arma con `node docs/manual/herramientas/juntar.js .` (junta el README y los capítulos en orden).
+- **PDF** (`docs/MANUAL-PROGRAMADOR.pdf`, A4, con portada, índice con páginas y links):
+
+```powershell
+node docs/manual/herramientas/pdf.js .
+```
+
+  Primero corre `juntar.js`. La primera vez instala `marked`, `pagedjs` y `puppeteer-core` en una carpeta temporal del sistema (`%TEMP%\cancionero-manual-pdf`), **fuera del repo**: no cambia `package.json` ni agrega `node_modules` al proyecto. Usa el Edge o el Chrome ya instalado (otra ruta: variable `CHROME`). Paged.js arma las páginas y el índice; tarda varios minutos. La portada toma la versión de `sw.js`, la del motor de `js/config.js` y el commit actual.
 - Lo marcado **[SIN VERIFICAR]**: cuando alguien lo compruebe en la consola, sacar la marca y anotar la fecha.

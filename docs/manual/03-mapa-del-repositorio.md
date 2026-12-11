@@ -2,7 +2,7 @@
 
 [← Índice](README.md)
 
-Lista generada con `git ls-files` el 11-12-2026 (rama `desarrollo`, commit de la v210): **377 archivos**. Cada uno aparece una vez, con qué hace y de qué depende. Para volver a generarla, ver [capítulo 16](16-como-seguir-programando.md#mantener-este-manual).
+Lista generada con `git ls-files` el 11-12-2026 (rama `desarrollo`, commit de la v210): **379 archivos**. Cada uno aparece una vez, con qué hace y de qué depende. Para volver a generarla, ver [capítulo 16](16-como-seguir-programando.md#mantener-este-manual).
 
 ## Dependencias entre archivos de la app
 
@@ -284,6 +284,7 @@ El motor (`motor/*.js`) es un solo proyecto de Apps Script: todos los archivos c
 | Archivo | Qué hace / de qué depende |
 |---|---|
 | `docs/MANUAL-PROGRAMADOR-completo.md` | Manual del programador en un solo archivo (lo arma `docs/manual/herramientas/juntar.js`). |
+| `docs/MANUAL-PROGRAMADOR.pdf` | Manual del programador en PDF (lo arma `docs/manual/herramientas/pdf.js`). |
 
 ## `docs/manual/`
 
@@ -308,6 +309,7 @@ El motor (`motor/*.js`) es un solo proyecto de Apps Script: todos los archivos c
 | `docs/manual/README.md` | Manual del programador: índice y cómo usarlo. |
 | `docs/manual/herramientas/juntar.js` | Arma el manual en un solo archivo. |
 | `docs/manual/herramientas/mapa-repo.js` | Genera el capítulo 3 desde `git ls-files`; falla si un archivo no tiene descripción. |
+| `docs/manual/herramientas/pdf.js` | Genera `docs/MANUAL-PROGRAMADOR.pdf` (A4, portada, índice con páginas) con Paged.js y Edge/Chrome; instala lo necesario fuera del repo. |
 | `docs/manual/herramientas/verificar.js` | Revisa links internos, anclas y que no haya secretos en el manual. |
 
 ## `icons/`

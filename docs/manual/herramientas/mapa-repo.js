@@ -104,8 +104,9 @@ const D = {
 };
 const PFX = [
   [/^docs\/manual\/(\d\d-.+|README)\.md$/, m => `Manual del programador: ${m[1] === 'README' ? 'índice y cómo usarlo' : 'capítulo ' + m[1]}.`],
+  [/^docs\/MANUAL-PROGRAMADOR\.pdf$/, () => 'Manual del programador en PDF (lo arma `docs/manual/herramientas/pdf.js`).'],
   [/^docs\/MANUAL-PROGRAMADOR-completo\.md$/, () => 'Manual del programador en un solo archivo (lo arma `docs/manual/herramientas/juntar.js`).'],
-  [/^docs\/manual\/herramientas\/(mapa-repo|juntar|verificar)\.js$/, m => ({ 'mapa-repo': 'Genera el capítulo 3 desde `git ls-files`; falla si un archivo no tiene descripción.', juntar: 'Arma el manual en un solo archivo.', verificar: 'Revisa links internos, anclas y que no haya secretos en el manual.' })[m[1]]],
+  [/^docs\/manual\/herramientas\/(mapa-repo|juntar|verificar|pdf)\.js$/, m => ({ 'mapa-repo': 'Genera el capítulo 3 desde `git ls-files`; falla si un archivo no tiene descripción.', juntar: 'Arma el manual en un solo archivo.', verificar: 'Revisa links internos, anclas y que no haya secretos en el manual.', pdf: 'Genera `docs/MANUAL-PROGRAMADOR.pdf` (A4, portada, índice con páginas) con Paged.js y Edge/Chrome; instala lo necesario fuera del repo.' })[m[1]]],
   [/^\.(agents|claude)\/skills\/([^/]+)\//, (m) => `Skill de IA "${m[2]}" (${SKILL[m[2]] || 'herramienta de diseño'}). Copia idéntica en \`.agents/skills\` (para Codex) y \`.claude/skills\` (para Claude Code). No la usa la app.`],
   [/^referencia\/archivo\/propuestas\/(\d)-([a-z-]+?)-(cancion|lista|reunion)-(claro|oscuro)\.png$/, m => `Captura de la propuesta ${m[1]} (${m[2]}), pantalla ${m[3]}, ${m[4]}.`],
   [/^referencia\/capturas\/tokens\/(antes|despues)\/(claro|oscuro)-\d+-(.+)\.png$/, m => `Captura ${m[1]} de pasar el diseño a tokens (v81): ${m[3]}, ${m[2]}.`],

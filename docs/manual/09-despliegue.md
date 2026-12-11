@@ -27,7 +27,6 @@ git checkout desarrollo
 | `prueba-cargar`, `prueba-guia` | Ramas de prueba ya pasadas enteras a `desarrollo` (PENDIENTES.md). `prueba-guia` está publicada en el repo aparte `cancionero-prueba`. | — |
 | `prototipos-diseno` | Prototipos de diseño en pausa. **No borrar** (Lautaro los quiere retomar). | — |
 
-SPEC §3 habla de una rama `estable`; en el repo la estable es `main`.
 
 ## 9.3 Cómo publica GitHub Pages
 
