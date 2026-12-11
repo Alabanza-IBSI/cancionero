@@ -3408,6 +3408,7 @@ function tonoSugerido(C, todo) {
   return todo ? r : r.tono;
 }
 
+let CG_TECLAS = () => {};   // Ctrl+Z / Ctrl+Y del editor de canciones (v210): se cambia en cada cargar()
 function cargar() {
   setTabs(null); document.body.dataset.screen = 'cargar';
   if (DEMO) { app.innerHTML = `${back()}<h2 class="title">Cargar canción</h2><p class="hint">En modo demo no se cargan canciones.</p>`; return; }
@@ -3423,6 +3424,7 @@ function cargar() {
   const C = leerCarga(), d = C.datos, edita = rev && C.edita, adm = esAdmin();
   const PUB = edita ? (adm ? 'Guardar en el Word' : 'Sugerir cambio') : rev ? 'Guardar y aprobar' : 'Publicar';
   app.innerHTML = `${edita ? back('#/cancion/' + encodeURIComponent(C.edita)) : back()}<h2 class="title">${edita ? 'Editar canción' : rev ? 'Corregir canción cargada' : 'Cargar canción'}</h2>
+    <div class="cgundo" role="toolbar" aria-label="Deshacer y rehacer"><button type="button" id="cg-und" aria-label="Deshacer" title="Deshacer (Ctrl+Z)" disabled>↶</button><button type="button" id="cg-reh" aria-label="Rehacer" title="Rehacer (Ctrl+Y)" disabled>↷</button></div>
     ${edita ? `<p class="hint">Cambiá lo que haga falta: partes, nombres, orden, letra y acordes. Tocá “${PUB}” al final; no cambia nada hasta entonces.</p>`
       : rev ? '<p class="hint">Corregí lo que haga falta y tocá “Guardar y aprobar”. No cambia nada hasta entonces.</p>' : '<p class="cgintro">Cargala con ganas y sin apuro: revisá que la letra, los acordes y las partes queden bien antes de publicar. Una canción bien cargada le ahorra trabajo a todo el equipo y es parte del crecimiento del ministerio.</p>'}
     <form class="form cgdat" id="cgf" novalidate autocomplete="off"${edita ? ' hidden' : ''}>
@@ -3493,7 +3495,18 @@ function cargar() {
     $('#cg-avd').hidden = !avisos.length;
     $('#cg-avs').textContent = avisos.length === 1 ? '1 renglón no se pudo leer del todo' : avisos.length + ' renglones no se pudieron leer del todo';
   };
-  const cambio = () => { guardarCarga(); previa(); };
+  const foto = () => JSON.stringify({ d, pegado: C.pegado || '', partes: C.partes, reconocido: !!C.reconocido });
+  const H = { pas: [], fut: [], ult: foto(), t: 0, pal: false, el: null };
+  const botonesH = () => { const u = $('#cg-und'), r = $('#cg-reh'); if (u) u.disabled = !H.pas.length; if (r) r.disabled = !H.fut.length; };
+  const anotar = ev => {
+    const f = foto(); if (f === H.ult) return;
+    const ahora = Date.now(), tipeo = !!(ev && ev.type === 'input');
+    const esp = tipeo && /^\s+$/.test(ev.data || (ev.inputType === 'insertLineBreak' || ev.inputType === 'insertParagraph' ? '\n' : ''));
+    if (!tipeo || ahora - H.t > 1000 || (esp && H.pal) || ev.target !== H.el) { H.pas.push(H.ult); if (H.pas.length > 200) H.pas.shift(); }
+    H.fut = []; H.ult = f; H.t = tipeo ? ahora : 0; H.pal = tipeo && !esp; H.el = tipeo ? ev.target : null;
+    botonesH();
+  };
+  const cambio = ev => { anotar(ev); guardarCarga(); previa(); };
 
   const pintarPartes = () => {
     const nom = nombresPartes(C.partes), ol = $('#cg-partes');
@@ -3503,11 +3516,11 @@ function cargar() {
         <label class="cgx" title="Veces seguidas">x<input data-rep="${k}" value="${p.rep || 1}" inputmode="numeric" maxlength="2" aria-label="Veces seguidas"></label>
         <button type="button" class="cgdel" data-del="${k}" aria-label="Quitar ${esc(nom[p.id])}">✕</button></div>
       ${p.de ? `<p class="hint">Repite “${esc(nom[p.de])}” sin volver a pegarla.</p>` : `<textarea class="actx" data-tx="${k}" rows="${Math.min(14, Math.max(4, (p.texto || '').split('\n').length + 1))}" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="Pegá la parte: acordes arriba de la letra, como en el Word" aria-label="Letra y acordes de ${esc(nom[p.id])}">${esc(p.texto || '')}</textarea>`}</li>`).join('');
-    $$('[data-tx]').forEach(t => t.oninput = () => { C.partes[+t.dataset.tx].texto = t.value; t.rows = Math.min(14, Math.max(4, t.value.split('\n').length + 1)); cambio(); });
-    $$('[data-nom]').forEach(t => t.oninput = () => { C.partes[+t.dataset.nom].nombre = t.value; cambio(); });
+    $$('[data-tx]').forEach(t => t.oninput = e => { C.partes[+t.dataset.tx].texto = t.value; t.rows = Math.min(14, Math.max(4, t.value.split('\n').length + 1)); cambio(e); });
+    $$('[data-nom]').forEach(t => t.oninput = e => { C.partes[+t.dataset.nom].nombre = t.value; cambio(e); });
     // Veces seguidas, a mano (1 a 99): vacío mientras se escribe cuenta como 1; al salir del campo se corrige lo que se ve.
     $$('[data-rep]').forEach(s => {
-      s.oninput = () => { s.value = s.value.replace(/\D/g, '').slice(0, 2); C.partes[+s.dataset.rep].rep = Math.max(1, +s.value || 1); cambio(); };
+      s.oninput = e => { s.value = s.value.replace(/\D/g, '').slice(0, 2); C.partes[+s.dataset.rep].rep = Math.max(1, +s.value || 1); cambio(e); };
       s.onblur = () => { s.value = C.partes[+s.dataset.rep].rep; };
       s.onfocus = () => s.select();
     });
@@ -3537,7 +3550,7 @@ function cargar() {
     box.querySelectorAll('[data-de]').forEach(b => b.onclick = () => { const o = C.partes.find(x => x.id === b.dataset.de); box.hidden = true;
       agregar({ tipo: o.tipo, nombre: o.nombre, de: o.id }); });
   };
-  $$('#cgf input').forEach(i => i.oninput = () => { datos(); versiones(); cambio(); });
+  $$('#cgf input').forEach(i => i.oninput = e => { datos(); versiones(); cambio(e); });
   // Tono: la primera letra en mayúscula y el resto como se escriba ("eb" → "Eb", "f#m" → "F#m"); el teclado del
   // teléfono arranca en mayúscula y sigue en minúscula (autocapitalize="sentences").
   $('#cg-tono').addEventListener('input', e => { const t = e.target, v = t.value, n = v.charAt(0).toUpperCase() + v.slice(1);
@@ -3573,11 +3586,11 @@ function cargar() {
     $('#cg-corr').onclick = () => { forma('armar'); $('#cg-armar').scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' }); };
   };
   const todo = $('#cg-todo');
-  todo.oninput = () => { C.pegado = todo.value; guardarCarga(); };
+  todo.oninput = e => { C.pegado = todo.value; anotar(e); guardarCarga(); };
   // Botón "Pegar" (en iPhone es la forma de traer la canción: Safari no recibe "Compartir"). El navegador pide permiso.
   if ($('#cg-pegarbtn')) $('#cg-pegarbtn').onclick = async () => {
     try { const t = await navigator.clipboard.readText(); if (!t.trim()) return toast('No hay nada copiado.');
-      todo.value = C.pegado = t; guardarCarga(); $('#cg-comp').innerHTML = ''; $('#cg-rec').click(); }
+      todo.value = C.pegado = t; anotar(); guardarCarga(); $('#cg-comp').innerHTML = ''; $('#cg-rec').click(); }
     catch (x) { toast('No pude leer lo copiado: mantené apretado el cuadro y elegí Pegar.'); }
   };
   // Lo que llegó por "Compartir" (ver compartido()): si fue solo un link, se pide el texto. Nunca se abre el link.
@@ -3623,6 +3636,31 @@ function cargar() {
     pintarPartes(); cambio(); resumen();
     $('#cg-pv').scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' });
   };
+  // ---- Deshacer / Rehacer (v210): fotos del borrador (datos, texto pegado y partes). Lo escrito seguido es un paso:
+  // corta una pausa de 1 s, un espacio o salto después de una palabra, otro campo, o un cambio que no es escribir (partes).
+  // Ctrl+Z / Ctrl+Y (y el deshacer del teclado del teléfono) usan esta misma historia. Se pierde al salir o guardar.
+  const volver = (de, a) => {
+    if (!de.length) return;
+    a.push(H.ult); H.ult = de.pop(); H.t = 0; H.el = null;
+    const o = JSON.parse(H.ult), f = document.activeElement;
+    const sel = f && f.matches && f.matches('textarea, input') ? (f.id ? '#' + f.id : f.dataset.tx != null ? `[data-tx="${f.dataset.tx}"]` : f.dataset.nom != null ? `[data-nom="${f.dataset.nom}"]` : '') : '';
+    Object.assign(d, o.d); C.pegado = o.pegado; C.partes = o.partes; C.reconocido = o.reconocido;
+    ['titulo', 'interprete', 'tono', 'bpm', 'link'].forEach(k => { const i = $('#cg-' + k); if (i) i.value = d[k] || ''; });
+    todo.value = C.pegado; pintarPartes(); resumen(); guardarCarga(); previa(); botonesH();
+    const x = sel && $(sel); if (x) x.focus({ preventScroll: true });
+  };
+  const deshacer = () => volver(H.pas, H.fut), rehacer = () => volver(H.fut, H.pas);
+  $('#cg-und').onclick = deshacer; $('#cg-reh').onclick = rehacer;
+  $('#cg-und').onpointerdown = $('#cg-reh').onpointerdown = e => e.preventDefault();   // que no cierre el teclado
+  document.removeEventListener('keydown', CG_TECLAS); document.removeEventListener('beforeinput', CG_TECLAS);
+  CG_TECLAS = e => {
+    if (!$('#cg-und')) { document.removeEventListener('keydown', CG_TECLAS); document.removeEventListener('beforeinput', CG_TECLAS); return; }
+    if (e.type === 'beforeinput') { if (e.inputType === 'historyUndo') { e.preventDefault(); deshacer(); } else if (e.inputType === 'historyRedo') { e.preventDefault(); rehacer(); } return; }
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || document.querySelector('.tsheetw')) return;
+    const k = e.key.toLowerCase();
+    if (k === 'z' && !e.shiftKey) { e.preventDefault(); deshacer(); } else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); rehacer(); }
+  };
+  document.addEventListener('keydown', CG_TECLAS); document.addEventListener('beforeinput', CG_TECLAS);
   // Si ya hay partes armadas, reconocer otra vez las reemplaza: se pregunta antes.
   $('#cg-rec').onclick = () => {
     if (!C.partes.length || !todo.value.trim()) return reconocer();

@@ -1042,3 +1042,8 @@ body.autoon .sheet { padding-bottom: 72px; }
 .pvsel { margin: 10px 0 2px; }
 .pvsel button { display: inline-flex; align-items: center; gap: 6px; }
 .pvsel button:disabled { opacity: .45; }
+/* Deshacer / Rehacer del editor de canciones (v210): pegados arriba de la pantalla mientras se edita (el teclado tapa abajo) */
+.cgundo { position: fixed; top: calc(env(safe-area-inset-top) + 8px); right: max(10px, calc((100vw - 900px) / 2 + 10px)); z-index: 30; display: flex; gap: 6px; }
+body[data-screen="cargar"] #app > .title { padding-right: 104px; }
+.cgundo button { width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 22px; line-height: 1; box-shadow: 0 2px 8px rgb(0 0 0 / .18); }
+.cgundo button:disabled { color: var(--mute); background: var(--bg); box-shadow: none; }
