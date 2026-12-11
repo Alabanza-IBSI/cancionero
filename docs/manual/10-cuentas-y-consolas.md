@@ -24,14 +24,14 @@ Proyecto del ID de cliente OAuth y de Firebase: `cancionero-516004` (público: a
 
 ### Drive API
 
-Hace falta **habilitada** en el proyecto de Google Cloud asociado al script para el servicio avanzado Drive v3 (guardar en el mismo Word, v204) [SIN VERIFICAR a qué proyecto de Cloud está asociado hoy el script: puede ser el proyecto por defecto de Apps Script o `cancionero-516004`].
+Hace falta **habilitada** en el proyecto de Google Cloud asociado al script para el servicio avanzado Drive v3 (guardar en el mismo Word, v204) El script está asociado al proyecto **"Predeterminada"** de Apps Script, **no** a `cancionero-516004`; la Drive API se habilitó ahí al declarar el servicio avanzado en `appsscript.json` (confirmado por Lautaro, 11-12-2026). El proyecto `cancionero-516004` es el del ID de cliente OAuth y de Firebase.
 
 ## 10.3 Firebase (Cloud Messaging)
 
 - Proyecto Firebase **`cancionero-516004`**. Configuración web **pública** en `js/config.js` → `firebase` (apiKey, authDomain, projectId, storageBucket, messagingSenderId, appId) y la **clave pública web (VAPID)** en `vapid`. Son públicas por diseño: la clave privada está solo en el motor.
 - El motor usa `FCM_PROYECTO_ = 'cancionero-516004'` (`motor/Push.js`) y la API HTTP v1 (`fcm.googleapis.com/v1/projects/…/messages:send`).
 - **Cuenta de servicio**: el motor firma un JWT con la clave privada de una cuenta de servicio (scope `firebase.messaging`) y lo canjea en `oauth2.googleapis.com/token` (`tokenFcm_`). La clave vive en la propiedad **`FCM_SA`** del script.
-- **Rehacer o rotar la clave** [SIN VERIFICAR los menús]: Firebase Console → Configuración del proyecto → Cuentas de servicio → Generar nueva clave privada (baja un JSON). En Apps Script → Configuración del proyecto → Propiedades del script → `FCM_SA` = el contenido **entero** del JSON. Borrar el JSON descargado. Para invalidar la vieja, borrarla desde Google Cloud → IAM → Cuentas de servicio → Claves.
+- **Rehacer o rotar la clave**: Firebase Console → Configuración del proyecto → Cuentas de servicio → Generar nueva clave privada (baja un JSON) (confirmado por Lautaro, 11-12-2026); así se generó `FCM_SA`. En Apps Script → Configuración del proyecto → Propiedades del script → `FCM_SA` = el contenido **entero** del JSON. Borrar el JSON descargado. Para invalidar la vieja, borrarla desde Google Cloud → IAM → Cuentas de servicio → Claves.
 - **Rehacer la clave web (VAPID)**: Firebase Console → Configuración del proyecto → Cloud Messaging → Certificados push web → generar par; copiar la **pública** en `CONFIG.vapid`. Los tokens viejos dejan de servir: cada celular vuelve a activar los avisos.
 - Qué no está comprobado: que FCM entregue en iPhone (PENDIENTES.md; plan B: Cloudflare Worker).
 

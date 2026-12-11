@@ -10,10 +10,10 @@ El motor busca las columnas **por el nombre del encabezado** (sin tildes ni may�
 
 ### Canciones
 
-- **Encabezado**: la primera de las 10 primeras filas que tenga una celda "Canción" o "Título" (`hojaCanciones_`). En PRUEBA arriba va "Ver tonos de:" (B1) y el encabezado está más abajo (SPEC §0 menciona fila 3) [SIN VERIFICAR el diseño actual exacto de la pestaña: no se puede abrir la planilla desde el repo].
+- **Encabezado**: la primera de las 10 primeras filas que tenga una celda "Canción" o "Título" (`hojaCanciones_`). En PRUEBA las filas 1–2 tienen el selector "Ver tonos de:" (B1) y una nota; los encabezados están en la **fila 3** (confirmado por Lautaro, 11-12-2026).
 - **Columnas que lee el motor**: Canción/Título/Nombre · Intérprete/Artista/Autor · Tono original (o "Tono") · BPM · Link/Enlace (YouTube y Spotify en la misma celda, separados por espacio o renglón) · Estado · ID (opcional).
 - **Columna "Abrir"** (H en PRUEBA): fórmula `=HYPERLINK("https://drive.google.com/file/d/<id>/view","Abrir")` al Word; la escribe `agregarFilaPlanilla_` en las canciones aprobadas desde la app.
-- **Fórmulas**: al agregar una fila, se copian **las fórmulas de la fila de arriba** (`getFormulas` en `agregarFilaPlanilla_`). Cuáles fórmulas tiene la planilla real: [SIN VERIFICAR].
+- **Fórmulas**: al agregar una fila, se copian **las fórmulas de la fila de arriba** (`getFormulas` en `agregarFilaPlanilla_`). En la planilla de PRUEBA hay fórmulas en **E, F y G** (datos del Registro) y **H** ("Abrir") (confirmado por Lautaro, 11-12-2026). Las de la planilla de IBSI no se revisaron.
 - **Columna Confianza**: se sacó el 05-12-2026; el BPM de la fila cuenta siempre.
 - Desde el 05-12-2026 **la app alimenta la planilla** (solo iglesias de prueba): lo que guarda el Dueño o un Admin (intérprete, tono original, BPM, links) se escribe en la fila de esa canción o versión (`escribirEnPlanilla_`, `filaDe_`).
 - Cómo se usa al leer (`conPlanilla_`): la fila va al Word que nombra (nombre completo sin `.docx`, o sin el tono para todos sus tonos). **Intérprete: manda la planilla.** Tono original y BPM completan lo que la app no tiene. Varias filas con el mismo nombre y distinto intérprete = varias versiones del mismo Word (`versiones`).

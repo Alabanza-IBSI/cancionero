@@ -107,7 +107,7 @@ El "alta autoservicio" de iglesias y las "actualizaciones por iglesia" de SPEC �
 | **Drive de la iglesia** | Google Drive | Cuenta de la iglesia (compartida con el motor) | Word fuente ("Letra y Acordes") y carpeta `Datos/` con los JSON que genera el motor. |
 | **Planilla** | Google Sheets | Dentro de la carpeta de la iglesia | Canciones (datos de cada una), Registro (historial), Personas, Reuniones, Cuentas. |
 | **Registro maestro** | Propiedades del script (`IGLESIAS`) | Proyecto de Apps Script | Iglesias, sus carpetas, Dueño y admins. |
-| **Google Identity** | Google Identity Services (GSI) + ID de cliente OAuth | Google Cloud, proyecto `cancionero-516004` [SIN VERIFICAR el nombre exacto del proyecto en la consola] | Ingreso con Google. El motor verifica el token en `oauth2.googleapis.com/tokeninfo`. |
+| **Google Identity** | Google Identity Services (GSI) + ID de cliente OAuth | Google Cloud, proyecto `cancionero-516004` (el mismo de Firebase; el motor usa otro, ver capítulo 10) | Ingreso con Google. El motor verifica el token en `oauth2.googleapis.com/tokeninfo`. |
 | **Firebase Cloud Messaging** | SDK web de Firebase 13.5.0 (desde gstatic, solo al activar avisos) + API HTTP v1 | Proyecto Firebase `cancionero-516004` | Notificaciones al celular. |
 
 ## Quién habla con quién y qué viaja
@@ -1066,7 +1066,7 @@ Editor de Apps Script → **Configuración del proyecto** → **Propiedades del 
 
 ## 5.9 Servicio avanzado Drive API v3
 
-`appsscript.json` habilita `{ userSymbol: "Drive", serviceId: "drive", version: "v3" }`. Lo usa `guardarEnWord_` (`motor/Editar.js`) con `Drive.Files.update(…)` para subir **una versión nueva del mismo archivo** (mismo id, mismo "Abrir" de la planilla, historial de versiones de Drive; v204). `DriveApp` no puede reemplazar el contenido de un .docx. Necesita la **Drive API habilitada** en el proyecto de Google Cloud del script (SPEC §0, v203) [SIN VERIFICAR la pantalla exacta de la consola].
+`appsscript.json` habilita `{ userSymbol: "Drive", serviceId: "drive", version: "v3" }`. Lo usa `guardarEnWord_` (`motor/Editar.js`) con `Drive.Files.update(…)` para subir **una versión nueva del mismo archivo** (mismo id, mismo "Abrir" de la planilla, historial de versiones de Drive; v204). `DriveApp` no puede reemplazar el contenido de un .docx. Necesita la **Drive API habilitada** en el proyecto de Google Cloud del script: el proyecto **"Predeterminada"** que crea Apps Script (no `cancionero-516004`); se habilitó al declarar el servicio en `appsscript.json` (SPEC §0, v203) (confirmado por Lautaro, 11-12-2026).
 
 ## 5.10 Candado `SOLO_PRUEBA`
 
@@ -1202,10 +1202,10 @@ El motor busca las columnas **por el nombre del encabezado** (sin tildes ni may�
 
 ### Canciones
 
-- **Encabezado**: la primera de las 10 primeras filas que tenga una celda "Canción" o "Título" (`hojaCanciones_`). En PRUEBA arriba va "Ver tonos de:" (B1) y el encabezado está más abajo (SPEC §0 menciona fila 3) [SIN VERIFICAR el diseño actual exacto de la pestaña: no se puede abrir la planilla desde el repo].
+- **Encabezado**: la primera de las 10 primeras filas que tenga una celda "Canción" o "Título" (`hojaCanciones_`). En PRUEBA las filas 1–2 tienen el selector "Ver tonos de:" (B1) y una nota; los encabezados están en la **fila 3** (confirmado por Lautaro, 11-12-2026).
 - **Columnas que lee el motor**: Canción/Título/Nombre · Intérprete/Artista/Autor · Tono original (o "Tono") · BPM · Link/Enlace (YouTube y Spotify en la misma celda, separados por espacio o renglón) · Estado · ID (opcional).
 - **Columna "Abrir"** (H en PRUEBA): fórmula `=HYPERLINK("https://drive.google.com/file/d/<id>/view","Abrir")` al Word; la escribe `agregarFilaPlanilla_` en las canciones aprobadas desde la app.
-- **Fórmulas**: al agregar una fila, se copian **las fórmulas de la fila de arriba** (`getFormulas` en `agregarFilaPlanilla_`). Cuáles fórmulas tiene la planilla real: [SIN VERIFICAR].
+- **Fórmulas**: al agregar una fila, se copian **las fórmulas de la fila de arriba** (`getFormulas` en `agregarFilaPlanilla_`). En la planilla de PRUEBA hay fórmulas en **E, F y G** (datos del Registro) y **H** ("Abrir") (confirmado por Lautaro, 11-12-2026). Las de la planilla de IBSI no se revisaron.
 - **Columna Confianza**: se sacó el 05-12-2026; el BPM de la fila cuenta siempre.
 - Desde el 05-12-2026 **la app alimenta la planilla** (solo iglesias de prueba): lo que guarda el Dueño o un Admin (intérprete, tono original, BPM, links) se escribe en la fila de esa canción o versión (`escribirEnPlanilla_`, `filaDe_`).
 - Cómo se usa al leer (`conPlanilla_`): la fila va al Word que nombra (nombre completo sin `.docx`, o sin el tono para todos sus tonos). **Intérprete: manda la planilla.** Tono original y BPM completan lo que la app no tiene. Varias filas con el mismo nombre y distinto intérprete = varias versiones del mismo Word (`versiones`).
@@ -1573,14 +1573,14 @@ Proyecto del ID de cliente OAuth y de Firebase: `cancionero-516004` (público: a
 
 ### Drive API
 
-Hace falta **habilitada** en el proyecto de Google Cloud asociado al script para el servicio avanzado Drive v3 (guardar en el mismo Word, v204) [SIN VERIFICAR a qué proyecto de Cloud está asociado hoy el script: puede ser el proyecto por defecto de Apps Script o `cancionero-516004`].
+Hace falta **habilitada** en el proyecto de Google Cloud asociado al script para el servicio avanzado Drive v3 (guardar en el mismo Word, v204) El script está asociado al proyecto **"Predeterminada"** de Apps Script, **no** a `cancionero-516004`; la Drive API se habilitó ahí al declarar el servicio avanzado en `appsscript.json` (confirmado por Lautaro, 11-12-2026). El proyecto `cancionero-516004` es el del ID de cliente OAuth y de Firebase.
 
 ## 10.3 Firebase (Cloud Messaging)
 
 - Proyecto Firebase **`cancionero-516004`**. Configuración web **pública** en `js/config.js` → `firebase` (apiKey, authDomain, projectId, storageBucket, messagingSenderId, appId) y la **clave pública web (VAPID)** en `vapid`. Son públicas por diseño: la clave privada está solo en el motor.
 - El motor usa `FCM_PROYECTO_ = 'cancionero-516004'` (`motor/Push.js`) y la API HTTP v1 (`fcm.googleapis.com/v1/projects/…/messages:send`).
 - **Cuenta de servicio**: el motor firma un JWT con la clave privada de una cuenta de servicio (scope `firebase.messaging`) y lo canjea en `oauth2.googleapis.com/token` (`tokenFcm_`). La clave vive en la propiedad **`FCM_SA`** del script.
-- **Rehacer o rotar la clave** [SIN VERIFICAR los menús]: Firebase Console → Configuración del proyecto → Cuentas de servicio → Generar nueva clave privada (baja un JSON). En Apps Script → Configuración del proyecto → Propiedades del script → `FCM_SA` = el contenido **entero** del JSON. Borrar el JSON descargado. Para invalidar la vieja, borrarla desde Google Cloud → IAM → Cuentas de servicio → Claves.
+- **Rehacer o rotar la clave**: Firebase Console → Configuración del proyecto → Cuentas de servicio → Generar nueva clave privada (baja un JSON) (confirmado por Lautaro, 11-12-2026); así se generó `FCM_SA`. En Apps Script → Configuración del proyecto → Propiedades del script → `FCM_SA` = el contenido **entero** del JSON. Borrar el JSON descargado. Para invalidar la vieja, borrarla desde Google Cloud → IAM → Cuentas de servicio → Claves.
 - **Rehacer la clave web (VAPID)**: Firebase Console → Configuración del proyecto → Cloud Messaging → Certificados push web → generar par; copiar la **pública** en `CONFIG.vapid`. Los tokens viejos dejan de servir: cada celular vuelve a activar los avisos.
 - Qué no está comprobado: que FCM entregue en iPhone (PENDIENTES.md; plan B: Cloudflare Worker).
 

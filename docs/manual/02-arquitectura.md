@@ -12,7 +12,7 @@
 | **Drive de la iglesia** | Google Drive | Cuenta de la iglesia (compartida con el motor) | Word fuente ("Letra y Acordes") y carpeta `Datos/` con los JSON que genera el motor. |
 | **Planilla** | Google Sheets | Dentro de la carpeta de la iglesia | Canciones (datos de cada una), Registro (historial), Personas, Reuniones, Cuentas. |
 | **Registro maestro** | Propiedades del script (`IGLESIAS`) | Proyecto de Apps Script | Iglesias, sus carpetas, Dueño y admins. |
-| **Google Identity** | Google Identity Services (GSI) + ID de cliente OAuth | Google Cloud, proyecto `cancionero-516004` [SIN VERIFICAR el nombre exacto del proyecto en la consola] | Ingreso con Google. El motor verifica el token en `oauth2.googleapis.com/tokeninfo`. |
+| **Google Identity** | Google Identity Services (GSI) + ID de cliente OAuth | Google Cloud, proyecto `cancionero-516004` (el mismo de Firebase; el motor usa otro, ver capítulo 10) | Ingreso con Google. El motor verifica el token en `oauth2.googleapis.com/tokeninfo`. |
 | **Firebase Cloud Messaging** | SDK web de Firebase 13.5.0 (desde gstatic, solo al activar avisos) + API HTTP v1 | Proyecto Firebase `cancionero-516004` | Notificaciones al celular. |
 
 ## Quién habla con quién y qué viaja
