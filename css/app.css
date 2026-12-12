@@ -273,8 +273,11 @@ input[type=search]::placeholder { color: var(--mute); }
 .snav { position: sticky; bottom: 0; z-index: 4; display: flex; align-items: center; gap: 10px; margin: 24px calc(-1 * var(--gut)) 0;
   padding: 10px var(--gut) calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); }
 /* v217: tapa lo que quede debajo de la barra (la "luz" hasta el borde de la pantalla o los botones del sistema). */
-/* Sombra sólida (no un elemento): no agranda lo que se puede bajar. */
-.snav { box-shadow: 0 50vh 0 50vh var(--card); clip-path: inset(-1px -50vw -100vh -50vw); }
+/* v219: canción corta: la barra va igual al fondo de la pantalla (main ocupa todo el alto y la barra se empuja abajo). */
+main:has(> .snav) { display: flex; flex-direction: column; }
+main:has(> .snav) > .snav { margin-top: auto; }
+main:has(> .snav) > .sheet { margin-bottom: 24px; }
+main:has(> .snav) > :not(.sheet, .snav) { align-self: flex-start; }
 .snav button { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 12px; border: 0; border-radius: var(--r-btn);
   background: var(--acc-soft); color: var(--ink); font-weight: 600; font-size: var(--fs-md); transition: transform .12s var(--ease-out); }
 .snav button:active { transform: scale(.97); }
