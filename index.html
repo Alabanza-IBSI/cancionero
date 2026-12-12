@@ -47,6 +47,8 @@ try { var pr = JSON.parse(localStorage.getItem("cancionero:prefs") || "{}"), t =
     m.content = e ? window.TEMAS[e].barra[esq === "dark" ? 1 : 0] : orig[esq]; }); } catch (x) {}</script>
 </head>
 <body data-screen="inicio">
+<script>/* v213: al recargar dentro de una reunión o canción, los botones de abajo no aparecen un instante (app.js los oculta después). */
+(function () { var h = location.hash; if (h && !/^#\/(inicio|canciones|reuniones|historial|ajustes)?$/.test(h)) document.body.dataset.screen = "detail"; })();</script>
 <header class="top">
   <h1 id="toptitle">Cancionero</h1>
   <span class="church"></span>
