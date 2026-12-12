@@ -272,6 +272,12 @@ for (const s of Object.values(SONGS).filter(x => defArr(x).length > 1).slice(0, 
   igual(arrG[6].src, 6, 'la reunión guardó src 6');
   igual(ordenCambiado(nuevo, { arr: arrG }), false, 'parte que pasó a ser solo título en el Word: sin aviso');
   igual(AL(nuevo, arrG).map(e => e.label + ':' + e.src).join('|'), 'Intro:0|Estrofa 1:1|Coro:2|Inter 1:3|Estrofa 2:4|Coro:2|Inter 1:3', 'y se adapta al Word nuevo');
+  // v216, Alabaré al Señor: el Word suma "x2" (Inter 2 x2, Coro x2) y renombra Inter → Inter 1; la reunión de antes lo toma.
+  const alaV = W(['Intro', 'Coro', 'Inter', 'Estrofa', 'Coro*', 'Inter*', 'Inter 2', 'Coro*']);
+  const alaN = W(['Intro', 'Coro', 'Inter 1', 'Estrofa', 'Coro*', 'Inter 1*', 'Inter 2 x2', 'Coro x2*']);
+  const arrA = defArr(alaV).map((e, j) => ({ ...e, pid: 'a' + j }));
+  igual(AL(alaN, arrA).map(e => e.label + 'x' + e.rep).join('|'), defArr(alaN).map(e => e.label + 'x' + e.rep).join('|'), 'Word con x2 y nombres nuevos: la reunión de antes lo toma');
+  igual(AL(alaN, mov.length ? arrA.slice().reverse() : arrA).length, arrA.length, 'otro orden: se conserva');
 }
 
 console.log(`${ok} pruebas bien, ${fallas} fallas`);

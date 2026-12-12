@@ -87,7 +87,10 @@ function alWord_(A, D) {
 function arrAlDia_(song, arr, propio) {
   if (!song || !arr || !arr.length) return arr;
   // propio: true = orden cambiado en la reunión; false = no; undefined (reuniones de antes) = si la estructura es la del Word.
-  if (propio === false || (propio == null && firmaArr_(arr, bloques_(song.lineas)) === firmaArr_(arrBase_(song), bloques_(song.lineas)))) {
+  // v216: en reuniones de antes también sigue al Word si las partes son las mismas en el mismo orden (por tipo, sin números
+  // ni veces): corregir el Word ("Inter" → "Inter 1", "Coro" → "Coro x2") no cuenta como orden propio.
+  const tipos = A => A.map(p => p.nueva ? '+' : partesNombre_(p.label)[0]).join(',');
+  if (propio === false || (propio == null && (firmaArr_(arr, bloques_(song.lineas)) === firmaArr_(arrBase_(song), bloques_(song.lineas)) || tipos(arr) === tipos(arrBase_(song))))) {
     const D = arrBase_(song), N = alWord_(arr, D);
     return N.length === arr.length && N.every((p, j) => ['src', 'label', 'rep'].every(k => p[k] === arr[j][k])) ? arr : N;
   }
