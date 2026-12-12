@@ -931,6 +931,8 @@ body[data-screen="ajustes"] #app > section { border-top: 1px solid var(--line); 
 .privl { margin-top: 16px; }
 /* Actualizar y la versión siempre a mano en Ajustes: pegados arriba de la barra de pestañas. */
 body[data-screen="ajustes"] .status { position: sticky; bottom: calc(54px + env(safe-area-inset-bottom)); z-index: 19; background: var(--bg); padding-bottom: 10px; }
+/* v218: como la barra de la reunión, tapa la "luz" entre esta barra y la de abajo (sombra sólida: no agranda la página). */
+body[data-screen="ajustes"] .status { box-shadow: 0 50vh 0 50vh var(--bg); clip-path: inset(-1px -50vw -100vh -50vw); }
 .pfn + .hint { margin-top: -2px; }
 body[data-screen="usuarios"] #ctas { margin-top: 14px; }
 
