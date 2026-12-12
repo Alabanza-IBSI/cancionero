@@ -59,7 +59,8 @@ function lineasValidas_(L) {
     if (!l || typeof l !== 'object') throw apiError_('Formato inválido.', 'formato');
     if (l.t === 'blank') return { t: 'blank' };
     if (l.t === 'sec') return Object.assign({ t: 'sec', v: s(l.v).replace(/[\r\n\[\]]/g, ' ').trim() }, /^[A-Za-zÁÉÍÓÚáéíóú ]{2,12}$/.test(l.mod || '') ? { mod: l.mod } : {});
-    if (l.t === 'ly' || l.t === 'ch' || l.t === 'mix') return { t: l.t, v: s(l.v).replace(/[\r\n]/g, ' ') };
+    if (l.t === 'ly' || l.t === 'ch' || l.t === 'mix') return Object.assign({ t: l.t, v: s(l.v).replace(/[\r\n]/g, ' ') },
+      l.t === 'mix' && l.at ? { at: s(l.at).replace(/[\r\n]/g, ' ').slice(0, 40) } : {});   // v221: dónde va el mixto (bajo qué frase)
     if (l.t === 'pair' && Array.isArray(l.segs)) return { t: 'pair', segs: l.segs.slice(0, 60).map(x => [s(x && x[0]).replace(/\s+/g, ' ').trim(), s(x && x[1]).replace(/[\r\n]/g, ' ')]) };
     throw apiError_('Formato inválido.', 'formato');
   });
