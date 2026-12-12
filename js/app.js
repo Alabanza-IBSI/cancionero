@@ -1181,7 +1181,7 @@ function sheetRows(item, mus, vari, ed) {
   const R = tonosDelItem(item, songs), medley = item.tipo === 'medley';
   const TR = (tono, sh) => transposer({ tono: tono || item.tono || 'C' }, sh || 0, P.not);
   const p0 = R.partes.find(p => !p.transicion), kd = showKey(((k) => !medley && menorRel(songs[item.id]) ? enMenor(k) : k)(p0 ? TR(p0.escrito, p0.sh).key : item.tono), P.not);
-  const seen = new Set(), info = []; let antCancion = null;
+  const seen = new Set(), info = [], acInter = {}; let antCancion = null;
 
   const rows = R.partes.map((p, k) => dlH(R.arr[k] && R.arr[k].dinAntes) + ((p, k) => {
     const e = R.arr[k], s = songs[p.cancion]; if (!s) return '';
@@ -1202,6 +1202,11 @@ function sheetRows(item, mus, vari, ed) {
     // v205: Intro o Inter (y Solo, Instrumental, Riff) repetido: al lado del título, sus acordes de la primera vez (solo vista).
     if (mus && base_ && seen.has(clave) && INTRO_INTER.test(labOf(e) || '')) ls = base_.filter(l => l.t === 'ch' || (l.t === 'mix' && l.at == null));
     if (base_) seen.add(clave);
+    // v214: si igual queda sin acordes (la reunión la guarda como otra parte vacía), los de la primera con el mismo nombre.
+    if (mus && INTRO_INTER.test(labOf(e) || '')) {
+      const kI = p.cancion + '|' + String(labOf(e)).trim().toLowerCase(), ac = l => l.t === 'ch' || (l.t === 'mix' && l.at == null);
+      if (ls.some(ac)) acInter[kI] = acInter[kI] || ls.filter(ac); else if (acInter[kI] && !ls.some(l => l.t !== 'blank')) ls = acInter[kI];
+    }
     info[k] = { escr, sh: shT, tono: p.tono, lines: base_ || [] };
     ls = ls.filter(l => (mus || (l.t !== 'ch' && l.t !== 'mix')) && !(l.t === 'ly' && SUBA.test(l.v.trim())))
       .filter((l, i, a) => l.t !== 'blank' || (i > 0 && a[i - 1].t !== 'blank'));
