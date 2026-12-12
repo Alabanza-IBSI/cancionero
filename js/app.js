@@ -1960,7 +1960,7 @@ function ajustarHojas(box) {
   box.querySelectorAll('.phoja').forEach(h => {
     const L = h.querySelector('.lines'), base = L.classList.contains('singer') ? 12 : 11;
     const poner = pt => { L.style.fontSize = pt + 'pt'; L.querySelectorAll('.sg').forEach(x => { x.style.marginLeft = ''; });
-      fixChords(L); cortarAcordes(L); };
+      fixChords(L); cortarAcordes(L); anchorMixes(h); };
     let pt = base;
     for (; pt >= 7.5; pt -= .5) { poner(pt); if (h.scrollHeight <= alto) break; }
     // Agrandar: de a medio punto mientras siga entrando en la hoja sin partir renglones que antes entraban.
@@ -3523,7 +3523,7 @@ function cargar() {
     pv.innerHTML = `<div class="cgpvh"><b>${esc(s.titulo)}</b><span>${esc([s.interprete, 'Tono ' + s.tono, s.bpm ? s.bpm + ' BPM' : ''].filter(Boolean).join(' · '))}</span></div>`;
     if (L) { pv.append(L); L.querySelectorAll('button').forEach(b => b.setAttribute('tabindex', '-1')); L.inert = true;
       // Mismo ajuste que la hoja de verdad (tamaño que entra, acordes que no chocan); otra vez al llegar la fuente de acordes.
-      const ajustar = () => { if (L.isConnected) (C.modo === 'm' ? fitSheet : fitSinger)(L); };
+      const ajustar = () => { if (L.isConnected) { (C.modo === 'm' ? fitSheet : fitSinger)(L); anchorMixes(pv); } };   // v221: mixtos bajo su frase
       ajustar(); document.fonts?.ready.then(ajustar); }
     // Lo que no se pudo leer: debajo de la vista previa y cerrado (se ve en la vista previa; el detalle es opcional).
     av.innerHTML = avisos.map(a => `<li>${esc(a)}</li>`).join('');
