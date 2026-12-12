@@ -820,6 +820,7 @@ function pantalla() {
     if (!p.length || p[0] === 'inicio') return inicio();
     if (p[0] === 'canciones') return p[1] === 'cargar' || (p[1] === 'corregir' && CORRIGE) ? cargar() : songList();
     if (p[0] === 'ajustes' && p[1] === 'usuarios') return usuarios();
+    if (p[0] === 'ajustes' && (p[1] === 'sesiones' || p[1] === 'dispositivos')) return pantallaSesiones(p[1] === 'dispositivos');
     if (p[0] === 'ajustes') return p[1] !== 'revisiones' ? settings() : p[2] === 'corregir' && CORRIGE ? cargar() : revisiones();
     if (p[0] === 'reuniones') return p[1] === 'nueva' ? newSes() : sesList();
     if (p[0] === 'historial') return historial();
@@ -2875,7 +2876,7 @@ function settings() {
   if (!ADMIN.rol) { box.innerHTML = '<p class="hint">Revisando tu cuenta…</p><p class="err" id="er" role="alert"></p>';
     datosCuenta().then(() => { if (document.body.dataset.screen === 'ajustes') settings(); }).catch(e => { const er = $('#er'); if (er) er.textContent = e.message; });
     return; }
-  const sesion = `<div class="sesion"><p class="hint">Ingresaste como <b>${esc(ADMIN.email)}</b> · ${esc(ROLES[ADMIN.rol] || ADMIN.rol)}</p><button type="button" id="out">Cerrar sesión</button></div>`;
+  const sesion = `<div class="sesion"><p class="hint">Ingresaste como <b>${esc(ADMIN.email)}</b> · ${esc(ROLES[ADMIN.rol] || ADMIN.rol)}</p><button type="button" id="out">Cerrar sesión</button>${ADMIN.llave ? `<a class="misdisp" href="#/ajustes/dispositivos">Mis dispositivos${misSes() ? ` (${misSes().length})` : ''}</a>` : ''}</div>`;
   if (!esAdmin()) {
     box.innerHTML = '<div id="mpl"></div><h3 class="ctah">Mis canciones cargadas</h3><div id="mcs"><p class="hint">Cargando…</p></div>' + sesion;
     perfilUI(); misCargasUI(); misPedidosLinkUI();
@@ -2888,14 +2889,15 @@ function settings() {
     <div id="res" role="status"></div>
     <button type="button" class="rvbtn" id="rvb">Revisiones pendientes${REV_N ? ` <span class="rvn">${REV_N}</span>` : ''}</button>
     ${ADMIN.rol === 'duenio' ? '<button type="button" class="rvbtn" id="usb">Usuarios</button>' : ''}
+    ${ADMIN.rol === 'duenio' && ADMIN.llave ? '<button type="button" class="rvbtn" id="seb">Sesiones</button>' : ''}
     ${ADMIN.rol === 'duenio' ? '<h3 class="ctah" id="avh">Avisos</h3><div id="avs"><p class="hint">Cargando…</p></div>' : ''}
-    ${ADMIN.rol === 'duenio' && ADMIN.llave ? '<h3 class="ctah">Sesiones abiertas</h3><div id="sess"><p class="hint">Cargando…</p></div>' : ''}
     ${sesion}`;
   perfilUI();
   $('#rvb').onclick = () => go('#/ajustes/revisiones');
   $('#usb') && ($('#usb').onclick = () => go('#/ajustes/usuarios'));
+  $('#seb') && ($('#seb').onclick = () => go('#/ajustes/sesiones'));
   contarRevisiones(true);
-  if (ADMIN.rol === 'duenio') { avisosDuenio(); sesionesDuenio(); }
+  if (ADMIN.rol === 'duenio') avisosDuenio();
   $('#out').onclick = () => { cerrarSesionMia(); settings(); };
   // Importar corre en segundo plano (08-12-2026): se puede seguir usando la app; aviso de progreso arriba y otro al terminar.
   const pintarImp = () => { const b = $('#imp'), res = $('#res'); if (!b) return; b.disabled = !!IMP.corre;
@@ -3276,26 +3278,41 @@ function cuentasDuenio() {
     .catch(x => { if (!viejo) box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
 }
 
-/** Dueño: sesiones abiertas (cada teléfono donde alguien entró) y botón para cerrar la de otro (PLAN-usuarios.md, fase 1). */
-function sesionesDuenio() {
-  const box = $('#sess'); if (!box || !ds.sesiones) return;
+// Sesiones del usuario (v215): las suyas, de lo último guardado; null si todavía no se sabe.
+const misSes = () => { const L = ctaMia().sesiones; return L ? L.filter(x => x.email === ADMIN.email) : null; };
+/** Pantallas de sesiones (v215): "Sesiones" (Dueño, todas, agrupadas por persona) y "Mis dispositivos" (cualquiera, solo las suyas). */
+function pantallaSesiones(mias) {
+  setTabs(null); document.body.dataset.screen = 'sesiones';
+  app.innerHTML = `${back()}<h2 class="title">${mias ? 'Mis dispositivos' : 'Sesiones'}</h2><p class="meta">${mias ? 'Donde entraste con tu cuenta.' : 'Cada dispositivo donde alguien entró, por persona.'}</p><div id="sess"><p class="hint">Cargando…</p></div>`;
+  if (DEMO || !ADMIN || !ADMIN.llave || (!mias && ADMIN.rol !== 'duenio')) { $('#sess').innerHTML = `<p class="hint">${mias ? 'Entrá con tu cuenta en Ajustes.' : 'Solo el dueño ve las sesiones. Iniciá sesión en Ajustes.'}</p>`; return; }
+  sesionesDuenio(mias);
+}
+/** Sesiones abiertas (cada teléfono donde alguien entró) y botón para cerrar (PLAN-usuarios.md, fase 1). mias: solo las propias. */
+function sesionesDuenio(mias) {
+  const box = $('#sess'); if (!box || !ds.cerrarSesion) return;
   // La de este dispositivo va primero y marcada ("Este dispositivo"): su sid lo dio el motor al entrar (v172).
   const esta = x => !!ADMIN.sid && x.sid === ADMIN.sid;
   const pintar = L => {
-    L = L.slice().sort((a, b) => esta(b) - esta(a));
-    box.innerHTML = L.length ? `<ul class="ctas">${L.map(x => `<li${esta(x) ? ' class="sesyo"' : ''}><div class="ctan"><b>${esc(x.nombre || x.email)}${esta(x) ? ' <span class="sesyo-t">Este dispositivo</span>' : ''}</b>${x.nombre ? `<span>${esc(x.email)}</span>` : ''}
-      <span>${esc(x.disp || 'Dispositivo sin nombre')} · usada ${esc(fechaHora(x.uso))}</span></div>
+    if (mias) L = L.filter(x => x.email === ADMIN.email);
+    // Por persona: primero quien la usó más recientemente; adentro, este dispositivo y después la más reciente.
+    const ult = {}; L.forEach(x => { if (!ult[x.email] || x.uso > ult[x.email]) ult[x.email] = x.uso; });
+    L = L.slice().sort((a, b) => a.email === b.email ? esta(b) - esta(a) || String(b.uso).localeCompare(a.uso)
+      : String(ult[b.email]).localeCompare(ult[a.email]) || a.email.localeCompare(b.email));
+    const cab = (x, i) => !mias && (i === 0 || L[i - 1].email !== x.email) ? `<li class="sesp"><b>${esc(x.nombre || x.email)}</b>${x.nombre ? `<span>${esc(x.email)}</span>` : ''}</li>` : '';
+    box.innerHTML = L.length ? `<ul class="ctas">${L.map((x, i) => cab(x, i) + `<li${esta(x) ? ' class="sesyo"' : ''}><div class="ctan"><b>${esc(x.disp || 'Dispositivo sin nombre')}${esta(x) ? ' <span class="sesyo-t">Este dispositivo</span>' : ''}</b>
+      <span>Usada ${esc(fechaHora(x.uso))}</span></div>
       <button type="button" class="neutro" data-ses="${esc(x.sid)}" aria-label="Cerrar la sesión de ${esc(x.nombre || x.email)} en ${esc(esta(x) ? 'este dispositivo' : x.disp || 'ese dispositivo')}">Cerrar</button></li>`).join('')}</ul><div id="sesc"></div><p class="err" id="sese" role="alert"></p>`
       : '<p class="hint">No hay sesiones abiertas.</p>';
     $$('[data-ses]').forEach(b => b.onclick = () => {
       const x = L.find(y => y.sid === b.dataset.ses), mia = esta(x), z = $('#sesc');
       // Confirmación en la página (como el resto de la app), no un cartel del navegador.
       z.innerHTML = confirmHTML(mia ? 'Vas a cerrar la sesión de este dispositivo: tenés que volver a entrar con Google.'
+        : x.email === ADMIN.email ? `¿Cerrar tu sesión en ${esc(x.disp || 'ese dispositivo')}? Ahí vas a tener que volver a entrar con Google.`
         : `¿Cerrar la sesión de ${esc(x.nombre || x.email)} en ${esc(x.disp || 'ese dispositivo')}? La próxima vez que abra la app con internet tiene que volver a entrar con Google.`, 'Sí, cerrar', true);
       z.querySelector('#n').onclick = () => { z.innerHTML = ''; };
       z.querySelector('#y').onclick = async e => {
         e.target.disabled = true; $$('[data-ses]').forEach(y => y.disabled = true);
-        if (mia) { cerrarSesionMia(); settings(); return; }
+        if (mia) { cerrarSesionMia(); go('#/ajustes'); return; }
         try { const L = await ds.cerrarSesion(ADMIN.token, x.sid); CTA.sesiones = L; guardarCta(); pintar(L); listo(); }
         catch (er) { $$('[data-ses]').forEach(y => y.disabled = false); z.innerHTML = ''; const m = $('#sese'); if (m) m.textContent = er.message; }
       };
@@ -3304,7 +3321,7 @@ function sesionesDuenio() {
   };
   // Al instante lo guardado en el teléfono; el pedido combinado trae la lista nueva y el id de esta sesión.
   const mio = ctaMia().sesiones; if (mio) pintar(mio);
-  datosCuenta().then(x => { if ($('#sess') && x.sesiones && JSON.stringify(x.sesiones) !== JSON.stringify(mio)) pintar(x.sesiones); }).catch(x => { box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
+  datosCuenta().then(x => { if (!$('#sess')) return; if (!x.sesiones) box.innerHTML = '<p class="hint">Todavía no se puede ver la lista.</p>'; else if (JSON.stringify(x.sesiones) !== JSON.stringify(mio)) pintar(x.sesiones); }).catch(x => { box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
 }
 
 // ---------- Cargar canción: armador por partes (SPEC §13.2, fase 4) ----------

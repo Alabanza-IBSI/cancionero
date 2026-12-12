@@ -173,7 +173,11 @@ function doPost(e) {
       case 'misNotas': { const t = verificarCuenta_(b.idToken); return misNotas_(ig, t.email); }   // v209: notas "Solo para mí"
       case 'salir': if (esLlave_(b.idToken)) cerrarSesion_(ig, b.idToken); return true;
       case 'sesiones': verificarDuenio_(ig, b.idToken); return sesionesLista_(ig);
-      case 'cerrarSesion': verificarDuenio_(ig, b.idToken); return cerrarSesionDe_(ig, b.sid);
+      // v215: el Dueño cierra cualquiera; los demás, solo las suyas ("Mis dispositivos").
+      case 'cerrarSesion': { const t = verificarCuenta_(b.idToken);
+        if (rolDe_(ig, t.email) === 'duenio') return cerrarSesionDe_(ig, b.sid);
+        if (!sesionesLista_(ig).some(x => x.sid === String(b.sid || '') && x.email === t.email)) throw apiError_('Solo podés cerrar tus propias sesiones.', 'admin');
+        return cerrarSesionDe_(ig, b.sid).filter(x => x.email === t.email); }
       // Todo lo de la cuenta en un pedido (v180): rol, perfil y, según el rol, revisiones, avisos y sesiones abiertas.
       // Antes eran 4 o 5 pedidos (cada uno ~1,3 s de arranque del motor). que: ['revisiones', 'avisos', 'sesiones'].
       case 'cuenta': { const t = verificarCuenta_(b.idToken), g = cuentaSinPerfil_(b.idToken), rol = rolDe_(ig, t.email);
@@ -183,7 +187,7 @@ function doPost(e) {
         if (esLlave_(b.idToken)) r.sid = hashLlave_(b.idToken).slice(0, 12);
         if (adm && que.includes('revisiones')) r.revisiones = { cargas: conNombres_(ig, revisiones_(ig)), pedidos: conNombres_(ig, pedidos_(ig).filter(p => !p.resuelto), 'quien'), sugerencias: conNombres_(ig, sugerenciasPendientes_(ig)) };
         if (rol === 'duenio' && que.includes('avisos')) r.avisos = conNombres_(ig, avisos_(ig), 'quien');
-        if (rol === 'duenio' && que.includes('sesiones')) r.sesiones = sesionesLista_(ig);
+        if (que.includes('sesiones')) r.sesiones = rol === 'duenio' ? sesionesLista_(ig) : sesionesLista_(ig).filter(x => x.email === t.email);
         return r; }
       case 'miRol': { const t = verificarCuenta_(b.idToken); conLock_(() => anotarCuenta_(ig, t.email, t.nombre)); return Object.assign({ email: t.email, rol: rolDe_(ig, t.email) }, esLlave_(b.idToken) ? { sid: hashLlave_(b.idToken).slice(0, 12) } : {}); }
       case 'borrarCancion': {

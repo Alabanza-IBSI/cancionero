@@ -1049,3 +1049,12 @@ body.autoon .sheet { padding-bottom: 72px; }
 body[data-screen="cargar"] #app > .title { padding-right: 104px; }
 .cgundo button { width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 22px; line-height: 1; box-shadow: 0 2px 8px rgb(0 0 0 / .18); }
 .cgundo button:disabled { color: var(--mute); background: var(--bg); box-shadow: none; }
+
+/* v215: "Mis dispositivos" junto a Cerrar sesión, y cabecera de cada persona en la pantalla Sesiones. */
+.adm .sesion .misdisp { font-size: var(--fs-sm); color: var(--mute); text-decoration: underline; text-underline-offset: 3px; padding: 8px 2px; }
+.ctas .sesp { display: grid; justify-content: start; gap: 2px; padding: 18px 2px 0; border: 0; background: none; box-shadow: none; }
+.ctas .sesp:first-child { padding-top: 0; }
+.ctas .sesp b { font-weight: 700; }
+.ctas .sesp span { font-size: var(--fs-sm); color: var(--mute); }
+#sess .ctas .neutro { flex: none; min-height: 40px; font-weight: 600; font-size: 14px; padding: 0 14px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--bg); color: var(--danger); }
+#sess .ctas .neutro:disabled { opacity: .5; }
