@@ -71,11 +71,17 @@ const textoAcordes = l => l.t === 'pair' ? l.segs.map(x => x[0]).filter(Boolean)
  */
 export function lineasATexto(L, chord, line) {
   const out = [];
+  let ult = '';   // último renglón de letra, tal como queda escrito (para ubicar un mixto anclado: v220)
+  const columna = at => { // columna de "at" en ult, salteando "_" y espacios de estiramiento
+    const pos = []; let pl = '';
+    for (let k = 0; k < ult.length; k++) { const c = ult[k]; if (c === '_' || (c === ' ' && pl.endsWith(' '))) continue; pos.push(k); pl += c; }
+    const j = pl.lastIndexOf(at); return j >= 0 ? pos[j] : 0;
+  };
   (L || []).forEach(l => {
     if (l.t === 'blank') out.push('');
     else if (l.t === 'sec') out.push('[' + l.v + ']');
-    else if (l.t === 'ly') out.push(l.v);
-    else if (l.t === 'ch' || l.t === 'mix') out.push(line(l.v, l.t === 'mix'));
+    else if (l.t === 'ly') { out.push(l.v); ult = l.v; }
+    else if (l.t === 'ch' || l.t === 'mix') out.push(' '.repeat(l.t === 'mix' && l.at ? columna(l.at) : 0) + line(l.v, l.t === 'mix'));
     else if (l.t === 'pair') {
       // Si un acorde no entra sobre su sílaba (acordes juntos), la letra se estira como en el Word: con "_" dentro
       // de una palabra ("de_rro_ta") o con espacios entre palabras. Al convertir, los "_" se borran.
@@ -91,7 +97,7 @@ export function lineasATexto(L, chord, line) {
         }
         letra += t;
       });
-      out.push(fila, letra);
+      out.push(fila, letra); ult = letra;
     }
   });
   while (out.length && !out[out.length - 1].trim()) out.pop();
@@ -178,7 +184,15 @@ export function textoALineas(texto, chord, line, conPuente) {
       if (!conNota) { L.push({ t: 'ch', v: line(parentesis(s), false) }); continue; }
     }
     casi(t, n);
-    if (/\(?[A-G][#b]?\d/.test(s) && /\b[A-G][#b]?(m|\d|\/)/.test(s)) L.push({ t: 'mix', v: line(s, true) });
+    // v220: "      (Eb) (la 4ta vez se mutea)": empieza con un acorde y sigue texto → mixto (el acorde se transporta). Con
+    // espacios adelante, queda anclado a la letra de arriba en esa columna (at: la letra desde ahí).
+    const ini = /^\S+/.exec(s), conAc = ini && CH_RE.test(ini[0].replace(/[{}[\]]/g, '')) && /\s\S/.test(s);
+    if (conAc || (/\(?[A-G][#b]?\d/.test(s) && /\b[A-G][#b]?(m|\d|\/)/.test(s))) {
+      const o = { t: 'mix', v: line(s, true) }, lead = t.length - t.replace(/^\s+/, '').length, pr = i > 0 ? R[i - 1] : '';
+      const at = lead && pr.trim() && !chordyNota(pr) && pr.length > lead ? pr.slice(lead).replace(/_+/g, '').replace(/ {2,}/g, ' ').trim() : '';
+      if (at) o.at = at;
+      L.push(o);
+    }
     else L.push({ t: 'ly', v: s.replace(/ {2,}/g, ' ') });
   }
   while (L.length && L[L.length - 1].t === 'blank') L.pop();

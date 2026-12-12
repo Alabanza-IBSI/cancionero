@@ -310,7 +310,19 @@ function convertirParrafos_(ps) {
       }
     }
     if (lab) secs(lab);
-    if (/\(?[A-G][#b]?\d/.test(rest) && /\b[A-G][#b]?(m|\d|\/)/.test(rest)) L.push({ t: 'mix', v: rest.trim() });
+    // CONV 20: empieza con un acorde y sigue texto ("(Eb) (la 4ta vez se mutea)") → mixto; con espacios adelante,
+    // anclado a la letra del renglón de arriba en esa posición (at), como se ve en el Word.
+    const ini = /^\S+/.exec(rest.trim()), conAc = !lab && ini && CH_RE.test(ini[0].replace(/[{}[\]]/g, '')) && /\s\S/.test(rest.trim());
+    if (conAc || (/\(?[A-G][#b]?\d/.test(rest) && /\b[A-G][#b]?(m|\d|\/)/.test(rest))) {
+      const o = { t: 'mix', v: rest.trim() }, lead = rest.length - rest.replace(/^\s+/, '').length, pp = ps[i - 1], pt = pp ? texto_(pp).replace(/\s+$/, '') : '';
+      if (!lab && lead && pt.trim() && !chordyNota_(pt) && !LAB_RE.test(pt)) {
+        const cx = xs_(p), lx = xs_(pp), x = cx[lead];
+        let j = 0; for (let q = 1; q < lx.length; q++) if (Math.abs(lx[q] - x) < Math.abs(lx[j] - x)) j = q;
+        const at = Array.from(pt).slice(j).join('').replace(/_+/g, '').replace(/ {2,}/g, ' ').trim();
+        if (at && x != null) o.at = at;
+      }
+      L.push(o);
+    }
     else L.push({ t: 'ly', v: rest.trim() });
     i++;
   }

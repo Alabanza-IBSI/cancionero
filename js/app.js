@@ -1697,12 +1697,17 @@ function guardarEdicion(s) {
 function anchorMixes(raiz = app) {
   raiz.querySelectorAll('.mix[data-anchor]').forEach(m => {
     const p = m.previousElementSibling; if (!p) return;
-    const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); let n;
-    while ((n = w.nextNode())) {
-      const i = n.textContent.indexOf(m.dataset.anchor.slice(0, 3));
-      if (i >= 0) { const rg = document.createRange(); rg.setStart(n, i); rg.setEnd(n, i + 1);
-        m.style.paddingLeft = (rg.getBoundingClientRect().left - p.getBoundingClientRect().left) + 'px'; break; }
-    }
+    // v220: la letra de arriba sin los acordes (<b>); el ancla es la letra desde la columna donde cae (la última vez que aparece).
+    const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT, { acceptNode: x => x.parentElement.closest('b') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+    const N = []; let txt = '', n;
+    while ((n = w.nextNode())) { N.push([n, txt.length]); txt += n.textContent; }
+    const norm = x => x.replace(/\s+/g, ' '), a = norm(m.dataset.anchor).trim();
+    let i = norm(txt).lastIndexOf(a); if (i < 0) i = norm(txt).indexOf(a.slice(0, 3)); if (i < 0) return;
+    // norm no cambia largos salvo espacios seguidos: se busca el carácter i en el texto original.
+    let k = 0, q = 0; while (q < i && k < txt.length) { if (!(/\s/.test(txt[k]) && /\s/.test(txt[k + 1] || ''))) q++; k++; }
+    const nd = N.filter(x => x[1] <= k).pop(); if (!nd) return;
+    const rg = document.createRange(), off = Math.min(k - nd[1], nd[0].textContent.length - 1); rg.setStart(nd[0], off); rg.setEnd(nd[0], off + 1);
+    m.style.paddingLeft = Math.max(0, rg.getBoundingClientRect().left - p.getBoundingClientRect().left) + 'px';
   });
 }
 
