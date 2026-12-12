@@ -18,11 +18,21 @@ function textoWordDeLineas_(lineas) {
   const ESP = ancho_(' ', false), out = [], negrita = [];
   const ac = t => { negrita.push(out.length); out.push(t); };
   const w = (t, bold) => Array.from(t).reduce((a, ch) => a + ancho_(ch, bold), 0);
+  // v222: mixto anclado ("(Eb) (la 4ta vez se mutea)" bajo "Santo, santo"): espacios hasta donde empieza "at" en la letra de arriba,
+  // así el conversor lo vuelve a ubicar ahí (CONV 20). Se buscan en la letra sin "_" de estiramiento.
+  let ult = '';
+  const sangria = at => {
+    const ch = Array.from(ult), pos = []; let pl = '';
+    ch.forEach((c, k) => { if (c !== '_') { pos.push(k); pl += c; } });
+    const j = pl.lastIndexOf(at.trim()); if (j < 0) return '';
+    const x = w(ch.slice(0, pos[j]).join(''), false), e = ancho_(' ', true);
+    return ' '.repeat(Math.max(0, Math.round(x / e)));
+  };
   (lineas || []).forEach(l => {
     if (l.t === 'blank') out.push('');
     else if (l.t === 'sec') out.push((l.mod ? '(' + l.mod + ') ' : '') + '[' + l.v + ']');   // "(SUBE) [Inter]"
-    else if (l.t === 'ch' || l.t === 'mix') ac(String(l.v));
-    else if (l.t === 'ly') out.push(String(l.v));
+    else if (l.t === 'ch' || l.t === 'mix') ac(l.t === 'mix' && l.at ? sangria(String(l.at)) + String(l.v) : String(l.v));
+    else if (l.t === 'ly') { out.push(String(l.v)); ult = String(l.v); }
     else if (l.t === 'pair') {
       // Letra con los acordes encima, cada acorde sobre el comienzo de su sílaba. Si no entra después del anterior,
       // la letra se estira con "_" justo antes de esa sílaba: el conversor no los cuenta al ubicar el acorde y los borra.
@@ -41,7 +51,7 @@ function textoWordDeLineas_(lineas) {
         }
         letra += t;
       });
-      ac(fila); out.push(letra.replace(/\s+$/, ''));
+      ac(fila); out.push(letra.replace(/\s+$/, '')); ult = letra;
     }
   });
   while (out.length && !out[out.length - 1].trim()) out.pop();
