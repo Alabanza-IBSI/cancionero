@@ -122,7 +122,7 @@ function wordDeCarga_(ig, c) {
     CAMPOS_DATOS_.forEach(k => { if (val[k] && x[k] === undefined) { x[k] = val[k]; hay = true;
       if (esCampoLink_(k) && c.email) { x.duenos = x.duenos || {}; x.duenos[k] = { e: c.email, n: c.nombre || '' }; } } });   // el link queda a nombre de quien la cargó
     if (hay) { d[c.id] = x; escribirJson_(datos, 'datos-canciones.json', d); cacheDel_(ck_(ig, 'datos-canciones')); }
-    cacheDel_(ck_(ig, 'cancionero'));
+    cacheDel_(ck_(ig, 'cancionero')); cacheDel_(ck_(ig, 'reuniones'));   // v216: las reuniones llevan las partes al día con la canción
     c.word = { id: f.getId(), nombre };
     return conDatos_(r.song, d);
   } catch (e) {

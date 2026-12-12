@@ -38,7 +38,7 @@ function borrarCancion_(ig, id, email) {
     delete (estado.canciones || {})[id];
     escribirJson_(datos, 'import-estado.json', estado);
     escribirJson_(datos, 'cancionero.json', leerJson_(datos, 'cancionero.json', []).filter(x => x.id !== id));
-    cacheDel_(ck_(ig, 'cancionero'));
+    cacheDel_(ck_(ig, 'cancionero')); cacheDel_(ck_(ig, 'reuniones'));   // v216: las reuniones llevan las partes al día con la canción
   }
   // Los pedidos de borrar esa canción quedan resueltos.
   const P = pedidos_(ig); let cambia = false;

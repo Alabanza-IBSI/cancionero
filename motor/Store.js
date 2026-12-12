@@ -30,7 +30,7 @@ function cachePut_(key, val) {
   c.putAll(m, CACHE_TTL); c.put(key, 'chunks:' + n, CACHE_TTL);
 }
 function cacheDel_(key) { const c = CacheService.getScriptCache(); c.put(key + ':gen', String(Date.now()) + Math.random().toString(36).slice(2, 6), CACHE_TTL); c.remove(key); }
-const ck_ = (ig, what) => 'v5:' + ig.rootId + ':' + what; // v5: reuniones con las partes al día (28-11-2026)
+const ck_ = (ig, what) => 'v6:' + ig.rootId + ':' + what; // v6 (v216): descarta las reuniones guardadas con partes viejas
 
 // ---------- Datos/ ----------
 function datos_(ig) {

@@ -227,7 +227,7 @@ function corregirCancion_(ig, id, correccion) {
   escribirJson_(subcarpeta_(datos, 'canciones'), id + '.json', song);
   const todas = leerJson_(datos, 'cancionero.json', []).map(s => s.id === id ? song : s);
   escribirJson_(datos, 'cancionero.json', todas);
-  cacheDel_(ck_(ig, 'cancionero'));
+  cacheDel_(ck_(ig, 'cancionero')); cacheDel_(ck_(ig, 'reuniones'));
   anotarNovedad_(ig, id, 'actualizada');
   return song;
 }

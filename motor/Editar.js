@@ -112,7 +112,7 @@ function guardarEnWord_(ig, id, lineas, nombreNuevo) {
     escribirJson_(subcarpeta_(datos, 'canciones'), id + '.json', r.song);
     const todas = leerJson_(datos, 'cancionero.json', []).map(s => s.id === id ? r.song : s);
     escribirJson_(datos, 'cancionero.json', todas);
-    cacheDel_(ck_(ig, 'cancionero'));
+    cacheDel_(ck_(ig, 'cancionero')); cacheDel_(ck_(ig, 'reuniones'));   // v216: las reuniones llevan las partes al día con la canción
     anotarNovedad_(ig, id, 'actualizada');
     return conDatos_(r.song, leerJson_(datos, 'datos-canciones.json', {}));
   }));
