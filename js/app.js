@@ -1293,9 +1293,9 @@ function hojaHTML(v, atras = back()) {
   // Acordes compartidos: en Músico, dentro de una reunión, el ✎ junto al nombre de la canción abre el modo edición
   // (vale solo para esta canción de esta reunión: al pasar a otra, se sale).
   const puedeEd = !!(mus && c && ctx.ses), claveEd = puedeEd ? ctx.ses.id + '#' + ctx.i : '';
-  // Editar la canción desde la lista (v143, pedido por Lautaro): en Músico, con una cuenta iniciada y si la canción tiene Word.
+  // Editar la canción desde la lista (v143, pedido por Lautaro): en Cantante y Músico (v223), con una cuenta iniciada y si la canción tiene Word.
   // Los cambios se juntan acá (v.edW: { bloque: líneas }) y al final se guardan en el Word (Dueño, Admin) o se sugieren (Usuario).
-  const puedeW = !c && mus && puedeEditarWord(s), claveW = 'w#' + s.id, edW = puedeW && v.editAc === claveW && !!v.edW;
+  const puedeW = !c && puedeEditarWord(s), claveW = 'w#' + s.id, edW = puedeW && v.editAc === claveW && !!v.edW;
   const ed = (puedeEd && v.editAc === claveEd) || edW;
   if (edW) item.arr = item.arr.map(e => { const b = contenidoDe(s, e.src), L = b && v.edW[b.id]; return L ? { ...e, lineas: L } : e; });
   const { rows, kd, info, arr: arrUsado } = sheetRows(item, mus, vari, ed);
