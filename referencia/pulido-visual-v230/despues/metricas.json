@@ -1,0 +1,1956 @@
+{
+ "inicio-375-zafiro-light": {
+  "izq": [
+   17
+  ],
+  "der": [
+   358
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L17": "A. Al único que es di",
+   "R358": "A. Al único que es di"
+  }
+ },
+ "canciones-375-zafiro-light": {
+  "izq": [
+   17
+  ],
+  "der": [
+   358
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L17": "BUTTON.row Como en el cieloMi",
+   "R358": "BUTTON.row Como en el cieloMi"
+  }
+ },
+ "cantante-375-zafiro-light": {
+  "izq": [
+   11,
+   17,
+   172
+  ],
+  "der": [
+   207,
+   358
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L17": "BUTTON. Imprimir o guardar",
+   "R358": "HEADER.songhead Quién más✎Gateway ",
+   "L11": "A.back Canciones",
+   "L172": "BUTTON.edm ✎",
+   "L18": "BUTTON. A−",
+   "R207": "BUTTON. Imprimir o guardar"
+  }
+ },
+ "musico-375-zafiro-light": {
+  "izq": [
+   11,
+   17,
+   156,
+   172
+  ],
+  "der": [
+   207,
+   358
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L17": "BUTTON. Imprimir o guardar",
+   "R358": "HEADER.songhead Quién más✎Gateway ",
+   "L11": "A.back Canciones",
+   "L172": "BUTTON.edm ✎",
+   "L18": "BUTTON. −½",
+   "R207": "BUTTON. Imprimir o guardar",
+   "L156": "BUTTON.escuchar ▶ Escuchar"
+  }
+ },
+ "reunion-375-zafiro-light": {
+  "izq": [
+   11,
+   17
+  ],
+  "der": [
+   358
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L17": "P.hint reg ✓ Anotada en el hi",
+   "R358": "BUTTON.row 6Roca firme\n      ",
+   "L11": "A.back Historial",
+   "L172": "BUTTON.edm ✎",
+   "L18": "BUTTON. −½",
+   "R207": "BUTTON. Imprimir o guardar",
+   "L156": "BUTTON.escuchar ▶ Escuchar"
+  }
+ },
+ "editar-375-zafiro-light": {
+  "izq": [
+   11,
+   17,
+   108,
+   116
+  ],
+  "der": [
+   205,
+   358
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L17": "BUTTON.primary Listo",
+   "R358": "BUTTON.primary Listo",
+   "L11": "A.back Domingo 13-12-2026",
+   "L172": "BUTTON.edm ✎",
+   "L18": "BUTTON. −½",
+   "R207": "BUTTON. Imprimir o guardar",
+   "L156": "BUTTON.escuchar ▶ Escuchar",
+   "R205": "A.back Domingo 13-12-2026",
+   "L108": "SPAN.nw (13-12-2026)",
+   "L109": "SPAN.nw (13-12-2026)",
+   "L116": "SPAN.nw (13-12-2026)"
+  }
+ },
+ "ajustes-375-zafiro-light": {
+  "izq": [
+   17,
+   21,
+   123
+  ],
+  "der": [
+   206,
+   358
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L17": "A. Política de privac",
+   "R358": "BUTTON.rvbtn Sesiones",
+   "L11": "A.back Domingo 13-12-2026",
+   "L172": "BUTTON.edm ✎",
+   "L18": "BUTTON. −½",
+   "R207": "BUTTON. Imprimir o guardar",
+   "L156": "BUTTON.escuchar ▶ Escuchar",
+   "R205": "A.back Domingo 13-12-2026",
+   "L108": "SPAN.nw (13-12-2026)",
+   "L109": "SPAN.nw (13-12-2026)",
+   "L116": "SPAN.nw (13-12-2026)",
+   "R206": "BUTTON.iadd + Agregar instrume",
+   "L21": "BUTTON. Zafiro",
+   "L123": "B. yo@x"
+  }
+ },
+ "inicio-375-zafiro-dark": {
+  "izq": [
+   17
+  ],
+  "der": [
+   358
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L17": "A. Al único que es di",
+   "R358": "A. Al único que es di"
+  }
+ },
+ "canciones-375-zafiro-dark": {
+  "izq": [
+   17
+  ],
+  "der": [
+   358
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L17": "BUTTON.row Como en el cieloMi",
+   "R358": "BUTTON.row Como en el cieloMi"
+  }
+ },
+ "cantante-375-zafiro-dark": {
+  "izq": [
+   11,
+   17,
+   172
+  ],
+  "der": [
+   207,
+   358
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L17": "BUTTON. Imprimir o guardar",
+   "R358": "HEADER.songhead Quién más✎Gateway ",
+   "L11": "A.back Canciones",
+   "L172": "BUTTON.edm ✎",
+   "L18": "BUTTON. A−",
+   "R207": "BUTTON. Imprimir o guardar"
+  }
+ },
+ "musico-375-zafiro-dark": {
+  "izq": [
+   11,
+   17,
+   156,
+   172
+  ],
+  "der": [
+   207,
+   358
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L17": "BUTTON. Imprimir o guardar",
+   "R358": "HEADER.songhead Quién más✎Gateway ",
+   "L11": "A.back Canciones",
+   "L172": "BUTTON.edm ✎",
+   "L18": "BUTTON. −½",
+   "R207": "BUTTON. Imprimir o guardar",
+   "L156": "BUTTON.escuchar ▶ Escuchar"
+  }
+ },
+ "reunion-375-zafiro-dark": {
+  "izq": [
+   11,
+   17
+  ],
+  "der": [
+   358
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L17": "P.hint reg ✓ Anotada en el hi",
+   "R358": "BUTTON.row 6Roca firme\n      ",
+   "L11": "A.back Historial",
+   "L172": "BUTTON.edm ✎",
+   "L18": "BUTTON. −½",
+   "R207": "BUTTON. Imprimir o guardar",
+   "L156": "BUTTON.escuchar ▶ Escuchar"
+  }
+ },
+ "editar-375-zafiro-dark": {
+  "izq": [
+   11,
+   17,
+   108,
+   116
+  ],
+  "der": [
+   205,
+   358
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L17": "BUTTON.primary Listo",
+   "R358": "BUTTON.primary Listo",
+   "L11": "A.back Domingo 13-12-2026",
+   "L172": "BUTTON.edm ✎",
+   "L18": "BUTTON. −½",
+   "R207": "BUTTON. Imprimir o guardar",
+   "L156": "BUTTON.escuchar ▶ Escuchar",
+   "R205": "A.back Domingo 13-12-2026",
+   "L108": "SPAN.nw (13-12-2026)",
+   "L109": "SPAN.nw (13-12-2026)",
+   "L116": "SPAN.nw (13-12-2026)"
+  }
+ },
+ "ajustes-375-zafiro-dark": {
+  "izq": [
+   17,
+   21,
+   123
+  ],
+  "der": [
+   206,
+   358
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L17": "A. Política de privac",
+   "R358": "BUTTON.rvbtn Sesiones",
+   "L11": "A.back Domingo 13-12-2026",
+   "L172": "BUTTON.edm ✎",
+   "L18": "BUTTON. −½",
+   "R207": "BUTTON. Imprimir o guardar",
+   "L156": "BUTTON.escuchar ▶ Escuchar",
+   "R205": "A.back Domingo 13-12-2026",
+   "L108": "SPAN.nw (13-12-2026)",
+   "L109": "SPAN.nw (13-12-2026)",
+   "L116": "SPAN.nw (13-12-2026)",
+   "R206": "BUTTON.iadd + Agregar instrume",
+   "L21": "BUTTON. Zafiro",
+   "L123": "B. yo@x"
+  }
+ },
+ "inicio-375-escenario-light": {
+  "izq": [
+   17
+  ],
+  "der": [
+   358
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L17": "A. Al único que es di",
+   "R358": "A. Al único que es di"
+  }
+ },
+ "canciones-375-escenario-light": {
+  "izq": [
+   17
+  ],
+  "der": [
+   358
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L17": "BUTTON.row Como en el cieloMi",
+   "R358": "BUTTON.row Como en el cieloMi"
+  }
+ },
+ "cantante-375-escenario-light": {
+  "izq": [
+   11,
+   17,
+   170,
+   242
+  ],
+  "der": [
+   208,
+   358
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L17": "BUTTON. Imprimir o guardar",
+   "R358": "HEADER.songhead Quién más✎Gateway ",
+   "L11": "A.back Canciones",
+   "L170": "BUTTON.edm ✎",
+   "L242": "BUTTON.escuchar ▶ Escuchar",
+   "L18": "BUTTON. A−",
+   "R208": "BUTTON. Imprimir o guardar"
+  }
+ },
+ "musico-375-escenario-light": {
+  "izq": [
+   11,
+   17,
+   98,
+   170
+  ],
+  "der": [
+   208,
+   358
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L17": "BUTTON. Imprimir o guardar",
+   "R358": "HEADER.songhead Quién más✎Gateway ",
+   "L11": "A.back Canciones",
+   "L170": "BUTTON.edm ✎",
+   "L242": "BUTTON.escuchar ▶ Escuchar",
+   "L18": "BUTTON. −½",
+   "R208": "BUTTON. Imprimir o guardar",
+   "L98": "BUTTON.escuchar ▶ Escuchar"
+  }
+ },
+ "reunion-375-escenario-light": {
+  "izq": [
+   11,
+   17
+  ],
+  "der": [
+   358
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L17": "P.hint reg ✓ Anotada en el hi",
+   "R358": "BUTTON.row 6Roca firme\n      ",
+   "L11": "A.back Historial",
+   "L170": "BUTTON.edm ✎",
+   "L242": "BUTTON.escuchar ▶ Escuchar",
+   "L18": "BUTTON. −½",
+   "R208": "BUTTON. Imprimir o guardar",
+   "L98": "BUTTON.escuchar ▶ Escuchar"
+  }
+ },
+ "editar-375-escenario-light": {
+  "izq": [
+   11,
+   17,
+   103,
+   110
+  ],
+  "der": [
+   198,
+   358
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L17": "BUTTON.primary Listo",
+   "R358": "BUTTON.primary Listo",
+   "L11": "A.back Domingo 13-12-2026",
+   "L170": "BUTTON.edm ✎",
+   "L242": "BUTTON.escuchar ▶ Escuchar",
+   "L18": "BUTTON. −½",
+   "R208": "BUTTON. Imprimir o guardar",
+   "L98": "BUTTON.escuchar ▶ Escuchar",
+   "R198": "A.back Domingo 13-12-2026",
+   "L103": "SPAN.nw (13-12-2026)",
+   "L104": "SPAN.nw (13-12-2026)",
+   "L110": "SPAN.nw (13-12-2026)"
+  }
+ },
+ "ajustes-375-escenario-light": {
+  "izq": [
+   17,
+   21,
+   117
+  ],
+  "der": [
+   202,
+   358
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L17": "A. Política de privac",
+   "R358": "BUTTON.rvbtn Sesiones",
+   "L11": "A.back Domingo 13-12-2026",
+   "L170": "BUTTON.edm ✎",
+   "L242": "BUTTON.escuchar ▶ Escuchar",
+   "L18": "BUTTON. −½",
+   "R208": "BUTTON. Imprimir o guardar",
+   "L98": "BUTTON.escuchar ▶ Escuchar",
+   "R198": "A.back Domingo 13-12-2026",
+   "L103": "SPAN.nw (13-12-2026)",
+   "L104": "SPAN.nw (13-12-2026)",
+   "L110": "SPAN.nw (13-12-2026)",
+   "R202": "BUTTON.iadd + Agregar instrume",
+   "L21": "BUTTON. Zafiro",
+   "L117": "B. yo@x"
+  }
+ },
+ "inicio-375-escenario-dark": {
+  "izq": [
+   17
+  ],
+  "der": [
+   358
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L17": "A. Al único que es di",
+   "R358": "A. Al único que es di"
+  }
+ },
+ "canciones-375-escenario-dark": {
+  "izq": [
+   17
+  ],
+  "der": [
+   358
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L17": "BUTTON.row Como en el cieloMi",
+   "R358": "BUTTON.row Como en el cieloMi"
+  }
+ },
+ "cantante-375-escenario-dark": {
+  "izq": [
+   11,
+   17,
+   170,
+   242
+  ],
+  "der": [
+   208,
+   358
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L17": "BUTTON. Imprimir o guardar",
+   "R358": "HEADER.songhead Quién más✎Gateway ",
+   "L11": "A.back Canciones",
+   "L170": "BUTTON.edm ✎",
+   "L242": "BUTTON.escuchar ▶ Escuchar",
+   "L18": "BUTTON. A−",
+   "R208": "BUTTON. Imprimir o guardar"
+  }
+ },
+ "musico-375-escenario-dark": {
+  "izq": [
+   11,
+   17,
+   98,
+   170
+  ],
+  "der": [
+   208,
+   358
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L17": "BUTTON. Imprimir o guardar",
+   "R358": "HEADER.songhead Quién más✎Gateway ",
+   "L11": "A.back Canciones",
+   "L170": "BUTTON.edm ✎",
+   "L242": "BUTTON.escuchar ▶ Escuchar",
+   "L18": "BUTTON. −½",
+   "R208": "BUTTON. Imprimir o guardar",
+   "L98": "BUTTON.escuchar ▶ Escuchar"
+  }
+ },
+ "reunion-375-escenario-dark": {
+  "izq": [
+   11,
+   17
+  ],
+  "der": [
+   358
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L17": "P.hint reg ✓ Anotada en el hi",
+   "R358": "BUTTON.row 6Roca firme\n      ",
+   "L11": "A.back Historial",
+   "L170": "BUTTON.edm ✎",
+   "L242": "BUTTON.escuchar ▶ Escuchar",
+   "L18": "BUTTON. −½",
+   "R208": "BUTTON. Imprimir o guardar",
+   "L98": "BUTTON.escuchar ▶ Escuchar"
+  }
+ },
+ "editar-375-escenario-dark": {
+  "izq": [
+   11,
+   17,
+   103,
+   110
+  ],
+  "der": [
+   198,
+   358
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L17": "BUTTON.primary Listo",
+   "R358": "BUTTON.primary Listo",
+   "L11": "A.back Domingo 13-12-2026",
+   "L170": "BUTTON.edm ✎",
+   "L242": "BUTTON.escuchar ▶ Escuchar",
+   "L18": "BUTTON. −½",
+   "R208": "BUTTON. Imprimir o guardar",
+   "L98": "BUTTON.escuchar ▶ Escuchar",
+   "R198": "A.back Domingo 13-12-2026",
+   "L103": "SPAN.nw (13-12-2026)",
+   "L104": "SPAN.nw (13-12-2026)",
+   "L110": "SPAN.nw (13-12-2026)"
+  }
+ },
+ "ajustes-375-escenario-dark": {
+  "izq": [
+   17,
+   21,
+   117
+  ],
+  "der": [
+   202,
+   358
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L17": "A. Política de privac",
+   "R358": "BUTTON.rvbtn Sesiones",
+   "L11": "A.back Domingo 13-12-2026",
+   "L170": "BUTTON.edm ✎",
+   "L242": "BUTTON.escuchar ▶ Escuchar",
+   "L18": "BUTTON. −½",
+   "R208": "BUTTON. Imprimir o guardar",
+   "L98": "BUTTON.escuchar ▶ Escuchar",
+   "R198": "A.back Domingo 13-12-2026",
+   "L103": "SPAN.nw (13-12-2026)",
+   "L104": "SPAN.nw (13-12-2026)",
+   "L110": "SPAN.nw (13-12-2026)",
+   "R202": "BUTTON.iadd + Agregar instrume",
+   "L21": "BUTTON. Zafiro",
+   "L117": "B. yo@x"
+  }
+ },
+ "inicio-375-cuaderno-light": {
+  "izq": [
+   18
+  ],
+  "der": [
+   357
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L18": "A. Al único que es di",
+   "R357": "A. Al único que es di"
+  }
+ },
+ "canciones-375-cuaderno-light": {
+  "izq": [
+   18
+  ],
+  "der": [
+   357
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L18": "BUTTON.row Como en el cieloMi",
+   "R357": "BUTTON.row Como en el cieloMi"
+  }
+ },
+ "cantante-375-cuaderno-light": {
+  "izq": [
+   12,
+   18,
+   159,
+   223
+  ],
+  "der": [
+   193,
+   357
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L18": "BUTTON. Imprimir o guardar",
+   "R357": "HEADER.songhead Quién más✎Gateway ",
+   "L12": "A.back Canciones",
+   "L159": "BUTTON.edm ✎",
+   "L223": "BUTTON.escuchar ▶ Escuchar",
+   "L19": "BUTTON. A−",
+   "R193": "BUTTON. Imprimir o guardar"
+  }
+ },
+ "musico-375-cuaderno-light": {
+  "izq": [
+   12,
+   18,
+   88,
+   159
+  ],
+  "der": [
+   193,
+   357
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L18": "BUTTON. Imprimir o guardar",
+   "R357": "HEADER.songhead Quién más✎Gateway ",
+   "L12": "A.back Canciones",
+   "L159": "BUTTON.edm ✎",
+   "L223": "BUTTON.escuchar ▶ Escuchar",
+   "L19": "BUTTON. −½",
+   "R193": "BUTTON. Imprimir o guardar",
+   "L88": "BUTTON.escuchar ▶ Escuchar"
+  }
+ },
+ "reunion-375-cuaderno-light": {
+  "izq": [
+   12,
+   18
+  ],
+  "der": [
+   357
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L18": "P.hint reg ✓ Anotada en el hi",
+   "R357": "BUTTON.row 6Roca firme\n      ",
+   "L12": "A.back Historial",
+   "L159": "BUTTON.edm ✎",
+   "L223": "BUTTON.escuchar ▶ Escuchar",
+   "L19": "BUTTON. −½",
+   "R193": "BUTTON. Imprimir o guardar",
+   "L88": "BUTTON.escuchar ▶ Escuchar"
+  }
+ },
+ "editar-375-cuaderno-light": {
+  "izq": [
+   12,
+   18,
+   98,
+   104
+  ],
+  "der": [
+   185,
+   357
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L18": "BUTTON.primary Listo",
+   "R357": "BUTTON.primary Listo",
+   "L12": "A.back Domingo 13-12-2026",
+   "L159": "BUTTON.edm ✎",
+   "L223": "BUTTON.escuchar ▶ Escuchar",
+   "L19": "BUTTON. −½",
+   "R193": "BUTTON. Imprimir o guardar",
+   "L88": "BUTTON.escuchar ▶ Escuchar",
+   "R185": "A.back Domingo 13-12-2026",
+   "L98": "SPAN.nw (13-12-2026)",
+   "L104": "SPAN.nw (13-12-2026)"
+  }
+ },
+ "ajustes-375-cuaderno-light": {
+  "izq": [
+   18,
+   22,
+   109
+  ],
+  "der": [
+   188,
+   357
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L18": "A. Política de privac",
+   "R357": "BUTTON.rvbtn Sesiones",
+   "L12": "A.back Domingo 13-12-2026",
+   "L159": "BUTTON.edm ✎",
+   "L223": "BUTTON.escuchar ▶ Escuchar",
+   "L19": "BUTTON. −½",
+   "R193": "BUTTON. Imprimir o guardar",
+   "L88": "BUTTON.escuchar ▶ Escuchar",
+   "R185": "A.back Domingo 13-12-2026",
+   "L98": "SPAN.nw (13-12-2026)",
+   "L104": "SPAN.nw (13-12-2026)",
+   "R188": "BUTTON.iadd + Agregar instrume",
+   "L22": "BUTTON. Zafiro",
+   "L109": "B. yo@x"
+  }
+ },
+ "inicio-375-cuaderno-dark": {
+  "izq": [
+   18
+  ],
+  "der": [
+   357
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L18": "A. Al único que es di",
+   "R357": "A. Al único que es di"
+  }
+ },
+ "canciones-375-cuaderno-dark": {
+  "izq": [
+   18
+  ],
+  "der": [
+   357
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L18": "BUTTON.row Como en el cieloMi",
+   "R357": "BUTTON.row Como en el cieloMi"
+  }
+ },
+ "cantante-375-cuaderno-dark": {
+  "izq": [
+   12,
+   18,
+   159,
+   223
+  ],
+  "der": [
+   193,
+   357
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L18": "BUTTON. Imprimir o guardar",
+   "R357": "HEADER.songhead Quién más✎Gateway ",
+   "L12": "A.back Canciones",
+   "L159": "BUTTON.edm ✎",
+   "L223": "BUTTON.escuchar ▶ Escuchar",
+   "L19": "BUTTON. A−",
+   "R193": "BUTTON. Imprimir o guardar"
+  }
+ },
+ "musico-375-cuaderno-dark": {
+  "izq": [
+   12,
+   18,
+   88,
+   159
+  ],
+  "der": [
+   193,
+   357
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L18": "BUTTON. Imprimir o guardar",
+   "R357": "HEADER.songhead Quién más✎Gateway ",
+   "L12": "A.back Canciones",
+   "L159": "BUTTON.edm ✎",
+   "L223": "BUTTON.escuchar ▶ Escuchar",
+   "L19": "BUTTON. −½",
+   "R193": "BUTTON. Imprimir o guardar",
+   "L88": "BUTTON.escuchar ▶ Escuchar"
+  }
+ },
+ "reunion-375-cuaderno-dark": {
+  "izq": [
+   12,
+   18
+  ],
+  "der": [
+   357
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L18": "P.hint reg ✓ Anotada en el hi",
+   "R357": "BUTTON.row 6Roca firme\n      ",
+   "L12": "A.back Historial",
+   "L159": "BUTTON.edm ✎",
+   "L223": "BUTTON.escuchar ▶ Escuchar",
+   "L19": "BUTTON. −½",
+   "R193": "BUTTON. Imprimir o guardar",
+   "L88": "BUTTON.escuchar ▶ Escuchar"
+  }
+ },
+ "editar-375-cuaderno-dark": {
+  "izq": [
+   12,
+   18,
+   98,
+   104
+  ],
+  "der": [
+   185,
+   357
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L18": "BUTTON.primary Listo",
+   "R357": "BUTTON.primary Listo",
+   "L12": "A.back Domingo 13-12-2026",
+   "L159": "BUTTON.edm ✎",
+   "L223": "BUTTON.escuchar ▶ Escuchar",
+   "L19": "BUTTON. −½",
+   "R193": "BUTTON. Imprimir o guardar",
+   "L88": "BUTTON.escuchar ▶ Escuchar",
+   "R185": "A.back Domingo 13-12-2026",
+   "L98": "SPAN.nw (13-12-2026)",
+   "L104": "SPAN.nw (13-12-2026)"
+  }
+ },
+ "ajustes-375-cuaderno-dark": {
+  "izq": [
+   18,
+   22,
+   109
+  ],
+  "der": [
+   188,
+   357
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L18": "A. Política de privac",
+   "R357": "BUTTON.rvbtn Sesiones",
+   "L12": "A.back Domingo 13-12-2026",
+   "L159": "BUTTON.edm ✎",
+   "L223": "BUTTON.escuchar ▶ Escuchar",
+   "L19": "BUTTON. −½",
+   "R193": "BUTTON. Imprimir o guardar",
+   "L88": "BUTTON.escuchar ▶ Escuchar",
+   "R185": "A.back Domingo 13-12-2026",
+   "L98": "SPAN.nw (13-12-2026)",
+   "L104": "SPAN.nw (13-12-2026)",
+   "R188": "BUTTON.iadd + Agregar instrume",
+   "L22": "BUTTON. Zafiro",
+   "L109": "B. yo@x"
+  }
+ },
+ "inicio-412-zafiro-light": {
+  "izq": [
+   19
+  ],
+  "der": [
+   393
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L19": "A. Al único que es di",
+   "R393": "A. Al único que es di"
+  }
+ },
+ "canciones-412-zafiro-light": {
+  "izq": [
+   19
+  ],
+  "der": [
+   393
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L19": "BUTTON.row Como en el cieloMi",
+   "R393": "BUTTON.row Como en el cieloMi"
+  }
+ },
+ "cantante-412-zafiro-light": {
+  "izq": [
+   13,
+   19,
+   188,
+   259
+  ],
+  "der": [
+   208,
+   393
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L19": "BUTTON. Imprimir o guardar",
+   "R393": "HEADER.songhead Quién más✎Gateway ",
+   "L13": "A.back Canciones",
+   "L188": "BUTTON.edm ✎",
+   "L259": "BUTTON.escuchar ▶ Escuchar",
+   "L20": "BUTTON. A−",
+   "R208": "BUTTON. Imprimir o guardar"
+  }
+ },
+ "musico-412-zafiro-light": {
+  "izq": [
+   13,
+   19,
+   105,
+   188
+  ],
+  "der": [
+   208,
+   393
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L19": "BUTTON. Imprimir o guardar",
+   "R393": "HEADER.songhead Quién más✎Gateway ",
+   "L13": "A.back Canciones",
+   "L188": "BUTTON.edm ✎",
+   "L259": "BUTTON.escuchar ▶ Escuchar",
+   "L20": "BUTTON. −½",
+   "R208": "BUTTON. Imprimir o guardar",
+   "L105": "BUTTON.escuchar ▶ Escuchar"
+  }
+ },
+ "reunion-412-zafiro-light": {
+  "izq": [
+   13,
+   19
+  ],
+  "der": [
+   393
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L19": "P.hint reg ✓ Anotada en el hi",
+   "R393": "BUTTON.row 6Roca firme\n      ",
+   "L13": "A.back Historial",
+   "L188": "BUTTON.edm ✎",
+   "L259": "BUTTON.escuchar ▶ Escuchar",
+   "L20": "BUTTON. −½",
+   "R208": "BUTTON. Imprimir o guardar",
+   "L105": "BUTTON.escuchar ▶ Escuchar"
+  }
+ },
+ "editar-412-zafiro-light": {
+  "izq": [
+   13,
+   19,
+   110,
+   117
+  ],
+  "der": [
+   207,
+   393
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L19": "BUTTON.primary Listo",
+   "R393": "BUTTON.primary Listo",
+   "L13": "A.back Domingo 13-12-2026",
+   "L188": "BUTTON.edm ✎",
+   "L259": "BUTTON.escuchar ▶ Escuchar",
+   "L20": "BUTTON. −½",
+   "R208": "BUTTON. Imprimir o guardar",
+   "L105": "BUTTON.escuchar ▶ Escuchar",
+   "R207": "A.back Domingo 13-12-2026",
+   "L110": "SPAN.nw (13-12-2026)",
+   "L111": "SPAN.nw (13-12-2026)",
+   "L117": "SPAN.nw (13-12-2026)"
+  }
+ },
+ "ajustes-412-zafiro-light": {
+  "izq": [
+   19,
+   23,
+   124
+  ],
+  "der": [
+   208,
+   393
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L19": "A. Política de privac",
+   "R393": "BUTTON.rvbtn Sesiones",
+   "L13": "A.back Domingo 13-12-2026",
+   "L188": "BUTTON.edm ✎",
+   "L259": "BUTTON.escuchar ▶ Escuchar",
+   "L20": "BUTTON. −½",
+   "R208": "BUTTON.iadd + Agregar instrume",
+   "L105": "BUTTON.escuchar ▶ Escuchar",
+   "R207": "A.back Domingo 13-12-2026",
+   "L110": "SPAN.nw (13-12-2026)",
+   "L111": "SPAN.nw (13-12-2026)",
+   "L117": "SPAN.nw (13-12-2026)",
+   "L23": "BUTTON. Zafiro",
+   "L124": "B. yo@x"
+  }
+ },
+ "inicio-412-zafiro-dark": {
+  "izq": [
+   19
+  ],
+  "der": [
+   393
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L19": "A. Al único que es di",
+   "R393": "A. Al único que es di"
+  }
+ },
+ "canciones-412-zafiro-dark": {
+  "izq": [
+   19
+  ],
+  "der": [
+   393
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L19": "BUTTON.row Como en el cieloMi",
+   "R393": "BUTTON.row Como en el cieloMi"
+  }
+ },
+ "cantante-412-zafiro-dark": {
+  "izq": [
+   13,
+   19,
+   188,
+   259
+  ],
+  "der": [
+   208,
+   393
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L19": "BUTTON. Imprimir o guardar",
+   "R393": "HEADER.songhead Quién más✎Gateway ",
+   "L13": "A.back Canciones",
+   "L188": "BUTTON.edm ✎",
+   "L259": "BUTTON.escuchar ▶ Escuchar",
+   "L20": "BUTTON. A−",
+   "R208": "BUTTON. Imprimir o guardar"
+  }
+ },
+ "musico-412-zafiro-dark": {
+  "izq": [
+   13,
+   19,
+   105,
+   188
+  ],
+  "der": [
+   208,
+   393
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L19": "BUTTON. Imprimir o guardar",
+   "R393": "HEADER.songhead Quién más✎Gateway ",
+   "L13": "A.back Canciones",
+   "L188": "BUTTON.edm ✎",
+   "L259": "BUTTON.escuchar ▶ Escuchar",
+   "L20": "BUTTON. −½",
+   "R208": "BUTTON. Imprimir o guardar",
+   "L105": "BUTTON.escuchar ▶ Escuchar"
+  }
+ },
+ "reunion-412-zafiro-dark": {
+  "izq": [
+   13,
+   19
+  ],
+  "der": [
+   393
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L19": "P.hint reg ✓ Anotada en el hi",
+   "R393": "BUTTON.row 6Roca firme\n      ",
+   "L13": "A.back Historial",
+   "L188": "BUTTON.edm ✎",
+   "L259": "BUTTON.escuchar ▶ Escuchar",
+   "L20": "BUTTON. −½",
+   "R208": "BUTTON. Imprimir o guardar",
+   "L105": "BUTTON.escuchar ▶ Escuchar"
+  }
+ },
+ "editar-412-zafiro-dark": {
+  "izq": [
+   13,
+   19,
+   110,
+   117
+  ],
+  "der": [
+   207,
+   393
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L19": "BUTTON.primary Listo",
+   "R393": "BUTTON.primary Listo",
+   "L13": "A.back Domingo 13-12-2026",
+   "L188": "BUTTON.edm ✎",
+   "L259": "BUTTON.escuchar ▶ Escuchar",
+   "L20": "BUTTON. −½",
+   "R208": "BUTTON. Imprimir o guardar",
+   "L105": "BUTTON.escuchar ▶ Escuchar",
+   "R207": "A.back Domingo 13-12-2026",
+   "L110": "SPAN.nw (13-12-2026)",
+   "L111": "SPAN.nw (13-12-2026)",
+   "L117": "SPAN.nw (13-12-2026)"
+  }
+ },
+ "ajustes-412-zafiro-dark": {
+  "izq": [
+   19,
+   23,
+   124
+  ],
+  "der": [
+   208,
+   393
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L19": "A. Política de privac",
+   "R393": "BUTTON.rvbtn Sesiones",
+   "L13": "A.back Domingo 13-12-2026",
+   "L188": "BUTTON.edm ✎",
+   "L259": "BUTTON.escuchar ▶ Escuchar",
+   "L20": "BUTTON. −½",
+   "R208": "BUTTON.iadd + Agregar instrume",
+   "L105": "BUTTON.escuchar ▶ Escuchar",
+   "R207": "A.back Domingo 13-12-2026",
+   "L110": "SPAN.nw (13-12-2026)",
+   "L111": "SPAN.nw (13-12-2026)",
+   "L117": "SPAN.nw (13-12-2026)",
+   "L23": "BUTTON. Zafiro",
+   "L124": "B. yo@x"
+  }
+ },
+ "inicio-412-escenario-light": {
+  "izq": [
+   19
+  ],
+  "der": [
+   393
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L19": "A. Al único que es di",
+   "R393": "A. Al único que es di"
+  }
+ },
+ "canciones-412-escenario-light": {
+  "izq": [
+   19
+  ],
+  "der": [
+   393
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L19": "BUTTON.row Como en el cieloMi",
+   "R393": "BUTTON.row Como en el cieloMi"
+  }
+ },
+ "cantante-412-escenario-light": {
+  "izq": [
+   13,
+   19,
+   187,
+   243
+  ],
+  "der": [
+   209,
+   393
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L19": "BUTTON. Imprimir o guardar",
+   "R393": "HEADER.songhead Quién más✎Gateway ",
+   "L13": "A.back Canciones",
+   "L187": "BUTTON.edm ✎",
+   "L243": "BUTTON.escuchar ▶ Escuchar",
+   "L20": "BUTTON. A−",
+   "R209": "BUTTON. Imprimir o guardar"
+  }
+ },
+ "musico-412-escenario-light": {
+  "izq": [
+   13,
+   19,
+   187
+  ],
+  "der": [
+   209,
+   393
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L19": "BUTTON. Imprimir o guardar",
+   "R393": "HEADER.songhead Quién más✎Gateway ",
+   "L13": "A.back Canciones",
+   "L187": "BUTTON.edm ✎",
+   "L243": "BUTTON.escuchar ▶ Escuchar",
+   "L20": "BUTTON. −½",
+   "R209": "BUTTON. Imprimir o guardar"
+  }
+ },
+ "reunion-412-escenario-light": {
+  "izq": [
+   13,
+   19
+  ],
+  "der": [
+   393
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L19": "P.hint reg ✓ Anotada en el hi",
+   "R393": "BUTTON.row 6Roca firme\n      ",
+   "L13": "A.back Historial",
+   "L187": "BUTTON.edm ✎",
+   "L243": "BUTTON.escuchar ▶ Escuchar",
+   "L20": "BUTTON. −½",
+   "R209": "BUTTON. Imprimir o guardar"
+  }
+ },
+ "editar-412-escenario-light": {
+  "izq": [
+   13,
+   19,
+   104,
+   111
+  ],
+  "der": [
+   200,
+   393
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L19": "BUTTON.primary Listo",
+   "R393": "BUTTON.primary Listo",
+   "L13": "A.back Domingo 13-12-2026",
+   "L187": "BUTTON.edm ✎",
+   "L243": "BUTTON.escuchar ▶ Escuchar",
+   "L20": "BUTTON. −½",
+   "R209": "BUTTON. Imprimir o guardar",
+   "R200": "A.back Domingo 13-12-2026",
+   "L104": "SPAN.nw (13-12-2026)",
+   "L106": "SPAN.nw (13-12-2026)",
+   "L111": "SPAN.nw (13-12-2026)"
+  }
+ },
+ "ajustes-412-escenario-light": {
+  "izq": [
+   19,
+   23,
+   119
+  ],
+  "der": [
+   393
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L19": "A. Política de privac",
+   "R393": "BUTTON.rvbtn Sesiones",
+   "L13": "A.back Domingo 13-12-2026",
+   "L187": "BUTTON.edm ✎",
+   "L243": "BUTTON.escuchar ▶ Escuchar",
+   "L20": "BUTTON. −½",
+   "R209": "BUTTON. Imprimir o guardar",
+   "R200": "A.back Domingo 13-12-2026",
+   "L104": "SPAN.nw (13-12-2026)",
+   "L106": "SPAN.nw (13-12-2026)",
+   "L111": "SPAN.nw (13-12-2026)",
+   "L23": "BUTTON. Zafiro",
+   "L119": "B. yo@x"
+  }
+ },
+ "inicio-412-escenario-dark": {
+  "izq": [
+   19
+  ],
+  "der": [
+   393
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L19": "A. Al único que es di",
+   "R393": "A. Al único que es di"
+  }
+ },
+ "canciones-412-escenario-dark": {
+  "izq": [
+   19
+  ],
+  "der": [
+   393
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L19": "BUTTON.row Como en el cieloMi",
+   "R393": "BUTTON.row Como en el cieloMi"
+  }
+ },
+ "cantante-412-escenario-dark": {
+  "izq": [
+   13,
+   19,
+   187,
+   243
+  ],
+  "der": [
+   209,
+   393
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L19": "BUTTON. Imprimir o guardar",
+   "R393": "HEADER.songhead Quién más✎Gateway ",
+   "L13": "A.back Canciones",
+   "L187": "BUTTON.edm ✎",
+   "L243": "BUTTON.escuchar ▶ Escuchar",
+   "L20": "BUTTON. A−",
+   "R209": "BUTTON. Imprimir o guardar"
+  }
+ },
+ "musico-412-escenario-dark": {
+  "izq": [
+   13,
+   19,
+   187
+  ],
+  "der": [
+   209,
+   393
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L19": "BUTTON. Imprimir o guardar",
+   "R393": "HEADER.songhead Quién más✎Gateway ",
+   "L13": "A.back Canciones",
+   "L187": "BUTTON.edm ✎",
+   "L243": "BUTTON.escuchar ▶ Escuchar",
+   "L20": "BUTTON. −½",
+   "R209": "BUTTON. Imprimir o guardar"
+  }
+ },
+ "reunion-412-escenario-dark": {
+  "izq": [
+   13,
+   19
+  ],
+  "der": [
+   393
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L19": "P.hint reg ✓ Anotada en el hi",
+   "R393": "BUTTON.row 6Roca firme\n      ",
+   "L13": "A.back Historial",
+   "L187": "BUTTON.edm ✎",
+   "L243": "BUTTON.escuchar ▶ Escuchar",
+   "L20": "BUTTON. −½",
+   "R209": "BUTTON. Imprimir o guardar"
+  }
+ },
+ "editar-412-escenario-dark": {
+  "izq": [
+   13,
+   19,
+   104,
+   111
+  ],
+  "der": [
+   200,
+   393
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L19": "BUTTON.primary Listo",
+   "R393": "BUTTON.primary Listo",
+   "L13": "A.back Domingo 13-12-2026",
+   "L187": "BUTTON.edm ✎",
+   "L243": "BUTTON.escuchar ▶ Escuchar",
+   "L20": "BUTTON. −½",
+   "R209": "BUTTON. Imprimir o guardar",
+   "R200": "A.back Domingo 13-12-2026",
+   "L104": "SPAN.nw (13-12-2026)",
+   "L106": "SPAN.nw (13-12-2026)",
+   "L111": "SPAN.nw (13-12-2026)"
+  }
+ },
+ "ajustes-412-escenario-dark": {
+  "izq": [
+   19,
+   23,
+   119
+  ],
+  "der": [
+   393
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L19": "A. Política de privac",
+   "R393": "BUTTON.rvbtn Sesiones",
+   "L13": "A.back Domingo 13-12-2026",
+   "L187": "BUTTON.edm ✎",
+   "L243": "BUTTON.escuchar ▶ Escuchar",
+   "L20": "BUTTON. −½",
+   "R209": "BUTTON. Imprimir o guardar",
+   "R200": "A.back Domingo 13-12-2026",
+   "L104": "SPAN.nw (13-12-2026)",
+   "L106": "SPAN.nw (13-12-2026)",
+   "L111": "SPAN.nw (13-12-2026)",
+   "L23": "BUTTON. Zafiro",
+   "L119": "B. yo@x"
+  }
+ },
+ "inicio-412-cuaderno-light": {
+  "izq": [
+   20
+  ],
+  "der": [
+   392
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L20": "A. Al único que es di",
+   "R392": "A. Al único que es di"
+  }
+ },
+ "canciones-412-cuaderno-light": {
+  "izq": [
+   20
+  ],
+  "der": [
+   392
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L20": "BUTTON.row Como en el cieloMi",
+   "R392": "BUTTON.row Como en el cieloMi"
+  }
+ },
+ "cantante-412-cuaderno-light": {
+  "izq": [
+   14,
+   20,
+   170,
+   175
+  ],
+  "der": [
+   392
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L20": "BUTTON. Imprimir o guardar",
+   "R392": "HEADER.songhead Quién más✎Gateway ",
+   "L14": "A.back Canciones",
+   "L175": "BUTTON.edm ✎",
+   "L170": "BUTTON.escuchar ▶ Escuchar",
+   "L21": "BUTTON. A−"
+  }
+ },
+ "musico-412-cuaderno-light": {
+  "izq": [
+   14,
+   20,
+   175
+  ],
+  "der": [
+   392
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L20": "BUTTON. Imprimir o guardar",
+   "R392": "HEADER.songhead Quién más✎Gateway ",
+   "L14": "A.back Canciones",
+   "L175": "BUTTON.edm ✎",
+   "L170": "BUTTON.escuchar ▶ Escuchar",
+   "L21": "BUTTON. −½"
+  }
+ },
+ "reunion-412-cuaderno-light": {
+  "izq": [
+   14,
+   20
+  ],
+  "der": [
+   392
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L20": "P.hint reg ✓ Anotada en el hi",
+   "R392": "BUTTON.row 6Roca firme\n      ",
+   "L14": "A.back Historial",
+   "L175": "BUTTON.edm ✎",
+   "L170": "BUTTON.escuchar ▶ Escuchar",
+   "L21": "BUTTON. −½"
+  }
+ },
+ "editar-412-cuaderno-light": {
+  "izq": [
+   14,
+   20,
+   99,
+   106
+  ],
+  "der": [
+   392
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L20": "BUTTON.primary Listo",
+   "R392": "BUTTON.primary Listo",
+   "L14": "A.back Domingo 13-12-2026",
+   "L175": "BUTTON.edm ✎",
+   "L170": "BUTTON.escuchar ▶ Escuchar",
+   "L21": "BUTTON. −½",
+   "L99": "SPAN.nw (13-12-2026)",
+   "L100": "SPAN.nw (13-12-2026)",
+   "L106": "SPAN.nw (13-12-2026)"
+  }
+ },
+ "ajustes-412-cuaderno-light": {
+  "izq": [
+   20,
+   24,
+   111
+  ],
+  "der": [
+   388,
+   392
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L20": "A. Política de privac",
+   "R392": "BUTTON.rvbtn Sesiones",
+   "L14": "A.back Domingo 13-12-2026",
+   "L175": "BUTTON.edm ✎",
+   "L170": "BUTTON.escuchar ▶ Escuchar",
+   "L21": "BUTTON. −½",
+   "L99": "SPAN.nw (13-12-2026)",
+   "L100": "SPAN.nw (13-12-2026)",
+   "L106": "SPAN.nw (13-12-2026)",
+   "R388": "LABEL.encd Pantalla siempre e",
+   "L24": "BUTTON. Zafiro",
+   "L111": "B. yo@x"
+  }
+ },
+ "inicio-412-cuaderno-dark": {
+  "izq": [
+   20
+  ],
+  "der": [
+   392
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L20": "A. Al único que es di",
+   "R392": "A. Al único que es di"
+  }
+ },
+ "canciones-412-cuaderno-dark": {
+  "izq": [
+   20
+  ],
+  "der": [
+   392
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L20": "BUTTON.row Como en el cieloMi",
+   "R392": "BUTTON.row Como en el cieloMi"
+  }
+ },
+ "cantante-412-cuaderno-dark": {
+  "izq": [
+   14,
+   20,
+   170,
+   175
+  ],
+  "der": [
+   392
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L20": "BUTTON. Imprimir o guardar",
+   "R392": "HEADER.songhead Quién más✎Gateway ",
+   "L14": "A.back Canciones",
+   "L175": "BUTTON.edm ✎",
+   "L170": "BUTTON.escuchar ▶ Escuchar",
+   "L21": "BUTTON. A−"
+  }
+ },
+ "musico-412-cuaderno-dark": {
+  "izq": [
+   14,
+   20,
+   175
+  ],
+  "der": [
+   392
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L20": "BUTTON. Imprimir o guardar",
+   "R392": "HEADER.songhead Quién más✎Gateway ",
+   "L14": "A.back Canciones",
+   "L175": "BUTTON.edm ✎",
+   "L170": "BUTTON.escuchar ▶ Escuchar",
+   "L21": "BUTTON. −½"
+  }
+ },
+ "reunion-412-cuaderno-dark": {
+  "izq": [
+   14,
+   20
+  ],
+  "der": [
+   392
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L20": "P.hint reg ✓ Anotada en el hi",
+   "R392": "BUTTON.row 6Roca firme\n      ",
+   "L14": "A.back Historial",
+   "L175": "BUTTON.edm ✎",
+   "L170": "BUTTON.escuchar ▶ Escuchar",
+   "L21": "BUTTON. −½"
+  }
+ },
+ "editar-412-cuaderno-dark": {
+  "izq": [
+   14,
+   20,
+   99,
+   106
+  ],
+  "der": [
+   392
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L20": "BUTTON.primary Listo",
+   "R392": "BUTTON.primary Listo",
+   "L14": "A.back Domingo 13-12-2026",
+   "L175": "BUTTON.edm ✎",
+   "L170": "BUTTON.escuchar ▶ Escuchar",
+   "L21": "BUTTON. −½",
+   "L99": "SPAN.nw (13-12-2026)",
+   "L100": "SPAN.nw (13-12-2026)",
+   "L106": "SPAN.nw (13-12-2026)"
+  }
+ },
+ "ajustes-412-cuaderno-dark": {
+  "izq": [
+   20,
+   24,
+   111
+  ],
+  "der": [
+   388,
+   392
+  ],
+  "anchos": [],
+  "dos": [],
+  "docAncho": false,
+  "chico": [],
+  "q": {
+   "L20": "A. Política de privac",
+   "R392": "BUTTON.rvbtn Sesiones",
+   "L14": "A.back Domingo 13-12-2026",
+   "L175": "BUTTON.edm ✎",
+   "L170": "BUTTON.escuchar ▶ Escuchar",
+   "L21": "BUTTON. −½",
+   "L99": "SPAN.nw (13-12-2026)",
+   "L100": "SPAN.nw (13-12-2026)",
+   "L106": "SPAN.nw (13-12-2026)",
+   "R388": "LABEL.encd Pantalla siempre e",
+   "L24": "BUTTON. Zafiro",
+   "L111": "B. yo@x"
+  }
+ }
+}
