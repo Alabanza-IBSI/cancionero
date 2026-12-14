@@ -188,6 +188,7 @@ function doPost(e) {
         if (adm && que.includes('revisiones')) r.revisiones = { cargas: conNombres_(ig, revisiones_(ig)), pedidos: conNombres_(ig, pedidos_(ig).filter(p => !p.resuelto), 'quien'), sugerencias: conNombres_(ig, sugerenciasPendientes_(ig)) };
         if (rol === 'duenio' && que.includes('avisos')) r.avisos = conNombres_(ig, avisos_(ig), 'quien');
         if (que.includes('sesiones')) r.sesiones = rol === 'duenio' ? sesionesLista_(ig) : sesionesLista_(ig).filter(x => x.email === t.email);
+        if (que.includes('notas')) r.notas = misNotas_(ig, t.email);   // v226: las notas 'Solo para mí' en el mismo pedido que la cuenta
         return r; }
       case 'miRol': { const t = verificarCuenta_(b.idToken); conLock_(() => anotarCuenta_(ig, t.email, t.nombre)); return Object.assign({ email: t.email, rol: rolDe_(ig, t.email) }, esLlave_(b.idToken) ? { sid: hashLlave_(b.idToken).slice(0, 12) } : {}); }
       case 'borrarCancion': {

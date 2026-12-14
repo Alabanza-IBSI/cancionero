@@ -616,8 +616,10 @@ function transition(fn) {
   R.dataset.dir = NAVDIR; NAVDIR = 'fwd';
   const de = PREV; PREV = location.hash;
   let m = de && de !== PREV ? movimiento(de, PREV) : null, rect = null;
-  if (m && m.t === 'abrir') SCROLLS[de] = scrollY;
-  const a = PREV, dibujar = m && m.t === 'volver' && SCROLLS[a] != null ? () => { fn(); scrollTo(0, SCROLLS[a]); } : fn;
+  // v226: las 4 pantallas principales guardan su scroll al dejarlas y lo recuperan al volver (barra de abajo o deslizar).
+  const PRINC = /^#\/(inicio|canciones|reuniones|ajustes)$/, entre = de && PRINC.test(de) && PRINC.test(PREV);
+  if ((m && m.t === 'abrir') || entre) SCROLLS[de] = scrollY;
+  const a = PREV, dibujar = ((m && m.t === 'volver') || entre) && SCROLLS[a] != null ? () => { fn(); scrollTo(0, SCROLLS[a]); } : fn;
   if (!document.startViewTransition || reduced() || document.hidden) { dibujar(); return; }
   if (VT) { cortarVt(); dibujar(); return; }
   if (m && m.t === 'abrir' && !(rect = enPantalla(document.querySelector(m.sel)))) m = null;
@@ -953,10 +955,15 @@ function songList() {
     lastQ = q.value;
     const f = buscar(q.value);
     // Coinciden por nombre arriba; solo por letra abajo (rank 1), con una línea entre los dos grupos si hay de los dos.
-    res.innerHTML = f.map((x, i) => (i && x.rank === 1 && f[i - 1].rank !== 1 ? '<li class="sep-letra" role="separator"></li>' : '') + songItem(x, 'data-id')).join('') || '<li class="empty">No hay canciones con ese nombre, frase ni director. Probá con otra palabra.</li>';
-    if (!reduced()) res.animate([{ opacity: .35 }, { opacity: 1 }], { duration: 160, easing: EASE });
+    // v226: cada fila ya dibujada se reusa (mismo HTML = mismo nodo, se mueve); solo se arman las que cambian.
+    const H = []; f.forEach((x, i) => { if (i && x.rank === 1 && f[i - 1].rank !== 1) H.push('<li class="sep-letra" role="separator"></li>'); H.push(songItem(x, 'data-id')); });
+    if (!H.length) H.push('<li class="empty">No hay canciones con ese nombre, frase ni director. Probá con otra palabra.</li>');
+    const viejas = new Map(); [...res.children].forEach(li => viejas.set(li._h, li));
+    const t = document.createElement('template');
+    res.replaceChildren(...H.map(h => { let li = viejas.get(h); if (li) { viejas.delete(h); return li; } t.innerHTML = h; li = t.content.firstElementChild; li._h = h; return li; }));
   };
-  q.oninput = paint; paint();
+  // v226: filtra cuando pasan 150 ms desde la última letra.
+  let qT; q.oninput = () => { lastQ = q.value; clearTimeout(qT); qT = setTimeout(paint, 150); }; paint();
   res.onclick = e => { const b = e.target.closest('[data-id]'); if (b) { desdeRev(''); } if (b) go('#/cancion/' + b.dataset.id); };
 }
 
@@ -2717,7 +2724,7 @@ function datosCuenta(fuerza) {
   if (!ADMIN || !ds.cuenta) return Promise.reject(new Error('Sin sesión.'));
   if (!fuerza && CTA_P && Date.now() - CTA_T < 30000) return CTA_P;
   CTA_T = Date.now();
-  const p = CTA_P = ds.cuenta(ADMIN.token, ['revisiones', 'avisos', 'sesiones']).then(x => {
+  const p = CTA_P = ds.cuenta(ADMIN.token, ['revisiones', 'avisos', 'sesiones', 'notas']).then(x => {
     if (!ADMIN) return x;
     x.rolCambio = ADMIN.rol !== x.rol;
     ADMIN.rol = x.rol; ADMIN.email = x.email || ADMIN.email; if (x.sid) ADMIN.sid = x.sid; if (x.perfil) ADMIN.nombre = x.perfil.nombre; guardarAdmin();
@@ -3877,7 +3884,9 @@ function ponerNotasMias() {
 function pedirNotas() {
   if (DEMO || !ADMIN || !ds.misNotas || !navigator.onLine || Date.now() - NOTAS_T < 30000) return;
   NOTAS_T = Date.now(); const yo = ADMIN.email;
-  ds.misNotas(ADMIN.token).then(m => { if (!ADMIN || ADMIN.email !== yo) return; NOTAS_M = m || {}; ponerNotasMias();
+  // v226: van en el mismo pedido que la cuenta (datosCuenta); un motor sin 'notas' las pide aparte.
+  const pedir = ds.cuenta ? datosCuenta().then(x => x.notas !== undefined ? x.notas : ds.misNotas(ADMIN.token)) : ds.misNotas(ADMIN.token);
+  pedir.then(m => { if (!ADMIN || ADMIN.email !== yo) return; NOTAS_M = m || {}; ponerNotasMias();
     if (/^#\/reunion\/[^/]+$/.test(location.hash) && Object.keys(NOTAS_M).length) render(); }).catch(() => { NOTAS_T = 0; });
 }
 function aplicar(songs, reg, ses, pers) {
@@ -4001,6 +4010,7 @@ document.addEventListener('touchend', e => {
 // v208: deslizar entre las 4 pantallas principales, en el orden de la barra de abajo. Solo en esas pantallas, sin hoja
 // abierta; libres los bordes (volver de Android), solo gestos claramente horizontales y no sobre lo que se desplaza
 // de costado. La pantalla acompaña al dedo; al soltar, si pasó un cuarto del ancho (o fue rápido) cambia; si no, vuelve.
+const TAN20 = Math.tan(20 * Math.PI / 180), gestoHorizontal = (dx, dy) => Math.abs(dx) > 80 && Math.abs(dy || 0) <= Math.abs(dx) * TAN20;
 const PANT = ['#/inicio', '#/canciones', '#/reuniones', '#/ajustes'], BORDE_GESTO = 28;
 let PG = null;
 const pantIdx = () => PANT.indexOf(location.hash || INICIO);
@@ -4015,15 +4025,16 @@ document.addEventListener('touchstart', e => {
 }, { passive: true });
 document.addEventListener('touchmove', e => {
   if (!PG) return; const t = e.touches[0], dx = t.clientX - PG.x, dy = t.clientY - PG.y;
-  if (!PG.dir) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; PG.dir = Math.abs(dx) > Math.abs(dy) * 1.5 ? 1 : -1; }
+  if (!PG.dir) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; PG.dir = Math.abs(dy) <= Math.abs(dx) * TAN20 ? 1 : -1; }
   if (PG.dir < 0) { PG = null; return; }
   const fuera = (dx > 0 && PG.i === 0) || (dx < 0 && PG.i === PANT.length - 1);
-  PG.dx = dx; if (!reduced()) ponX(fuera ? dx * .2 : dx);   // en los extremos, un leve rebote
+  PG.dx = dx; PG.dy = dy; if (!reduced()) ponX(fuera ? dx * .2 : dx);   // en los extremos, un leve rebote
 }, { passive: true });
 const finGesto = () => {
   const g = PG; PG = null; if (!g || g.dir !== 1) return;
-  const v = Math.abs(g.dx) / Math.max(1, Date.now() - g.t0), j = g.i + (g.dx < 0 ? 1 : -1);
-  if (j < 0 || j >= PANT.length || (Math.abs(g.dx) < innerWidth / 4 && !(v > .5 && Math.abs(g.dx) > 40))) { ponX(0, true); return; }
+  const j = g.i + (g.dx < 0 ? 1 : -1);
+  // v226: solo un gesto claramente horizontal: más de 80 px y menos de 20° de inclinación (uno en diagonal al bajar la lista no cambia).
+  if (j < 0 || j >= PANT.length || !gestoHorizontal(g.dx, g.dy)) { ponX(0, true); return; }
   const lado = g.dx < 0 ? 1 : -1;
   const ir = () => { go(PANT[j]); if (reduced()) { ponX(0); return; }
     ponX(lado * innerWidth * .35); requestAnimationFrame(() => requestAnimationFrame(() => ponX(0, true))); };
