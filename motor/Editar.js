@@ -111,7 +111,7 @@ function guardarEnWord_(ig, id, lineas, nombreNuevo) {
     const meta = medir_('word-subir', () => Drive.Files.update(nombre !== w.nombre ? { name: nombre } : {}, fid, docxDe_(texto, nombre, neg), { fields: 'id,modifiedTime', supportsAllDrives: true }));
     upd = Date.parse(meta.modifiedTime) || Date.now();
   } catch (e) { throw apiError_('No se pudo guardar el Word: ' + (e && e.message || e), 'word'); }
-  return conLock_(() => medir_('word-datos', () => {
+  const sola = conLock_(() => medir_('word-datos', () => {
     const datos = datos_(ig), est = leerJson_(datos, 'import-estado.json', { archivos: {}, canciones: {} });
     const v0 = est.canciones && est.canciones[id];
     // Lo que no sale del Word se conserva (título de la planilla, intérprete del nombre del archivo, estado).
@@ -127,6 +127,8 @@ function guardarEnWord_(ig, id, lineas, nombreNuevo) {
     anotarNovedad_(ig, id, 'actualizada');
     return conDatos_(r.song, leerJson_(datos, 'datos-canciones.json', {}));
   }));
+  // La canción como la devuelve a=todo (con la planilla y la novedad): si no, en la app faltaban datos al volver.
+  try { return cancioneroConDatos_(ig).find(s => s.id === id) || sola; } catch (e) { return sola; }
 }
 
 /** "Digno (Elevation) [C].docx" → { base: "Digno (Elevation)", resto: " [C].docx" }: lo que se puede renombrar y lo que queda. */

@@ -42,7 +42,24 @@ function datos_(ig) {
 }
 function subcarpeta_(parent, nombre) { return buscarSubcarpeta_(parent, nombre) || parent.createFolder(nombre); }
 
+// Lo escrito se lee de la caché (15 min): el Drive puede devolverle la copia vieja a otro pedido justo después de
+// escribir (13-12-2026, "Clamo a Cristo": guardado, recargado y volvía la versión vieja unos minutos).
+const JSON_TTL_ = 900, jsonK_ = (folder, nombre) => 'json:' + folder.getId() + ':' + nombre;
+function strPut_(key, s, ttl) {   // en trozos con marca propia: una lectura nunca mezcla trozos de dos escrituras
+  const c = CacheService.getScriptCache(), size = 90000;
+  if (s.length < size) { c.put(key, s, ttl); return; }
+  const m = {}, n0 = Math.random().toString(36).slice(2, 8); let n = 0;
+  for (let i = 0; i < s.length; i += size) m[key + ':' + n0 + ':' + (n++)] = s.slice(i, i + size);
+  c.putAll(m, ttl); c.put(key, 'trozos:' + n0 + ':' + n, ttl);
+}
+function strGet_(key) {
+  const c = CacheService.getScriptCache(), h = c.get(key);
+  if (h == null || h.indexOf('trozos:') !== 0) return h;
+  const [, n0, n] = h.split(':'), keys = []; for (let i = 0; i < +n; i++) keys.push(key + ':' + n0 + ':' + i);
+  const parts = c.getAll(keys); return keys.every(k => parts[k] != null) ? keys.map(k => parts[k]).join('') : null;
+}
 function leerJson_(folder, nombre, def) {
+  try { const s = strGet_(jsonK_(folder, nombre)); if (s != null) return JSON.parse(s); } catch (e) {}
   const it = folder.getFilesByName(nombre);
   if (!it.hasNext()) return def;
   try { return JSON.parse(it.next().getBlob().getDataAsString('UTF-8')); } catch (e) { return def; }
@@ -51,6 +68,8 @@ function escribirJson_(folder, nombre, data) {
   const s = JSON.stringify(data), it = folder.getFilesByName(nombre);
   if (it.hasNext()) it.next().setContent(s);
   else folder.createFile(nombre, s, 'application/json');
+  // shortcut: los JSON de más de 1,5 MB (import-parrafos) no van a la caché; se releen del Drive.
+  const k = jsonK_(folder, nombre); try { if (s.length > 1.5e6) throw 0; strPut_(k, s, JSON_TTL_); } catch (e) { CacheService.getScriptCache().remove(k); }
 }
 
 // ---------- Canciones ----------

@@ -3194,6 +3194,8 @@ function difSugerencia(g) {
 function actualizarCancion(c) {
   if (!c) return;
   aplicar([...SONGS.filter(s => s.id !== c.id), c], REG, SES, PERS);
+  // También en el teléfono: si se recarga antes de que vuelva el refresh, no reaparece la versión vieja.
+  const g = ds._read && ds._read('canciones', null); if (g) ds._write('canciones', g.map(s => s.id === c.id ? c : s));
   ds.refresh && ds.refresh().catch(() => {});
 }
 // "Mis canciones cargadas" (Usuario, en Ajustes → Cuenta): estado de cada una y, si la rechazaron, el motivo.
