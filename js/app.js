@@ -2148,12 +2148,14 @@ function persist(r) {
   });
   return colaGuardar;
 }
-let toastT; function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3500); }
+// v225: el aviso de versión nueva (VER_NUEVA) vuelve apenas termina otro mensaje; queda hasta tocar Actualizar.
+let toastT, VER_NUEVA = null; const finToast = t => { t.hidden = true; if (VER_NUEVA) VER_NUEVA(); };
+function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => finToast(t), 3500); }
 /** Aviso con "Deshacer" (sin diálogo de confirmación): unos segundos para volver atrás. */
 function avisoDeshacer(msg, deshacer) {
   const t = document.getElementById('toast'); t.innerHTML = `<span>${esc(msg)}</span> · <button type="button">Deshacer</button>`; t.hidden = false;
-  t.querySelector('button').onclick = () => { clearTimeout(toastT); t.hidden = true; deshacer(); };
-  clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 5000);
+  t.querySelector('button').onclick = () => { clearTimeout(toastT); finToast(t); deshacer(); };
+  clearTimeout(toastT); toastT = setTimeout(() => finToast(t), 5000);
 }
 
 /**
@@ -4068,14 +4070,25 @@ function aplicarNuevos(enRender) {
 const ocupada = () => { const a = document.activeElement;
   return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || !!document.querySelector('.tsheetw:not(.cierra) .tsheet, :not(.cierra) > .askf')
     || /^#\/(reunion\/[^/]+\/editar|reuniones\/nueva)/.test(location.hash) || !!view.editAc || pendientes > 0
-    || document.body.classList.contains('pcopia'); };
+    || document.body.classList.contains('pcopia')
+    || !!document.querySelector('#pfg:not([hidden]), #iopc:not([hidden])'); };   // v225: Mi perfil a medio editar
 const claveVista = (s, ctx) => ctx ? (ctx.item.pid || ctx.item.id || '') + '|' + ctx.item.tono : s.id;
+// v225: Ajustes recibe datos nuevos al llegar; se conservan las secciones abiertas y lo escrito (por orden en la pantalla).
+function estadoPantalla() {
+  const D = [...app.querySelectorAll('details')].map(d => d.open), C = [...app.querySelectorAll('input, textarea, select')].map(e => [e.id || e.name, e.type === 'checkbox' || e.type === 'radio' ? e.checked : e.value]);
+  return () => {
+    const d = app.querySelectorAll('details'); if (d.length === D.length) d.forEach((x, i) => x.open = D[i]);
+    const c = app.querySelectorAll('input, textarea, select'); if (c.length === C.length) c.forEach((x, i) => { if ((x.id || x.name) !== C[i][0]) return; if (x.type === 'checkbox' || x.type === 'radio') x.checked = C[i][1]; else x.value = C[i][1]; });
+  };
+}
 function redibujar() {
   const F = firmas();   // lo que se ve antes (se compara después de redibujar)
   if (!aplicarNuevos(false)) return;
   const y = scrollY;
   if (view.song && /^#\/(cancion|reunion)\/[^/]+\/[^/]+$/.test(location.hash)) MANTENER = { hash: location.hash, k: claveVista(view.song, view.ctx), shift: view.shift };
+  const est = /^#\/ajustes/.test(location.hash) ? estadoPantalla() : null;
   pantalla(); MANTENER = null;
+  if (est) est();
   scrollTo(0, y);
   resaltarCambios(F);
 }
@@ -4121,10 +4134,10 @@ if (ds.info) {
       await colaGuardar;
       location.reload();
     });
-    const avisarNueva = w => {
+    const avisarNueva = w => { VER_NUEVA = () => avisarNueva(w);
       const t = document.getElementById('toast'); clearTimeout(toastT);
       t.innerHTML = '<span>Hay una versión nueva</span> · <button type="button">Actualizar</button>'; t.hidden = false;
-      t.querySelector('button').onclick = () => { t.hidden = true; pedida = true; w.postMessage('activar'); };
+      t.querySelector('button').onclick = () => { VER_NUEVA = null; t.hidden = true; pedida = true; w.postMessage('activar'); };
     };
     const vigilar = reg => {
       if (reg.waiting && navigator.serviceWorker.controller) avisarNueva(reg.waiting);
