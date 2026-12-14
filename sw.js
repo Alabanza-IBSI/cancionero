@@ -1,7 +1,7 @@
 // Service worker: la app abre con los archivos guardados en el teléfono, sin esperar a la red (29-11-2026); los .json,
 // red primero y caché si no hay conexión. Una versión nueva llega con un sw.js nuevo (VERSION): se instala con los
-// archivos frescos del servidor, toma el control y la página se recarga sola (js/app.js, "controllerchange").
-const VERSION = 'v223-2026-12-13';
+// archivos frescos del servidor y espera: toma el control en la próxima apertura o al tocar "Actualizar" en el aviso (js/app.js).
+const VERSION = 'v224-2026-12-13';
 // La copia de prueba (alabanza-ibsi.github.io/cancionero-prueba/) comparte el dominio con la app real: sus cachés llevan
 // otro nombre, así ninguna de las dos borra ni lee las de la otra.
 const PFX = self.registration.scope.includes('/cancionero-prueba/') ? 'prueba-' : '';
@@ -10,11 +10,11 @@ const FILES = ['./', 'index.html', 'privacidad.html', 'css/app.css', 'css/temas.
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'data/songs.json'];
 
 // Ajustes pregunta qué versión está cargada (se muestra chica al final).
-self.addEventListener('message', e => { if (e.data === 'version') e.ports[0]?.postMessage(VERSION); });
+self.addEventListener('message', e => { if (e.data === 'version') e.ports[0]?.postMessage(VERSION); if (e.data === 'activar') self.skipWaiting(); });
 
 self.addEventListener('install', e => {
   // cache: 'reload': los archivos de la versión nueva vienen del servidor, no de la caché HTTP del navegador.
-  e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith(PFX + 'shell-') && k !== SHELL).map(k => caches.delete(k))))

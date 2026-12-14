@@ -805,8 +805,6 @@ function cruzarSello(viejo, rv, nuevo, dir) {
 
 function render() {
   autoSalir();   // fase 6: otra pantalla (siguiente canción, volver) apaga el desplazamiento
-  // Versión nueva que llegó mientras había una copia para imprimir: se recarga recién al cambiar de pantalla.
-  if (recargaPendiente) { location.reload(); return; }
   limpiarImpresion();
   guardarRuta();
   if (nivel(location.hash) === 0) ULTIMO0 = location.hash || INICIO;
@@ -1982,7 +1980,7 @@ function desbordes(L) {
 // La copia limpia queda armada (oculta en pantalla, visible solo al imprimir: body.pcopia) hasta cambiar de pantalla.
 // No se borra en 'afterprint': Safari de iPad/iPhone y Firefox lo disparan apenas se abre el diálogo, antes de armar
 // las hojas, y entonces salía la pantalla (el listado de la reunión) en vez de las canciones.
-let tituloPrevio = null, recargaPendiente = false;
+let tituloPrevio = null;
 function limpiarImpresion() {
   const box = document.getElementById('print'); if (box) box.innerHTML = '';
   document.body.classList.remove('imprimiendo', 'pcopia');
@@ -4065,11 +4063,11 @@ function aplicarNuevos(enRender) {
   if (!enRender && ocupada()) return false;
   aplicar(...NUEVOS.d); NUEVOS = null; return true;
 }
-// A medio hacer: escribiendo, con una hoja o pregunta abierta, editando (reunión, partes, acordes), en Ajustes,
-// guardando o con la copia para imprimir. Ahí se espera: los datos nuevos entran al salir o al cerrar la hoja.
+// A medio hacer: escribiendo, con una hoja o pregunta abierta, editando (reunión, partes, acordes),
+// guardando o con la copia para imprimir (Ajustes no: v224, ahí los cambios y sugerencias entran al llegar). Ahí se espera: los datos nuevos entran al salir o al cerrar la hoja.
 const ocupada = () => { const a = document.activeElement;
   return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || !!document.querySelector('.tsheetw:not(.cierra) .tsheet, :not(.cierra) > .askf')
-    || /^#\/(reunion\/[^/]+\/editar|reuniones\/nueva|ajustes)/.test(location.hash) || !!view.editAc || pendientes > 0
+    || /^#\/(reunion\/[^/]+\/editar|reuniones\/nueva)/.test(location.hash) || !!view.editAc || pendientes > 0
     || document.body.classList.contains('pcopia'); };
 const claveVista = (s, ctx) => ctx ? (ctx.item.pid || ctx.item.id || '') + '|' + ctx.item.tono : s.id;
 function redibujar() {
@@ -4115,20 +4113,26 @@ if (ds.info) {
       if (!sesBy(rid)) { try { aplicar(...await traer()); } catch (x) {} }
       desdeInicio(''); go(destinoAviso(rid));
     });
-    // Versión nueva: al abrir la app o al volver a ella (desde segundo plano) se busca un sw.js nuevo; cuando
-    // toma el control, la página se recarga sola en la misma pantalla (después de terminar los guardados pendientes).
-    // Si antes no había service worker (primera visita) no se recarga.
-    let ctl = navigator.serviceWorker.controller, recargando = false;
+    // Versión nueva (v224): nunca se recarga sola. El sw.js nuevo queda esperando y se aplica en la próxima apertura,
+    // o al tocar "Actualizar" en el aviso: recién ahí toma el control y la página se recarga en la misma pantalla.
+    let pedida = false;
     navigator.serviceWorker.addEventListener('controllerchange', async () => {
-      const antes = ctl; ctl = navigator.serviceWorker.controller;
-      if (!antes || recargando) return; recargando = true;
+      if (!pedida) return; pedida = false;
       await colaGuardar;
-      // Al volver del diálogo de impresión (visibilitychange) no se recarga encima de la copia: espera al próximo cambio de pantalla.
-      if (document.body.classList.contains('pcopia')) { recargaPendiente = true; return; }
       location.reload();
     });
+    const avisarNueva = w => {
+      const t = document.getElementById('toast'); clearTimeout(toastT);
+      t.innerHTML = '<span>Hay una versión nueva</span> · <button type="button">Actualizar</button>'; t.hidden = false;
+      t.querySelector('button').onclick = () => { t.hidden = true; pedida = true; w.postMessage('activar'); };
+    };
+    const vigilar = reg => {
+      if (reg.waiting && navigator.serviceWorker.controller) avisarNueva(reg.waiting);
+      reg.addEventListener('updatefound', () => { const w = reg.installing;
+        w && w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) avisarNueva(w); }); });
+    };
     navigator.serviceWorker.register('sw.js').then(reg => {
-      SWREG = reg;
+      SWREG = reg; vigilar(reg);
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
     }).catch(() => {});
   }
