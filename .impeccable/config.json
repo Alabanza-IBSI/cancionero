@@ -60,6 +60,12 @@
         ],
         "createdAt": "2026-11-30T19:37:17.855Z",
         "reason": "user confirmed: Lautaro pidió dejar las barras de color al costado como están (30-11-2026)"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "times new roman",
+        "createdAt": "2026-12-14T01:59:30.003Z",
+        "reason": "Task from parent session: print must match the church's Word files (Times New Roman, as docxDe_ in motor/Word.js)"
       }
     ]
   }

@@ -14,7 +14,7 @@ const DOCX_RELS_ = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Rela
 
 /**
  * Texto (formato de los Word) → blob .docx, con el formato de los Word actuales (medido en los de Songs, 01-12-2026):
- * Times New Roman; título centrado en 16 pt; letra y títulos de parte en 10,5 pt, gris oscuro (212121), sin negrita;
+ * Times New Roman; título centrado en 16 pt; letra y títulos de parte en 9 pt (como los originales; 10,5 hasta el 14-12-2026), gris oscuro (212121), sin negrita;
  * renglones de acordes en negrita y naranja (FF7700); renglones pegados (sin espacio después) y márgenes de 1,27 cm.
  */
 function docxDe_(texto, nombre, neg) {
@@ -32,11 +32,11 @@ function docxDe_(texto, nombre, neg) {
     else if (tit) rs = run(l, false, 32);
     else if (titulo) {
       const m = /^(\s*(?:\[[^\]]*\]\s*(?:[xX×]\d+)?\s*)+)(.*?)(\s*\((?:sube|baja)[^)]*\))?$/i.exec(l);
-      rs = m && m[2].trim() && chordy_(m[2]) ? run(m[1], false, 21) + run(m[2], true, 21) + (m[3] ? run(m[3], false, 21) : '') : run(l, false, 21);
-    } else rs = run(l, ac, 21);
+      rs = m && m[2].trim() && chordy_(m[2]) ? run(m[1], false, 18) + run(m[2], true, 18) + (m[3] ? run(m[3], false, 18) : '') : run(l, false, 18);
+    } else rs = run(l, ac, 18);
     // Un renglón de acordes no se separa de su letra al cambiar de hoja, ni un título de lo que le sigue (keepNext).
     const sigue = !tit && (ac || titulo) && R[i + 1] && R[i + 1].trim();
-    const ppr = '<w:pPr>' + (tit ? '<w:jc w:val="center"/>' : (sigue ? '<w:keepNext/>' : '') + '<w:spacing w:after="0" w:line="240" w:lineRule="atLeast"/>') + '</w:pPr>';
+    const ppr = '<w:pPr>' + (tit ? '<w:jc w:val="center"/>' : (sigue ? '<w:keepNext/>' : '') + '<w:spacing w:after="0" w:line="240" w:lineRule="auto"/>') + '</w:pPr>';
     return '<w:p>' + ppr + rs + '</w:p>';
   }).join('');
   const doc = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' + ps +

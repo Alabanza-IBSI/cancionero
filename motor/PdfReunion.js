@@ -74,11 +74,37 @@ function pdfUnir_(docs) {
     return x.slice(a, s > a ? s : z); };
   const hojaNueva = b => b.replace(/<w:p(?=[ >])[^>]*>(<w:pPr>(?:<w:pStyle [^>]*\/>)?)?/, (m, ppr) =>
     ppr ? m + '<w:pageBreakBefore/>' : m + '<w:pPr><w:pageBreakBefore/></w:pPr>');
-  const todo = Z.map((f, k) => k ? hojaNueva(cuerpo(xmlDe(f))) : cuerpo(xmlDe(f))).join('');
+  const todo = Z.map((f, k) => { const c = pdfEnUnaHoja_(cuerpo(xmlDe(f))); return k ? hojaNueva(c) : c; }).join('');
   const a = base.indexOf('>', base.indexOf('<w:body')) + 1, z = base.lastIndexOf('</w:body>'), s = base.lastIndexOf('<w:sectPr', z);
   const doc = base.slice(0, a) + todo + base.slice(s > a ? s : z);
   const files = Z[bi].map(f => f.getName() === 'word/document.xml' ? Utilities.newBlob(doc, 'application/xml', 'word/document.xml') : f);
   return Utilities.zip(files, 'reunion.docx').setContentType(DOCX);
+}
+
+/**
+ * Una hoja por canción, siempre (14-12-2026): si el cuerpo no entra en una A4 (márgenes de 1,27 cm), se achica la letra
+ * (w:sz) en proporción y el interlineado de los renglones con alto fijo. Solo en la copia que va al PDF: el Word no se toca.
+ * shortcut: el alto se estima (renglón ≈ 1,15 × letra, más el espacio después; largos que se parten por ~0,45 em por letra);
+ * si alguna vez sale una segunda hoja, bajar PDF_ALTO_.
+ */
+const PDF_ALTO_ = (16838 - 1440) / 20 * 0.96, PDF_ANCHO_ = (11906 - 1440) / 20;   // pt útiles, con 4 % de resguardo
+function pdfAlto_(cuerpo, f) {
+  let alto = 0;
+  (cuerpo.match(/<w:p[ >][\s\S]*?<\/w:p>|<w:p\/>/g) || []).forEach(p => {
+    const sz = Math.max(0, ...(p.match(/<w:sz w:val="(\d+)"/g) || []).map(x => +/\d+/.exec(x)[0])) || 22;
+    const tx = (p.match(/<w:t[^>]*>[^<]*/g) || []).map(t => t.replace(/<w:t[^>]*>/, '')).join('');
+    const pt = sz / 2 * f, lineas = Math.max(1, Math.ceil(tx.length * pt * 0.45 / PDF_ANCHO_));
+    const after = +((/w:after="(\d+)"/.exec(p) || [])[1] || 0) / 20;
+    const min = +((/w:line="(\d+)"\s+w:lineRule="(?:atLeast|exact)"/.exec(p) || [])[1] || 0) / 20 * f;   // alto mínimo del renglón
+    alto += lineas * Math.max(pt * 1.15, min) + after;
+  });
+  return alto;
+}
+function pdfEnUnaHoja_(cuerpo) {
+  if (pdfAlto_(cuerpo, 1) <= PDF_ALTO_) return cuerpo;
+  let f = 1; while (f > 0.4 && pdfAlto_(cuerpo, f) > PDF_ALTO_) f -= 0.02;
+  return cuerpo.replace(/(<w:sz(?:Cs)? w:val=")(\d+)"/g, (m, a, n) => a + Math.max(10, Math.floor(n * f)) + '"')
+    .replace(/(w:line=")(\d+)("\s+w:lineRule="(?:exact|atLeast)")/g, (m, a, n, b) => a + Math.floor(n * f) + b);
 }
 
 /** Arma (o reemplaza, como versión nueva) el PDF de la reunión. Devuelve { id, nombre, carpeta, canciones }. */
@@ -87,7 +113,8 @@ function pdfDeReunion_(ig, r) {
   if (!docs.length) return null;
   const { carpeta, nombre } = pdfCarpetaYNombre_(r.fecha, r.nombre);
   let raiz; try { raiz = DriveApp.getFolderById(ig.letrasId).getParents().next(); } catch (e) { raiz = DriveApp.getFolderById(ig.rootId); }
-  const dest = subcarpeta_(subcarpeta_(raiz, 'Reuniones'), carpeta);
+  const reu = subcarpeta_(raiz, 'Reuniones');
+  const dest = buscarSubcarpeta_(reu, carpeta) || (carpeta === 'Sábados' && buscarSubcarpeta_(reu, 'Sabados')) || reu.createFolder(carpeta);   // si ya hay "Sabados", esa
   const g = Drive.Files.create({ name: 'tmp ' + nombre, mimeType: 'application/vnd.google-apps.document', parents: [dest.getId()] }, pdfUnir_(docs), { fields: 'id', supportsAllDrives: true });
   let pdf;
   try { pdf = DriveApp.getFileById(g.id).getAs('application/pdf').setName(nombre + '.pdf'); }
