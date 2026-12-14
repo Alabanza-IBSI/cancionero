@@ -238,7 +238,7 @@ function anotarPasadas0_(ig) {
     const lock = LockService.getScriptLock();
     if (!lock.tryLock(5000)) return;                    // otro pedido ya lo está haciendo
     try {
-      pend(reunionesTodas_(ig)).forEach(r => { registrarUso_(ig, r); r.registrada = true; guardarReunion_(ig, r); });
+      pend(reunionesTodas_(ig)).forEach(r => { registrarUso_(ig, r); r.registrada = true; guardarReunion_(ig, r); encolarPdf_(ig, r); });
     } finally { lock.releaseLock(); }
   } catch (e) { console.error(e && e.stack || e); }
 }

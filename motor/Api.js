@@ -16,7 +16,8 @@
 //   a=push  { idToken, token, quitar? }  (fase 5: token de avisos de este celular, Push.js). editarReunion acepta yo: sesión de quien edita con clave.
 //   a=adminReunion   { id, idToken, clave?, director? } → { reunion, historial }  (admin: nueva clave / otro director; sin cambios, solo lee el historial)
 //   a=borrarReunion  { id, clave }                       (borrado lógico)
-//   a=registrarUso   { id, clave }                       (agrega filas a Registro, una sola vez; también se hace solo al día siguiente de la reunión)
+//   a=registrarUso   { id, clave }                       (agrega filas a Registro, una sola vez; también se hace solo al día siguiente de la reunión; encola el PDF)
+//   a=pdfReunion     { id, clave | idToken } → { id, nombre, carpeta, canciones }  (arma o reemplaza el PDF de la reunión en el Drive)
 //   a=editarAcordes  { id, item, parte, lineas|null }  (sin nombre ni clave; solo esa reunión; null = volver a la base)
 //   a=elegirVariante { id, item, parte, src, label }          (sin clave ni nombre; músicos; otra variante de la parte)
 //   a=editarDatos    { cancion, campos: { interprete?, tonoOriginal?, bpm?, link?, spotify? }, idToken? } (vacío: cualquiera; con valor: admin. Links: con cuenta y dueño, Links.js)
@@ -162,8 +163,10 @@ function doPost(e) {
       case 'registrarUso': return conLock_(() => {
         const r = buscar(); autorizar_(ig, r, b);
         if (r.registrada) return 0;
-        const n = registrarUso_(ig, r); r.registrada = true; guardarReunion_(ig, r); return n;
+        const n = registrarUso_(ig, r); r.registrada = true; guardarReunion_(ig, r); encolarPdf_(ig, r); return n;
       });
+      // PDF de la reunión en el Drive (PdfReunion.js): armarlo ya, sin registrar (director o admin). Lento: sin el candado.
+      case 'pdfReunion': { const r = buscar(); autorizar_(ig, r, b); return pdfDeReunion_(ig, r); }
       // Sesión (Sesiones.js): entrar con Google una vez → llave del motor; salir la borra; el Dueño ve y cierra las de otros.
       case 'entrar': { if (esLlave_(b.idToken)) throw apiError_('Para entrar hace falta Google.', 'cuenta');
         if (!b.idToken) throw apiError_('Esta acción necesita ingresar con Google.', 'cuenta');

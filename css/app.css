@@ -717,6 +717,15 @@ body.imprimiendo #print { display: block; width: 210mm; max-width: none; margin:
 #print .lines .sec { margin-top: 0; }
 #print .parte + .parte { margin-top: .7em; }
 #print .parte.solo + .parte { margin-top: 0; }
+/* Formato de los Word de la iglesia (v227, igual que docxDe_ del motor): Times New Roman; título centrado de 16 pt, sin
+   negrita; letra y títulos de parte en gris casi negro (212121) sin negrita; acordes en naranja (FF7700) y negrita. */
+#print { --f-letra: "Times New Roman", Times, serif; --f-acorde: "Times New Roman", Times, serif; --f-sec: "Times New Roman", Times, serif; --f-renglon: "Times New Roman", Times, serif;
+  --w-acorde: 700; --w-letra: 400; --w-sec: 400; --sec-tt: none; --sec-ls: 0; --sec-style: normal; --sec-em: 1em; --acorde-em: 1em;
+  --print-ink: #212121; --print-ch: #FF7700; }
+#print .lines, #print .lines div, #print .lines .acl, #print .lines b { font-family: "Times New Roman", Times, serif; }
+#print .phoja h2 { font: 400 16pt/1.2 "Times New Roman", Times, serif; color: #212121; }
+#print .sec, #print .sec .acl, #print .medsep { color: #212121; font-weight: 400; }
+#print .sg > b, #print .ch, #print .mix, #print .modi { color: #FF7700; font-weight: 700; }
 /* Copia lista para el diálogo: en pantalla sigue la app; al imprimir, solo la copia. No depende de 'afterprint'. */
 @media print {
   body.pcopia > *:not(#print) { display: none !important; }
