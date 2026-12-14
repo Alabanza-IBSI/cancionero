@@ -130,8 +130,8 @@ const linksDe = s => ({ yt: s && LINK_YT.test(String(s.link || '').trim()) ? Str
 // v128 (pedido por Lautaro): los links se cargan y se cambian desde este mismo botón, al lado del BPM (o de lo último
 // del renglón), no en "Datos de la canción". Sin links dice "+ Link"; con alguno, "▶ Escuchar". Siempre abre la hoja.
 // v191: con un solo link abre directo (sin hoja); la hoja solo con los dos. Sin links no hay botón: se cargan en Datos de la canción.
-const botonLinks = (L, txt, attr) => L.yt && L.sp ? `<button type="button" class="escuchar" ${attr} aria-haspopup="dialog">${txt}</button>`
-  : L.yt || L.sp ? `<a class="escuchar" href="${esc(L.yt || L.sp)}" target="_blank" rel="noopener noreferrer">${txt}</a>` : '';
+const botonLinks = (L, txt, attr) => L.yt && L.sp ? ` <button type="button" class="escuchar" ${attr} aria-haspopup="dialog">${txt}</button>`
+  : L.yt || L.sp ? ` <a class="escuchar" href="${esc(L.yt || L.sp)}" target="_blank" rel="noopener noreferrer">${txt}</a>` : '';
 const escuchar = s => !s || s.medley ? '' : ' ' + botonLinks(linksDe(s), '▶ Escuchar', `data-escuchar="${esc(s.id)}"`);
 // Playlist de la reunión (v189): YouTube (video o playlist) y Spotify (canción, álbum o playlist). Mismas reglas que el
 // motor (linkYoutubePlaylist_ / linkSpotify_). Sin links, no hay botón.
@@ -554,7 +554,7 @@ document.addEventListener('click', e => {
 // sombras animadas. Ir: 0,28 s; volver: 0,22 s (más rápido). Una sola curva, sin rebote.
 const EASE = 'cubic-bezier(.32, .72, 0, 1)';
 const T = { abrir: 280, volver: 220, izq: 260, der: 220, modo: 220, fundido: 160,
-  hoja: 260, hojaFuera: 200, velo: 220, veloFuera: 180, aviso: 220, avisoFuera: 160, fila: 240, filaFuera: 180, sello: 220, selloFuera: 160, resalta: 500 };
+  hoja: 260, hojaFuera: 200, velo: 260, veloFuera: 200, aviso: 220, avisoFuera: 160, fila: 240, filaFuera: 180, sello: 220, selloFuera: 160, resalta: 500 };
 let PREV = '';
 const SCROLLS = {};   // dónde estaba cada lista al abrir algo: al volver, la lista queda igual y la pantalla se achica hacia la fila
 const num = x => /^\d+$/.test(x || '');
@@ -2156,11 +2156,15 @@ function persist(r) {
   return colaGuardar;
 }
 // v225: el aviso de versión nueva (VER_NUEVA) vuelve apenas termina otro mensaje; queda hasta tocar Actualizar.
-let toastT, VER_NUEVA = null; const finToast = t => { t.hidden = true; if (VER_NUEVA) VER_NUEVA(); };
-function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => finToast(t), 3500); }
+let toastT, toastF, VER_NUEVA = null;
+// v230: el aviso se va con un fundido corto (css .toast.va) y recién ahí se oculta; uno nuevo cancela la salida.
+const finToast = t => { const fin = () => { t.hidden = true; t.classList.remove('va'); if (VER_NUEVA) VER_NUEVA(); };
+  clearTimeout(toastF); if (reduced() || t.hidden) return fin(); t.classList.add('va'); toastF = setTimeout(fin, 180); };
+const verToast = t => { clearTimeout(toastF); t.classList.remove('va'); t.hidden = false; };
+function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; verToast(t); clearTimeout(toastT); toastT = setTimeout(() => finToast(t), 3500); }
 /** Aviso con "Deshacer" (sin diálogo de confirmación): unos segundos para volver atrás. */
 function avisoDeshacer(msg, deshacer) {
-  const t = document.getElementById('toast'); t.innerHTML = `<span>${esc(msg)}</span> · <button type="button">Deshacer</button>`; t.hidden = false;
+  const t = document.getElementById('toast'); t.innerHTML = `<span>${esc(msg)}</span> · <button type="button">Deshacer</button>`; verToast(t);
   t.querySelector('button').onclick = () => { clearTimeout(toastT); finToast(t); deshacer(); };
   clearTimeout(toastT); toastT = setTimeout(() => finToast(t), 5000);
 }
@@ -4149,7 +4153,7 @@ if (ds.info) {
     });
     const avisarNueva = w => { VER_NUEVA = () => avisarNueva(w);
       const t = document.getElementById('toast'); clearTimeout(toastT);
-      t.innerHTML = '<span>Hay una versión nueva</span> · <button type="button">Actualizar</button>'; t.hidden = false;
+      t.innerHTML = '<span>Hay una versión nueva</span> · <button type="button">Actualizar</button>'; verToast(t);
       t.querySelector('button').onclick = () => { VER_NUEVA = null; t.hidden = true; pedida = true; w.postMessage('activar'); };
     };
     const vigilar = reg => {

@@ -22,19 +22,20 @@
   --r-in: 6px; --r-btn: 8px; --r-card: 8px; --r-big: 12px; --r-pill: 8px; --r-key: 6px;
   /* v169: lo elegido se distingue fuerte (pestaña en el color de los acordes, opción marcada invertida) y sombras neutras, sin el azul de Zafiro. */
   --tab-on: var(--ch); --seg-on: var(--acc); --on-seg-on: var(--on-acc);
-  --sh-lift: 0 14px 30px -12px rgba(13, 16, 32, .4); --sh-sugg: 0 12px 24px -18px rgba(13, 16, 32, .5);
+  /* v230: sombras neutras; brillo mínimo y sin degradé (alto contraste, plano). */
+  --sh-c: 18 18 20; --brillo: inset 0 1px 0 rgb(255 255 255 / .06); --grad: none;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-estilo="escenario"]:not([data-theme="light"]) {
     --bg: #0b0c10; --card: #15171e; --ink: #f4f1e8; --mute: #a3a7b4; --line: #2a2d38;
     --ch: #6cc4ff; --ch-soft: #13263a; --acc: #f4f1e8; --acc-soft: #23262f; --sec: #ffb347; --danger: #ff6b5e;
-    --on-acc: #0b0c10; --key-up: #6cc4ff; --on-key-up: #0b0c10; --key-dn: #f4f1e8; --on-key-dn: #0b0c10; --sel: #6cc4ff; --on-sel: #0b0c10; --on-hero-chip: #0b0c10; --sh-lift: 0 14px 30px -12px rgba(0, 0, 0, .55); --sh-pop: 0 16px 36px -18px rgba(0, 0, 0, .7); --sh-sugg: 0 12px 24px -18px rgba(0, 0, 0, .7);
+    --on-acc: #0b0c10; --key-up: #6cc4ff; --on-key-up: #0b0c10; --key-dn: #f4f1e8; --on-key-dn: #0b0c10; --sel: #6cc4ff; --on-sel: #0b0c10; --on-hero-chip: #0b0c10; --sh-c: 0 0 0; --brillo: inset 0 1px 0 rgb(255 255 255 / .04);
   }
 }
 :root[data-estilo="escenario"][data-theme="dark"], .tema[data-estilo="escenario"][data-esq="dark"] {
   --bg: #0b0c10; --card: #15171e; --ink: #f4f1e8; --mute: #a3a7b4; --line: #2a2d38;
   --ch: #6cc4ff; --ch-soft: #13263a; --acc: #f4f1e8; --acc-soft: #23262f; --sec: #ffb347; --danger: #ff6b5e;
-  --on-acc: #0b0c10; --key-up: #6cc4ff; --on-key-up: #0b0c10; --key-dn: #f4f1e8; --on-key-dn: #0b0c10; --sel: #6cc4ff; --on-sel: #0b0c10; --on-hero-chip: #0b0c10; --sh-lift: 0 14px 30px -12px rgba(0, 0, 0, .55); --sh-pop: 0 16px 36px -18px rgba(0, 0, 0, .7); --sh-sugg: 0 12px 24px -18px rgba(0, 0, 0, .7);
+  --on-acc: #0b0c10; --key-up: #6cc4ff; --on-key-up: #0b0c10; --key-dn: #f4f1e8; --on-key-dn: #0b0c10; --sel: #6cc4ff; --on-sel: #0b0c10; --on-hero-chip: #0b0c10; --sh-c: 0 0 0; --brillo: inset 0 1px 0 rgb(255 255 255 / .04);
 }
 
 /* ============ Cuaderno: papel, como la hoja impresa ============ */
@@ -43,7 +44,7 @@
   --ch: #1f4fa3; --ch-soft: #e3e9f4; --acc: #1f4fa3; --acc-soft: #e9e5da; --sec: #b0471f; --danger: #a8321c;
   --on-acc: #fff; --key-up: #1f4fa3; --on-key-up: #fff; --key-dn: #22201c; --on-key-dn: #fff; --sel: #1f4fa3; --on-sel: #fff;
   --hero: var(--card); --hero-ink: var(--ink); --hero-bd: var(--line); --bw-hero: 1px; --hero-chip: var(--sec); --on-hero-chip: #fff;
-  --hero-key: var(--ch); --hero-key-bg: transparent; --hero-line: var(--line); --sh-hero: 0 10px 24px -18px rgba(60, 40, 10, .35);
+  --hero-key: var(--ch); --hero-key-bg: transparent; --hero-line: var(--line); --sh-hero: 0 10px 24px -18px rgb(var(--sh-c) / .35);
   --key-bg: transparent; --key-bd: currentColor; --bw-key: 1.5px; --key-pre: "["; --key-post: "]";
   --stamp-bg: transparent; --bw-stamp: 0px; --f-stamp: var(--f-title); --fs-stamp: 40px;
   --f-ui: "Source Sans 3", system-ui, sans-serif; --f-title: Newsreader, Georgia, serif; --f-letra: "Source Sans 3", system-ui, sans-serif;
@@ -55,19 +56,19 @@
   --gut: max(4.8vw, 18px);
   --r-in: 6px; --r-btn: 10px; --r-card: 12px; --r-big: 16px; --r-key: 4px;
   /* v169: sombras cálidas, como las de la tarjeta de la próxima reunión (no el azul de Zafiro). */
-  --sh-lift: 0 14px 30px -12px rgba(60, 40, 10, .35); --sh-pop: 0 16px 36px -18px rgba(60, 40, 10, .45); --sh-sugg: 0 12px 24px -18px rgba(60, 40, 10, .4);
+  --sh-c: 70 45 15; --brillo: inset 0 1px 0 rgb(255 250 235 / .2); --grad: linear-gradient(180deg, rgb(255 250 235 / .1), rgb(255 250 235 / 0) 70%);
 }
 @media (prefers-color-scheme: dark) {
   :root[data-estilo="cuaderno"]:not([data-theme="light"]) {
     --bg: #191714; --card: #221f1b; --ink: #ece6d8; --mute: #a59d8d; --line: #37322a;
     --ch: #8db3f0; --ch-soft: #24304a; --acc: #8db3f0; --acc-soft: #2d2923; --sec: #f0946a; --danger: #ff7a5e;
     --on-acc: #191714; --key-up: #8db3f0; --on-key-up: #191714; --key-dn: #ece6d8; --on-key-dn: #191714; --sel: #8db3f0; --on-sel: #191714; --on-hero-chip: #191714;
-    --sh-hero: 0 10px 24px -18px rgba(0, 0, 0, .7); --sh-lift: 0 14px 30px -12px rgba(0, 0, 0, .55); --sh-pop: 0 16px 36px -18px rgba(0, 0, 0, .7); --sh-sugg: 0 12px 24px -18px rgba(0, 0, 0, .7);
+    --sh-c: 14 9 3; --sh-hero: 0 10px 24px -18px rgb(var(--sh-c) / .8); --brillo: inset 0 1px 0 rgb(255 245 225 / .06); --grad: linear-gradient(180deg, rgb(255 245 225 / .04), rgb(255 245 225 / 0) 70%);
   }
 }
 :root[data-estilo="cuaderno"][data-theme="dark"], .tema[data-estilo="cuaderno"][data-esq="dark"] {
   --bg: #191714; --card: #221f1b; --ink: #ece6d8; --mute: #a59d8d; --line: #37322a;
   --ch: #8db3f0; --ch-soft: #24304a; --acc: #8db3f0; --acc-soft: #2d2923; --sec: #f0946a; --danger: #ff7a5e;
   --on-acc: #191714; --key-up: #8db3f0; --on-key-up: #191714; --key-dn: #ece6d8; --on-key-dn: #191714; --sel: #8db3f0; --on-sel: #191714; --on-hero-chip: #191714;
-  --sh-hero: 0 10px 24px -18px rgba(0, 0, 0, .7); --sh-lift: 0 14px 30px -12px rgba(0, 0, 0, .55); --sh-pop: 0 16px 36px -18px rgba(0, 0, 0, .7); --sh-sugg: 0 12px 24px -18px rgba(0, 0, 0, .7);
+  --sh-c: 14 9 3; --sh-hero: 0 10px 24px -18px rgb(var(--sh-c) / .8); --brillo: inset 0 1px 0 rgb(255 245 225 / .06); --grad: linear-gradient(180deg, rgb(255 245 225 / .04), rgb(255 245 225 / 0) 70%);
 }
