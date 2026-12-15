@@ -2782,6 +2782,9 @@ const revisarSesion = () => { if (DEMO || !ADMIN || !ADMIN.llave || !navigator.o
   datosCuenta().then(x => { if (x.rolCambio && document.body.dataset.screen === 'ajustes') settings(); }).catch(() => {}); };
 addEventListener('online', revisarSesion);
 setTimeout(revisarSesion, 1500);
+// v240: las fuentes que Ajustes usaba recién al entrar (Inter negrita y JetBrains Mono 500) se bajan apenas termina de
+// abrir la app y sin apuro; así la primera visita no recalcula la página. El service worker las guarda (andan sin conexión).
+addEventListener('load', () => (window.requestIdleCallback || setTimeout)(() => ['700 1em Inter', '500 1em "JetBrains Mono"'].forEach(f => document.fonts?.load(f).catch(() => {}))));
 /** Cerrar sesión: borra la llave en el motor (si hay red) y en el teléfono. */
 const cerrarSesionMia = () => { const a = ADMIN; if (a && a.llave && navigator.onLine) ds.salir?.(a.token).catch(() => {});
   pushApagar(a, true);
