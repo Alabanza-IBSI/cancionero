@@ -288,10 +288,11 @@ const repLista = id => VERS[id] ? VERS[id][0].id : REP[id] ? REP[id].id : id;
 const porInterprete = V => [...V].sort((a, b) => (interp(songBy(a.id)) || a.nombre).localeCompare(interp(songBy(b.id)) || b.nombre, 'es', { sensitivity: 'base' })
   || a.nombre.localeCompare(b.nombre, 'es'));
 const buscar = q => { const vistos = new Set();
+  // Cada versión de un título coincide por su propio nombre, intérprete y letra (buscar un intérprete no trae las otras).
   return [].concat(...search(SONGS.filter(s => !s.oculta), q).map(x => (VERS[x.s.id] || []).length > 1
-    ? porInterprete(VERS[x.s.id]).map(v => ({ ...x, s: songBy(v.id), ver: v.nombre }))
+    ? porInterprete(VERS[x.s.id]).map(v => { const y = search([songBy(v.id)], q)[0]; return y && { ...x, ...y, ver: v.nombre }; }).filter(Boolean)
     : [repLista(x.s.id) !== x.s.id ? { ...x, s: songBy(repLista(x.s.id)) } : x]))
-    .filter(x => !vistos.has(x.s.id) && vistos.add(x.s.id)); };
+    .filter(x => !vistos.has(x.s.id) && vistos.add(x.s.id)).sort((a, b) => (a.rank || 0) - (b.rank || 0)); };
 // Versiones del mismo título o del mismo grupo (otro tono, otro archivo) comparten historial.
 const versiones = id => { const s = songBy(id); if (!s) return [id]; const t = s.titulo.toLowerCase();
   return [...new Set([...SONGS.filter(x => x.titulo.toLowerCase() === t).map(x => x.id), ...(GR[id] || [])])]; };
