@@ -2855,7 +2855,7 @@ function notifUI() {
   if (!pushSoporta()) return h(esIOS() ? 'En iPhone hacen falta iOS 16.4 o más y la app agregada a la pantalla de inicio (abrila desde ese ícono).' : 'Este navegador no puede recibir notificaciones. En Android, usá la app instalada desde Chrome.');
   if (!ADMIN) return h('Entrá con tu cuenta (más abajo) para recibirlas.');
   const on = !!localStorage.getItem(PUSH_K) && Notification.permission === 'granted';
-  box.innerHTML = `<label class="encd"><input type="checkbox" role="switch" id="ntsw"${on ? ' checked' : ''}><span>Avisos de mis reuniones<small>Cuando te suman a la banda o cambia una reunión donde estás, aunque la app esté cerrada.</small></span></label><p class="hint" id="nth" role="status"></p>`;
+  box.innerHTML = `<label class="fila-aj"><input type="checkbox" role="switch" id="ntsw" aria-labelledby="ntsw-t" aria-describedby="ntsw-d"${on ? ' checked' : ''}><span><b id="ntsw-t">Avisos de mis reuniones</b><small id="ntsw-d">Cuando te suman a la banda o cambia una reunión donde estás, aunque la app esté cerrada.</small></span></label><p class="hint" id="nth" role="status"></p>`;
   const sw = $('#ntsw'), msg = $('#nth');
   sw.onchange = async () => {
     sw.disabled = true; msg.textContent = sw.checked ? 'Activando…' : 'Desactivando…';
@@ -2898,7 +2898,7 @@ function settings() {
     ${seccionInstalar()}
     <section class="adm" id="nts"><h3>Notificaciones</h3><div id="nt"></div></section>
     <section class="adm"><h3>Pantalla</h3><p class="hint">Solo en este dispositivo.</p>
-      ${'wakeLock' in navigator ? `<label class="encd"><input type="checkbox" role="switch" id="encendida"${P.encendida ? ' checked' : ''}><span>Pantalla siempre encendida<small>Mientras la app esté abierta, el teléfono no se apaga solo.</small></span></label>` : ''}
+      ${'wakeLock' in navigator ? `<label class="fila-aj"><input type="checkbox" role="switch" id="encendida" aria-labelledby="encendida-t" aria-describedby="encendida-d"${P.encendida ? ' checked' : ''}><span><b id="encendida-t">Pantalla siempre encendida</b><small id="encendida-d">Mientras la app esté abierta, el teléfono no se apaga solo.</small></span></label>` : ''}
       <div class="seg" role="radiogroup" aria-label="Modo de pantalla">${[['', 'Automático'], ['light', 'Claro'], ['dark', 'Oscuro']].map(([v, t]) =>
         `<button type="button" role="radio" data-tema="${v}" aria-checked="${(P.tema || '') === v}">${t}</button>`).join('')}</div>
       ${Object.keys(TEMAS).length ? `<h3>Tema</h3><p class="hint">Al tocar otro, se ve antes de aplicarlo.</p>
