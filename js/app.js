@@ -950,8 +950,9 @@ function songList() {
   <button type="button" class="fab arriba" id="arriba" aria-label="Volver arriba" title="Volver arriba" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>`;
   if ($('#cg')) $('#cg').onclick = () => go('#/canciones/cargar');
   $('#arriba').onclick = () => scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' });
-  verArriba();
+  requestAnimationFrame(verArriba);   // v239: en el cuadro siguiente; leer scrollY acá forzaba a calcular toda la página
   const q = $('#q'), res = $('#res');
+  let tanda = 0;
   const paint = () => {
     lastQ = q.value;
     const f = buscar(q.value);
@@ -961,7 +962,12 @@ function songList() {
     if (!H.length) H.push('<li class="empty">No hay canciones con ese nombre, intérprete ni frase. Probá con otra palabra.</li>');
     const viejas = new Map(); [...res.children].forEach(li => viejas.set(li._h, li));
     const t = document.createElement('template');
-    res.replaceChildren(...H.map(h => { let li = viejas.get(h); if (li) { viejas.delete(h); return li; } t.innerHTML = h; li = t.content.firstElementChild; li._h = h; return li; }));
+    const fila = h => { let li = viejas.get(h); if (li) { viejas.delete(h); return li; } t.innerHTML = h; li = t.content.firstElementChild; li._h = h; return li; };
+    // v239: primero las filas que entran en pantalla (y hasta donde se vuelve, si se vuelve de una canción); el resto en el
+    // cuadro siguiente. Las filas miden más de 48 px, así que n alcanza de sobra.
+    const n = Math.ceil(((SCROLLS[location.hash] || 0) + innerHeight * 2) / 48), yo = ++tanda;
+    res.replaceChildren(...H.slice(0, n).map(fila));
+    if (H.length > n) requestAnimationFrame(() => setTimeout(() => { if (yo === tanda && res.isConnected) res.append(...H.slice(n).map(fila)); }));
   };
   // v226: filtra cuando pasan 150 ms desde la última letra.
   let qT; q.oninput = () => { lastQ = q.value; clearTimeout(qT); qT = setTimeout(paint, 150); }; paint();
