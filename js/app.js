@@ -2936,14 +2936,14 @@ function settings() {
     <button type="button" class="rvbtn" id="rvb">Revisiones pendientes${REV_N ? ` <span class="rvn">${REV_N}</span>` : ''}</button>
     ${ADMIN.rol === 'duenio' ? '<button type="button" class="rvbtn" id="usb">Usuarios</button>' : ''}
     ${ADMIN.rol === 'duenio' && ADMIN.llave ? '<button type="button" class="rvbtn" id="seb">Sesiones</button>' : ''}
-    ${ADMIN.rol === 'duenio' ? '<h3 class="ctah" id="avh">Avisos</h3><div id="avs"><p class="hint">Cargando…</p></div>' : ''}
+    <h3 class="ctah" id="avh">Avisos</h3><div id="avs"><p class="hint">Cargando…</p></div>
     ${sesion}`;
   perfilUI();
   $('#rvb').onclick = () => go('#/ajustes/revisiones');
   $('#usb') && ($('#usb').onclick = () => go('#/ajustes/usuarios'));
   $('#seb') && ($('#seb').onclick = () => go('#/ajustes/sesiones'));
   contarRevisiones(true);
-  if (ADMIN.rol === 'duenio') avisosDuenio();
+  avisosDuenio();
   $('#out').onclick = () => { cerrarSesionMia(); settings(); };
   // Importar corre en segundo plano (08-12-2026): se puede seguir usando la app; aviso de progreso arriba y otro al terminar.
   const pintarImp = () => { const b = $('#imp'), res = $('#res'); if (!b) return; b.disabled = !!IMP.corre;
@@ -3267,22 +3267,23 @@ function misCargasUI() {
   }, x => { box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
 }
 
-// ---------- Avisos (solo Dueño, SPEC §13.5, fase 3) ----------
+// ---------- Avisos (Dueño y Administradores, v236; SPEC §13.5, fase 3) ----------
+// Se ven los leídos de las últimas 48 h y los no leídos de los últimos 7 días (el motor guarda hasta 200, no se borran).
+// Leído por persona (lo marca el motor). Mismo formato que Novedades; sin ninguno visible, la sección no aparece.
 // Lo que hicieron los Administradores y el Dueño tiene que saber (hoy: cambiar un dato de canción que ya tenía valor).
 const CAMPO_AVISO = { interprete: 'el intérprete', tonoOriginal: 'el tono original', bpm: 'el BPM', link: 'el link de YouTube', spotify: 'el link de Spotify' };
 function avisosDuenio() {
   const box = $('#avs'); if (!box) return;
-  const pintar = L => {
-    const nuevos = L.filter(a => !a.leido).length;
+  const pintar = T => {
+    const L = T.filter(a => Date.now() - Date.parse(a.fecha) < (a.leido ? 48 : 7 * 24) * 36e5), nuevos = L.filter(a => !a.leido).length;
+    $('#avh').hidden = box.hidden = !L.length;
     $('#avh').textContent = nuevos ? `Avisos (${nuevos} nuevo${nuevos > 1 ? 's' : ''})` : 'Avisos';
-    if (!L.length) { box.innerHTML = '<p class="hint">Sin avisos.</p>'; return; }
-    box.innerHTML = `<ul class="ctas avs">${L.slice(0, 30).map(a => `<li class="${a.leido ? '' : 'nuevo'}"><div class="ctan">
+    box.innerHTML = `<ul class="nov avs">${L.map(a => `<li class="${a.leido ? '' : 'nuevo'}"><div class="avi"><span>
       ${a.que === 'letra' ? `<b>${esc(a.quien)} cambió la letra y los acordes de ${esc(a.titulo || a.cancion)}</b>
-      <span>Guardado en el Word · ${esc(fechaHora(a.fecha))}</span>` : a.que === 'nombre' ? `<b>${esc(a.quien)} cambió el nombre: ${esc(a.titulo || a.cancion)}</b>
-      <span>Guardado en el Word · ${esc(fechaHora(a.fecha))}</span>` : a.que === 'planilla' ? `<b>No se pudo escribir en la planilla: ${esc(a.titulo || a.cancion)}</b>
-      <span>${esc((a.campos || []).map(c => CAMPO_AVISO[c] || c).join(', '))} · quedó guardado en la app · ${esc(a.error || '')} · ${esc(fechaHora(a.fecha))}</span>` : a.que === 'borro' ? `<b>${esc(a.quien)} borró ${esc(a.titulo || a.cancion)}${a.interprete ? ' · ' + esc(a.interprete) : ''}</b>
-      <span>${esc(fechaHora(a.fecha))}</span>` : `<b>${esc(a.quien)} cambió ${esc(CAMPO_AVISO[a.campo] || a.campo)} de ${esc(a.titulo || a.cancion)}</b>
-      <span>«${esc(a.antes ?? '') || '—'}» → «${esc(a.despues ?? '') || '—'}» · ${esc(fechaHora(a.fecha))}</span>`}</div></li>`).join('')}</ul>
+      <small>Guardado en el Word</small>` : a.que === 'nombre' ? `<b>${esc(a.quien)} cambió el nombre: ${esc(a.titulo || a.cancion)}</b>
+      <small>Guardado en el Word</small>` : a.que === 'planilla' ? `<b>No se pudo escribir en la planilla: ${esc(a.titulo || a.cancion)}</b>
+      <small>${esc((a.campos || []).map(c => CAMPO_AVISO[c] || c).join(', '))} · quedó guardado en la app${a.error ? ' · ' + esc(a.error) : ''}</small>` : a.que === 'borro' ? `<b>${esc(a.quien)} borró ${esc(a.titulo || a.cancion)}${a.interprete ? ' · ' + esc(a.interprete) : ''}</b>` : `<b>${esc(a.quien)} cambió ${esc(CAMPO_AVISO[a.campo] || a.campo)} de ${esc(a.titulo || a.cancion)}</b>
+      <small>«${esc(a.antes ?? '') || '—'}» → «${esc(a.despues ?? '') || '—'}»</small>`}</span><time>${esc(haceCuanto(a.fecha))}</time></div></li>`).join('')}</ul>
       ${nuevos ? '<button type="button" id="avl">Marcar como leídos</button>' : ''}<p class="err" id="ave" role="alert"></p>`;
     const b = $('#avl');
     if (b) b.onclick = async () => { b.disabled = true;
@@ -3290,7 +3291,7 @@ function avisosDuenio() {
   };
   const mio = ctaMia().avisos; if (mio) pintar(mio);
   datosCuenta().then(x => { if ($('#avs') && x.avisos && JSON.stringify(x.avisos) !== JSON.stringify(mio)) pintar(x.avisos); })
-    .catch(x => { if (!mio && $('#avs')) box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
+    .catch(x => { if (!mio && $('#avs')) { $('#avh').hidden = box.hidden = false; box.innerHTML = `<p class="err">${esc(x.message)}</p>`; } });
 }
 
 // ---------- Cuentas (solo Dueño, SPEC §13.5, fase 2) ----------
@@ -3945,12 +3946,15 @@ function aplicar(songs, reg, ses, pers) {
   armarGrupos();
 }
 // Novedades del Inicio (v160): las manda el motor en cada canción ("nov": { tipo, f }), iguales para todos, de los
-// últimos 3 días; la más nueva arriba. Sin revisar no cuenta (aparece recién al aprobarla).
-const NOV_DIAS = 3;
-const novedades = () => { const lim = Date.now() - NOV_DIAS * 864e5;
+// últimos 3 días; la app muestra solo las de las últimas 48 h (v236: no tienen leído/no leído). La más nueva arriba.
+// Sin revisar no cuenta (aparece recién al aprobarla).
+const novedades = () => { const lim = Date.now() - 48 * 36e5;
   return SONGS.filter(s => s.nov && !s.verDe && s.estado !== 'nueva' && Date.parse(s.nov.f) > lim).sort((a, b) => b.nov.f.localeCompare(a.nov.f)); };
 const cuandoNov = f => { const d = Math.round((new Date(isoOf(new Date()) + 'T00:00') - new Date(isoOf(new Date(f)) + 'T00:00')) / 864e5);
   return d <= 0 ? 'hoy' : d === 1 ? 'ayer' : 'hace ' + d + ' días'; };
+// Avisos (v236): "hace 5 min", "hace 2 h" en el día; después como Novedades ("ayer", "hace 3 días").
+const haceCuanto = f => { const m = Math.floor((Date.now() - Date.parse(f)) / 6e4);
+  return m < 1 ? 'recién' : m < 60 ? 'hace ' + m + ' min' : m < 24 * 60 && cuandoNov(f) === 'hoy' ? 'hace ' + Math.floor(m / 60) + ' h' : cuandoNov(f); };
 
 // ---------- Desplazamiento automático (fase 6, v193) ----------
 // ▶ en los controles de la canción. 5 velocidades a mano (– / + en la pastilla de abajo), la última se recuerda por canción

@@ -639,8 +639,6 @@ svg .bk { fill: currentColor; stroke: none; }
 .ctan span { font-size: 13px; color: var(--mute); }
 .ctar { flex: none; font-size: 14px; display: flex; align-items: center; gap: 6px; min-height: 40px; }
 .ctar input { width: 20px; height: 20px; accent-color: var(--acc); }
-.avs li.nuevo { border-color: var(--acc); }
-.avs li .ctan b { font-weight: 600; }
 #avl { font-weight: 600; font-size: 14px; min-height: 40px; padding: 0 14px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--card); color: var(--ink); }
 .cargarb { margin: 0 0 10px; font-weight: 600; font-size: 14px; min-height: 44px; padding: 0 14px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--card); color: var(--acc); }
 .cgdat { margin-top: 8px; }
@@ -885,6 +883,12 @@ body[data-screen="inicio"] [data-tab="inicio"], body[data-screen="c"] [data-tab=
 .nov a span { flex: 1; min-width: 0; }
 .nov b { display: block; font-weight: 600; }
 .nov small, .nov time { color: var(--mute); font-size: 13px; }
+/* Avisos de Ajustes (v236): mismo formato que Novedades, sin link. El no leído lleva el tiempo en el color de acento. */
+.nov .avi { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.nov .avi span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.nov .avi time { flex: none; }
+.nov .nuevo time { color: var(--acc); font-weight: 600; }
+#avh[hidden], #avs[hidden] { display: none; }
 .vacio-ini { color: var(--mute); text-align: center; margin: 30svh 0 0; }
 .cuenta { color: var(--mute); font-size: 15px; margin: -6px 0 10px; }
 .encd { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 4px 0 14px; font-weight: 600; cursor: pointer; }

@@ -32,8 +32,8 @@
 //   a=perfil         { idToken } → { nombre, instrumentos, opciones, google }  (Perfiles.js)
 //   a=guardarPerfil  { idToken, nombre, instrumentos } → igual que a=perfil
 //   a=nombrarAdmin   { idToken, email, admin: bool } → cuentas  (solo Dueño; el Dueño no se puede quitar)
-//   a=avisos         { idToken } → [{ id, fecha, quien, que, cancion, titulo, campo, antes, despues, leido }]  (solo Dueño; Datos/avisos.json)
-//   a=avisosLeidos   { idToken } → avisos  (solo Dueño: marca todos como leídos)
+//   a=avisos         { idToken } → [{ id, fecha, quien, que, cancion, titulo, campo, antes, despues, leido }]  (Dueño y Administradores, leído por persona; Datos/avisos.json)
+//   a=avisosLeidos   { idToken } → avisos  (Dueño y Administradores: marca todos como leídos para quien lo pide)
 //   a=borrarReunion  sin clave (idToken) solo el Dueño (SPEC §13.1)
 //   a=importar       { idToken }                         (admin)
 //   a=corregir       { idToken, cancion, correccion|null } (admin; Datos/correcciones.json)
@@ -192,7 +192,7 @@ function doPost(e) {
         const r = { email: t.email, rol, perfil: Object.assign({ opciones: INSTRUMENTOS_, google: g.nombre || '' }, perfilDe_(ig, t.email, g.nombre)) };
         if (esLlave_(b.idToken)) r.sid = hashLlave_(b.idToken).slice(0, 12);
         if (adm && que.includes('revisiones')) r.revisiones = { cargas: conNombres_(ig, revisiones_(ig)), pedidos: conNombres_(ig, pedidos_(ig).filter(p => !p.resuelto), 'quien'), sugerencias: conNombres_(ig, sugerenciasPendientes_(ig)) };
-        if (rol === 'duenio' && que.includes('avisos')) r.avisos = conNombres_(ig, avisos_(ig), 'quien');
+        if (adm && que.includes('avisos')) r.avisos = conNombres_(ig, avisosPara_(ig, t.email), 'quien');
         if (que.includes('sesiones')) r.sesiones = rol === 'duenio' ? sesionesLista_(ig) : sesionesLista_(ig).filter(x => x.email === t.email);
         if (que.includes('notas')) r.notas = misNotas_(ig, t.email);   // v226: las notas 'Solo para mí' en el mismo pedido que la cuenta
         return r; }
@@ -226,8 +226,8 @@ function doPost(e) {
       case 'perfil': { const t = verificarCuenta_(b.idToken), g = cuentaSinPerfil_(b.idToken); return Object.assign({ opciones: INSTRUMENTOS_, google: g.nombre || '' }, perfilDe_(ig, t.email, g.nombre)); }
       case 'guardarPerfil': { const t = verificarCuenta_(b.idToken), g = cuentaSinPerfil_(b.idToken);
         return conLock_(() => Object.assign({ opciones: INSTRUMENTOS_, google: g.nombre || '' }, guardarPerfil_(ig, t.email, g.nombre, b))); }
-      case 'avisos': verificarDuenio_(ig, b.idToken); return conNombres_(ig, avisos_(ig), 'quien');
-      case 'avisosLeidos': { verificarDuenio_(ig, b.idToken); return conLock_(() => avisosLeidos_(ig)); }
+      case 'avisos': { const e = verificarAdmin_(ig, b.idToken); return conNombres_(ig, avisosPara_(ig, e), 'quien'); }
+      case 'avisosLeidos': { const e = verificarAdmin_(ig, b.idToken); return conLock_(() => avisosLeidos_(ig, e)); }
       case 'nombrarAdmin': { verificarDuenio_(ig, b.idToken); return conLock_(() => nombrarAdmin_(ig, String(b.email || ''), !!b.admin)); }
       case 'importar': {
         verificarAdmin_(ig, b.idToken);
