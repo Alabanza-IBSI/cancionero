@@ -2763,6 +2763,8 @@ function datosCuenta(fuerza) {
     x.rolCambio = ADMIN.rol !== x.rol;
     ADMIN.rol = x.rol; ADMIN.email = x.email || ADMIN.email; if (x.sid) ADMIN.sid = x.sid; if (x.perfil) ADMIN.nombre = x.perfil.nombre; guardarAdmin();
     CTA = { email: ADMIN.email, perfil: x.perfil, avisos: x.avisos, sesiones: x.sesiones }; guardarCta();
+    // v237: las revisiones de la cuenta quedan guardadas para que Revisiones pendientes abra al instante (misma clave que alInstante).
+    if (x.revisiones) try { localStorage.setItem('cancionero.v:revisiones:' + ADMIN.email, JSON.stringify(x.revisiones)); } catch (e) {}
     if (x.revisiones) { const r = x.revisiones; REV_N = r.cargas.length + r.pedidos.length + (r.sugerencias || []).length; REV_AT = Date.now(); pintarNumerito();
       const b = $('#rvb'); if (b) b.innerHTML = `Revisiones pendientes${REV_N ? ` <span class="rvn">${REV_N}</span>` : ''}`; }
     return x;
@@ -3200,7 +3202,10 @@ function revisiones() {
         catch (x) { e.target.disabled = false; if (x.code === 'admin') setAdmin(null); err(x.message); } };
     });
   };
-  const recargar = () => alInstante('revisiones', () => ds.revisiones(ADMIN.token), r => { if (document.body.dataset.screen === 'revisiones') pintar(r); },
+  // v237: al abrir usa el pedido de la cuenta (el que ya está en camino o uno nuevo, que trae las revisiones); después de
+  // aprobar, rechazar o corregir, pide las revisiones directo.
+  let abierta = true;
+  const recargar = () => alInstante('revisiones', () => abierta ? datosCuenta().then(x => { abierta = false; return x.revisiones || ds.revisiones(ADMIN.token); }) : ds.revisiones(ADMIN.token), r => { if (document.body.dataset.screen === 'revisiones') pintar(r); },
     x => { if (x.code === 'admin') setAdmin(null); box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
   recargar();
 }

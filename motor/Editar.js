@@ -183,8 +183,10 @@ function editarCancion_(ig, t, rol, id, lineas, nota) {
 
 /** Sugerencias pendientes (Dueño y Administrador), con las líneas actuales para comparar. */
 function sugerenciasPendientes_(ig) {
+  const P = sugerencias_(ig).filter(x => x.estado === 'pendiente');
+  if (!P.length) return [];   // v237: sin pendientes no se arma el cancionero (lo más caro del pedido de revisiones)
   const C = cancioneroConDatos_(ig);
-  return sugerencias_(ig).filter(x => x.estado === 'pendiente').map(x => {
+  return P.map(x => {
     const s = C.find(c => c.id === x.cancion);
     return Object.assign({}, x, { actuales: s ? s.lineas : null, tono: s ? s.tono : '' });
   });
