@@ -107,6 +107,7 @@ Estado al 08-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibs
 ### Más adelante
 - Pasar a estable con IBSI (`main`, motor estable y planilla real): solo cuando Lautaro lo diga, después de la devolución de la banda.
 - Revisión de canciones: Lautaro la tiene pensada; esperar su planteo.
+- Ajustes: ~100 ms la primera visita por sesión (primer dibujo de muchas piezas). Opción descartada por ahora: precalentarlo.
 
 **Queda de Lautaro (no frena la etapa siguiente):** Word (7 arreglos chicos de `correcciones-word.md`, Clamo a Cristo renglón 50, Ya no soy esclavo renglón 31, acordes no válidos de `revision-canciones-2026-11-28.md` §3, carpeta Revisar, Agnus Dei [G] igualado a [A]) y después reimportar PRUEBA una vez; intérpretes de `planilla-pendientes.md` §B; Drive: `tareas-drive.md` §6 y reuniones duplicadas de PRUEBA. Probar en el celular: nada pendiente.
 Antes de empezar: leer `referencia/SPEC.md` §0 (Registro de decisiones).
