@@ -55,6 +55,7 @@ const PANTALLAS = [
   ['', `location.hash = '#/cancion/' + window.__id`, `!!document.querySelector('.datos .edd')`],
   ['Editar', `document.querySelector('.datos .edd').click()`, `!!document.querySelector('.tsheet, .acsheet, [role="dialog"]')`],
 ];
+const SIN_VT = `!document.getAnimations().some(a => /view-transition/.test(a.effect?.pseudoElement || ''))`;
 const fallas = [];
 try {
   for (const tema of ['claro', 'oscuro']) for (const ancho of [375, 412, 1280]) {
@@ -67,6 +68,9 @@ try {
     for (const [nombre, ir, listo] of PANTALLAS) {
       await ev(ir); await hasta(listo); 
       if (!nombre) continue; await pausa(450);   // que terminen las transiciones
+      // La capa de startViewTransition se saca un poco después de terminar la animación (más tarde con la máquina
+      // cargada): sin animaciones ::view-transition no queda nada tapando. Tope 3 s.
+      await hasta(SIN_VT, 3000).catch(() => { throw new Error(`${nombre} ${ancho}px ${tema}: la transición de pantalla no terminó en 3 s`); });
       const r = await ev(CARTEL);
       const msj = `${nombre} ${ancho}px ${tema}: arriba ${r.arriba}${r.dentro ? '' : ', fuera de la pantalla'}${r.boton ? '' : ', Actualizar tapado'}`;
       if (!(r.ok && r.boton && r.dentro)) fallas.push(msj);
