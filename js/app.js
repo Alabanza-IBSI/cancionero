@@ -855,7 +855,7 @@ function paintStatus() {
   // Actualizar: datos del motor al momento (la planilla también) y, si hay una versión nueva de la app, la trae ya:
   // el service worker nuevo toma el control y la página se recarga sola en la misma pantalla.
   // v192: por detrás, como al abrir: la app se sigue usando y lo nuevo entra apenas llega (o al cerrar lo que esté a medio hacer).
-  if (b) b.onclick = () => { SWREG && SWREG.update().catch(() => {}); NUEVOS = null; CARGA++; ds.cambio = false; actualizando(porDetras(true)); };
+  if (b) b.onclick = () => { if (INSTALAR) return INSTALAR(); SWREG && SWREG.update().catch(() => {}); NUEVOS = null; CARGA++; ds.cambio = false; actualizando(porDetras(true)); };
 }
 /** "Actualizando…" en la barra de estado mientras dura el pedido. */
 function actualizando(p) { ACTUALIZANDO = true; paintStatus(); return p.finally(() => { ACTUALIZANDO = false; paintStatus(); }); }
@@ -1152,6 +1152,9 @@ function openSheet(s, mode, ctx) {
   drawSheet();
 }
 
+// v232: marca (\u0001…\u0002) el "(Sube a X)" / "(Modula a X)" cuyo X es el tono del cartel de la parte (dest); los demás quedan.
+// Marcado, no borrado: en pantalla se oculta (.sube); en la impresión se ve, como en el Word.
+const subeMarcada = (v, dest) => !dest ? v : v.replace(/\s*\(\s*(\S+)\s+(?:a|al)\s+([A-G][#b♯♭]?m?)\s*\)/gi, (m, verbo, x) => /^(sube|modula)$/i.test(verbo.normalize('NFD').replace(/[\u0300-\u036f]/g, '')) && x.replace(/♯/g, '#').replace(/♭/g, 'b') === dest.replace(/♯/g, '#').replace(/♭/g, 'b') ? '\u0001' + m + '\u0002' : m);
 /**
  * Grupo de cada acorde de una línea: 'p' = acordes puente (paréntesis al final de la parte), 'm' = [ ] (modular),
  * 'r' = { } (repetir), null = acorde común. Los paréntesis dentro de la línea, como (C - G), son comunes.
@@ -1219,8 +1222,14 @@ function sheetRows(item, mus, vari, ed) {
     while (ls.length && ls[0].t === 'blank') ls.shift();
     while (ls.length && ls[ls.length - 1].t === 'blank') ls.pop();
 
+    // v232: "(Sube a E)" al final de un renglón de acordes sobra si la parte ya lleva el cartel "↑ E": se oculta si el tono
+    // coincide (ya transportado); si no coincide, queda. El Word, el PDF y la impresión de la copia del motor no cambian.
+    const dest = p.indicador ? showKey(T.key, P.not) : '';
+    const sinSube = v => subeMarcada(v, dest);
+    const conSube = h => h.replace(/\u0001/g, '<span class="sube">').replace(/\u0002/g, '</span>');
     // Línea de acordes (ch / mix) con grupos puente, [ ] o { }: cada grupo se transporta o se oculta.
-    const textoCh = l => {
+    const textoCh = l => sinSube(textoCh_(l));
+    const textoCh_ = l => {
       if (!(l.puente || l.modula || l.repite)) return T.line(l.v, l.t === 'mix');
       const parts = l.v.split(/(\s+)/), toks = parts.map(x => /^\s*$/.test(x) ? '' : x), g = gruposAcordes(toks, l.puente);
       let out = '', pend = 0;
@@ -1250,8 +1259,8 @@ function sheetRows(item, mus, vari, ed) {
         const sg = o => `<span class="sg"><b>${esc(o.c)}</b><span>${esc(o.t)}</span></span>`;
         return `<div class="pair"${dl()}>${words.map(w => `<span class="w">${w.map(sg).join('')}</span>`).join('')}</div>`;
       }
-      if (l.t === 'ch') { const v = textoCh(l); return v.trim() ? `<div class="ch">${esc(v)}</div>` : ''; }
-      if (l.t === 'mix') { const v = textoCh(l); return v.trim() ? `<div class="mix${l.at != null ? ' at' : ''}"${l.at != null ? ` data-anchor="${esc(l.at)}"` : ''}>${esc(v)}</div>` : ''; }
+      if (l.t === 'ch') { const v = textoCh(l); return v.trim() ? `<div class="ch">${conSube(esc(v))}</div>` : ''; }
+      if (l.t === 'mix') { const v = textoCh(l); return v.trim() ? `<div class="mix${l.at != null ? ' at' : ''}"${l.at != null ? ` data-anchor="${esc(l.at)}"` : ''}>${conSube(esc(v))}</div>` : ''; }
       return `<div${l.t === 'ly' ? ' class="ly"' + dl() : ''}>${esc(mus ? l.v : l.v.replace(/\s{2,}/g, ' ').trim())}</div>`;
     };
     // Aclaración del título ("(Primera vez menos acordes)", primer renglón de la parte): va en el renglón del título.
@@ -2156,7 +2165,7 @@ function persist(r) {
   return colaGuardar;
 }
 // v225: el aviso de versión nueva (VER_NUEVA) vuelve apenas termina otro mensaje; queda hasta tocar Actualizar.
-let toastT, toastF, VER_NUEVA = null;
+let toastT, toastF, VER_NUEVA = null, INSTALAR = null;   // INSTALAR: activa la versión que espera (cartel o Actualizar)
 // v230: el aviso se va con un fundido corto (css .toast.va) y recién ahí se oculta; uno nuevo cancela la salida.
 const finToast = t => { const fin = () => { t.hidden = true; t.classList.remove('va'); if (VER_NUEVA) VER_NUEVA(); };
   clearTimeout(toastF); if (reduced() || t.hidden) return fin(); t.classList.add('va'); toastF = setTimeout(fin, 180); };
@@ -4154,7 +4163,8 @@ if (ds.info) {
     const avisarNueva = w => { VER_NUEVA = () => avisarNueva(w);
       const t = document.getElementById('toast'); clearTimeout(toastT);
       t.innerHTML = '<span>Hay una versión nueva</span> · <button type="button">Actualizar</button>'; verToast(t);
-      t.querySelector('button').onclick = () => { VER_NUEVA = null; t.hidden = true; pedida = true; w.postMessage('activar'); };
+      INSTALAR = () => { VER_NUEVA = INSTALAR = null; t.hidden = true; pedida = true; w.postMessage('activar'); };
+      t.querySelector('button').onclick = INSTALAR;
     };
     const vigilar = reg => {
       if (reg.waiting && navigator.serviceWorker.controller) avisarNueva(reg.waiting);

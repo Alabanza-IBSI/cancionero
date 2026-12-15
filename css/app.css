@@ -524,7 +524,9 @@ button.stamp.volver .stamp-l { opacity: 1; white-space: nowrap; }
 .toast button { border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; padding: 6px 4px; min-height: 32px; }
 .pl > .pc, .medsel li { touch-action: pan-y; }
 .pc.swipe, .medsel li.swipe { position: relative; z-index: 2; box-shadow: inset -4px 0 0 var(--swipe); }
-.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: calc(100% - 32px); padding: 10px 16px; border-radius: var(--r-btn); background: var(--ink); color: var(--bg); font-size: 14px; z-index: 10; }
+/* v232: por encima de todo (barra de estado 19, navegación 20, hojas 31, vista 35, tilde 40); antes con z-index 10 quedaba
+   detrás de la barra de estado de Ajustes. Colores del tema (antes var(--ink): casi blanco en los temas oscuros). */
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: calc(100% - 32px); padding: 10px 16px; border-radius: var(--r-btn); background: var(--card); color: var(--ink); border: 1px solid var(--line); font-size: 14px; z-index: 60; }
 
 /* ---------- Transiciones entre pantallas ---------- */
 @keyframes in-fwd  { from { opacity: 0; transform: translateX(24px); } }
@@ -1003,6 +1005,9 @@ a.escuchar { text-decoration: none; }
 .autop .ap { background: var(--acc); color: var(--on-acc); }
 .autop span { padding: 0 6px; font-size: var(--fs-sm); white-space: nowrap; }
 @media print { .autop { display: none; } }
+/* v232: "(Sube a E)" que repite el cartel "↑ E" de la parte: oculto en pantalla, visible al imprimir (como en el Word). */
+.sube { display: none; }
+#print .sube { display: inline; }
 
 /* v194: con la pastilla visible, la canción deja abajo su alto y un margen; así la última línea se lee entera al final. */
 body.autoon .sheet { padding-bottom: 72px; }
