@@ -56,11 +56,11 @@ function pdfDocxs_(ig, r) {
     const quiere = (tonos.length ? tonos : [s.tono]).join('-');
     const w = W.find(x => x.id === s.id && pdfTonoNombre_(x.nombre) === quiere) ||
       W.find(x => norm_(partesNombreWord_(x.nombre).base) === norm_(base) && pdfTonoNombre_(x.nombre) === quiere);
-    if (w) { try { const f = DriveApp.getFileById(w.fid); if (!f.isTrashed()) { out.push({ blob: f.getBlob(), original: true }); return; } } catch (e) {} }
+    if (w) { try { const f = DriveApp.getFileById(w.fid); if (!f.isTrashed()) { out.push({ blob: f.getBlob(), original: true, extra: it.extra }); return; } } catch (e) {} }
     let sh = ((tonoPc_(t0) || { pc: 0 }).pc - (tonoPc_(s.tono) || { pc: 0 }).pc + 12) % 12; if (sh > 6) sh -= 12;
     const key = tonoMas_(s.tono, sh), tw = textoWordDeLineas_(pdfLineasEn_(s.lineas, sh, key));
     const tt = (s.tonos && s.tonos.length > 1 ? s.tonos.map(t => tonoMas_(t, sh)).join('-') : key);
-    out.push({ blob: docxDe_(base + ' [' + tt + ']\n' + tw.texto, base + '.docx', new Set(tw.negrita.map(i => i + 1))), original: false });
+    out.push({ blob: docxDe_(base + ' [' + tt + ']\n' + tw.texto, base + '.docx', new Set(tw.negrita.map(i => i + 1))), original: false, extra: it.extra });
   });
   return out;
 }
@@ -74,9 +74,18 @@ function pdfUnir_(docs) {
     return x.slice(a, s > a ? s : z); };
   const hojaNueva = b => b.replace(/<w:p(?=[ >])[^>]*>(<w:pPr>(?:<w:pStyle [^>]*\/>)?)?/, (m, ppr) =>
     ppr ? m + '<w:pageBreakBefore/>' : m + '<w:pPr><w:pageBreakBefore/></w:pPr>');
-  const todo = Z.map((f, k) => { const c = pdfEnUnaHoja_(cuerpo(xmlDe(f))); return k ? hojaNueva(c) : c; }).join('');
+  // Tono personal (imprimir a pedido): "(+½)" al final del título, con el formato de su último pedazo de texto.
+  const conExtra = (b, x) => !x ? b : b.replace(/<\/w:p>/, m => { const p = b.slice(0, b.indexOf(m)), rp = (p.match(/<w:rPr>[\s\S]*?<\/w:rPr>/g) || ['']).pop();
+    return '<w:r>' + rp + '<w:t xml:space="preserve"> (' + String(x).replace(/[<>&]/g, '') + ')</w:t></w:r>' + m; });
+  const todo = Z.map((f, k) => { const c = pdfEnUnaHoja_(conExtra(cuerpo(xmlDe(f)), docs[k].extra)); return k ? hojaNueva(c) : c; }).join('');
   const a = base.indexOf('>', base.indexOf('<w:body')) + 1, z = base.lastIndexOf('</w:body>'), s = base.lastIndexOf('<w:sectPr', z);
-  const doc = base.slice(0, a) + todo + base.slice(s > a ? s : z);
+  // Los prefijos (w14:, wp14:…) que usa cada Word, declarados en la raíz: si la base es un Word que armó la app (solo w:)
+  // y otro es de Word, Google rechazaba el documento ("Bad Request"; v233).
+  const raiz = base.slice(0, base.indexOf('>', base.indexOf('<w:document')) + 1), ns = {};
+  Z.forEach(f => { const x = xmlDe(f), r = x.slice(x.indexOf('<w:document'), x.indexOf('>', x.indexOf('<w:document')));
+    (r.match(/xmlns:\w+="[^"]*"/g) || []).forEach(d => { const k = d.split('=')[0]; if (raiz.indexOf(k + '=') < 0) ns[k] = d; }); });
+  const raizNs = Object.keys(ns).length ? raiz.replace('<w:document', '<w:document ' + Object.values(ns).join(' ')) : raiz;
+  const doc = raizNs + base.slice(raiz.length, a) + todo + base.slice(s > a ? s : z);
   const files = Z[bi].map(f => f.getName() === 'word/document.xml' ? Utilities.newBlob(doc, 'application/xml', 'word/document.xml') : f);
   return Utilities.zip(files, 'reunion.docx').setContentType(DOCX);
 }
@@ -107,6 +116,31 @@ function pdfEnUnaHoja_(cuerpo) {
     .replace(/(w:line=")(\d+)("\s+w:lineRule="(?:exact|atLeast)")/g, (m, a, n, b) => a + Math.floor(n * f) + b);
 }
 
+/** Convierte los .docx en un PDF por un Documento de Google temporal (en la carpeta dada, o en Mi unidad), que se borra. */
+function pdfDeDocs_(docs, nombre, carpetaId) {
+  const meta = { name: 'tmp ' + nombre, mimeType: 'application/vnd.google-apps.document' };
+  if (carpetaId) meta.parents = [carpetaId];
+  const g = Drive.Files.create(meta, pdfUnir_(docs), { fields: 'id', supportsAllDrives: true });
+  try { return DriveApp.getFileById(g.id).getAs('application/pdf').setName(nombre + '.pdf'); }
+  finally { try { Drive.Files.remove(g.id, { supportsAllDrives: true }); } catch (e) { DriveApp.getFileById(g.id).setTrashed(true); } }
+}
+
+/**
+ * Imprimir desde el celular (v233): el diálogo de Chrome en Android arranca siempre en Carta, así que la app pide el PDF ya
+ * hecho en A4. Mismo armado que el de la reunión (Word en el tono pedido, una hoja por canción), sin guardarlo en el Drive:
+ * vuelve en base64. b = { canciones: [ítems como los de una reunión, con extra "+½" opcional], fecha?, nombre }.
+ * Con fecha, el nombre es el de la reunión ("Domingo 4-10"); sin fecha, el que manda la app ("Nombre [Tono]").
+ */
+function pdfAPedido_(ig, b) {
+  const canciones = (Array.isArray(b.canciones) ? b.canciones : []).slice(0, 40);
+  if (!canciones.length) throw apiError_('No hay canciones para imprimir.', 'datos');
+  const docs = pdfDocxs_(ig, { id: 'imprimir', canciones });
+  if (!docs.length) throw apiError_('No se pudo armar el PDF de esas canciones.', 'datos');
+  const nombre = b.fecha ? pdfCarpetaYNombre_(b.fecha, b.nombre).nombre : String(b.nombre || 'Cancionero').replace(/[\\/:*?"<>|]/g, ' ').trim().slice(0, 120);
+  let pdf; try { pdf = pdfDeDocs_(docs, nombre, ''); } catch (e) { console.error(e && e.stack || e); throw apiError_('No se pudo armar el PDF (' + String(e && e.message || e).slice(0, 200) + ').', 'pdf'); }
+  return { nombre: nombre + '.pdf', pdf: Utilities.base64Encode(pdf.getBytes()), canciones: docs.length };
+}
+
 /** Arma (o reemplaza, como versión nueva) el PDF de la reunión. Devuelve { id, nombre, carpeta, canciones }. */
 function pdfDeReunion_(ig, r) {
   const docs = pdfDocxs_(ig, r);
@@ -115,10 +149,7 @@ function pdfDeReunion_(ig, r) {
   let raiz; try { raiz = DriveApp.getFolderById(ig.letrasId).getParents().next(); } catch (e) { raiz = DriveApp.getFolderById(ig.rootId); }
   const reu = subcarpeta_(raiz, 'Reuniones');
   const dest = buscarSubcarpeta_(reu, carpeta) || (carpeta === 'Sábados' && buscarSubcarpeta_(reu, 'Sabados')) || reu.createFolder(carpeta);   // si ya hay "Sabados", esa
-  const g = Drive.Files.create({ name: 'tmp ' + nombre, mimeType: 'application/vnd.google-apps.document', parents: [dest.getId()] }, pdfUnir_(docs), { fields: 'id', supportsAllDrives: true });
-  let pdf;
-  try { pdf = DriveApp.getFileById(g.id).getAs('application/pdf').setName(nombre + '.pdf'); }
-  finally { try { Drive.Files.remove(g.id, { supportsAllDrives: true }); } catch (e) { DriveApp.getFileById(g.id).setTrashed(true); } }
+  const pdf = pdfDeDocs_(docs, nombre, dest.getId());
   const marca = 'reunion:' + r.id, it = dest.getFiles();
   let ya = null; while (it.hasNext() && !ya) { const f = it.next(); if (f.getDescription() === marca && !f.isTrashed()) ya = f; }
   let id;

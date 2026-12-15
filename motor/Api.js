@@ -17,6 +17,7 @@
 //   a=adminReunion   { id, idToken, clave?, director? } → { reunion, historial }  (admin: nueva clave / otro director; sin cambios, solo lee el historial)
 //   a=borrarReunion  { id, clave }                       (borrado lógico)
 //   a=registrarUso   { id, clave }                       (agrega filas a Registro, una sola vez; también se hace solo al día siguiente de la reunión; encola el PDF)
+//   a=pdfImprimir    { canciones, fecha?, nombre } → { nombre, pdf (base64), canciones }  (PDF A4 a pedido, no queda en el Drive)
 //   a=pdfReunion     { id, clave | idToken } → { id, nombre, carpeta, canciones }  (arma o reemplaza el PDF de la reunión en el Drive)
 //   a=editarAcordes  { id, item, parte, lineas|null }  (sin nombre ni clave; solo esa reunión; null = volver a la base)
 //   a=elegirVariante { id, item, parte, src, label }          (sin clave ni nombre; músicos; otra variante de la parte)
@@ -167,6 +168,8 @@ function doPost(e) {
       });
       // PDF de la reunión en el Drive (PdfReunion.js): armarlo ya, sin registrar (director o admin). Lento: sin el candado.
       case 'pdfReunion': { const r = buscar(); autorizar_(ig, r, b); return pdfDeReunion_(ig, r); }
+      // Imprimir desde el celular (v233): el PDF en A4, sin guardarlo (cualquiera que ve las canciones puede imprimirlas).
+      case 'pdfImprimir': return pdfAPedido_(ig, b);
       // Sesión (Sesiones.js): entrar con Google una vez → llave del motor; salir la borra; el Dueño ve y cierra las de otros.
       case 'entrar': { if (esLlave_(b.idToken)) throw apiError_('Para entrar hace falta Google.', 'cuenta');
         if (!b.idToken) throw apiError_('Esta acción necesita ingresar con Google.', 'cuenta');

@@ -406,7 +406,7 @@ function itemsPlanos_(ig, r) {
     let tt;
     try { tt = tonosTocados_(itemAlDia_(x, songs), songs); }
     catch (e) { tt = (x.tipo === 'medley' ? x.canciones : [x]).map(c => ({ id: c.id, quien: c.quien || x.quien, tonos: [x.tono] })); }
-    tt.forEach(t => out.push({ id: t.id, quien: t.quien, tono: t.tonos.filter(Boolean).join('→'), ref: 'reunión ' + r.id + '#' + (x.pid || '') }));
+    tt.forEach(t => out.push({ id: t.id, quien: t.quien, tono: t.tonos.filter(Boolean).join('→'), ref: 'reunión ' + r.id + '#' + (x.pid || ''), extra: x.extra }));
   });
   return out;
 }

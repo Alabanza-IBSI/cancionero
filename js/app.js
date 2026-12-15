@@ -1394,7 +1394,9 @@ function drawSheet(anim) {
     if (r) { P.modos[r.id] = view.mode; savePrefs(); } else replaceHash(`#/cancion/${s.id}/${view.mode}`);
     morphModo(() => drawSheet(), !mus);
   };
-  $('#pr').onclick = () => imprimir(hojaImpresa(item, mus, '', c ? difTeclado(shReu - shift) : 0), `${s.titulo} [${kd}]`, r ? encabezadoSes(r) : '');
+  $('#pr').onclick = () => { const dif = c ? difTeclado(shReu - shift) : 0;
+    imprimirCelu({ canciones: [item.tipo === 'medley' ? item : Object.assign({}, item, { id: s.id, tono: kd, extra: dif ? enTonos(dif) : '' })], nombre: `${s.titulo} [${kd}]` },
+      () => imprimir(hojaImpresa(item, mus, '', dif), `${s.titulo} [${kd}]`, r ? encabezadoSes(r) : '')); };
   if (vari) $$('[data-var]').forEach(b => b.onclick = () => hojaVariante(r, i, +b.dataset.var));
   if (puedeEd) {
     const modo = on => { view.editAc = on ? claveEd : null; const y = scrollY; drawSheet(); scrollTo(0, y); if (!on) $('#edm')?.focus({ preventScroll: true }); };
@@ -1918,8 +1920,9 @@ function openSes(r) {
     const mus = P.modos[r.id] === 'm';
     // Solo las canciones (v190, SPEC §0): las notas de la reunión no se imprimen nunca, con el ojito abierto o cerrado.
     // Las dinámicas de cada canción sí (son parte de la canción, van en hojaImpresa).
-    const hojas = r.canciones.filter(c => !esNota(c) && itemOk(c)).map(c => { const d = tonoPropio(r, c); return hojaImpresa(conDelta(c, d), mus, '', difTeclado(-d)); }).join('');
-    imprimir(hojas, encabezadoSes(r), encabezadoSes(r));
+    const its = r.canciones.filter(c => !esNota(c) && itemOk(c)).map(c => { const d = tonoPropio(r, c); return { it: conDelta(c, d), dif: difTeclado(-d) }; });
+    imprimirCelu({ canciones: its.map(({ it, dif }) => Object.assign({}, it, { extra: dif ? enTonos(dif) : '' })), fecha: r.fecha, nombre: r.nombre },
+      () => imprimir(its.map(({ it, dif }) => hojaImpresa(it, mus, '', dif)).join(''), encabezadoSes(r), encabezadoSes(r)));
   };
   $('#ojo') && ($('#ojo').onclick = () => { P.verNotas = P.verNotas === false; savePrefs(); const y = scrollY; openSes(r); scrollTo(0, y); $('#ojo')?.focus(); });
   $('#sm2').onclick = () => { P.modos[r.id] = P.modos[r.id] === 'm' ? 'c' : 'm'; savePrefs(); const y = scrollY; openSes(r); scrollTo(0, y); fundir($('.setlist'), 'k-in'); };
@@ -2001,6 +2004,24 @@ function limpiarImpresion() {
   const box = document.getElementById('print'); if (box) box.innerHTML = '';
   document.body.classList.remove('imprimiendo', 'pcopia');
   if (tituloPrevio !== null) { document.title = tituloPrevio; tituloPrevio = null; }
+}
+// Imprimir en el celular (v233): el diálogo de Chrome en Android arranca siempre en Carta (no respeta @page A4 ni recuerda
+// la elección), así que en el celular el motor arma el PDF en A4 (como el de la reunión) y se descarga. En la PC, el diálogo.
+// Si el motor no responde (o es el demo), el diálogo de siempre.
+const CELU = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let PDF_EN_CURSO = false;
+async function imprimirCelu(pedido, dialogo) {
+  if (!CELU || !ds.pdfImprimir || !navigator.onLine) return dialogo();
+  if (PDF_EN_CURSO) return; PDF_EN_CURSO = true;
+  const av = document.createElement('div'); av.className = 'impav'; av.setAttribute('role', 'status'); av.textContent = 'Preparando PDF…'; document.body.append(av);
+  try {
+    let r; try { r = await ds.pdfImprimir(pedido); } catch (e) { if (e.server || (e.code && e.code !== 'red')) throw e; r = await ds.pdfImprimir(pedido); }   // un reintento si se cortó
+    const bin = atob(r.pdf), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([u8], { type: 'application/pdf' }));
+    const a = document.createElement('a'); a.href = url; a.download = r.nombre; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (e) { console.warn('pdfImprimir', e); dialogo(); }
+  finally { av.remove(); PDF_EN_CURSO = false; }
 }
 function imprimir(html, titulo, arriba) {
   limpiarImpresion();
