@@ -184,6 +184,10 @@ input[type=search]::placeholder { color: var(--mute); }
 .escuchar:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 @media print { .escuchar { display: none; } }
 .songhead { display: flex; align-items: flex-start; gap: 16px; justify-content: space-between; margin: 2px 0 12px; }
+/* Corte de renglón (v242, SPEC §0): títulos balanceados y párrafos sin una palabra sola al final. Longhand text-wrap-style
+   para no tocar nowrap/pre; nunca dentro de la hoja de la canción (.lines) ni de la impresión (#print), ni en campos. */
+:is(h1, h2, h3, h4, .title, legend, dt):not(:is(.lines, #print) *) { text-wrap-style: balance; }
+:is(p, li, dd, small, figcaption, blockquote, label, .hint, .meta, .empty, .vacio-ini, .toast):not(:is(.lines, #print) *) { text-wrap-style: pretty; }
 .title { font: var(--w-title) var(--fs-title)/1.1 var(--f-title); margin: 4px 0 4px; letter-spacing: var(--ls-title); text-wrap: balance; }
 .meta { color: var(--mute); font-size: 14px; margin: 0 0 4px; }
 .meta b { color: var(--ink); font-weight: 600; }
@@ -526,7 +530,7 @@ button.stamp.volver .stamp-l { opacity: 1; white-space: nowrap; }
 .pc.swipe, .medsel li.swipe { position: relative; z-index: 2; box-shadow: inset -4px 0 0 var(--swipe); }
 /* v232: por encima de todo (barra de estado 19, navegación 20, hojas 31, vista 35, tilde 40); antes con z-index 10 quedaba
    detrás de la barra de estado de Ajustes. Colores del tema (antes var(--ink): casi blanco en los temas oscuros). */
-.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: calc(100% - 32px); padding: 10px 16px; border-radius: var(--r-btn); background: var(--card); color: var(--ink); border: 1px solid var(--line); font-size: 14px; z-index: 60; }
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); padding: 10px 16px; border-radius: var(--r-btn); background: var(--card); color: var(--ink); border: 1px solid var(--line); font-size: 14px; z-index: 60; }
 
 /* ---------- Transiciones entre pantallas ---------- */
 @keyframes in-fwd  { from { opacity: 0; transform: translateX(24px); } }
