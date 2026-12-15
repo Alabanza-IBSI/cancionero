@@ -55,6 +55,17 @@ Estado al 08-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibs
 ### Prototipos de diseño (07-12, en pausa)
 - Rama `prototipos-diseno` (también en GitHub): Atril, Vitral, Cuaderno, Atril v2 y App actual v2, con capturas; los generadores en `prototipos-diseno/generadores/`. Atril, Vitral y Cuaderno publicados en `cancionero-prueba/prototipos/`. No borrar: Lautaro los quiere retomar.
 
+### v230–v233 (15-12): probar en el celular (Lautaro)
+- **Cartel de versión nueva:** que aparezca encima de todo en Ajustes y en las demás pantallas, en tema oscuro.
+- **Actualizar:** con una versión esperando, el botón de Ajustes la instala.
+- **PDF A4 (v233, motor @123):** en Android, Imprimir canción y reunión: que la descarga arranque sola y el PDF abra en A4. iPhone sin probar. Probado solo con Android emulado (6,7–10,1 s).
+- **WhatsApp:** vista previa del link (og.png) al compartirlo.
+- **Alineación:** márgenes de v230 en el celular real.
+- **Tirón de ~120 ms** al cambiar de pantalla (medido con CPU ×4): ver si se nota.
+
+### Renglones de más de 375 px (sin decidir)
+15 de 193 canciones no entran ni con la letra mínima: al-que-es-digno, alabadle, cara-a-cara, con-mis-manos-levantadas-2, con-mis-manos-levantadas-simple-2, con-tu-sangre, digno-de-gloria, eres-mi-amigo-fiel, este-es-mi-deseo-andrea, for-the-lord-is-good, lavado, mi-vida-eres-tu, perfume-a-tus-pies, porque-bueno-es-dios, una-vez-3 (px de más en `referencia/pulido-visual-v230/INFORME.md`). Propuesta sin aprobar: aplicar `.lines.wrap` solo en esos renglones.
+
 ### Probar en el celular con cuentas reales (Lautaro)
 - **Editar = Cargar (v167):** en No me soltarás, ✎ → convertir "/Bsus2/ SOLO I" en Intro y "Guardar en el Word" (Dueño); lo mismo como Admin (aviso al Dueño) y como Usuario ("Sugerir cambio" con comentario, después aprobar en Revisiones). Ver a 375 y 412 px que el editor y el diálogo no quedan tapados por el teclado.
 - **Importar en segundo plano (v168):** tocar Importar, ir a otra pantalla y ver el aviso chico arriba (en los 3 temas, claro y oscuro) y el aviso al terminar; volver a Ajustes y ver los tiempos.
@@ -85,6 +96,9 @@ Estado al 08-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibs
 - Al volver a escribir el Word, 3 canciones cambian un detalle (Al que es digno, Dios de promesas, Tu proveerás): desde v144 la app avisa antes de guardar (SPEC §0). Se arregla corrigiendo esos 3 Word.
 - El link (YouTube/Spotify) de una carga no pasa a la canción aprobada (al aprobar, el Word guarda intérprete, tono original y BPM en datos-canciones; el link no).
 - "Pegar todo" vs el conversor de Word, medido el 01-12 con los 302 Word de `D:\OneDrive\Songs`: 288 iguales y 14 distintas. Con una parte de más en Pegar todo: A ti me rindo [Eb], A ti me rindo [F], Alaba [G], Como en el cielo – Yeshua [G], Jesús en el centro [G], Mas allá de todo [Eb], Mi testimonio [B], No me soltarás [B], Nos unimos al cielo [G] (el Word no tiene títulos: 0 contra 1), Por su gracias y otras (TONO ORIGINAL), Socorro [D], Tu mirada + Temprano [F#], Yeshua [A]. Con una de menos: Suenen dulces himnos [G-Ab-A-Bb] (10 contra 9).
+
+- PDF a pedido (v233): no verificado que siempre se borre el Doc temporal en Mi unidad si la conversión falla a mitad.
+- Limpiar en PRUEBA: 2 PDF de prueba en Reuniones/Sábados (uno "S�bado") y `Datos/tmp-lectura.json`.
 
 ### Reglas
 - Un Word aprobado se corrige editándolo en el lugar (en el Drive o con Word sincronizado) y reimportando: mantiene su id y las reuniones lo siguen viendo. Subir otro archivo en su lugar, aunque tenga el mismo nombre, cuenta como otra canción (id nuevo); la vieja desaparece de las reuniones.
