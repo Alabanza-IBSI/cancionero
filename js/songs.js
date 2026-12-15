@@ -13,7 +13,7 @@ export function prepare(songs) {
     // como letra; se lee como acordes (misma regla que el conversor nuevo, motor/Convertir.js chordy_).
     s.lineas = (s.lineas || []).map(l => l.t === 'ly' && String(l.v).includes('/') && chordy(l.v) ? { t: 'ch', v: l.v } : l);
     s._lines = s.lineas.map(lineText).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
-    s._idx = norm(s.titulo + ' ' + s.interprete);
+    s._idx = norm(s.titulo + ' ' + (s.interprete || ''));
     s._ly = norm(s._lines.join(' '));
   });
   return songs;
@@ -187,13 +187,11 @@ export function summary(id, registro, reuniones, songById) {
 }
 
 /** Búsqueda por director, título/intérprete o frase de la letra. Ignora acentos y mayúsculas. */
-export function search(songs, q, perOf) {
+export function search(songs, q) {
   const w = norm(q).split(' ').filter(Boolean);
   if (!w.length) return songs.map(s => ({ s }));
   const out = [];
   songs.forEach(s => {
-    const per = perOf(s.id), pm = Object.keys(per).find(p => w.every(x => norm(p).includes(x)));
-    if (pm) { out.push({ s, who: 'Dirigió ' + pm + ' en ' + per[pm].t, rank: 0 }); return; }
     const inT = w.every(x => s._idx.includes(x)), inL = w.every(x => (s._idx + ' ' + s._ly).includes(x));
     if (!inT && !inL) return;
     let snip = '';

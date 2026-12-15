@@ -1095,6 +1095,8 @@ body[data-screen="cargar"] #app > .title { padding-right: 104px; }
   .tsheet .rel button[aria-pressed="true"], .tsheet .keys button[aria-pressed="true"], .tsheet .vars button[aria-pressed="true"], .k.up, .k.dn) {
   background-image: var(--grad); box-shadow: var(--brillo); }
 .fab { box-shadow: var(--brillo), var(--sh-lift); }
+/* Botones de acción de cada sección (+ Nueva reunión, + Cargar canción, Pegar, Corregir): misma sombra chica. */
+:is(#nw.primary, .cargarb, #cg-corr, #cg-pegarbtn) { box-shadow: var(--brillo), var(--sh-chica); }
 .next { background-image: var(--grad); box-shadow: var(--brillo), var(--sh-hero); }
 :is(.ctl button, .snav button, .mode button, .sheetend button, .vista-bot .neutro, .cargarb, .rvbtn, .seg button[aria-checked="true"]) { background-image: var(--grad); }
 :is(.tsheet, .pop, .snav, .tabbar, .vista-bar) { background-image: var(--grad); }

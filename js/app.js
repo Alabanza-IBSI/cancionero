@@ -288,14 +288,13 @@ const repLista = id => VERS[id] ? VERS[id][0].id : REP[id] ? REP[id].id : id;
 const porInterprete = V => [...V].sort((a, b) => (interp(songBy(a.id)) || a.nombre).localeCompare(interp(songBy(b.id)) || b.nombre, 'es', { sensitivity: 'base' })
   || a.nombre.localeCompare(b.nombre, 'es'));
 const buscar = q => { const vistos = new Set();
-  return [].concat(...search(SONGS.filter(s => !s.oculta), q, perOf).map(x => (VERS[x.s.id] || []).length > 1
+  return [].concat(...search(SONGS.filter(s => !s.oculta), q).map(x => (VERS[x.s.id] || []).length > 1
     ? porInterprete(VERS[x.s.id]).map(v => ({ ...x, s: songBy(v.id), ver: v.nombre }))
     : [repLista(x.s.id) !== x.s.id ? { ...x, s: songBy(repLista(x.s.id)) } : x]))
     .filter(x => !vistos.has(x.s.id) && vistos.add(x.s.id)); };
 // Versiones del mismo título o del mismo grupo (otro tono, otro archivo) comparten historial.
 const versiones = id => { const s = songBy(id); if (!s) return [id]; const t = s.titulo.toLowerCase();
   return [...new Set([...SONGS.filter(x => x.titulo.toLowerCase() === t).map(x => x.id), ...(GR[id] || [])])]; };
-const perOf = id => summary(versiones(id), REG, SES, songBy).per;
 // ===== INTERRUPTOR DE ANIMACIONES =====
 // false = ninguna animación en toda la app (cambios de pantalla, Cantante/Músico, transportar, hojas que suben,
 // botones que se achican). Con "reducir movimiento" en el teléfono pasa lo mismo aunque esté en true.
@@ -943,7 +942,7 @@ const verVolver = () => { const b = $('#volverf'); if (b) b.hidden = scrollY < 2
 addEventListener('scroll', verVolver, { passive: true });
 function songList() {
   setTabs('c');
-  app.innerHTML = `<h2 class="title">Canciones</h2><p class="cuenta">${buscar('').length} canciones</p><div class="searchbox">${ICON.search}<input type="search" id="q" placeholder="Buscar canción, frase o director" value="${esc(lastQ)}" aria-label="Buscar canciones" autocomplete="off"></div>
+  app.innerHTML = `<h2 class="title">Canciones</h2><p class="cuenta">${buscar('').length} canciones</p><div class="searchbox">${ICON.search}<input type="search" id="q" placeholder="${innerWidth < 400 ? 'Nombre, intérprete o frase' : 'Buscar por nombre, intérprete o frase'}" value="${esc(lastQ)}" aria-label="Buscar canciones" autocomplete="off"></div>
   ${DEMO ? '' : '<button type="button" class="cargarb" id="cg">+ Cargar canción</button>'}
   <ul class="list" id="res"></ul>
   <button type="button" class="fab arriba" id="arriba" aria-label="Volver arriba" title="Volver arriba" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>`;
@@ -957,7 +956,7 @@ function songList() {
     // Coinciden por nombre arriba; solo por letra abajo (rank 1), con una línea entre los dos grupos si hay de los dos.
     // v226: cada fila ya dibujada se reusa (mismo HTML = mismo nodo, se mueve); solo se arman las que cambian.
     const H = []; f.forEach((x, i) => { if (i && x.rank === 1 && f[i - 1].rank !== 1) H.push('<li class="sep-letra" role="separator"></li>'); H.push(songItem(x, 'data-id')); });
-    if (!H.length) H.push('<li class="empty">No hay canciones con ese nombre, frase ni director. Probá con otra palabra.</li>');
+    if (!H.length) H.push('<li class="empty">No hay canciones con ese nombre, intérprete ni frase. Probá con otra palabra.</li>');
     const viejas = new Map(); [...res.children].forEach(li => viejas.set(li._h, li));
     const t = document.createElement('template');
     res.replaceChildren(...H.map(h => { let li = viejas.get(h); if (li) { viejas.delete(h); return li; } t.innerHTML = h; li = t.content.firstElementChild; li._h = h; return li; }));
@@ -2276,7 +2275,7 @@ function editSes(r) {
       <label>Dirige${personSelect(`data-q="${i}"`, c.quien)}</label></div><p class="sugp" data-sp="${i}">${sugItem(c)}</p></li>`; }).join('');
   app.innerHTML = `${back()}<div class="edtit"><h2 class="title">Editar reunión</h2><button type="button" class="cfg" id="cfg" aria-haspopup="dialog" aria-label="Fecha, nombre y director" title="Fecha, nombre y director"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div><p class="meta">${esc(nombreSes(r))} · Dirige ${esc(r.director)}</p>${avisoFaltan(r)}
   <ol class="list">${rows || '<li class="empty">Agregá la primera canción con el buscador.</li>'}</ol>
-  <div class="form"><label>Agregar canción<input id="ad" type="search" autocomplete="off" placeholder="Buscar por nombre, frase o director"></label>
+  <div class="form"><label>Agregar canción<input id="ad" type="search" autocomplete="off" placeholder="Buscar por nombre, intérprete o frase"></label>
     <ul class="list sugg" id="sg"></ul>
     <div class="edr"><button type="button" id="mb" aria-expanded="false">Crear medley</button><button type="button" id="nn">+ Nota</button></div>
     <div class="medbox" id="mbx" hidden>
