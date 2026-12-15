@@ -533,11 +533,11 @@ button.stamp.volver .stamp-l { opacity: 1; white-space: nowrap; }
 @keyframes out-fwd { to   { opacity: 0; transform: translateX(-24px); } }
 @keyframes in-back { from { opacity: 0; transform: translateX(-24px); } }
 @keyframes out-back{ to   { opacity: 0; transform: translateX(24px); } }
-::view-transition-old(main) { animation: out-fwd .2s var(--ease-out) both; }
-::view-transition-new(main) { animation: in-fwd .26s var(--ease-out) both; }
+::view-transition-old(main) { animation: out-fwd .12s var(--ease-out) both; }
+::view-transition-new(main) { animation: in-fwd .15s var(--ease-out) both; }   /* v238: ~150 ms (antes .26s) */
 ::view-transition-group(main) { animation: none; }   /* sin estirar el tamaño: solo se mueven y funden las fotos */
-:root[data-dir="back"]::view-transition-old(main) { animation-duration: .18s; }
-:root[data-dir="back"]::view-transition-new(main) { animation-duration: .22s; }
+:root[data-dir="back"]::view-transition-old(main) { animation-duration: .11s; }
+:root[data-dir="back"]::view-transition-new(main) { animation-duration: .13s; }
 :root[data-dir="back"]::view-transition-old(main) { animation-name: out-back; }
 :root[data-dir="back"]::view-transition-new(main) { animation-name: in-back; }
 /* Abrir / volver / de costado (data-vt, js/app.js "Movimiento entre pantallas"): la pantalla entera es una sola imagen

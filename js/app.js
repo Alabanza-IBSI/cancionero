@@ -553,7 +553,8 @@ document.addEventListener('click', e => {
 // que las mueve la placa de video aunque el teléfono esté ocupado armando la pantalla. Nada de recortes, tamaños ni
 // sombras animadas. Ir: 0,28 s; volver: 0,22 s (más rápido). Una sola curva, sin rebote.
 const EASE = 'cubic-bezier(.32, .72, 0, 1)';
-const T = { abrir: 280, volver: 220, izq: 260, der: 220, modo: 220, fundido: 160,
+// v238: los cambios de pantalla (abrir, volver, izq, der) en ~150 ms; antes 280/220/260/220.
+const T = { abrir: 150, volver: 120, izq: 150, der: 120, modo: 220, fundido: 160,
   hoja: 260, hojaFuera: 200, velo: 260, veloFuera: 200, aviso: 220, avisoFuera: 160, fila: 240, filaFuera: 180, sello: 220, selloFuera: 160, resalta: 500 };
 let PREV = '';
 const SCROLLS = {};   // dónde estaba cada lista al abrir algo: al volver, la lista queda igual y la pantalla se achica hacia la fila
