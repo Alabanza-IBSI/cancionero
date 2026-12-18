@@ -48,7 +48,12 @@ export class ApiDataSource {
     }
   }
 
-  async _post(a, body, intento = 0) {
+  // v248: escrituras en vuelo (ds.vuelo): la recarga por versión nueva las espera y cerrar la pestaña pide confirmación.
+  async _post(a, body) {
+    const w = !SIN_CAMBIO.has(a); if (w) this.vuelo = (this.vuelo || 0) + 1;
+    try { return await this._post1(a, body, 0); } finally { if (w && !--this.vuelo) dispatchEvent(new Event('sin-vuelo')); }
+  }
+  async _post1(a, body, intento) {
     if (!intento && !SIN_CAMBIO.has(a)) this.escrituras++;
     if (!navigator.onLine) throw new ClaveError('Para guardar cambios hace falta conexión.', 'offline');
     if (this.vP) await this.vP;
@@ -59,9 +64,11 @@ export class ApiDataSource {
       j = await r.json();
     } catch (e) { throw new ClaveError('No se pudo conectar con el servidor. Probá de nuevo.', 'red'); }
     // La llave de sesión ya no vale (vencida o cerrada por el Dueño): la app cierra la sesión (js/app.js, 'sesion-cerrada').
+    // v248: lo que no es una respuesta del motor (vacía, una página de Google) nunca cuenta como hecho.
+    if (!j || typeof j !== 'object' || typeof j.ok !== 'boolean') throw new ClaveError('El servidor respondió algo inesperado: no se guardó nada. Probá de nuevo.', 'red');
     if (!j.ok && j.code === 'sesion') dispatchEvent(new Event('sesion-cerrada'));
     // v203: "ocupado" = el motor no consiguió el lock y no escribió nada; se reintenta solo (2 veces) antes de mostrarlo.
-    if (!j.ok && j.code === 'ocupado' && intento < 2) { await new Promise(ok => setTimeout(ok, 2000 + intento * 3000)); return this._post(a, body, intento + 1); }
+    if (!j.ok && j.code === 'ocupado' && intento < 2) { await new Promise(ok => setTimeout(ok, 2000 + intento * 3000)); return this._post1(a, body, intento + 1); }
     if (!j.ok) throw CLAVE_CODES.includes(j.code) ? new ClaveError(j.error, j.code) : Object.assign(new Error(j.error), { code: j.code });
     return j.data;
   }

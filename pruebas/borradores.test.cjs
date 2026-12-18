@@ -151,5 +151,31 @@ pedido('admin@x', 'rechazarCarga', { id: 'n-pub', motivo: 'no' });
 eq('publicar/rechazar de otros no borran borradores', ids(pedido('otro@x', 'misBorradores')), [X]);
 eq('sin cuenta → error de cuenta', JSON.parse(run(`doPost({ postData: { contents: '{"a":"misBorradores"}' } }).s`)).code, 'cuenta');
 
+// v248: registro de ediciones (Datos/ediciones.json): cada pedido de editar queda con su resultado, también si falla; sin el texto.
+{
+  const src = fs.readFileSync(M + 'Editar.js', 'utf8').replace(/\r/g, ''), i = src.indexOf('function registrarEdicion_(');
+  vm.runInContext(src.slice(i, src.indexOf('\n}\n', i) + 3), ctx);
+  run(`function editarCancion_(ig, t, rol, id, lineas) { if (id === 'mal') throw apiError_('No existe esa canción.', 'no-existe');
+    return rol === 'usuario' ? { guardada: false, sugerencia: 'g-1' } : { guardada: true, cancion: { id }, word: '2026-12-18T22:00:00.000Z' }; }`);
+  const r1 = pedido('duenio@x', 'editarCancion', { cancion: 'c1', lineas: [{ t: 'ly', v: 'secreto' }], pegado: 'texto secreto', v: 'v248' });
+  eq('editar: el motor confirma con la fecha del Word', [r1.guardada, r1.word], [true, '2026-12-18T22:00:00.000Z']);
+  pedido('u@x', 'editarCancion', { cancion: 'c1', lineas: [] });
+  const r3 = pedido('duenio@x', 'editarCancion', { cancion: 'mal', lineas: [], v: 'v248' });
+  eq('editar: canción que no existe → error', r3.code, 'no-existe');
+  eq('editar sin cuenta → error', JSON.parse(run(`doPost({ postData: { contents: '{"a":"editarCancion","cancion":"c1"}' } }).s`)).code, 'cuenta');
+  const R = JSON.parse(ctx.F['A/ediciones.json']).map(({ f, ...x }) => x);
+  eq('registro: las 4, la última primero, con resultado', R, [
+    { cancion: 'c1', email: '', rol: '', v: '', resultado: 'error', error: 'cuenta: Esta acción necesita ingresar con Google.' },
+    { cancion: 'mal', email: 'duenio@x', rol: 'duenio', v: 'v248', resultado: 'error', error: 'no-existe: No existe esa canción.' },
+    { cancion: 'c1', email: 'u@x', rol: 'usuario', v: '', resultado: 'sugerencia' },
+    { cancion: 'c1', email: 'duenio@x', rol: 'duenio', v: 'v248', resultado: 'word' }]);
+  eq('registro: sin el texto', /secreto/.test(ctx.F['A/ediciones.json']), false);
+  eq('registro: con fecha', JSON.parse(ctx.F['A/ediciones.json']).every(x => !isNaN(Date.parse(x.f))), true);
+  ctx.F['A/ediciones.json'] = JSON.stringify(Array.from({ length: 500 }, (_, k) => ({ f: '2026-01-01', cancion: 'x' + k })));
+  pedido('duenio@x', 'editarCancion', { cancion: 'c1', lineas: [] });
+  const R2 = JSON.parse(ctx.F['A/ediciones.json']);
+  eq('registro: tope de 500, se va la más vieja', [R2.length, R2[0].cancion, R2[499].cancion], [500, 'c1', 'x498']);
+}
+
 console.log(bad ? `borradores: ${bad} FALLAS, ${ok} ok` : `borradores: ok (${ok} comprobaciones)`);
 process.exit(bad ? 1 : 0);

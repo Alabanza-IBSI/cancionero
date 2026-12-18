@@ -140,6 +140,7 @@ function circuito(nombre, pegado, datos, rolAprueba) {
   // Corregir desde la canción y guardar sin cambios (Dueño).
   const C3 = cargaDe(cuadroDesdeCancion(s), s);
   const ed = pedido('editarCancion_', { email: 'duenio@x' }, 'duenio', id, app.armarCancion(C3).song.lineas, '', app.cargaParaMotor(C3).original);
+  eq(nombre + ': guardada, el motor confirma con la fecha del Word', [ed.guardada, !isNaN(Date.parse(ed.word))], [true, true]);   // v248
   s = cancion(id);
   eq(nombre + ': corregida y guardada, Corregir = lo pegado', cuadroDesdeCancion(s), pegado);
   eq(nombre + ': corregida, acordes por carácter', acordesDeLaCancion(s), esperado);

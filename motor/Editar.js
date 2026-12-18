@@ -93,6 +93,8 @@ function wordDeCancion_(ig, id) {
  * Lo lento (armar el .docx y subirlo) va SIN el candado general; los JSON del motor, con el candado (conLock_ es
  * reentrante: si quien llama ya lo tiene, se usa ese).
  */
+// v248: fecha del último Word escrito por guardarEnWord_ en este pedido (la app solo dice "Guardado" si la recibe).
+var WORD_UPD_ = 0;
 function guardarEnWord_(ig, id, lineas, nombreNuevo, pegado) {
   if (!ig.letrasId) throw apiError_('Falta configurar la carpeta "Letra y Acordes" de esta iglesia.', 'config');
   const w = wordDeCancion_(ig, id), { file, estado } = w, nombre = nombreNuevo || w.nombre, fid = file.getId();
@@ -109,7 +111,7 @@ function guardarEnWord_(ig, id, lineas, nombreNuevo, pegado) {
   let upd;
   try {
     const meta = medir_('word-subir', () => Drive.Files.update(nombre !== w.nombre ? { name: nombre } : {}, fid, docxDe_(texto, nombre, neg), { fields: 'id,modifiedTime', supportsAllDrives: true }));
-    upd = Date.parse(meta.modifiedTime) || Date.now();
+    upd = Date.parse(meta.modifiedTime) || Date.now(); WORD_UPD_ = upd;
   } catch (e) { throw apiError_('No se pudo guardar el Word: ' + (e && e.message || e), 'word'); }
   const sola = conLock_(() => medir_('word-datos', () => {
     const datos = datos_(ig), est = leerJson_(datos, 'import-estado.json', { archivos: {}, canciones: {} });
@@ -176,7 +178,7 @@ function editarCancion_(ig, t, rol, id, lineas, nota, pegado) {
   if (rol === 'duenio' || rol === 'admin') {
     const cancion = guardarEnWord_(ig, id, L, undefined, pegado);   // toma el candado solo para los JSON
     if (rol === 'admin') conLock_(() => agregarAviso_(ig, { quien: t.email, que: 'letra', cancion: id, titulo: s.titulo }));
-    return { guardada: true, cancion };
+    return { guardada: true, cancion, word: new Date(WORD_UPD_).toISOString() };
   }
   const S = sugerencias_(ig), hora = Date.now() - 3600000;
   if (S.filter(x => x.email === t.email && Date.parse(x.fecha) > hora).length >= LIM_SUG_.porHora) throw apiError_('Ya mandaste muchas sugerencias en la última hora. Probá más tarde.', 'limite');
@@ -186,6 +188,18 @@ function editarCancion_(ig, t, rol, id, lineas, nota, pegado) {
   if (pegado !== undefined) sg.pegado = pegado;
   conLock_(() => { const S2 = sugerencias_(ig); S2.unshift(sg); if (S2.length > 500) S2.length = 500; escribirJson_(datos_(ig), 'sugerencias.json', S2); });
   return { guardada: false, sugerencia: sg.id };
+}
+
+// v248: registro de cada edición recibida (Datos/ediciones.json, las últimas 500), sin el texto: cuándo, qué canción,
+// quién, con qué versión de la app y qué pasó. Si no se puede anotar (motor ocupado), la edición sigue igual.
+function registrarEdicion_(ig, b, t, rol, resultado, e) {
+  try {
+    const x = { f: new Date().toISOString(), cancion: String(b.cancion || '').slice(0, 80), email: t ? t.email : '', rol: rol || '',
+      v: typeof APP_V_ === 'string' ? APP_V_ : '', resultado };
+    if (e) x.error = (e.code ? e.code + ': ' : '') + String(e.message || e).slice(0, 200);
+    conLock_(() => { const L = leerJson_(datos_(ig), 'ediciones.json', []); L.unshift(x); if (L.length > 500) L.length = 500;
+      escribirJson_(datos_(ig), 'ediciones.json', L); });
+  } catch (x) {}
 }
 
 /** Sugerencias pendientes (Dueño y Administrador), con las líneas actuales para comparar. */

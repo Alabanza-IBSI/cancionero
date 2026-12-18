@@ -21,6 +21,10 @@ const DEMO = location.pathname.startsWith('/cancionero-prueba/') || qs.has('demo
 const ds = DEMO ? new LocalDataSource({ seedFn: demoSeed, novFn: demoNovedades }) : new ApiDataSource({ url: CONFIG.motor[CONFIG.entorno], iglesia: IGLESIA });
 // v247: cada pedido lleva la versión de la app ("v247"); el motor la anota en la sesión y Sesiones la muestra.
 if (!DEMO) ds.vP = versionApp().then(v => { ds.v = v; }, () => {});
+// v248: escrituras al motor en vuelo (ds.vuelo, apidatasource.js): la recarga por versión nueva las espera, y cerrar o
+// recargar la pestaña mientras tanto pide confirmación (también con guardados de reunión en la cola).
+const sinVuelo = () => ds.vuelo ? new Promise(ok => addEventListener('sin-vuelo', ok, { once: true })) : Promise.resolve();
+addEventListener('beforeunload', e => { if (ds.vuelo || pendientes) { e.preventDefault(); e.returnValue = ''; } });
 ds.yo = () => ADMIN?.token;   // fase 5: quien edita con la clave manda su sesión, así no se avisa a sí mismo
 
 // ---------- Estado ----------
@@ -1696,16 +1700,16 @@ function hojaParteW(s, k, inf, arr) {
 }
 /** Editar una canción con el editor de la carga: la canción pasa a texto como en los Word y se reconoce sola. */
 function editarConCarga(s) {
-  CORRIGE = { edita: s.id, datos: { titulo: s.titulo || '', interprete: s.interprete || '', tono: s.tono || '', bpm: s.bpm ? String(s.bpm) : '', link: '' },
+  CORRIGE = abrirCorrige({ edita: s.id, datos: { titulo: s.titulo || '', interprete: s.interprete || '', tono: s.tono || '', bpm: s.bpm ? String(s.bpm) : '', link: '' },
     partes: [], modo: 'm', forma: 'pegar', reconocido: false, deTexto: !!s.deTexto,
     // v245: cargada desde la app → el texto pegado tal cual (lo guarda el motor); si no, la canción pasada a texto.
-    pegado: typeof s.pegado === 'string' ? s.pegado : lineasATexto(s.lineas, c => c, l => l).replace(/^\s*\n+/, '').replace(/\s+$/, '') };
+    pegado: typeof s.pegado === 'string' ? s.pegado : lineasATexto(s.lineas, c => c, l => l).replace(/^\s*\n+/, '').replace(/\s+$/, '') });
   go('#/canciones/corregir');
 }
 /** Guardar en el Word (Dueño y Administrador; el Dueño recibe un aviso si fue un Administrador) o sugerir el cambio (Usuario). */
 function guardarEdicion(s) {
   const z = $('#edz'), adm = esAdmin(), n = Object.keys(view.edW).length, cw = cambiosAlGuardar(lineasConCambios(s, view.edW));
-  z.innerHTML = adm ? confirmHTML(`¿Guardar ${n === 1 ? 'el cambio' : `los ${n} cambios`} en el Word?${ADMIN.rol === 'admin' ? ' El dueño recibe un aviso.' : ''}${cw.length ? ' Ojo, el Word cambia además en: ' + cw.join(' ') : ''}`, 'Sí, guardar')
+  z.innerHTML = adm ? confirmHTML(`Todavía no se guardó nada. ¿Guardar ${n === 1 ? 'el cambio' : `los ${n} cambios`} en el Word?${ADMIN.rol === 'admin' ? ' El dueño recibe un aviso.' : ''}${cw.length ? ' Ojo, el Word cambia además en: ' + cw.join(' ') : ''}`, 'Sí, guardar')
     : `<div class="askf confirm" role="alertdialog" aria-label="Sugerir cambio"><p class="cq">Un administrador revisa tu sugerencia antes de cambiar la canción. ¿Querés agregar un comentario? (opcional)</p>
       <textarea id="sgn" rows="2" maxlength="300" placeholder="Por ejemplo: en el coro el acorde es Em"></textarea>
       <div class="cbtn"><button type="button" class="neutro" id="n">Cancelar</button><button type="button" class="primary" id="y">Sugerir cambio</button></div></div>`;
@@ -1716,8 +1720,8 @@ function guardarEdicion(s) {
     const bt = ev.target, t0 = bt.textContent; bt.disabled = true; bt.textContent = adm ? 'Guardando…' : 'Enviando…';
     try {
       const r = await ds.editarCancion(ADMIN.token, rid(s), lineasConCambios(s, view.edW), adm ? '' : ($('#sgn')?.value || ''), s.pegado !== undefined ? null : undefined);   // v245: ya no es lo pegado
-      view.editAc = null; view.edW = null;
-      if (r.guardada && r.cancion) { actualizarCancion(r.cancion); view.song = songBy(s.id) || s; toast('Guardado en el Word.'); }
+      const hecho = confirmada(r); view.editAc = null; view.edW = null;
+      if (hecho === 'word') { actualizarCancion(r.cancion); view.song = songBy(s.id) || s; toast('Guardado en el Word.'); }
       else toast('Sugerencia enviada. La revisa un administrador.');
       const y = scrollY; drawSheet(); scrollTo(0, y); listo();
     } catch (x) { bt.disabled = false; bt.textContent = t0; if (x.code === 'admin') setAdmin(null); err(x.message || 'No se pudo guardar.'); }
@@ -3172,8 +3176,8 @@ function revisiones() {
     $$('[data-ver]').forEach(b => b.onclick = () => { const s = songBy(b.dataset.ver); if (s) desdeRev(s.id); if (s) go('#/cancion/' + s.id); else err('Esa canción todavía no está en la lista: actualizá y probá de nuevo.'); });
     $$('[data-cor]').forEach(b => b.onclick = () => {
       const c = carga(b.dataset.cor), d = c.datos || {};
-      CORRIGE = { revisa: c.id, datos: { titulo: d.titulo || '', interprete: d.interprete || '', tono: d.tono || '', bpm: d.bpm ? String(d.bpm) : '', link: d.link || '' },
-        partes: [], modo: 'm', forma: 'pegar', pegado: c.original || c.texto || '', reconocido: false };   // v245: lo pegado, tal cual
+      CORRIGE = abrirCorrige({ revisa: c.id, datos: { titulo: d.titulo || '', interprete: d.interprete || '', tono: d.tono || '', bpm: d.bpm ? String(d.bpm) : '', link: d.link || '' },
+        partes: [], modo: 'm', forma: 'pegar', pegado: c.original || c.texto || '', reconocido: false });   // v245: lo pegado, tal cual
       go('#/ajustes/revisiones/corregir');
     });
     $$('[data-apr]').forEach(b => b.onclick = async () => {
@@ -3412,7 +3416,28 @@ let QUITADO = [], CAPO = null;
 const cargaNueva = () => ({ datos: { titulo: '', interprete: '', tono: '', bpm: '', link: '' }, partes: [], modo: 'm', forma: 'pegar', pegado: '', reconocido: false });
 let CARGA_LOCAL = null;
 const leerCarga = () => { if (CORRIGE) return CORRIGE; if (CARGA_LOCAL) return CARGA_LOCAL; try { CARGA_LOCAL = JSON.parse(localStorage.getItem(CARGA_KEY)); } catch (e) {} if (!CARGA_LOCAL || !Array.isArray(CARGA_LOCAL.partes)) CARGA_LOCAL = cargaNueva(); return CARGA_LOCAL; };
-const guardarCarga = () => { if (CORRIGE && location.hash.includes('/corregir')) return; try { localStorage.setItem(CARGA_KEY, JSON.stringify(CARGA_LOCAL)); } catch (e) {} };
+const guardarCarga = () => { if (CORRIGE && location.hash.includes('/corregir')) return guardarCorrige(); try { localStorage.setItem(CARGA_KEY, JSON.stringify(CARGA_LOCAL)); } catch (e) {} };
+// v248: Corregir con cambios sin guardar queda como borrador en este navegador (uno por canción o por carga en revisión)
+// hasta que el motor confirma el guardado. Al volver a abrir Corregir: "Tenés cambios sin guardar de HH:MM".
+const CORR_K = C => 'cancionero.corrige.' + (C.edita || 'r-' + C.revisa);
+const firmaCorr = C => JSON.stringify([C.datos, C.reconocido ? C.partes.map(p => [p.tipo, p.nombre, p.texto, p.rep || 1, p.mod || '', p.de || '']) : C.pegado]);
+function abrirCorrige(C) {
+  C.firma0 = firmaCorr(C);
+  try { const b = JSON.parse(localStorage.getItem(CORR_K(C))); if (b && b.C && firmaCorr(b.C) !== C.firma0) C.pendiente = b; } catch (e) {}
+  return C;
+}
+function guardarCorrige() {
+  const C = CORRIGE; if (!C || !C.firma0) return;
+  try { if (firmaCorr(C) !== C.firma0) { const { pendiente, firma0, ...c } = C; localStorage.setItem(CORR_K(C), JSON.stringify({ f: Date.now(), C: c })); }
+    else if (!C.pendiente) localStorage.removeItem(CORR_K(C)); } catch (e) {}
+}
+const borrarCorrige = C => { try { localStorage.removeItem(CORR_K(C)); } catch (e) {} };
+// v248: "Guardado" solo si el motor confirma que escribió el Word (word: la fecha del Word nuevo) o dejó la sugerencia.
+function confirmada(r) {
+  if (r && r.guardada === true && r.cancion && r.word) return 'word';
+  if (r && r.guardada === false && r.sugerencia) return 'sugerencia';
+  throw new Error('El motor no confirmó el guardado: no se guardó nada. Probá de nuevo.');
+}
 // ---------- Borradores (v243, SPEC §0) ----------
 // La carga a medio escribir sigue en el teléfono (CARGA_LOCAL); "Guardar como borrador" la guarda en la cuenta (motor):
 // solo la ve quien la cargó, desde cualquier dispositivo. C.borrador = id del borrador que se está editando.
@@ -3485,18 +3510,18 @@ function nombresPartes(L) {
 function guardarEditada(C, b, out) {
   const s = songBy(C.edita), adm = esAdmin(), lineas = armarCancion(C).song.lineas, cw = cambiosAlGuardar(lineas);
   if (!s) { out.innerHTML = '<p class="err">Esa canción ya no está en la lista.</p>'; return; }
-  out.innerHTML = adm ? confirmHTML(`¿Guardar los cambios en el Word?${ADMIN.rol === 'admin' ? ' El dueño recibe un aviso.' : ''}${cw.length ? ' Ojo, el Word cambia además en: ' + cw.join(' ') : ''}`, 'Sí, guardar')
+  out.innerHTML = adm ? confirmHTML(`Todavía no se guardó nada. ¿Guardar los cambios en el Word?${ADMIN.rol === 'admin' ? ' El dueño recibe un aviso.' : ''}${cw.length ? ' Ojo, el Word cambia además en: ' + cw.join(' ') : ''}`, 'Sí, guardar')
     : `<div class="askf confirm" role="alertdialog" aria-label="Sugerir cambio"><p class="cq">Un administrador revisa tu sugerencia antes de cambiar la canción. ¿Querés agregar un comentario? (opcional)</p>
       <textarea id="sgn" rows="2" maxlength="300" placeholder="Por ejemplo: la intro es /Bsus2/"></textarea>
       <div class="cbtn"><button type="button" class="neutro" id="n">Cancelar</button><button type="button" class="primary" id="y">Sugerir cambio</button></div></div>`;
-  abrirAviso(out);
+  abrirAviso(out); out.firstElementChild?.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });   // v248: a la vista
   out.querySelector('#n').onclick = () => cerrarAviso(out);
   out.querySelector('#y').onclick = async ev => {
     const bt = ev.target, t0 = bt.textContent; bt.disabled = b.disabled = true; bt.textContent = adm ? 'Guardando…' : 'Enviando…';
     try {
       const r = await ds.editarCancion(ADMIN.token, rid(s), lineas, adm ? '' : (out.querySelector('#sgn')?.value || ''), s.pegado !== undefined ? cargaParaMotor(C).original : undefined);
-      CORRIGE = null;
-      if (r.guardada && r.cancion) { actualizarCancion(r.cancion); toast('Guardado en el Word.'); } else toast('Sugerencia enviada. La revisa un administrador.');
+      const hecho = confirmada(r); borrarCorrige(C); CORRIGE = null;
+      if (hecho === 'word') { actualizarCancion(r.cancion); toast('Guardado en el Word.'); } else toast('Sugerencia enviada. La revisa un administrador.');
       go('#/cancion/' + encodeURIComponent(s.id));
     } catch (x) { bt.disabled = b.disabled = false; bt.textContent = t0; if (x.code === 'admin') setAdmin(null);
       out.insertAdjacentHTML('beforeend', `<p class="err" role="alert">${esc(x.message || 'No se pudo guardar.')}</p>`); }
@@ -3586,9 +3611,17 @@ function cargar() {
   const rev = /corregir/.test(location.hash) && CORRIGE;
   if (!rev) CORRIGE = null;
   const C = leerCarga(), d = C.datos, edita = rev && C.edita, adm = esAdmin();
+  // v248: el borrador de Corregir que quedó sin guardar (abrirCorrige): recuperarlo tal cual o descartarlo.
+  if (rev && C.pendiente) setTimeout(() => {
+    const r = $('#cg-recu'), x = $('#cg-desc'); if (!r) return;
+    r.onclick = () => { const f0 = C.firma0; CORRIGE = Object.assign(C.pendiente.C, { firma0: f0 }); cargar(); };
+    x.onclick = () => { borrarCorrige(C); delete C.pendiente; cargar(); };
+  });
   const PUB = edita ? (adm ? 'Guardar en el Word' : 'Sugerir cambio') : rev ? 'Guardar y aprobar' : 'Publicar';
   app.innerHTML = `${edita ? back('#/cancion/' + encodeURIComponent(C.edita)) : back()}<h2 class="title">${edita ? 'Editar canción' : rev ? 'Corregir canción cargada' : 'Cargar canción'}</h2>
     <div class="cgundo" role="toolbar" aria-label="Deshacer y rehacer"><button type="button" id="cg-und" aria-label="Deshacer" title="Deshacer (Ctrl+Z)" disabled>↶</button><button type="button" id="cg-reh" aria-label="Rehacer" title="Rehacer (Ctrl+Y)" disabled>↷</button></div>
+    ${rev && C.pendiente ? `<div class="askf confirm cgpend" role="alert"><p class="cq">Tenés cambios sin guardar de ${esc(fechaHora(new Date(C.pendiente.f).toISOString()))}.</p>
+      <div class="cbtn"><button type="button" class="neutro" id="cg-desc">Descartar</button><button type="button" class="primary" id="cg-recu">Recuperar</button></div></div>` : ''}
     ${edita ? `<p class="hint">Cambiá lo que haga falta: partes, nombres, orden, letra y acordes. Tocá “${PUB}” al final; no cambia nada hasta entonces.</p>`
       : rev ? '<p class="hint">Corregí lo que haga falta y tocá “Guardar y aprobar”. No cambia nada hasta entonces.</p>' : '<p class="cgintro">Cargala con ganas y sin apuro: revisá que la letra, los acordes y las partes queden bien antes de publicar. Una canción bien cargada le ahorra trabajo a todo el equipo y es parte del crecimiento del ministerio.</p>'}
     <form class="form cgdat" id="cgf" novalidate autocomplete="off"${edita ? ' hidden' : ''}>
@@ -3904,7 +3937,7 @@ function cargar() {
     if (rev) {
       b.disabled = true; b.textContent = 'Guardando…'; out.innerHTML = '';
       try { const m = cargaParaMotor(C); const r = await ds.aprobarCarga(ADMIN.token, C.revisa, { datos: { ...d }, texto: m.texto, original: m.original, lineas: m.lineas });
-        actualizarCancion(r.cancion); CORRIGE = null; REV_AT = 0; toast(r.word ? 'Corregida y aprobada. Word: ' + r.word : 'Corregida y aprobada.'); go('#/ajustes/revisiones'); }
+        actualizarCancion(r.cancion); borrarCorrige(C); CORRIGE = null; REV_AT = 0; toast(r.word ? 'Corregida y aprobada. Word: ' + r.word : 'Corregida y aprobada.'); go('#/ajustes/revisiones'); }
       catch (x) { b.disabled = false; b.textContent = 'Guardar y aprobar'; if (x.code === 'admin') { setAdmin(null); } out.innerHTML = `<p class="err">${esc(x.message)}</p>`; }
       return;
     }
@@ -4306,7 +4339,7 @@ if (ds.info) {
     let pedida = false;
     navigator.serviceWorker.addEventListener('controllerchange', async () => {
       if (!pedida) return; pedida = false;
-      await colaGuardar;
+      await colaGuardar; await sinVuelo();   // v248: también lo que se está mandando (Guardando…, publicar, borradores, datos)
       location.reload();
     });
     const avisarNueva = w => { VER_NUEVA = () => avisarNueva(w);

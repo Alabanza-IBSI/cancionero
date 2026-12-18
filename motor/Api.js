@@ -216,8 +216,11 @@ function doPost(e) {
       case 'descartarPedido': { const e = verificarAdmin_(ig, b.idToken); return conLock_(() => descartarPedido_(ig, String(b.pid || ''), e)); }
       case 'revisiones': verificarAdmin_(ig, b.idToken); return { cargas: conNombres_(ig, revisiones_(ig)), pedidos: conNombres_(ig, pedidos_(ig).filter(p => !p.resuelto), 'quien'), sugerencias: conNombres_(ig, sugerenciasPendientes_(ig)) };
       // Editar la letra y los acordes desde la lista (02-12-2026): Dueño y Administrador, al Word; Usuario, sugerencia.
-      case 'editarCancion': { const t = verificarCuenta_(b.idToken), rol = rolDe_(ig, t.email);
-        return editarCancion_(ig, t, rol, String(b.cancion || ''), b.lineas, b.nota, b.pegado); }   // v204: el candado, solo en lo que escribe JSON
+      case 'editarCancion': { let t = null, rol = '';   // v248: cada pedido queda en Datos/ediciones.json con su resultado
+        try { t = verificarCuenta_(b.idToken); rol = rolDe_(ig, t.email);
+          const r = editarCancion_(ig, t, rol, String(b.cancion || ''), b.lineas, b.nota, b.pegado);
+          registrarEdicion_(ig, b, t, rol, r.guardada ? 'word' : 'sugerencia'); return r; }
+        catch (e) { registrarEdicion_(ig, b, t, rol, 'error', e); throw e; } }   // v204: el candado, solo en lo que escribe JSON
       case 'renombrarCancion': { const t = verificarCuenta_(b.idToken), rol = rolDe_(ig, t.email);
         if (rol !== 'duenio' && rol !== 'admin') throw apiError_('Solo el dueño o un administrador pueden cambiar el nombre.', 'admin');
         return conLock_(() => renombrarCancion_(ig, t.email, rol, String(b.cancion || ''), b.nombre)); }
