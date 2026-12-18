@@ -819,7 +819,7 @@ function pantalla() {
   const p = h.split('/').filter(Boolean);
   {
     if (!p.length || p[0] === 'inicio') return inicio();
-    if (p[0] === 'canciones') return p[1] === 'cargar' || (p[1] === 'corregir' && CORRIGE) ? cargar() : songList();
+    if (p[0] === 'canciones') return p[1] === 'cargar' || (p[1] === 'corregir' && CORRIGE) ? cargar() : p[1] === 'borradores' ? borradoresUI() : songList();
     if (p[0] === 'ajustes' && p[1] === 'usuarios') return usuarios();
     if (p[0] === 'ajustes' && (p[1] === 'sesiones' || p[1] === 'dispositivos')) return pantallaSesiones(p[1] === 'dispositivos');
     if (p[0] === 'ajustes') return p[1] !== 'revisiones' ? settings() : p[2] === 'corregir' && CORRIGE ? cargar() : revisiones();
@@ -946,6 +946,7 @@ function songList() {
   setTabs('c');
   app.innerHTML = `<h2 class="title">Canciones</h2><p class="cuenta">${buscar('').length} canciones</p><div class="searchbox">${ICON.search}<input type="search" id="q" placeholder="${innerWidth < 400 ? 'Nombre, intérprete o frase' : 'Buscar por nombre, intérprete o frase'}" value="${esc(lastQ)}" aria-label="Buscar canciones" autocomplete="off"></div>
   ${DEMO ? '' : '<button type="button" class="cargarb" id="cg">+ Cargar canción</button>'}
+  ${filaBorradores()}
   <ul class="list" id="res"></ul>
   <button type="button" class="fab arriba" id="arriba" aria-label="Volver arriba" title="Volver arriba" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>`;
   if ($('#cg')) $('#cg').onclick = () => go('#/canciones/cargar');
@@ -2765,13 +2766,14 @@ function datosCuenta(fuerza) {
   if (!ADMIN || !ds.cuenta) return Promise.reject(new Error('Sin sesión.'));
   if (!fuerza && CTA_P && Date.now() - CTA_T < 30000) return CTA_P;
   CTA_T = Date.now();
-  const p = CTA_P = ds.cuenta(ADMIN.token, ['revisiones', 'avisos', 'sesiones', 'notas']).then(x => {
+  const p = CTA_P = ds.cuenta(ADMIN.token, ['revisiones', 'avisos', 'sesiones', 'notas', 'borradores']).then(x => {
     if (!ADMIN) return x;
     x.rolCambio = ADMIN.rol !== x.rol;
     ADMIN.rol = x.rol; ADMIN.email = x.email || ADMIN.email; if (x.sid) ADMIN.sid = x.sid; if (x.perfil) ADMIN.nombre = x.perfil.nombre; guardarAdmin();
     CTA = { email: ADMIN.email, perfil: x.perfil, avisos: x.avisos, sesiones: x.sesiones }; guardarCta();
     // v237: las revisiones de la cuenta quedan guardadas para que Revisiones pendientes abra al instante (misma clave que alInstante).
     if (x.revisiones) try { localStorage.setItem('cancionero.v:revisiones:' + ADMIN.email, JSON.stringify(x.revisiones)); } catch (e) {}
+    if (x.borradores) ponerBorradores(x.borradores);
     if (x.revisiones) { const r = x.revisiones; REV_N = r.cargas.length + r.pedidos.length + (r.sugerencias || []).length; REV_AT = Date.now(); pintarNumerito();
       const b = $('#rvb'); if (b) b.innerHTML = `Revisiones pendientes${REV_N ? ` <span class="rvn">${REV_N}</span>` : ''}`; }
     return x;
@@ -2936,7 +2938,7 @@ function settings() {
     return; }
   const sesion = `<div class="sesion"><p class="hint">Ingresaste como <b>${esc(ADMIN.email)}</b> · ${esc(ROLES[ADMIN.rol] || ADMIN.rol)}</p><button type="button" id="out">Cerrar sesión</button>${ADMIN.llave ? `<a class="misdisp" href="#/ajustes/dispositivos">Mis dispositivos${misSes() ? ` (${misSes().length})` : ''}</a>` : ''}</div>`;
   if (!esAdmin()) {
-    box.innerHTML = '<div id="mpl"></div><h3 class="ctah">Mis canciones cargadas</h3><div id="mcs"><p class="hint">Cargando…</p></div>' + sesion;
+    box.innerHTML = '<div id="mpl"></div><h3 class="ctah">Mis canciones cargadas</h3>' + filaBorradores() + '<div id="mcs"><p class="hint">Cargando…</p></div>' + sesion;
     perfilUI(); misCargasUI(); misPedidosLinkUI();
     $('#out').onclick = () => { cerrarSesionMia(); settings(); };
     return;
@@ -2948,6 +2950,7 @@ function settings() {
     <button type="button" class="rvbtn" id="rvb">Revisiones pendientes${REV_N ? ` <span class="rvn">${REV_N}</span>` : ''}</button>
     ${ADMIN.rol === 'duenio' ? '<button type="button" class="rvbtn" id="usb">Usuarios</button>' : ''}
     ${ADMIN.rol === 'duenio' && ADMIN.llave ? '<button type="button" class="rvbtn" id="seb">Sesiones</button>' : ''}
+    ${filaBorradores()}
     <h3 class="ctah" id="avh">Avisos</h3><div id="avs"><p class="hint">Cargando…</p></div>
     ${sesion}`;
   perfilUI();
@@ -3398,9 +3401,50 @@ const TIPOS_PARTE = ['Intro', 'Estrofa', 'Precoro', 'Coro', 'Puente', 'Inter', '
 // Lo último que sacó el limpiador al reconocer ("Saqué N renglones") y el capo, si la página lo traía.
 let QUITADO = [], CAPO = null;
 const cargaNueva = () => ({ datos: { titulo: '', interprete: '', tono: '', bpm: '', link: '' }, partes: [], modo: 'm', forma: 'pegar', pegado: '', reconocido: false });
-let BORRADOR = null;
-const leerCarga = () => { if (CORRIGE) return CORRIGE; if (BORRADOR) return BORRADOR; try { BORRADOR = JSON.parse(localStorage.getItem(CARGA_KEY)); } catch (e) {} if (!BORRADOR || !Array.isArray(BORRADOR.partes)) BORRADOR = cargaNueva(); return BORRADOR; };
-const guardarCarga = () => { if (CORRIGE && location.hash.includes('/corregir')) return; try { localStorage.setItem(CARGA_KEY, JSON.stringify(BORRADOR)); } catch (e) {} };
+let CARGA_LOCAL = null;
+const leerCarga = () => { if (CORRIGE) return CORRIGE; if (CARGA_LOCAL) return CARGA_LOCAL; try { CARGA_LOCAL = JSON.parse(localStorage.getItem(CARGA_KEY)); } catch (e) {} if (!CARGA_LOCAL || !Array.isArray(CARGA_LOCAL.partes)) CARGA_LOCAL = cargaNueva(); return CARGA_LOCAL; };
+const guardarCarga = () => { if (CORRIGE && location.hash.includes('/corregir')) return; try { localStorage.setItem(CARGA_KEY, JSON.stringify(CARGA_LOCAL)); } catch (e) {} };
+// ---------- Borradores (v243, SPEC §0) ----------
+// La carga a medio escribir sigue en el teléfono (CARGA_LOCAL); "Guardar como borrador" la guarda en la cuenta (motor):
+// solo la ve quien la cargó, desde cualquier dispositivo. C.borrador = id del borrador que se está editando.
+const misBorradoresGuardados = () => { try { return JSON.parse(localStorage.getItem('cancionero.v:borradores:' + (ADMIN ? ADMIN.email : ''))) || []; } catch (e) { return []; } };
+function ponerBorradores(L) {
+  if (!ADMIN) return;
+  try { localStorage.setItem('cancionero.v:borradores:' + ADMIN.email, JSON.stringify(L)); } catch (e) {}
+  document.querySelectorAll('.borrs').forEach(a => { const f = document.createElement('div'); f.innerHTML = filaBorradores(); a.replaceWith(...f.childNodes); });
+}
+/** Fila "Borradores (N)": solo con sesión y si hay alguno. */
+const filaBorradores = () => { const n = DEMO || !ADMIN ? 0 : misBorradoresGuardados().length;
+  return `<a class="borrs" href="#/canciones/borradores"${n ? '' : ' hidden'}><span>Borradores</span><span class="borrn">${n}</span></a>`; };
+/** Lo que se manda al motor: datos, texto y el estado del editor para seguir editándolo en otro dispositivo. */
+function cargaParaMotor(C) {
+  const { borrador, _tonoOk, ...app } = C;
+  const original = C.forma === 'pegar' && C.reconocido && (C.pegado || '').trim() ? C.pegado : textoCanonico(C);
+  return { id: borrador, datos: { ...C.datos }, original, texto: textoCanonico(C), app };
+}
+function borradoresUI() {
+  setTabs(null); document.body.dataset.screen = 'borradores';
+  if (DEMO || !ADMIN) { go('#/canciones'); return; }
+  app.innerHTML = `${back('#/canciones')}<h2 class="title">Borradores</h2><p class="hint">Solo los ves vos, desde cualquier dispositivo con tu cuenta. Nadie más los ve hasta que los publiques.</p>
+    <ul class="list ctas" id="bl"></ul><p class="err" id="ble" role="alert"></p>`;
+  const pintar = L => { const ul = $('#bl'); if (!ul) return;
+    ul.innerHTML = L.length ? L.map(x => `<li><button type="button" class="borrb" data-b="${esc(x.id)}"><b>${esc(x.titulo)}</b><small>${x.interprete ? esc(x.interprete) + ' · ' : ''}guardado ${esc(fechaHora(x.fecha))}</small></button></li>`).join('')
+      : '<li class="hint">No tenés borradores.</li>';
+    ul.querySelectorAll('[data-b]').forEach(b => b.onclick = () => abrirBorrador(b.dataset.b, b)); };
+  alInstante('borradores', () => ds.misBorradores(ADMIN.token), pintar, x => { const e = $('#ble'); if (e) e.textContent = x.message; });
+}
+async function abrirBorrador(id, b) {
+  const L = CARGA_LOCAL || leerCarga(), e = $('#ble');
+  const sinGuardar = !L.borrador && (L.partes.length || String(L.pegado || '').trim());
+  if (sinGuardar && !confirm('Tenés una carga a medio escribir en este teléfono. ¿Reemplazarla por el borrador?')) return;
+  b.disabled = true;
+  try {
+    const x = await ds.misBorradores(ADMIN.token, id);
+    CARGA_LOCAL = Object.assign(cargaNueva(), x.app || { datos: { ...cargaNueva().datos, ...x.datos, bpm: x.datos.bpm ? String(x.datos.bpm) : '' }, pegado: x.original || x.texto }, { borrador: x.id });
+    guardarCarga(); go('#/canciones/cargar');
+  } catch (x) { b.disabled = false; if (e) e.textContent = x.message;
+    if (x.code === 'no-existe') ponerBorradores(misBorradoresGuardados().filter(y => y.id !== id)); }
+}
 const idParte = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 
 /** Nombre de cada parte: numeración automática por tipo (Estrofa 1, Estrofa 2) si hay más de una; las repetidas, el de su original. */
@@ -3550,10 +3594,11 @@ function cargar() {
     <div class="seg" role="radiogroup" aria-label="Vista previa">${[['m', 'Músico'], ['c', 'Cantante']].map(([v, t]) => `<button type="button" role="radio" data-cgm="${v}" aria-checked="${C.modo === v}">${t}</button>`).join('')}</div>
     <div class="cgpv" id="cg-pv"></div>
     <details class="cgav" id="cg-avd" hidden><summary id="cg-avs"></summary><ul class="acav" id="cg-av"></ul></details>
-    <div class="cgfin"><button type="button" class="primary" id="cg-pub">${PUB}</button>
-      ${rev ? '' : `<p class="hint">Se ve al instante en la app con la marca “Nueva · sin revisar”, hasta que la revise un administrador. Mientras no la publiques, queda guardada en este teléfono.</p>`}
+    <div class="cgfin"><div class="cgpubs"><button type="button" class="primary" id="cg-pub">${PUB}</button>${rev ? '' : `<button type="button" id="cg-bor">${C.borrador ? 'Guardar borrador' : 'Guardar como borrador'}</button>`}</div>
+      ${rev ? '' : C.borrador ? `<p class="hint">Borrador: solo lo ves vos, desde cualquier dispositivo con tu cuenta. ${adm ? 'Al publicarla queda aprobada y se crea el Word en “Letra y Acordes”.' : 'Al publicarla se ve con la marca “Nueva · sin revisar”, hasta que la revise un administrador.'}</p>`
+        : `<p class="hint">Se ve al instante en la app con la marca “Nueva · sin revisar”, hasta que la revise un administrador. Mientras no la publiques, queda guardada en este teléfono; con “Guardar como borrador”, en tu cuenta (solo la ves vos).</p>`}
       <div id="cg-pres" role="status"></div>
-      ${rev ? '' : '<div class="cgfinb"><button type="button" class="cgborrar" id="cg-del">Empezar de nuevo</button><button type="button" class="cgborrar" id="cg-can">Cancelar</button></div>'}</div>`;
+      ${rev ? '' : `<div class="cgfinb">${C.borrador ? '<button type="button" class="cgborrar" id="cg-bdel">Borrar borrador</button>' : '<button type="button" class="cgborrar" id="cg-del">Empezar de nuevo</button>'}<button type="button" class="cgborrar" id="cg-can">Cancelar</button></div>`}</div>`;
 
   const datos = () => { ['titulo', 'interprete', 'tono', 'bpm', 'link'].forEach(k => { d[k] = $('#cg-' + k).value; }); };
   // Nombre que ya existe: "¿Es otra versión?" (regla de versiones, SPEC §0: versión distinta solo con otro intérprete o
@@ -3653,17 +3698,24 @@ function cargar() {
   if ($('#cg-del')) $('#cg-del').onclick = () => {
     const a = document.createElement('div'); a.className = 'cgask'; $('.cgfin').append(a);
     a.innerHTML = confirmHTML('¿Borrar todo lo que armaste y empezar de nuevo?', 'Sí, borrar', true); abrirAviso(a);
-    a.querySelector('#y').onclick = () => { BORRADOR = cargaNueva(); guardarCarga(); cargar(); };
+    a.querySelector('#y').onclick = () => { CARGA_LOCAL = cargaNueva(); guardarCarga(); cargar(); };
     a.querySelector('#n').onclick = () => cerrarAviso(a);
   };
   // Cancelar (v132, pedido por Lautaro): borra todo lo armado y cierra la pantalla (volver atrás, en cambio, lo guarda).
   if ($('#cg-can')) $('#cg-can').onclick = () => {
-    datos(); const b = BORRADOR || {};   // sin nada escrito, cierra sin preguntar (v133)
+    datos(); const b = CARGA_LOCAL || {};   // sin nada escrito, cierra sin preguntar (v133)
+    if (C.borrador) {   // v243: el borrador queda en la cuenta como se guardó la última vez
+      const a = document.createElement('div'); a.className = 'cgask'; $('.cgfin').append(a);
+      a.innerHTML = confirmHTML('¿Salir? Lo que no guardaste se pierde; el borrador queda como lo guardaste la última vez.', 'Sí, salir'); abrirAviso(a);
+      a.querySelector('#y').onclick = () => { CARGA_LOCAL = cargaNueva(); guardarCarga(); go('#/canciones/borradores'); };
+      a.querySelector('#n').onclick = () => cerrarAviso(a);
+      return;
+    }
     const vacio = !Object.values(b.datos || {}).some(v => String(v || '').trim()) && !(b.partes || []).length && !String(b.pegado || '').trim();
-    if (vacio) { BORRADOR = cargaNueva(); guardarCarga(); go('#/canciones'); return; }
+    if (vacio) { CARGA_LOCAL = cargaNueva(); guardarCarga(); go('#/canciones'); return; }
     const a = document.createElement('div'); a.className = 'cgask'; $('.cgfin').append(a);
     a.innerHTML = confirmHTML('¿Cancelar la carga? Se borra todo lo que armaste.', 'Sí, cancelar', true); abrirAviso(a);
-    a.querySelector('#y').onclick = () => { BORRADOR = cargaNueva(); guardarCarga(); go('#/canciones'); };
+    a.querySelector('#y').onclick = () => { CARGA_LOCAL = cargaNueva(); guardarCarga(); go('#/canciones'); };
     a.querySelector('#n').onclick = () => cerrarAviso(a);
   };
   // ---- Pegar todo (fase 5): la canción entera → partes del armador (js/pegar.js, mismas reglas de títulos que el motor).
@@ -3765,6 +3817,35 @@ function cargar() {
   };
   // ---- Publicar (fase 6, SPEC §13.3): el motor convierte el texto con el formato de los Word y decide:
   // bien → publicada; sin acordes → solo letra; sin letra → guardada para el administrador (no se publica).
+  // Borrador (v243): guardado en la cuenta (motor), solo para quien lo cargó.
+  if ($('#cg-bor')) $('#cg-bor').onclick = async () => {
+    const b = $('#cg-bor'), out = $('#cg-pres'), t0 = b.textContent;
+    if (C.forma === 'pegar' && !C.reconocido && (C.pegado || '').trim()) reconocer();
+    if (!C.partes.length && !(C.pegado || '').trim()) { out.innerHTML = '<p class="err">No hay nada para guardar: pegá la canción o armá las partes.</p>'; return; }
+    if (!ADMIN || ADMIN.exp * 1000 < Date.now() + 60000) { setAdmin(null); cargar(); return; }
+    datos(); b.disabled = true; b.textContent = 'Guardando…'; out.innerHTML = '';
+    try {
+      const r = await ds.guardarBorrador(ADMIN.token, cargaParaMotor(C));
+      C.borrador = r.id; guardarCarga(); ponerBorradores([r, ...misBorradoresGuardados().filter(x => x.id !== r.id)]);
+      toast('Borrador guardado. Solo lo ves vos.');
+      const y = scrollY; cargar(); scrollTo(0, y);
+    } catch (x) {
+      b.disabled = false; b.textContent = t0;
+      if (x.code === 'cuenta' || x.code === 'admin') { setAdmin(null); cargar(); return; }
+      if (x.code === 'no-existe') { delete C.borrador; guardarCarga(); }   // lo borraron desde otro dispositivo: se guarda como uno nuevo
+      out.innerHTML = `<p class="err">${esc(x.message)}${x.code === 'no-existe' ? ' Tocá de nuevo para guardarlo como un borrador nuevo.' : ''}</p>`;
+    }
+  };
+  if ($('#cg-bdel')) $('#cg-bdel').onclick = () => {
+    const a = document.createElement('div'); a.className = 'cgask'; $('.cgfin').append(a);
+    a.innerHTML = confirmHTML('¿Borrar este borrador? No se puede deshacer.', 'Sí, borrar', true); abrirAviso(a);
+    a.querySelector('#n').onclick = () => cerrarAviso(a);
+    a.querySelector('#y').onclick = async ev => { ev.target.disabled = true;
+      try { await ds.borrarBorrador(ADMIN.token, C.borrador); }
+      catch (x) { if (x.code !== 'no-existe') { ev.target.disabled = false; a.insertAdjacentHTML('beforeend', `<p class="err" role="alert">${esc(x.message)}</p>`); return; } }
+      ponerBorradores(misBorradoresGuardados().filter(x => x.id !== C.borrador));
+      CARGA_LOCAL = cargaNueva(); guardarCarga(); toast('Borrador borrado.'); go('#/canciones/borradores'); };
+  };
   $('#cg-pub').onclick = async () => {
     const b = $('#cg-pub'), out = $('#cg-pres');
     if (C.forma === 'pegar' && !C.reconocido && (C.pegado || '').trim()) reconocer();
@@ -3804,8 +3885,10 @@ function cargar() {
     const original = C.forma === 'pegar' && C.reconocido && (C.pegado || '').trim() ? C.pegado : textoCanonico(C);
     b.disabled = true; b.textContent = 'Publicando…'; out.innerHTML = '';
     try {
-      const r = await ds.publicar(ADMIN.token, { datos: { ...d }, original, texto: textoCanonico(C) });
-      BORRADOR = cargaNueva(); guardarCarga();
+      const bid = C.borrador;
+      const r = bid ? await ds.publicarBorrador(ADMIN.token, { id: bid, ...cargaParaMotor(C) }) : await ds.publicar(ADMIN.token, { datos: { ...d }, original, texto: textoCanonico(C) });
+      if (bid) ponerBorradores(misBorradoresGuardados().filter(x => x.id !== bid));
+      CARGA_LOCAL = cargaNueva(); guardarCarga();
       if (r.cancion) { MIAS.push(r.id); guardarMias(); }
       if (r.estado === 'guardada') {
         app.innerHTML = `${back()}<h2 class="title">Cargar canción</h2><section class="adm"><p>No pudimos leer la letra de la canción, así que todavía no se publicó.</p><p class="hint">Tu intento quedó guardado y un administrador lo va a revisar.</p><button type="button" class="primary" id="cg-volver">Volver a Canciones</button></section>`;
@@ -3813,7 +3896,7 @@ function cargar() {
         return;
       }
       if (r.cancion) { ds.refresh && ds.refresh(); aplicar([...SONGS.filter(s => s.id !== r.cancion.id), r.cancion], REG, SES, PERS); }
-      toast(r.estado === 'solo-letra' ? 'Publicada solo con la letra: no se reconocieron los acordes.' : 'Publicada. Se ve como “Nueva · sin revisar”.');
+      toast(r.estado === 'aprobada' ? 'Publicada y aprobada. Word: ' + r.word : r.estado === 'solo-letra' ? 'Publicada solo con la letra: no se reconocieron los acordes.' : 'Publicada. Se ve como “Nueva · sin revisar”.');
       desdeRev(''); go('#/cancion/' + r.id);
     } catch (x) {
       b.disabled = false; b.textContent = 'Publicar';

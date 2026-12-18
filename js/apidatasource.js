@@ -9,7 +9,7 @@ const CLAVE_CODES = ['clave', 'bloqueo', 'formato', 'no-existe'];
 // Pedidos POST que no cambian canciones, reuniones, historial ni personas (v188): no cuentan como "escritura", así los
 // datos nuevos que llegan por detrás no se descartan (antes, a=cuenta al abrir con sesión hacía descartarlos siempre).
 const SIN_CAMBIO = new Set(['cuenta', 'miRol', 'perfil', 'guardarPerfil', 'sesiones', 'cerrarSesion', 'entrar', 'salir', 'verificarClave',
-  'revisiones', 'misCargas', 'cuentas', 'nombrarAdmin', 'avisos', 'avisosLeidos', 'pedidos', 'misPedidosLink', 'bandaOpciones', 'push', 'misNotas', 'pdfImprimir']);
+  'revisiones', 'misCargas', 'cuentas', 'nombrarAdmin', 'avisos', 'avisosLeidos', 'pedidos', 'misPedidosLink', 'bandaOpciones', 'push', 'misNotas', 'pdfImprimir', 'guardarBorrador', 'misBorradores', 'borrarBorrador']);
 const auth = c => c && typeof c === 'object' ? { idToken: c.idToken } : { clave: c };
 
 export class ApiDataSource {
@@ -170,6 +170,11 @@ export class ApiDataSource {
   /** Solo Dueño: marca o saca Administrador. Devuelve las cuentas. */
   nombrarAdmin(idToken, email, admin) { return this._post('nombrarAdmin', { idToken, email, admin }); }
   publicar(idToken, carga) { return this._post('publicar', { idToken, ...carga }); }
+  // Borradores (v243): solo los de esta cuenta (el motor responde "no existe" a cualquier otra).
+  guardarBorrador(idToken, carga) { return this._post('guardarBorrador', { idToken, ...carga }); }
+  misBorradores(idToken, id) { return this._post('misBorradores', { idToken, ...(id ? { id } : {}) }); }
+  borrarBorrador(idToken, id) { return this._post('borrarBorrador', { idToken, id }); }
+  publicarBorrador(idToken, carga) { return this._post('publicarBorrador', { idToken, ...carga }); }
   registrarUso(id, clave) { return this._post('registrarUso', { id, clave }); }
 
   info() { return this._pieza('info'); }

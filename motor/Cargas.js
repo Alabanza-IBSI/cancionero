@@ -9,11 +9,16 @@
 
 const LIM_CARGA_ = { bytes: 20000, porHora: 10, total: 500 };
 
-function cargas_(ig) {
+/** Las cargas SIN borradores: la única forma de leer cargas.json para mostrar, buscar o contar (v243). */
+function cargas_(ig) { return cargasTodas_(ig).filter(x => x.estado !== 'borrador'); }
+/** Todas, con los borradores: solo para escribir el archivo entero sin perderlos y para los borradores de cada cuenta. */
+function cargasTodas_(ig) {
   const k = ck_(ig, 'cargas');
   let c = cacheGet_(k); if (c) return c;
   c = leerJson_(datos_(ig), 'cargas.json', []); cachePut_(k, c); return c;
 }
+const datosCarga_ = d => { d = d || {}; const txt = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
+  return { titulo: txt(d.titulo, 120), interprete: txt(d.interprete, 80), tono: txt(d.tono, 12), bpm: Math.max(0, Math.min(400, Math.round(+d.bpm || 0))) || null, link: txt(d.link, 300) }; };
 /** Canciones de las cargas publicadas, para sumar al cancionero. */
 function cancionesCargadas_(ig) {
   // Las aprobadas con Word (fase 8) ya están en cancionero.json como cualquier Word importado.
@@ -47,17 +52,21 @@ function convertirCarga_(id, datos, texto) {
   return carga;
 }
 
+/** Límites al publicar (los borradores no cuentan, v243). */
+function limitesPublicar_(L, email) {
+  const P = L.filter(x => x.estado !== 'borrador'), hora = Date.now() - 3600000;
+  if (P.filter(x => x.email === email && Date.parse(x.fecha) > hora).length >= LIM_CARGA_.porHora)
+    throw apiError_('Ya cargaste muchas canciones en la última hora. Probá más tarde.', 'limite');
+  if (P.filter(x => SIN_REVISAR_.includes(x.estado)).length >= LIM_CARGA_.total) throw apiError_('Hay demasiadas canciones esperando revisión.', 'limite');
+}
 /** Publicar una carga. email/nombre: la cuenta verificada. Devuelve { id, estado, cancion? }. */
 function publicarCarga_(ig, email, nombre, b) {
   const original = String(b.original || ''), texto = String(b.texto || '');
   if (original.length > LIM_CARGA_.bytes || texto.length > LIM_CARGA_.bytes) throw apiError_('La canción es demasiado larga.', 'limite');
   if (!original.trim() && !texto.trim()) throw apiError_('No hay nada para publicar.', 'vacio');
-  const L = cargas_(ig).slice(), hora = Date.now() - 3600000;
-  if (L.filter(x => x.email === email && Date.parse(x.fecha) > hora).length >= LIM_CARGA_.porHora)
-    throw apiError_('Ya cargaste muchas canciones en la última hora. Probá más tarde.', 'limite');
-  if (L.filter(x => SIN_REVISAR_.includes(x.estado)).length >= LIM_CARGA_.total) throw apiError_('Hay demasiadas canciones esperando revisión.', 'limite');
-  const d = b.datos || {}, txt = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
-  const datos = { titulo: txt(d.titulo, 120), interprete: txt(d.interprete, 80), tono: txt(d.tono, 12), bpm: Math.max(0, Math.min(400, Math.round(+d.bpm || 0))) || null, link: txt(d.link, 300) };
+  const L = cargasTodas_(ig).slice();
+  limitesPublicar_(L, email);
+  const datos = datosCarga_(b.datos);
   const id = 'n-' + Utilities.getUuid().slice(0, 8);
   const carga = Object.assign({ id, email, nombre: nombre || '', fecha: new Date().toISOString(), datos, original, texto }, medir_('convertir', () => convertirCarga_(id, datos, texto)));
   L.unshift(carga);
@@ -80,32 +89,37 @@ function revisiones_(ig) {
 }
 
 function aprobarCarga_(ig, id, email, b) {
-  const L = cargas_(ig).slice(), c = L.find(x => x.id === id);
+  const L = cargasTodas_(ig).slice(), c = L.find(x => x.id === id);
   if (!c || !SIN_REVISAR_.includes(c.estado)) throw apiError_('Esa carga ya no está pendiente.', 'no-existe');
   if (b.texto != null) {
-    const texto = String(b.texto), d = b.datos || {}, txt = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
+    const texto = String(b.texto);
     if (texto.length > LIM_CARGA_.bytes) throw apiError_('La canción es demasiado larga.', 'limite');
-    const datos = { titulo: txt(d.titulo, 120), interprete: txt(d.interprete, 80), tono: txt(d.tono, 12), bpm: Math.max(0, Math.min(400, Math.round(+d.bpm || 0))) || null, link: txt(d.link, 300) };
+    const datos = datosCarga_(b.datos);
     const r = convertirCarga_(id, datos, texto);
     if (!r.song) throw apiError_(r.motivo || 'No se reconoció la letra.', 'formato');
     c.datos = datos; c.texto = texto; c.song = r.song; c.motivo = r.motivo || '';
   }
+  const cancion = aprobarYa_(ig, c, email);
+  escribirJson_(datos_(ig), 'cargas.json', L);
+  cacheDel_(ck_(ig, 'cargas'));
+  anotarNovedad_(ig, cancion && cancion.id || id, 'nueva');
+  return { id, cancion, word: c.word.nombre };
+}
+/** Aprobar la carga c (ya con canción): Word, fila en la planilla y estado. No escribe cargas.json (lo hace quien llama). */
+function aprobarYa_(ig, c, email) {
   if (!c.song) throw apiError_('No tiene letra: corregila antes de aprobarla.', 'formato');
   delete c.song.estado;
   // Fase 8: el Word en "Letra y Acordes" (Word.js). Si falla, no se aprueba (nada queda a medias).
   const cancion = wordDeCarga_(ig, c);
   // La app alimenta la planilla (05-12-2026, Planilla.js): fila nueva al final. Si falla, la canción queda aprobada igual y avisa al Dueño.
   if (ig.prueba) try { agregarFilaPlanilla_(ig, cancion, c.word); }
-    catch (e) { agregarAviso_(ig, { que: 'planilla', quien: email, cancion: id, titulo: cancion.titulo, campos: ['fila nueva'], error: String(e && e.message || e).slice(0, 200) }); }
+    catch (e) { agregarAviso_(ig, { que: 'planilla', quien: email, cancion: c.id, titulo: cancion.titulo, campos: ['fila nueva'], error: String(e && e.message || e).slice(0, 200) }); }
   c.estado = 'aprobada'; c.revision = { quien: email, fecha: new Date().toISOString() };
-  escribirJson_(datos_(ig), 'cargas.json', L);
-  cacheDel_(ck_(ig, 'cargas'));
-  anotarNovedad_(ig, cancion && cancion.id || id, 'nueva');
-  return { id, cancion, word: c.word.nombre };
+  return cancion;
 }
 
 function rechazarCarga_(ig, id, email, motivo) {
-  const L = cargas_(ig).slice(), c = L.find(x => x.id === id);
+  const L = cargasTodas_(ig).slice(), c = L.find(x => x.id === id);
   if (!c || !SIN_REVISAR_.includes(c.estado)) throw apiError_('Esa carga ya no está pendiente.', 'no-existe');
   c.estado = 'rechazada'; c.revision = { quien: email, fecha: new Date().toISOString(), motivo: String(motivo || '').trim().slice(0, 300) };
   escribirJson_(datos_(ig), 'cargas.json', L);
@@ -117,4 +131,82 @@ function rechazarCarga_(ig, id, email, motivo) {
 function misCargasDetalle_(ig, email) {
   return cargas_(ig).filter(x => x.email === email && x.estado !== 'borrada').slice(0, 50).map(x => ({ id: x.id,
     titulo: x.song ? x.song.titulo : (x.datos.titulo || 'Sin nombre'), estado: x.estado, fecha: x.fecha, rechazo: x.estado === 'rechazada' ? (x.revision.motivo || '') : '' }));
+}
+
+// ---- Borradores (v243, SPEC §0) ----
+// Una canción cargada y guardada sin publicar: estado 'borrador' en cargas.json, con el estado del editor de la app (app).
+// Solo la ve y la toca quien la cargó (mismo email): para cualquier otra cuenta, "no existe". cargas_() no los trae, así
+// que el cancionero, Revisiones, reuniones, borrar, cuentas, Avisos y Novedades no los ven. Sin Word ni fila en la planilla.
+// Publicar: Dueño o Administrador → se publica y se aprueba en un paso (si falla el Word, no cambia nada); Usuario → como
+// cualquier carga suya ("Nueva · sin revisar", a Revisiones). Hasta 20 por cuenta; no cuentan para los límites de publicar.
+const LIM_BORRADORES_ = 20, LIM_APP_ = 120000;
+function borradorDe_(L, id, email) {
+  const c = L.find(x => x.id === id && x.estado === 'borrador');
+  if (!c || c.email !== email) throw apiError_('No existe ese borrador.', 'no-existe');
+  return c;
+}
+/** Pone en c lo que manda la app (datos, texto, original y el estado del editor), con los mismos límites que publicar. */
+function llenarBorrador_(c, b) {
+  const original = String(b.original || ''), texto = String(b.texto || ''), app = b.app == null ? '' : JSON.stringify(b.app);
+  if (original.length > LIM_CARGA_.bytes || texto.length > LIM_CARGA_.bytes || app.length > LIM_APP_) throw apiError_('La canción es demasiado larga.', 'limite');
+  c.datos = datosCarga_(b.datos); c.original = original; c.texto = texto; c.app = app; c.editado = new Date().toISOString();
+}
+const resumenBorrador_ = x => ({ id: x.id, titulo: x.datos.titulo || 'Sin nombre', interprete: x.datos.interprete || '', fecha: x.editado || x.fecha });
+
+function guardarBorrador_(ig, email, nombre, b) {
+  const L = cargasTodas_(ig).slice(), id = String(b.id || '');
+  let c;
+  if (id) c = borradorDe_(L, id, email);
+  else {
+    if (L.filter(x => x.estado === 'borrador' && x.email === email).length >= LIM_BORRADORES_)
+      throw apiError_('Ya tenés ' + LIM_BORRADORES_ + ' borradores. Publicá o borrá alguno para guardar otro.', 'limite');
+    c = { id: 'n-' + Utilities.getUuid().slice(0, 8), estado: 'borrador', email, nombre: nombre || '', fecha: new Date().toISOString() };
+    L.unshift(c);
+  }
+  llenarBorrador_(c, b);
+  escribirJson_(datos_(ig), 'cargas.json', L);
+  cacheDel_(ck_(ig, 'cargas'));
+  return resumenBorrador_(c);
+}
+/** Los borradores de esta cuenta (resumen) o, con id, uno entero para seguir editándolo. */
+function misBorradores_(ig, email, id) {
+  const L = cargasTodas_(ig).filter(x => x.estado === 'borrador' && x.email === email);
+  if (!id) return L.map(resumenBorrador_);
+  const c = borradorDe_(L, id, email);
+  return Object.assign(resumenBorrador_(c), { datos: c.datos, texto: c.texto, original: c.original, app: c.app ? JSON.parse(c.app) : null });
+}
+function borrarBorrador_(ig, email, id) {
+  const L = cargasTodas_(ig), c = borradorDe_(L, String(id || ''), email);
+  escribirJson_(datos_(ig), 'cargas.json', L.filter(x => x !== c));
+  cacheDel_(ck_(ig, 'cargas'));
+  return { id: c.id };
+}
+/** Publicar un borrador (con lo último del editor, si lo manda). rol: el de quien publica, verificado. */
+function publicarBorrador_(ig, email, nombre, rol, b) {
+  const L = cargasTodas_(ig).slice(), i = L.indexOf(borradorDe_(L, String(b.id || ''), email));
+  // Se trabaja sobre una copia: si algo falla, el borrador queda como estaba.
+  const c = JSON.parse(JSON.stringify(L[i]));
+  if (b.texto != null || b.datos) llenarBorrador_(c, b);
+  if (!c.texto.trim() && !c.original.trim()) throw apiError_('No hay nada para publicar.', 'vacio');
+  const adm = rol === 'duenio' || rol === 'admin';
+  if (!adm) limitesPublicar_(L, email);
+  const conv = convertirCarga_(c.id, c.datos, c.texto);
+  const p = { id: c.id, email, nombre: nombre || c.nombre || '', fecha: new Date().toISOString(), datos: c.datos, original: c.original, texto: c.texto };
+  Object.assign(p, conv);
+  let cancion = p.song || null, word = '';
+  if (adm) {
+    if (!p.song) throw apiError_(p.motivo || 'No se reconoció la letra.', 'formato');
+    cancion = aprobarYa_(ig, p, email); word = p.word.nombre;
+  }
+  L[i] = p;
+  escribirJson_(datos_(ig), 'cargas.json', L);
+  cacheDel_(ck_(ig, 'cargas'));
+  if (adm) anotarNovedad_(ig, cancion && cancion.id || p.id, 'nueva');
+  return { id: p.id, estado: p.estado, motivo: p.motivo || '', cancion, word };
+}
+/** Una reunión no puede tener borradores (canciones sueltas ni dentro de un medley). */
+function sinBorradores_(ig, items) {
+  const B = {}; cargasTodas_(ig).forEach(x => { if (x.estado === 'borrador') B[x.id] = 1; });
+  (items || []).forEach(it => { const ids = it.tipo === 'medley' ? (it.canciones || []).map(c => c.id) : [it.id];
+    if (ids.some(i => B[i])) throw apiError_('Esa canción es un borrador: publicala antes de agregarla a una reunión.', 'borrador'); });
 }

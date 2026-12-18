@@ -684,6 +684,16 @@ svg .bk { fill: currentColor; stroke: none; }
 .cgfin { margin: 22px 0 40px; display: grid; gap: 10px; justify-items: start; }
 .cgfin .hint { margin: 0; }
 .cgfinb { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Borradores (v243): Publicar y Guardar borrador juntos; la fila "Borradores (N)" en Canciones y Ajustes; la lista. */
+.cgpubs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#cg-bor { min-height: 44px; padding: 0 16px; font-weight: 600; font-size: 15px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--card); color: var(--acc); }
+.borrs { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; margin: 10px 0 4px; padding: 0 14px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--card); color: var(--ink); font-weight: 600; text-decoration: none; justify-self: stretch; box-sizing: border-box; }
+.borrs[hidden] { display: none; }
+.borrn { min-width: 26px; padding: 2px 8px; border-radius: 999px; background: var(--acc-soft); color: var(--acc); font: 700 13px/1.4 var(--f-key); text-align: center; }
+.borrb { all: unset; box-sizing: border-box; display: grid; gap: 2px; width: 100%; padding: 12px 2px; cursor: pointer; }
+.borrb small { color: var(--mute); font-size: var(--fs-sm); }
+.borrb:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+#bl li + li { border-top: 1px solid var(--line); }
 .cgborrar { font-weight: 600; font-size: 14px; min-height: 40px; padding: 0 14px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--card); color: var(--danger); }
 .adm .fails { margin: 0; padding-left: 18px; font-size: 13px; color: var(--mute); }
 

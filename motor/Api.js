@@ -37,6 +37,8 @@
 //   a=borrarReunion  sin clave (idToken) solo el Dueño (SPEC §13.1)
 //   a=importar       { idToken }                         (admin)
 //   a=corregir       { idToken, cancion, correccion|null } (admin; Datos/correcciones.json)
+//   a=guardarBorrador / misBorradores / borrarBorrador / publicarBorrador  { idToken, id?, datos, texto, original, app } (v243:
+//                    borradores de cada cuenta; para otra cuenta "no existe"; Cargas.js)
 //   a=editarCancion  { idToken, cancion, lineas, nota? } → { guardada, cancion? | sugerencia? }  (Dueño/Admin: al Word; Usuario: sugerencia; Editar.js)
 //   a=renombrarCancion { idToken, cancion, nombre } → { cancion }  (Dueño/Admin: renombra el Word; Editar.js)
 //   a=resolverSugerencia { idToken, sid, acepta, motivo? } (Dueño/Admin) · las pendientes llegan en a=revisiones (sugerencias)
@@ -118,7 +120,7 @@ function doPost(e) {
         }
         if (c.director != null) r.director = String(c.director).trim();
         let actor = quien; if (!actor && b.yo) try { actor = cuentaSinPerfil_(b.yo).email; } catch (e) {}
-        if (Array.isArray(c.canciones)) { const prev = partesPorPid_(r), pids = {}; r.canciones = notasPrivadas_(r.canciones, c.canciones.map(x => limpiarItem_(x, prev, pids)), actor, !!c.privOk); }
+        if (Array.isArray(c.canciones)) { const prev = partesPorPid_(r), pids = {}; r.canciones = notasPrivadas_(r.canciones, c.canciones.map(x => limpiarItem_(x, prev, pids)), actor, !!c.privOk); sinBorradores_(ig, r.canciones); }
         if (Array.isArray(c.banda)) r.banda = limpiarBanda_(ig, c.banda, r.banda);   // fase 4: quién toca
         if (pl !== undefined) { if (pl) r.playlist = pl; else delete r.playlist; }   // v189: playlist de la reunión
         guardarReunion_(ig, r);
@@ -194,7 +196,8 @@ function doPost(e) {
         if (adm && que.includes('revisiones')) r.revisiones = { cargas: conNombres_(ig, revisiones_(ig)), pedidos: conNombres_(ig, pedidos_(ig).filter(p => !p.resuelto), 'quien'), sugerencias: conNombres_(ig, sugerenciasPendientes_(ig)) };
         if (adm && que.includes('avisos')) r.avisos = conNombres_(ig, avisosPara_(ig, t.email), 'quien');
         if (que.includes('sesiones')) r.sesiones = rol === 'duenio' ? sesionesLista_(ig) : sesionesLista_(ig).filter(x => x.email === t.email);
-        if (que.includes('notas')) r.notas = misNotas_(ig, t.email);   // v226: las notas 'Solo para mí' en el mismo pedido que la cuenta
+        if (que.includes('notas')) r.notas = misNotas_(ig, t.email);
+        if (que.includes('borradores')) r.borradores = misBorradores_(ig, t.email);   // v243: solo los de esta cuenta   // v226: las notas 'Solo para mí' en el mismo pedido que la cuenta
         return r; }
       case 'miRol': { const t = verificarCuenta_(b.idToken); conLock_(() => anotarCuenta_(ig, t.email, t.nombre)); return Object.assign({ email: t.email, rol: rolDe_(ig, t.email) }, esLlave_(b.idToken) ? { sid: hashLlave_(b.idToken).slice(0, 12) } : {}); }
       case 'borrarCancion': {
@@ -219,6 +222,11 @@ function doPost(e) {
       case 'aprobarCarga': { const e = verificarAdmin_(ig, b.idToken); return conLock_(() => aprobarCarga_(ig, String(b.id || ''), e, b)); }
       case 'rechazarCarga': { const e = verificarAdmin_(ig, b.idToken); return conLock_(() => rechazarCarga_(ig, String(b.id || ''), e, b.motivo)); }
       case 'publicar': { const t = verificarCuenta_(b.idToken); return conLock_(() => publicarCarga_(ig, t.email, t.nombre, b)); }
+      // Borradores (v243): solo los de la cuenta que pide; para cualquier otra, "no existe" (Cargas.js).
+      case 'guardarBorrador': { const t = verificarCuenta_(b.idToken); return conLock_(() => guardarBorrador_(ig, t.email, t.nombre, b)); }
+      case 'misBorradores': { const t = verificarCuenta_(b.idToken); return misBorradores_(ig, t.email, b.id ? String(b.id) : ''); }
+      case 'borrarBorrador': { const t = verificarCuenta_(b.idToken); return conLock_(() => borrarBorrador_(ig, t.email, b.id)); }
+      case 'publicarBorrador': { const t = verificarCuenta_(b.idToken), rol = rolDe_(ig, t.email); return conLock_(() => publicarBorrador_(ig, t.email, t.nombre, rol, b)); }
       case 'cuentas': verificarDuenio_(ig, b.idToken); return conNombres_(ig, cuentas_(ig));
       // Perfil (fase 3): nombre para mostrar e instrumentos. Cualquier cuenta, solo el suyo.
       // Fase 5: el token de avisos de este celular (Push.js). quitar: lo saca.
