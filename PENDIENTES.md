@@ -147,6 +147,7 @@ Antes de empezar: leer `referencia/SPEC.md` §0 (Registro de decisiones).
 - Nada pendiente (todo confirmado el 30-11).
 
 ## 3. Word (Lautaro)
+- Acordes corridos (cargadas antes de la v245, PRUEBA): rehechas el 18-12 desde el texto aprobado: El pesebre de mi corazon y Por la Fe (respaldo de sus Word en Cancionero PRUEBA/Datos/Respaldo 18-12). Siguen corridas, corregir a mano desde la app: Los de nuestro lado (original ilegible), Autoridad (sugerencia aceptada el 14-12), Glorioso Día (editada después de aprobar, 05-12), Quiero quemar (BPM con ✎ después de aprobar).
 - **Corrección de los Word (29-11):** 52 Word corregidos, subidos y reimportados en PRUEBA (29-11); revisados en la app: reuniones bien. **Falta (Lautaro):** 7 arreglos chicos en los Word (Because He lives [E] dice [A] en el título; Dios ha sido bueno [F] "(Sube a G)"; Oh tu fidelidad (Majo Solis) "(Sube a C#)"; Intro de Todo se lo debo a Él; "PUETE" en Clamo a Cristo; llaves y flechas en Digno de gloria y Mi vida eres Tú), en `referencia/correcciones-word.md`, "Después de reimportar"; después, reimportar.
 - Carpeta Revisar (7 Word, no se suben todavía): Al que está sentado en el trono [B] y [C], Solo hay uno [C] (sin cambios); No me soltarás [B] (renglones 3, 6 y 38); Ven ante Su trono [Eb] (ver cómo quedó); Roca firme [Bb] (renglón 44, "Tag X3"); Tal como soy [D] (`[Coro (solo teclado)]`: la app lo muestra como una parte propia con su letra, está bien).
 - **Agnus Dei [G] (decidido 30-11):** igualarlo a [A] llevado a G. **Falta (Lautaro):** reemplazar el Word [G] y reimportar.
