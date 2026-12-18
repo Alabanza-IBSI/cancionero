@@ -641,6 +641,7 @@ svg .bk { fill: currentColor; stroke: none; }
 .ctan { display: grid; gap: 2px; min-width: 0; }
 .ctan b, .ctan span { overflow-wrap: anywhere; }
 .ctan span { font-size: 13px; color: var(--mute); }
+.ctan .sesv.vieja { color: var(--danger); font-weight: 600; }   /* v247: sesión con una versión anterior de la app */
 .ctar { flex: none; font-size: 14px; display: flex; align-items: center; gap: 6px; min-height: 40px; }
 .ctar input { width: 20px; height: 20px; accent-color: var(--acc); }
 #avl { font-weight: 600; font-size: 14px; min-height: 40px; padding: 0 14px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--card); color: var(--ink); }

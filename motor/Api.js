@@ -63,10 +63,13 @@ function responder_(fn) {
   }
 }
 
+// v247: versión de la app que hizo el pedido ("v247", la pone doGet/doPost); se anota en la sesión cuando cambia.
+var APP_V_ = '';
+const versionDe_ = v => /^v\d{1,4}$/.test(String(v || '')) ? String(v) : '';
 function doGet(e) {
   const p = (e && e.parameter) || {};
   return responder_(() => {
-    const ig = iglesia_(p.iglesia);
+    const ig = iglesia_(p.iglesia); APP_V_ = versionDe_(p.v);
     switch (p.a) {
       case 'info': return { nombre: ig.nombre, version: ig.version || '1', prueba: !!ig.prueba, actualizado: ig.importado || null };
       case 'canciones': if (p.fresco === '1') revisarPlanilla_(ig); return cancioneroConDatos_(ig);
@@ -85,7 +88,7 @@ function doGet(e) {
 function doPost(e) {
   return responder_(() => {
     let b; try { b = JSON.parse(e.postData.contents); } catch (x) { throw apiError_('Pedido inválido.', 'formato'); }
-    const ig = iglesia_(b.iglesia); IG_PEDIDO_ = ig;
+    const ig = iglesia_(b.iglesia); IG_PEDIDO_ = ig; APP_V_ = versionDe_(b.v);
     const buscar = () => {
       const r = reunionesTodas_(ig).find(x => x.id === b.id && !x.borrada);
       if (!r) throw apiError_('La reunión ya no existe.', 'no-existe');

@@ -29,7 +29,8 @@ export class ApiDataSource {
   _write(k, v) { try { localStorage.setItem(this.P + k, JSON.stringify(v)); } catch (e) { /* lleno o bloqueado */ } }
 
   async _get(a, extra = {}) {
-    const q = new URLSearchParams({ iglesia: this.c, a, ...extra });
+    if (this.vP) await this.vP;
+    const q = new URLSearchParams({ iglesia: this.c, a, ...extra, ...(this.v ? { v: this.v } : {}) });   // v247: versión de la app
     try {
       const r = await fetch(this.url + '?' + q, { redirect: 'follow' });
       const j = await r.json();
@@ -50,10 +51,11 @@ export class ApiDataSource {
   async _post(a, body, intento = 0) {
     if (!intento && !SIN_CAMBIO.has(a)) this.escrituras++;
     if (!navigator.onLine) throw new ClaveError('Para guardar cambios hace falta conexión.', 'offline');
+    if (this.vP) await this.vP;
     let j;
     try {
       // text/plain evita el preflight de CORS (Apps Script no responde OPTIONS)
-      const r = await fetch(this.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ iglesia: this.c, a, ...body }), redirect: 'follow' });
+      const r = await fetch(this.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ iglesia: this.c, a, ...body, ...(this.v ? { v: this.v } : {}) }), redirect: 'follow' });
       j = await r.json();
     } catch (e) { throw new ClaveError('No se pudo conectar con el servidor. Probá de nuevo.', 'red'); }
     // La llave de sesión ya no vale (vencida o cerrada por el Dueño): la app cierra la sesión (js/app.js, 'sesion-cerrada').
@@ -90,7 +92,8 @@ export class ApiDataSource {
     return d[k];
   }
   async _todo(fresco) {
-    const q = new URLSearchParams({ iglesia: this.c, a: 'todo', ...(fresco ? { fresco: 1 } : {}) });
+    if (this.vP) await this.vP;
+    const q = new URLSearchParams({ iglesia: this.c, a: 'todo', ...(fresco ? { fresco: 1 } : {}), ...(this.v ? { v: this.v } : {}) });
     let j;
     try { const r = await fetch(this.url + '?' + q, { redirect: 'follow' }); j = await r.json(); }
     catch (e) { this.online = false; return 'sin-red'; }

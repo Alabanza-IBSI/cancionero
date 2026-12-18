@@ -19,6 +19,8 @@ const IGLESIA = qs.get('c') || CONFIG.iglesia;
 // La copia de prueba (…/cancionero-prueba/) es siempre demo: nunca habla con el motor ni con el Drive.
 const DEMO = location.pathname.startsWith('/cancionero-prueba/') || qs.has('demo') || !IGLESIA || !CONFIG.motor[CONFIG.entorno];
 const ds = DEMO ? new LocalDataSource({ seedFn: demoSeed, novFn: demoNovedades }) : new ApiDataSource({ url: CONFIG.motor[CONFIG.entorno], iglesia: IGLESIA });
+// v247: cada pedido lleva la versión de la app ("v247"); el motor la anota en la sesión y Sesiones la muestra.
+if (!DEMO) ds.vP = versionApp().then(v => { ds.v = v; }, () => {});
 ds.yo = () => ADMIN?.token;   // fase 5: quien edita con la clave manda su sesión, así no se avisa a sí mismo
 
 // ---------- Estado ----------
@@ -3361,6 +3363,7 @@ function pantallaSesiones(mias) {
   sesionesDuenio(mias);
 }
 /** Sesiones abiertas (cada teléfono donde alguien entró) y botón para cerrar (PLAN-usuarios.md, fase 1). mias: solo las propias. */
+const numV = v => +((/^v(\d+)/.exec(v || '') || [])[1] || 0);
 function sesionesDuenio(mias) {
   const box = $('#sess'); if (!box || !ds.cerrarSesion) return;
   // La de este dispositivo va primero y marcada ("Este dispositivo"): su sid lo dio el motor al entrar (v172).
@@ -3373,7 +3376,7 @@ function sesionesDuenio(mias) {
       : String(ult[b.email]).localeCompare(ult[a.email]) || a.email.localeCompare(b.email));
     const cab = (x, i) => !mias && (i === 0 || L[i - 1].email !== x.email) ? `<li class="sesp"><b>${esc(x.nombre || x.email)}</b>${x.nombre ? `<span>${esc(x.email)}</span>` : ''}</li>` : '';
     box.innerHTML = L.length ? `<ul class="ctas">${L.map((x, i) => cab(x, i) + `<li${esta(x) ? ' class="sesyo"' : ''}><div class="ctan"><b>${esc(x.disp || 'Dispositivo sin nombre')}${esta(x) ? ' <span class="sesyo-t">Este dispositivo</span>' : ''}</b>
-      <span>Usada ${esc(fechaHora(x.uso))}</span></div>
+      <span>Usada ${esc(fechaHora(x.uso))}${x.v ? ` · <span class="sesv${numV(x.v) < numV(ds.v) ? ' vieja' : ''}">${esc(x.v)}${numV(x.v) < numV(ds.v) ? ' (vieja)' : ''}</span>` : ''}</span></div>
       <button type="button" class="neutro" data-ses="${esc(x.sid)}" aria-label="Cerrar la sesión de ${esc(x.nombre || x.email)} en ${esc(esta(x) ? 'este dispositivo' : x.disp || 'ese dispositivo')}">Cerrar</button></li>`).join('')}</ul><div id="sesc"></div><p class="err" id="sese" role="alert"></p>`
       : '<p class="hint">No hay sesiones abiertas.</p>';
     $$('[data-ses]').forEach(b => b.onclick = () => {

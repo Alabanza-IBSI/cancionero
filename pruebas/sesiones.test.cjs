@@ -54,6 +54,17 @@ pedido(A);
 t('llave inventada', () => run(`tokenInfo_('s1.' + 'f'.repeat(64), 'cuenta')`), 'sesion');
 t('llave falsa como admin da error de sesión', () => run(`verificarAdmin_(A, 's1.xx')`), 'sesion');
 
+// v247: la versión de la app que hace el pedido queda en la sesión (cuando cambia) y sale en la lista del Dueño.
+run(`var APP_V_ = 'v240'`); t('usar con v240', () => run(`tokenInfo_(k1, 'cuenta')`));
+eq('versión anotada en la sesión', run(`sesionesLeer_(A)[0].v`), 'v240');
+eq('la lista del Dueño trae la versión', run(`sesionesLista_(A)[0].v`), 'v240');
+run(`APP_V_ = 'v247'`); t('usar con v247', () => run(`tokenInfo_(k1, 'cuenta')`));
+eq('versión nueva anotada', run(`sesionesLeer_(A)[0].v`), 'v247');
+run(`APP_V_ = ''`); t('usar sin versión (app vieja)', () => run(`tokenInfo_(k1, 'cuenta')`));
+eq('sin versión no borra la anotada', run(`sesionesLeer_(A)[0].v`), 'v247');
+run(`APP_V_ = 'v300'`); eq('sesión nueva con su versión', run(`(crearSesion_(A, { email: 'z@x' }, 'PC'), sesionesLeer_(A).find(x => x.email === 'z@x').v)`), 'v300');
+run(`APP_V_ = ''; F['A/sesiones.json'] = JSON.stringify(leerJson_('A', 'sesiones.json', []).filter(x => x.email !== 'z@x'))`);
+
 // Renovar: usar a los 50 días corre el vencimiento; a los 50+50 = 100 sigue viva.
 AHORA += 50 * DIA; t('día 50', () => run(`tokenInfo_(k1)`));
 eq('último uso renovado', run(`sesionesLeer_(A)[0].uso`), new RealDate(AHORA).toISOString());

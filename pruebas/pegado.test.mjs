@@ -167,6 +167,25 @@ function circuito(nombre, pegado, datos, rolAprueba) {
 const F = () => ctx.F;
 circuito('Puente', ORIG, { titulo: 'Puente prueba', tono: 'D' });
 
+// v247: una app vieja (antes de la v245) edita una canción cargada desde la app sin mandar el texto pegado: el guardado
+// se descarta y Corregir muestra la canción editada (no el texto de antes de la edición).
+{
+  const C = cargaDe(ORIG, { titulo: 'Puente vieja', tono: 'D' });
+  const id = pedido('publicarCarga_', 'u@x', 'U', cargaMotor(C)).id;
+  pedido('aprobarCarga_', id, 'admin@x', {});
+  const antes = cancion(id);
+  eq('app vieja: antes de editar, Corregir = lo pegado', cuadroDesdeCancion(antes), ORIG);
+  const L = JSON.parse(JSON.stringify(antes.lineas)); const pr = L.find(l => l.t === 'pair'); pr.segs[0][1] = pr.segs[0][1].replace('El creador', 'El Creador');
+  pedido('editarCancion_', { email: 'duenio@x' }, 'duenio', id, L, '');   // sin texto pegado, como la v211
+  const s = cancion(id);
+  eq('app vieja: el texto pegado viejo se descartó', s.pegado, undefined);
+  eq('app vieja: Corregir muestra la edición', cuadroDesdeCancion(s).includes('El Creador se hizo hombre'), true);
+  eq('app vieja: sigue con acordes por carácter', [s.deTexto, acordesDeLaCancion(s).length], [true, acordesDelTexto(ORIG).length]);
+  // Un Usuario con app vieja: la sugerencia, al aceptarla, también descarta el texto viejo.
+  const sg = pedido('editarCancion_', { email: 'u@x' }, 'usuario', id, L, 'cambio');
+  eq('app vieja (Usuario): la sugerencia lleva "sin texto"', JSON.parse(ctx.F['A/sugerencias.json']).find(x => x.id === sg.sugerencia).pegado, null);
+}
+
 // Borrador publicado por el Dueño (publica y aprueba): igual.
 {
   const C = cargaDe(ORIG, { titulo: 'Puente borrador', tono: 'D' });

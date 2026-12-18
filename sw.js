@@ -1,7 +1,7 @@
 // Service worker: la app abre con los archivos guardados en el teléfono, sin esperar a la red (29-11-2026); los .json,
 // red primero y caché si no hay conexión. Una versión nueva llega con un sw.js nuevo (VERSION): se instala con los
 // archivos frescos del servidor y espera: toma el control en la próxima apertura o al tocar "Actualizar" en el aviso (js/app.js).
-const VERSION = 'v246-2026-12-18';
+const VERSION = 'v247-2026-12-18';
 // La copia de prueba (alabanza-ibsi.github.io/cancionero-prueba/) comparte el dominio con la app real: sus cachés llevan
 // otro nombre, así ninguna de las dos borra ni lee las de la otra.
 const PFX = self.registration.scope.includes('/cancionero-prueba/') ? 'prueba-' : '';
@@ -14,8 +14,21 @@ self.addEventListener('message', e => { if (e.data === 'version') e.ports[0]?.po
 
 self.addEventListener('install', e => {
   // cache: 'reload': los archivos de la versión nueva vienen del servidor, no de la caché HTTP del navegador.
-  e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))));
+  e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(destrabarViejo));
 });
+// v247: una instalación anterior a la v224 no sabe pedir "activar" (su Actualizar solo busca la versión nueva): la nueva
+// quedaba esperando mientras la app siguiera abierta. Se le pregunta la versión al sw que está activo (todas desde la
+// v200 contestan; sin respuesta, es más vieja); si es anterior a la v224, la nueva se activa sin esperar y la página vieja
+// se recarga sola con su propio "controllerchange", después de terminar sus guardados (colaGuardar). Desde la v224, igual
+// que siempre: espera al aviso y "Actualizar".
+const numVersion = v => +((/^v(\d+)/.exec(v || '') || [])[1] || 0);
+const versionActiva = () => new Promise(ok => {
+  const a = self.registration.active; if (!a) return ok(null);
+  const ch = new MessageChannel(), t = setTimeout(() => ok(''), 2000);
+  ch.port1.onmessage = e => { clearTimeout(t); ok(String(e.data || '')); };
+  a.postMessage('version', [ch.port2]);
+});
+const destrabarViejo = async () => { const v = await versionActiva(); if (v !== null && numVersion(v) < 224) self.skipWaiting(); };
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith(PFX + 'shell-') && k !== SHELL).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));

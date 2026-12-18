@@ -171,6 +171,8 @@ function editarCancion_(ig, t, rol, id, lineas, nota, pegado) {
   const s = cancioneroConDatos_(ig).find(x => x.id === id);
   if (!s) throw apiError_('No existe esa canción.', 'no-existe');
   const L = lineasValidas_(lineas);
+  // v247: una app vieja (antes de la v245) no manda el texto del cuadro: el guardado ya no corresponde a la canción editada.
+  if (pegado === undefined && s.deTexto) pegado = null;
   if (rol === 'duenio' || rol === 'admin') {
     const cancion = guardarEnWord_(ig, id, L, undefined, pegado);   // toma el candado solo para los JSON
     if (rol === 'admin') conLock_(() => agregarAviso_(ig, { quien: t.email, que: 'letra', cancion: id, titulo: s.titulo }));

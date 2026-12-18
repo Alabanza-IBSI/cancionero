@@ -7,6 +7,8 @@
 
 const SES_DIAS = 60, SES_TOPE_DIAS = 365, SES_USO_CADA_MS = 24 * 3600 * 1000, DIA_MS = 24 * 3600 * 1000;
 const SES_PREF = 's1.';
+// v247: APP_V_ (versión de la app del pedido) la pone doGet/doPost (Api.js).
+const appV_ = () => typeof APP_V_ === 'string' ? APP_V_ : '';
 
 function hashLlave_(llave) {
   return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(llave), Utilities.Charset.UTF_8)
@@ -41,7 +43,7 @@ function crearSesion_(ig, cuenta, disp) {
   const llave = SES_PREF + Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
   const ahora = new Date().toISOString();
   conLockSes_(() => { const L = sesionesLeer_(ig).slice();
-    L.push({ h: hashLlave_(llave), email: cuenta.email, nombre: cuenta.nombre || '', creada: ahora, uso: ahora, disp: String(disp || '').slice(0, 60) });
+    L.push(Object.assign({ h: hashLlave_(llave), email: cuenta.email, nombre: cuenta.nombre || '', creada: ahora, uso: ahora, disp: String(disp || '').slice(0, 60) }, appV_() ? { v: appV_() } : {}));
     sesionesGuardar_(ig, L); });
   return llave;
 }
@@ -52,9 +54,10 @@ function cuentaDeLlave_(ig, llave) {
   const h = hashLlave_(llave), ahora = Date.now();
   const s = sesionesLeer_(ig).find(x => x.h === h);
   if (!s || vencida_(s, ahora)) throw apiError_('Tu sesión se cerró. Entrá de nuevo con Google.', 'sesion');
-  if (ahora - Date.parse(s.uso) > SES_USO_CADA_MS) {
+  const renovar = ahora - Date.parse(s.uso) > SES_USO_CADA_MS, otraV = !!appV_() && s.v !== appV_();
+  if (renovar || otraV) {
     try { conLockSes_(() => { const L = sesionesLeer_(ig).slice(), y = L.find(x => x.h === h);
-      if (y) { y.uso = new Date(ahora).toISOString(); sesionesGuardar_(ig, L); } }); } catch (e) {}   // si está ocupado, se renueva la próxima vez
+      if (y) { if (renovar) y.uso = new Date(ahora).toISOString(); if (appV_()) y.v = appV_(); sesionesGuardar_(ig, L); } }); } catch (e) {}   // si está ocupado, la próxima vez
   }
   return { email: s.email, nombre: s.nombre || '' };
 }
@@ -69,7 +72,7 @@ function cerrarSesion_(ig, llave) {
 function sesionesLista_(ig) {
   const ahora = Date.now();
   return conNombres_(ig, sesionesLeer_(ig).filter(s => !vencida_(s, ahora))
-    .map(s => ({ sid: sidDe_(s), email: s.email, nombre: s.nombre || '', creada: s.creada, uso: s.uso, disp: s.disp || '' }))
+    .map(s => ({ sid: sidDe_(s), email: s.email, nombre: s.nombre || '', creada: s.creada, uso: s.uso, disp: s.disp || '', v: s.v || '' }))
     .sort((a, b) => b.uso.localeCompare(a.uso)));
 }
 /** Dueño: cierra una sesión de otro por su id corto. Devuelve la lista nueva. */
