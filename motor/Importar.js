@@ -128,6 +128,9 @@ function importarCanciones_(ig, desdeCero) {
       // Caracteres invisibles (espacio de ancho cero, BOM) pegados desde la web: se sacan antes de convertir.
       ps = ps.map(p => ({ runs: p.runs.map(x => Object.assign({}, x, { text: String(x.text).replace(/[\u200B-\u200D\u2060\uFEFF]/g, '') })) }));
       const r = cancionDe_(nombre, ps, id || 'x', cat, conocidos);
+      // v245: cargada desde la app (acordes por carácter) y el Word sin cambios desde que lo escribió la app: sigue saliendo
+      // de sus líneas (p. ej. con una versión nueva del conversor). Si alguien cambió el Word en el Drive, manda el Word.
+      if (id && prev && prev.upd === upd && estado.canciones[id] && estado.canciones[id].deTexto) copiarDeTexto_(r.song, estado.canciones[id]);
       if (!id) {
         id = r.idPlanilla || slug_(r.titulo);
         const usado = x => Object.keys(estado.archivos).some(k => k !== fid && estado.archivos[k].id === x);

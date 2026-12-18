@@ -25,8 +25,26 @@ function cancionesCargadas_(ig) {
   return cargas_(ig).filter(x => x.song && !x.word && (x.estado === 'publicada' || x.estado === 'solo-letra' || x.estado === 'aprobada')).map(x => x.song);
 }
 
-/** Texto con el formato de los Word → { estado, song?, motivo? } (publicar y aprobar con corrección). */
-function convertirCarga_(id, datos, texto) {
+// ---- Acordes por carácter (v245, SPEC §0) ----
+// Una canción cargada desde la app trae sus líneas armadas en la app (como la vista previa: cada acorde en la columna
+// de la letra donde está en lo pegado, contando caracteres) y el texto pegado. El motor guarda esas líneas tal cual, sin
+// volver a medirlas en Times (eso es para los Word); la canción queda marcada deTexto y con pegado, que Corregir muestra
+// tal cual. Al aprobar, el Word se arma desde las líneas (textoWordDeLineas_, compensado en Times) y la canción sigue
+// saliendo de las líneas, no del Word; una reimportación con el Word sin cambios tampoco la pisa (Importar.js).
+/** Líneas de la app validadas, o null si no vinieron o no sirven (entonces se usa el conversor, como antes). */
+function lineasApp_(L) { if (!Array.isArray(L) || !L.length) return null; try { return lineasValidas_(L); } catch (e) { return null; } }
+/** Pone en dest la letra y los tonos de src (canción por carácter) y la marca deTexto. pegado: undefined = el de src; null = sin texto. */
+function copiarDeTexto_(dest, src, pegado) {
+  ['lineas', 'tono', 'tonos', 'modulante', 'modulanteManual'].forEach(k => { if (src[k] !== undefined) dest[k] = JSON.parse(JSON.stringify(src[k])); else delete dest[k]; });
+  dest.deTexto = true;
+  const p = pegado === undefined ? src.pegado : pegado;
+  if (typeof p === 'string' && p) dest.pegado = p; else delete dest.pegado;
+  return dest;
+}
+
+/** Texto con el formato de los Word → { estado, song?, motivo? } (publicar y aprobar con corrección).
+ *  lineas/pegado (v245): las de la app; si sirven, la canción usa esas líneas (acordes por carácter). */
+function convertirCarga_(id, datos, texto, lineas, pegado) {
   const carga = { estado: 'guardada' };
   try {
     // El conversor pide "Título [Tono]" en el primer renglón: sin tono (canción sin acordes) se pone el escrito o C.
@@ -43,6 +61,8 @@ function convertirCarga_(id, datos, texto) {
                      lineas: conv.lineas, bpm: datos.bpm, estado: 'nueva', fuente: 'carga' };
       if (datos.tono) song.tonoOriginal = datos.tono;
       if (datos.link) song.link = datos.link;
+      const L = lineasApp_(lineas);
+      if (L) { song.lineas = L; song.deTexto = true; if (pegado) song.pegado = String(pegado); }
       if (!conAcordes) { song.sinAcordes = true; carga.motivo = 'No se reconocieron los acordes.'; }
       else try { analizarTonos_(song, song.tono); } catch (e) { /* sin análisis de tonos: se publica igual */ }
       carga.song = song; carga.estado = conAcordes ? 'publicada' : 'solo-letra';
@@ -68,7 +88,7 @@ function publicarCarga_(ig, email, nombre, b) {
   limitesPublicar_(L, email);
   const datos = datosCarga_(b.datos);
   const id = 'n-' + Utilities.getUuid().slice(0, 8);
-  const carga = Object.assign({ id, email, nombre: nombre || '', fecha: new Date().toISOString(), datos, original, texto }, medir_('convertir', () => convertirCarga_(id, datos, texto)));
+  const carga = Object.assign({ id, email, nombre: nombre || '', fecha: new Date().toISOString(), datos, original, texto }, medir_('convertir', () => convertirCarga_(id, datos, texto, b.lineas, original)));
   L.unshift(carga);
   medir_('escribir', () => escribirJson_(datos_(ig), 'cargas.json', L));
   cacheDel_(ck_(ig, 'cargas'));
@@ -95,9 +115,10 @@ function aprobarCarga_(ig, id, email, b) {
     const texto = String(b.texto);
     if (texto.length > LIM_CARGA_.bytes) throw apiError_('La canción es demasiado larga.', 'limite');
     const datos = datosCarga_(b.datos);
-    const r = convertirCarga_(id, datos, texto);
+    const original = b.original != null ? String(b.original).slice(0, LIM_CARGA_.bytes) : c.original;
+    const r = convertirCarga_(id, datos, texto, b.lineas, original);
     if (!r.song) throw apiError_(r.motivo || 'No se reconoció la letra.', 'formato');
-    c.datos = datos; c.texto = texto; c.song = r.song; c.motivo = r.motivo || '';
+    c.datos = datos; c.texto = texto; c.original = original; c.song = r.song; c.motivo = r.motivo || '';
   }
   const cancion = aprobarYa_(ig, c, email);
   escribirJson_(datos_(ig), 'cargas.json', L);
@@ -150,6 +171,7 @@ function llenarBorrador_(c, b) {
   const original = String(b.original || ''), texto = String(b.texto || ''), app = b.app == null ? '' : JSON.stringify(b.app);
   if (original.length > LIM_CARGA_.bytes || texto.length > LIM_CARGA_.bytes || app.length > LIM_APP_) throw apiError_('La canción es demasiado larga.', 'limite');
   c.datos = datosCarga_(b.datos); c.original = original; c.texto = texto; c.app = app; c.editado = new Date().toISOString();
+  const L = lineasApp_(b.lineas); if (L) c.lineas = L; else delete c.lineas;   // v245
 }
 const resumenBorrador_ = x => ({ id: x.id, titulo: x.datos.titulo || 'Sin nombre', interprete: x.datos.interprete || '', fecha: x.editado || x.fecha });
 
@@ -190,7 +212,7 @@ function publicarBorrador_(ig, email, nombre, rol, b) {
   if (!c.texto.trim() && !c.original.trim()) throw apiError_('No hay nada para publicar.', 'vacio');
   const adm = rol === 'duenio' || rol === 'admin';
   if (!adm) limitesPublicar_(L, email);
-  const conv = convertirCarga_(c.id, c.datos, c.texto);
+  const conv = convertirCarga_(c.id, c.datos, c.texto, c.lineas, c.original);
   const p = { id: c.id, email, nombre: nombre || c.nombre || '', fecha: new Date().toISOString(), datos: c.datos, original: c.original, texto: c.texto };
   Object.assign(p, conv);
   let cancion = p.song || null, word = '';

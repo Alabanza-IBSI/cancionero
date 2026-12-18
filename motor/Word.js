@@ -91,7 +91,12 @@ function textoParaWord_(c) {
 /** Crea el Word de una carga aprobada y la registra como canción importada. Devuelve la canción. */
 function wordDeCarga_(ig, c) {
   if (!ig.letrasId) throw apiError_('Falta configurar la carpeta "Letra y Acordes" de esta iglesia.', 'config');
-  const carpeta = DriveApp.getFolderById(ig.letrasId), texto = textoParaWord_(c);
+  const carpeta = DriveApp.getFolderById(ig.letrasId);
+  // v245: cargada con acordes por carácter → el Word se arma desde sus líneas, cada acorde sobre su letra medido en Times
+  // (como al editar, textoWordDeLineas_); los renglones de acordes van en negrita por índice. Si no, como antes.
+  let texto, neg = null;
+  if (c.song.deTexto) { const tw = textoWordDeLineas_(c.song.lineas); neg = new Set(tw.negrita.map(i => i + 1)); texto = '\n' + tw.texto; }
+  else texto = textoParaWord_(c);
   const limpio = s => s.replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim();
   const tit = limpio(c.song.titulo || 'Canción nueva'), tono = limpio(tonoWord_(c.song));
   let nombre = tit + ' [' + tono + '].docx';
@@ -99,12 +104,14 @@ function wordDeCarga_(ig, c) {
   const existe = n => carpeta.getFilesByName(n).hasNext();
   if (existe(nombre) && c.datos.interprete) nombre = tit + ' (' + limpio(c.datos.interprete) + ') [' + tono + '].docx';
   for (let k = 2; existe(nombre); k++) nombre = tit + ' ' + k + ' [' + tono + '].docx';
-  const f = medir_('word-crear', () => carpeta.createFile(docxDe_(texto, nombre)));
+  if (neg) texto = tit + ' [' + tono + ']' + texto;   // el primer renglón, con el nombre ya decidido
+  const f = medir_('word-crear', () => carpeta.createFile(docxDe_(texto, nombre, neg)));
   try {
     // Se convierte con los mismos párrafos que tiene el Word (sin volver a bajarlo ni leer la planilla: más rápido).
-    const ps = texto.split('\n').map((l, i) => ({ runs: l ? [{ text: l, bold: i > 0 && !/^\s*\[/.test(l) && !!l.trim() && chordy_(l) }] : [] }));
+    const ps = texto.split('\n').map((l, i) => ({ runs: l ? [{ text: l, bold: neg ? neg.has(i) : i > 0 && !/^\s*\[/.test(l) && !!l.trim() && chordy_(l) }] : [] }));
     const r = cancionDe_(nombre, ps, c.id, {}, []);
     r.song.id = c.id;
+    if (c.song.deTexto) copiarDeTexto_(r.song, c.song);   // v245: la canción sale de lo cargado, no del Word
     const datos = datos_(ig);
     const estado = leerJson_(datos, 'import-estado.json', { archivos: {}, canciones: {} });
     estado.canciones = estado.canciones || {}; estado.archivos = estado.archivos || {};

@@ -1,0 +1,222 @@
+// Acordes por carácter (v245): lo pegado en la app → publicar → aprobar (Word) → Corregir → guardar, con el código real
+// de la app (texto.js, pegar.js, limpiar.js y las funciones de Cargar de app.js) y del motor (conversor, Cargas, Word,
+// Editar, Importar), y Drive falso. Cada pedido vuelve a leer lo guardado (caché vacía, como otra ejecución).
+// Correr: node pruebas/pegado.test.mjs
+import fs from 'fs'; import vm from 'vm'; import crypto from 'crypto'; import path from 'path'; import { fileURLToPath } from 'url';
+const D = path.dirname(fileURLToPath(import.meta.url)), R = path.join(D, '..');
+const T = await import('../js/texto.js'), P = await import('../js/pegar.js'), Lm = await import('../js/limpiar.js'), Mu = await import('../js/music.js');
+
+let ok = 0, bad = 0;
+const eq = (n, a, b) => { if (JSON.stringify(a) === JSON.stringify(b)) ok++; else { bad++; console.log('FALLA', n, '\n  ', JSON.stringify(a), '\n≠ ', JSON.stringify(b)); } };
+
+// ---- App: las funciones reales de Cargar (sacadas de app.js) ----
+const APP = fs.readFileSync(path.join(R, 'js/app.js'), 'utf8').replace(/\r/g, '');
+const fn = n => { const i = APP.indexOf('\nfunction ' + n + '('); if (i < 0) throw new Error('falta ' + n); return APP.slice(i, APP.indexOf('\n}\n', i) + 3); };
+const app = new Function('juntarAcordes', 'textoALineas', 'sugerirTono', 'intervalo', 'tonoMas',
+  ['nombresPartes', 'tonoSugerido', 'armarCancion', 'textoCanonico', 'cargaParaMotor'].map(fn).join('\n') + '\nreturn { armarCancion, textoCanonico, cargaParaMotor };')(
+  T.juntarAcordes, T.textoALineas, Mu.sugerirTono, Mu.intervalo, Mu.tonoMas);
+let nid = 0;
+/** Lo que hace la app al tocar Reconocer con el cuadro (reconocer() en app.js). */
+function cargaDe(pegado, datos) {
+  const l = Lm.limpiarSitio(pegado), r = P.partirCancion(l.texto), ids = new Map(); r.partes.forEach(p => ids.set(p, 'p' + nid++));
+  return { datos: Object.assign({ titulo: r.titulo, interprete: '', tono: r.tono, bpm: '', link: '' }, datos), forma: 'pegar', pegado: l.texto, reconocido: true,
+    partes: r.partes.map(p => ({ id: ids.get(p), tipo: p.tipo, nombre: p.nombre, texto: p.texto, rep: p.rep, ...(p.de ? { de: ids.get(p.de) } : {}) })) };
+}
+/** Lo que muestra el cuadro de Corregir abierto desde la canción (editarConCarga en app.js). */
+const cuadroDesdeCancion = s => typeof s.pegado === 'string' ? s.pegado : T.lineasATexto(s.lineas, c => c, l => l).replace(/^\s*\n+/, '').replace(/\s+$/, '');
+const sinTitulo = t => t.replace(/^[^\n]*\[[^\]\n]+\][ \t]*(?:\n|$)/, x => /^\s*\[/.test(x) ? x : '');   // "Título [G]" no es parte del texto
+
+// ---- Motor real con Drive falso ----
+const ctx = { console, Utilities: { getUuid: () => crypto.randomUUID(), zip: (b, n) => ({ setContentType() { return this; }, setName() { return this; } }), newBlob: () => ({}) } };
+vm.createContext(ctx);
+for (const f of ['Convertir', 'Tonos', 'Importar', 'Word', 'Editar', 'Cargas', 'Links']) vm.runInContext(fs.readFileSync(path.join(R, 'motor', f + '.js'), 'utf8'), ctx, { filename: f });
+vm.runInContext(`
+  var F = {}, CACHE = {}, WORDS = [], ARCH = {}, n = 0;
+  function cacheGet_(k) { return CACHE[k] ? JSON.parse(CACHE[k]) : null; } function cachePut_(k, v) { CACHE[k] = JSON.stringify(v); } function cacheDel_(k) { delete CACHE[k]; }
+  function ck_(ig, w) { return ig.rootId + ':' + w; }
+  function datos_(ig) { return ig.rootId; } function subcarpeta_(d, n) { const r = d + '/' + n; return { toString: () => r, getFilesByName: () => ({ hasNext: () => false }), createFile: (k, t) => { F[r + '/' + k] = t; return { getId: () => r + '/' + k }; } }; }
+  function leerJson_(d, k, def) { return F[d + '/' + k] ? JSON.parse(F[d + '/' + k]) : def; }
+  function escribirJson_(d, k, v) { F[d + '/' + k] = JSON.stringify(v); }
+  function medir_(k, f) { return f(); } function conLock_(f) { return f(); }
+  const norm_ = t => String(t == null ? '' : t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+  const CAMPOS_DATOS_ = ['interprete', 'tonoOriginal', 'bpm', 'link', 'spotify']; function linkYoutube_(v) { return v; } function linkSpotify_(v) { return v; }
+  function apiError_(m, c) { const e = new Error(m); e.code = c; return e; }
+  function anotarNovedad_() {} function agregarAviso_() {} function agregarFilaPlanilla_() {}
+  function cancionero_(ig) { return leerJson_(datos_(ig), 'cancionero.json', []).concat(cancionesCargadas_(ig)); }
+  function cancioneroConDatos_(ig) { return cancionero_(ig); }
+  function conDatos_(s) { return s; }
+  // docxDe_ real arma el XML; acá se guarda además el texto y la negrita de cada Word, para medirlos.
+  const docxReal_ = docxDe_;
+  docxDe_ = function (texto, nombre, neg) { WORDS.push({ texto, neg: neg ? [...neg] : null, nombre }); return docxReal_(texto, nombre, neg); };
+  // El Word que sube cada archivo (crear o actualizar), para la reimportación.
+  const ultimo = () => WORDS[WORDS.length - 1];
+  const archivo = nombre => { const id = 'f' + (++n); ARCH[id] = { nombre, upd: 1000 + n, word: ultimo() }; return { getId: () => id, getName: () => ARCH[id].nombre, getLastUpdated: () => new Date(ARCH[id].upd), isTrashed: () => false, setTrashed() {} }; };
+  var DriveApp = { getFolderById: () => ({ getFiles: () => { const L = Object.keys(ARCH).filter(k => ARCH[k].word).map(fileDe); return { hasNext: () => L.length > 0, next: () => L.shift() }; }, createFolder: () => ({}), getFilesByName: n => ({ hasNext: () => Object.values(ARCH).some(a => a.nombre === n) }), createFile: b => archivo(WORDS[WORDS.length - 1].nombre) }), getFileById: id => ARCH[id] ? fileDe(id) : { isTrashed: () => true, setContent() { return this; } } };
+  // Importar: la carpeta lista los Word creados; cada uno se "lee" con los párrafos con que se escribió.
+  const fileDe = id => ({ getId: () => id, getName: () => ARCH[id].nombre, getLastUpdated: () => new Date(ARCH[id].upd), getMimeType: () => DOCX, getBlob: () => id, isTrashed: () => false, setContent() { return this; } });
+  function leerDocx_(id) { const w = ARCH[id].word; return w.texto.split('\\n').map((l, i) => ({ runs: l ? [{ text: l, bold: w.neg ? w.neg.includes(i) : i > 0 && !/^\\s*\\[/.test(l) && !!l.trim() && chordy_(l) }] : [] })); }
+  function catalogo_() { return {}; } function registrarIglesia_() {} function aplicarCorreccion_(s) { return s; }
+  var Drive = { Files: { update: (m, id) => { ARCH[id].upd += 1; ARCH[id].word = ultimo(); if (m && m.name) ARCH[id].nombre = m.name; return { modifiedTime: new Date(ARCH[id].upd).toISOString() }; } } };
+  const IG = { rootId: 'A', letrasId: 'L' };
+`, ctx);
+const run = s => vm.runInContext(s, ctx);
+// Un pedido: caché vacía, entra y sale como JSON (como por la red).
+const pedido = (f, ...a) => { run('CACHE = {}'); ctx.__a = JSON.parse(JSON.stringify(a)); return JSON.parse(JSON.stringify(vm.runInContext(f + '(IG, ...__a)', ctx))); };
+const cancion = id => (run('CACHE = {}'), JSON.parse(JSON.stringify(run(`cancionero_(IG).find(s => s.id === ${JSON.stringify(id)})`))));
+const ultimoWord = () => JSON.parse(JSON.stringify(run('WORDS[WORDS.length - 1]')));
+const cargaMotor = (C, extra) => Object.assign({ datos: C.datos }, (({ original, texto, lineas, app: a }) => ({ original, texto, lineas, app: a }))(app.cargaParaMotor(C)), extra);
+
+// ---- Comprobaciones ----
+/** Cada acorde de lo pegado: [renglón de letra, columna, acorde, letra que tiene abajo]. */
+function acordesDelTexto(t) {
+  const L = t.split('\n'), out = [];
+  L.forEach((l, i) => { if (!T.chordy(l) || /^\s*\[/.test(l)) return; const ly = L[i + 1] || '';
+    for (const m of l.matchAll(/\S+/g)) out.push([ly.trim(), m.index, m[0], ly[m.index] ?? '·']); });
+  return out;
+}
+/** Lo mismo desde la canción (lo que dibujan Cantante y Músico: un par por acorde, el acorde sobre el comienzo de su trozo). */
+function acordesDeLaCancion(s) {
+  const out = [];
+  s.lineas.filter(l => l.t === 'pair').forEach(l => { const ly = l.segs.map(x => x[1]).join(''); let col = 0;
+    l.segs.forEach(([c, t]) => { if (c) out.push([ly.trim(), col, c, ly[col] ?? '·']); col += t.length; }); });
+  return out;
+}
+/** El Word medido en Times (como lo dibuja Word): cada acorde, la letra de abajo que le queda debajo (sin los "_"). */
+function acordesDelWord(w) {
+  const A = (ch, b) => run(`ancho_(${JSON.stringify(ch)}, ${b})`), ancho = (s, b) => Array.from(s).reduce((a, c) => a + A(c, b), 0);
+  const L = w.texto.split('\n'), neg = new Set(w.neg || []), out = [];
+  L.forEach((l, i) => { if (!neg.has(i)) return; const ly = L[i + 1] || '';
+    for (const m of l.matchAll(/\S+/g)) {
+      const x = ancho(l.slice(0, m.index), true);
+      // La letra que tiene abajo: la que empieza más cerca de x (Word dibuja el acorde desde x).
+      let k = 0, best = Infinity; for (let j = 0; j <= ly.length; j++) { const d = Math.abs(ancho(ly.slice(0, j), false) - x); if (d < best) { best = d; k = j; } }
+      const limpia = ly.slice(0, k).replace(/_/g, '').length;
+      out.push([ly.replace(/_/g, '').trim(), limpia, m[0], ly.replace(/_/g, '')[limpia] ?? '·', +(best / A(' ', true)).toFixed(2)]);
+    } });
+  return out;
+}
+const sinDist = L => L.map(x => x.slice(0, 4));
+
+// ======== 1. El texto de la prueba (exacto) ========
+const ORIG = fs.readFileSync(path.join(D, 'fixtures', 'puente.txt'), 'utf8').replace(/\r/g, '').replace(/\n$/, '');
+eq('fixture: 25/23/25/25 espacios', ORIG.split('\n').filter(l => T.chordy(l)).map(l => l.indexOf(' ', 1) >= 0 ? l.match(/^\S+( +)/)[1].length : 0), [25, 23, 25, 25]);
+
+function circuito(nombre, pegado, datos, rolAprueba) {
+  const C = cargaDe(pegado, datos), esperado = acordesDelTexto(pegado);
+  // Vista previa = canción en la app = lo pegado.
+  eq(nombre + ': vista previa, cada acorde sobre la misma letra', acordesDeLaCancion(app.armarCancion(C).song), esperado);
+  // Renglones vacíos después de cada título: los mismos que en lo pegado.
+  const vaciosTexto = pegado.split('\n').flatMap((l, i, L) => /^\s*\[/.test(l) ? [(() => { let k = 0; while (L[i + 1 + k] === '') k++; return k; })()] : []);
+  const vaciosCancion = L => L.flatMap((l, i) => l.t === 'sec' ? [(() => { let k = 0; while (L[i + 1 + k] && L[i + 1 + k].t === 'blank') k++; return k; })()] : []);
+  eq(nombre + ': renglones vacíos después de cada título (vista previa)', vaciosCancion(app.armarCancion(C).song.lineas), vaciosTexto);
+  // Publicar (Usuario).
+  const pub = pedido('publicarCarga_', 'u@x', 'U', cargaMotor(C));
+  eq(nombre + ': publicada', pub.estado, 'publicada');
+  const id = pub.id;
+  let s = cancion(id);
+  eq(nombre + ': publicada, acordes por carácter', acordesDeLaCancion(s), esperado);
+  eq(nombre + ': publicada, renglones vacíos después de cada título', vaciosCancion(s.lineas), vaciosTexto);
+  eq(nombre + ': publicada, Corregir desde la canción = lo pegado', cuadroDesdeCancion(s), pegado);
+  const rev = JSON.parse(F()['A/cargas.json']).find(x => x.id === id);
+  eq(nombre + ': Corregir desde Revisiones = lo pegado', rev.original, pegado);
+  // Aprobar (Admin) con corrección sin cambios, desde el cuadro de Revisiones.
+  const C2 = cargaDe(rev.original, rev.datos);
+  const ap = pedido('aprobarCarga_', id, 'admin@x', cargaMotor(C2));
+  s = cancion(id);
+  eq(nombre + ': aprobada, con Word', !!ap.word, true);
+  eq(nombre + ': aprobada, sigue saliendo de lo pegado (no del Word)', [s.deTexto, acordesDeLaCancion(s)], [true, esperado]);
+  eq(nombre + ': aprobada, Corregir desde la canción = lo pegado', cuadroDesdeCancion(s), pegado);
+  eq(nombre + ': aprobada, renglones vacíos después de cada título', vaciosCancion(s.lineas), vaciosTexto);
+  if (process.env.VOLCAR) fs.writeFileSync(process.env.VOLCAR + '-' + nombre + '.json', JSON.stringify(s));   // para mirarla en el navegador
+  const w = ultimoWord(), aw = acordesDelWord(w);
+  eq(nombre + ': Word medido en Times, cada acorde sobre la misma letra', sinDist(aw), esperado);
+  eq(nombre + ': Word, a menos de medio espacio de su letra', aw.every(x => x[4] <= 0.5), true);
+  // Corregir desde la canción y guardar sin cambios (Dueño).
+  const C3 = cargaDe(cuadroDesdeCancion(s), s);
+  const ed = pedido('editarCancion_', { email: 'duenio@x' }, 'duenio', id, app.armarCancion(C3).song.lineas, '', app.cargaParaMotor(C3).original);
+  s = cancion(id);
+  eq(nombre + ': corregida y guardada, Corregir = lo pegado', cuadroDesdeCancion(s), pegado);
+  eq(nombre + ': corregida, acordes por carácter', acordesDeLaCancion(s), esperado);
+  eq(nombre + ': corregida, Word medido en Times', sinDist(acordesDelWord(ultimoWord())), esperado);
+  // Corregir con un cambio: el cuadro muestra el texto nuevo.
+  const nuevo = pegado.replace('El creador', 'El Creador');
+  const C4 = cargaDe(nuevo, s);
+  pedido('editarCancion_', { email: 'duenio@x' }, 'duenio', id, app.armarCancion(C4).song.lineas, '', app.cargaParaMotor(C4).original);
+  eq(nombre + ': con un cambio, Corregir = el texto nuevo', cuadroDesdeCancion(cancion(id)), nuevo);
+  // Reimportar (otra versión del conversor, Word sin tocar): la canción sigue saliendo de lo pegado.
+  const antes = cancion(id);
+  run(`(() => { const e = leerJson_('A', 'import-estado.json', {}); Object.values(e.archivos).forEach(a => { a.v = -1; }); escribirJson_('A', 'import-estado.json', e); })()`);
+  eq(nombre + ': reimportación (otro conversor) sin errores', pedido('importarCanciones_', false).fallidas, []);
+  const re = cancion(id);
+  eq(nombre + ': reimportada (Word sin tocar), igual que antes', [re.lineas, re.pegado, re.deTexto], [antes.lineas, antes.pegado, true]);
+  // Alguien cambió el Word en el Drive: manda el Word (como cualquier Word), sin texto pegado.
+  const fid = Object.entries(JSON.parse(ctx.F['A/import-estado.json']).archivos).find(([k, a]) => a.id === id)[0];
+  run(`ARCH[${JSON.stringify(fid)}].upd += 5`);
+  const ri = pedido('importarCanciones_', false);
+  eq(nombre + ': reimportación sin errores', ri.fallidas, []);
+  const w2 = cancion(id);
+  eq(nombre + ': Word cambiado en el Drive → sale del Word', [w2.deTexto, w2.pegado], [undefined, undefined]);
+  return id;
+}
+const F = () => ctx.F;
+circuito('Puente', ORIG, { titulo: 'Puente prueba', tono: 'D' });
+
+// Borrador publicado por el Dueño (publica y aprueba): igual.
+{
+  const C = cargaDe(ORIG, { titulo: 'Puente borrador', tono: 'D' });
+  const g = pedido('guardarBorrador_', 'duenio@x', 'D', cargaMotor(C));
+  const p = pedido('publicarBorrador_', 'duenio@x', 'D', 'duenio', { id: g.id });
+  const s = cancion(g.id);
+  eq('borrador: aprobado con Word', !!p.word || p.estado === 'aprobada', true);
+  eq('borrador: Corregir desde la canción = lo pegado', cuadroDesdeCancion(s), ORIG);
+  eq('borrador: acordes por carácter', acordesDeLaCancion(s), acordesDelTexto(ORIG));
+  eq('borrador: Word medido en Times', sinDist(acordesDelWord(ultimoWord())), acordesDelTexto(ORIG));
+}
+
+// ======== 2. Acordes al principio, al medio y al final; acordes largos ========
+const OTRA = `Otra prueba [D]
+
+[Estrofa]
+D          A/C#        Bm
+Cantaré de tu amor por siempre
+F#m7             G            Bbmaj7
+Tu fidelidad es grande, oh Señor
+A/C#   F#m7    Bbmaj7 D
+Gloria, gloria, aleluya amén
+
+[Coro]
+
+G      D/F#       Em7   A7sus4
+Santo, santo, santo es el Señor`;
+circuito('Otra', OTRA, {});
+
+// ======== 3. Un Word importado: Corregir y guardar sin cambios la deja igual ========
+{
+  const WORD = 'Importada [G]\n\n[Estrofa]\nG             D\nUna canción de Word\nEm        C\ncon sus acordes\n\n[Coro]\nC    G\nCoro del Word';
+  const ps = WORD.split('\n').map((l, i) => ({ runs: l ? [{ text: l, bold: i > 0 && !/^\s*\[/.test(l) && T.chordy(l) }] : [] }));
+  const r = JSON.parse(JSON.stringify(run(`cancionDe_('Importada [G].docx', ${JSON.stringify(ps)}, 'imp', {}, [])`)));
+  ctx.F['A/cancionero.json'] = JSON.stringify(JSON.parse(ctx.F['A/cancionero.json'] || '[]').concat([r.song]));
+  ctx.F['A/import-estado.json'] = JSON.stringify(Object.assign(JSON.parse(ctx.F['A/import-estado.json'] || '{"archivos":{},"canciones":{}}'), {}));
+  run(`(() => { const e = leerJson_('A', 'import-estado.json', { archivos: {}, canciones: {} }); e.archivos.fimp = { id: 'imp', nombre: 'Importada [G].docx', upd: 1, v: CONV_V };
+    e.canciones.imp = ${JSON.stringify(r.song)}; escribirJson_('A', 'import-estado.json', e); ARCH.fimp = { nombre: 'Importada [G].docx', upd: 1 }; })()`);
+  const s0 = cancion('imp');
+  const C = cargaDe(cuadroDesdeCancion(s0), s0);
+  eq('Word importado: sin texto pegado', s0.pegado, undefined);
+  pedido('editarCancion_', { email: 'duenio@x' }, 'duenio', 'imp', app.armarCancion(C).song.lineas, '', undefined);
+  const s1 = cancion('imp');
+  eq('Word importado: guardado sin cambios, mismas líneas', s1.lineas, s0.lineas);
+  eq('Word importado: sigue siendo de Word', [s1.deTexto, s1.pegado], [undefined, undefined]);
+}
+
+// ======== 4. Renglones vacíos del principio de cada parte ========
+{
+  // Dos renglones vacíos seguidos el limpiador los deja en uno (y así queda en el cuadro): acá, uno.
+  const t = '[Estrofa]\n\nG\nHola\n[Coro]\nD\nChau\n\n[Puente]\n\nEm\nAdiós';
+  const C = cargaDe(t, { titulo: 'Vacíos', tono: 'G' });
+  eq('partir: la parte conserva sus renglones vacíos del principio', C.partes.map(p => p.texto.split('\n').findIndex(l => l.trim())), [1, 0, 1]);
+  eq('texto publicado: con los renglones vacíos', app.textoCanonico(C), 'Vacíos [G]\n\n[Estrofa]\n\nG\nHola\n\n[Coro]\nD\nChau\n\n[Puente]\n\nEm\nAdiós');
+  eq('vista previa: los renglones vacíos de lo pegado, ni más ni menos', app.armarCancion(C).song.lineas.map(l => l.t).join(' '), 'blank sec blank pair blank sec pair blank sec blank pair');
+}
+
+console.log(bad ? `pegado: ${bad} FALLAS, ${ok} bien` : `pegado: ${ok} bien`);
+if (bad) process.exit(1);

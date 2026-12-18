@@ -93,7 +93,7 @@ function wordDeCancion_(ig, id) {
  * Lo lento (armar el .docx y subirlo) va SIN el candado general; los JSON del motor, con el candado (conLock_ es
  * reentrante: si quien llama ya lo tiene, se usa ese).
  */
-function guardarEnWord_(ig, id, lineas, nombreNuevo) {
+function guardarEnWord_(ig, id, lineas, nombreNuevo, pegado) {
   if (!ig.letrasId) throw apiError_('Falta configurar la carpeta "Letra y Acordes" de esta iglesia.', 'config');
   const w = wordDeCancion_(ig, id), { file, estado } = w, nombre = nombreNuevo || w.nombre, fid = file.getId();
   const viejo = estado.canciones && estado.canciones[id];
@@ -116,6 +116,8 @@ function guardarEnWord_(ig, id, lineas, nombreNuevo) {
     const v0 = est.canciones && est.canciones[id];
     // Lo que no sale del Word se conserva (título de la planilla, intérprete del nombre del archivo, estado).
     if (v0) { if (!nombreNuevo) r.song.titulo = v0.titulo || r.song.titulo; if (v0.interprete && !r.song.interprete) r.song.interprete = v0.interprete; }
+    // v245: cargada desde la app → sigue saliendo de sus líneas (por carácter), no del Word; con el texto nuevo del cuadro.
+    if (v0 && v0.deTexto) { const src = { lineas: JSON.parse(JSON.stringify(lineas)), tono, pegado: v0.pegado }; try { analizarTonos_(src, tono); } catch (e) {} copiarDeTexto_(r.song, src, pegado); }
     const prev = est.archivos[fid] || {};
     est.canciones[id] = r.song;
     est.archivos[fid] = { upd, v: CONV_V, nombre, id, enPlanilla: prev.enPlanilla, dudas: r.dudas, cambio: true };
@@ -163,12 +165,14 @@ function renombrarCancion_(ig, email, rol, id, nuevo) {
 function sugerencias_(ig) { return leerJson_(datos_(ig), 'sugerencias.json', []); }
 
 /** Editar la canción: Dueño y Administrador guardan en el Word; un Usuario deja una sugerencia. */
-function editarCancion_(ig, t, rol, id, lineas, nota) {
+function editarCancion_(ig, t, rol, id, lineas, nota, pegado) {
+  // v245: el texto del cuadro (solo canciones cargadas desde la app); null = ya no corresponde (se editó en la hoja).
+  pegado = pegado === null ? null : typeof pegado === 'string' ? pegado.slice(0, LIM_CARGA_.bytes) : undefined;
   const s = cancioneroConDatos_(ig).find(x => x.id === id);
   if (!s) throw apiError_('No existe esa canción.', 'no-existe');
   const L = lineasValidas_(lineas);
   if (rol === 'duenio' || rol === 'admin') {
-    const cancion = guardarEnWord_(ig, id, L);   // toma el candado solo para los JSON
+    const cancion = guardarEnWord_(ig, id, L, undefined, pegado);   // toma el candado solo para los JSON
     if (rol === 'admin') conLock_(() => agregarAviso_(ig, { quien: t.email, que: 'letra', cancion: id, titulo: s.titulo }));
     return { guardada: true, cancion };
   }
@@ -177,6 +181,7 @@ function editarCancion_(ig, t, rol, id, lineas, nota) {
   if (S.filter(x => x.estado === 'pendiente').length >= LIM_SUG_.total) throw apiError_('Hay demasiadas sugerencias esperando revisión.', 'limite');
   const sg = { id: 'g-' + Utilities.getUuid().slice(0, 8), cancion: id, titulo: s.titulo, email: t.email, nombre: t.nombre || '', fecha: new Date().toISOString(),
     estado: 'pendiente', nota: String(nota || '').trim().slice(0, 300), lineas: L };
+  if (pegado !== undefined) sg.pegado = pegado;
   conLock_(() => { const S2 = sugerencias_(ig); S2.unshift(sg); if (S2.length > 500) S2.length = 500; escribirJson_(datos_(ig), 'sugerencias.json', S2); });
   return { guardada: false, sugerencia: sg.id };
 }
@@ -196,10 +201,10 @@ function resolverSugerencia_(ig, sid, email, acepta, motivo) {
   const S = sugerencias_(ig), x = S.find(g => g.id === sid);
   if (!x || x.estado !== 'pendiente') throw apiError_('Esa sugerencia ya no está pendiente.', 'no-existe');
   let cancion = null;
-  if (acepta) cancion = guardarEnWord_(ig, x.cancion, x.lineas);
+  if (acepta) cancion = guardarEnWord_(ig, x.cancion, x.lineas, undefined, x.pegado);
   x.estado = acepta ? 'aceptada' : 'rechazada';
   x.revision = { quien: email, fecha: new Date().toISOString(), motivo: String(motivo || '').trim().slice(0, 300) };
-  delete x.lineas;   // ya aplicada o descartada: no hace falta guardarla
+  delete x.lineas; delete x.pegado;   // ya aplicada o descartada: no hace falta guardarla
   escribirJson_(datos_(ig), 'sugerencias.json', S);
   return { id: sid, cancion };
 }

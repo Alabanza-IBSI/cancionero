@@ -125,7 +125,7 @@ export function partirCancion(texto) {
   }
   const partes = [];
   crudas.forEach(c => {
-    while (c.lineas.length && !c.lineas[0].trim()) c.lineas.shift();
+    // v245: los renglones vacíos del principio de la parte se conservan (como en lo pegado); los del final, no.
     while (c.lineas.length && !c.lineas[c.lineas.length - 1].trim()) c.lineas.pop();
     const tx = c.lineas.join('\n'), td = tipoDe(c.label);
     const p = { tipo: td.tipo, nombre: td.nombre, texto: tx, rep: td.rep };

@@ -1692,7 +1692,9 @@ function hojaParteW(s, k, inf, arr) {
 /** Editar una canción con el editor de la carga: la canción pasa a texto como en los Word y se reconoce sola. */
 function editarConCarga(s) {
   CORRIGE = { edita: s.id, datos: { titulo: s.titulo || '', interprete: s.interprete || '', tono: s.tono || '', bpm: s.bpm ? String(s.bpm) : '', link: '' },
-    partes: [], modo: 'm', forma: 'pegar', pegado: lineasATexto(s.lineas, c => c, l => l).replace(/^\s*\n+/, '').replace(/\s+$/, ''), reconocido: false };
+    partes: [], modo: 'm', forma: 'pegar', reconocido: false,
+    // v245: cargada desde la app → el texto pegado tal cual (lo guarda el motor); si no, la canción pasada a texto.
+    pegado: typeof s.pegado === 'string' ? s.pegado : lineasATexto(s.lineas, c => c, l => l).replace(/^\s*\n+/, '').replace(/\s+$/, '') };
   go('#/canciones/corregir');
 }
 /** Guardar en el Word (Dueño y Administrador; el Dueño recibe un aviso si fue un Administrador) o sugerir el cambio (Usuario). */
@@ -1708,7 +1710,7 @@ function guardarEdicion(s) {
   z.querySelector('#y').onclick = async ev => {
     const bt = ev.target, t0 = bt.textContent; bt.disabled = true; bt.textContent = adm ? 'Guardando…' : 'Enviando…';
     try {
-      const r = await ds.editarCancion(ADMIN.token, rid(s), lineasConCambios(s, view.edW), adm ? '' : ($('#sgn')?.value || ''));
+      const r = await ds.editarCancion(ADMIN.token, rid(s), lineasConCambios(s, view.edW), adm ? '' : ($('#sgn')?.value || ''), s.pegado !== undefined ? null : undefined);   // v245: ya no es lo pegado
       view.editAc = null; view.edW = null;
       if (r.guardada && r.cancion) { actualizarCancion(r.cancion); view.song = songBy(s.id) || s; toast('Guardado en el Word.'); }
       else toast('Sugerencia enviada. La revisa un administrador.');
@@ -3166,7 +3168,7 @@ function revisiones() {
     $$('[data-cor]').forEach(b => b.onclick = () => {
       const c = carga(b.dataset.cor), d = c.datos || {};
       CORRIGE = { revisa: c.id, datos: { titulo: d.titulo || '', interprete: d.interprete || '', tono: d.tono || '', bpm: d.bpm ? String(d.bpm) : '', link: d.link || '' },
-        partes: [], modo: 'm', forma: 'pegar', pegado: c.texto || c.original || '', reconocido: false };
+        partes: [], modo: 'm', forma: 'pegar', pegado: c.original || c.texto || '', reconocido: false };   // v245: lo pegado, tal cual
       go('#/ajustes/revisiones/corregir');
     });
     $$('[data-apr]').forEach(b => b.onclick = async () => {
@@ -3433,7 +3435,8 @@ const filaBorradores = () => { const n = DEMO || !ADMIN ? 0 : misBorradoresGuard
 function cargaParaMotor(C) {
   const { borrador, _tonoOk, ...app } = C;
   const original = C.forma === 'pegar' && C.reconocido && (C.pegado || '').trim() ? C.pegado : textoCanonico(C);
-  return { id: borrador, datos: { ...C.datos }, original, texto: textoCanonico(C), app };
+  // v245: las líneas como las ve la vista previa (acordes por carácter): el motor las guarda así, no las vuelve a medir.
+  return { id: borrador, datos: { ...C.datos }, original, texto: textoCanonico(C), lineas: armarCancion(C).song.lineas, app };
 }
 function borradoresUI() {
   setTabs(null); document.body.dataset.screen = 'borradores';
@@ -3485,7 +3488,7 @@ function guardarEditada(C, b, out) {
   out.querySelector('#y').onclick = async ev => {
     const bt = ev.target, t0 = bt.textContent; bt.disabled = b.disabled = true; bt.textContent = adm ? 'Guardando…' : 'Enviando…';
     try {
-      const r = await ds.editarCancion(ADMIN.token, rid(s), lineas, adm ? '' : (out.querySelector('#sgn')?.value || ''));
+      const r = await ds.editarCancion(ADMIN.token, rid(s), lineas, adm ? '' : (out.querySelector('#sgn')?.value || ''), s.pegado !== undefined ? cargaParaMotor(C).original : undefined);
       CORRIGE = null;
       if (r.guardada && r.cancion) { actualizarCancion(r.cancion); toast('Guardado en el Word.'); } else toast('Sugerencia enviada. La revisa un administrador.');
       go('#/cancion/' + encodeURIComponent(s.id));
@@ -3505,7 +3508,10 @@ function armarCancion(C) {
   const tonos = [...new Set(C.partes.map(p => tp[p.de || p.id]).filter(Boolean))];
   C.partes.forEach(p => {
     const v = nom[p.id] + (p.rep > 1 ? ' x' + p.rep : '');
-    lineas.push({ t: 'blank' }, { t: 'sec', v, tono: tp[p.de || p.id] || tono0 }, { t: 'blank' });
+    lineas.push({ t: 'blank' }, { t: 'sec', v, tono: tp[p.de || p.id] || tono0 });
+    // v245: los renglones vacíos después del título, los de lo pegado (antes siempre uno; una repetición, uno como antes).
+    const vac = p.de ? 1 : ((p.texto || '').replace(/\r/g, '').match(/^(?:[ \t]*\n)*/)[0].match(/\n/g) || []).length;
+    for (let k = 0; k < vac; k++) lineas.push({ t: 'blank' });
     if (p.de) return;
     const r = textoALineas(juntarAcordes(p.texto), c => c, l => l, false);
     r.avisos.forEach(a => avisos.push(nom[p.id] + ': ' + a));
@@ -3529,7 +3535,7 @@ function textoCanonico(C) {
   const out = [(d.titulo.trim() || 'Canción nueva') + (tono ? ' [' + tono + ']' : '')];
   C.partes.forEach(p => {
     out.push('', '[' + nom[p.id] + ']' + (p.rep > 1 ? ' x' + p.rep : ''));
-    if (!p.de) { const t = juntarAcordes(p.texto).replace(/\r/g, '').replace(/^\s*\n|\s+$/g, ''); if (t) out.push(t); }
+    if (!p.de) { const t = juntarAcordes(p.texto).replace(/\r/g, '').replace(/\s+$/, ''); if (t.trim()) out.push(t); }   // v245: sin borrar los renglones vacíos del principio
   });
   return out.join('\n');
 }
@@ -3890,7 +3896,7 @@ function cargar() {
     }
     if (rev) {
       b.disabled = true; b.textContent = 'Guardando…'; out.innerHTML = '';
-      try { const r = await ds.aprobarCarga(ADMIN.token, C.revisa, { datos: { ...d }, texto: textoCanonico(C) });
+      try { const m = cargaParaMotor(C); const r = await ds.aprobarCarga(ADMIN.token, C.revisa, { datos: { ...d }, texto: m.texto, original: m.original, lineas: m.lineas });
         actualizarCancion(r.cancion); CORRIGE = null; REV_AT = 0; toast(r.word ? 'Corregida y aprobada. Word: ' + r.word : 'Corregida y aprobada.'); go('#/ajustes/revisiones'); }
       catch (x) { b.disabled = false; b.textContent = 'Guardar y aprobar'; if (x.code === 'admin') { setAdmin(null); } out.innerHTML = `<p class="err">${esc(x.message)}</p>`; }
       return;
@@ -3899,7 +3905,7 @@ function cargar() {
     b.disabled = true; b.textContent = 'Publicando…'; out.innerHTML = '';
     try {
       const bid = C.borrador;
-      const r = bid ? await ds.publicarBorrador(ADMIN.token, { id: bid, ...cargaParaMotor(C) }) : await ds.publicar(ADMIN.token, { datos: { ...d }, original, texto: textoCanonico(C) });
+      const r = bid ? await ds.publicarBorrador(ADMIN.token, { id: bid, ...cargaParaMotor(C) }) : await ds.publicar(ADMIN.token, { datos: { ...d }, original, texto: textoCanonico(C), lineas: armarCancion(C).song.lineas });
       if (bid) ponerBorradores(misBorradoresGuardados().filter(x => x.id !== bid));
       CARGA_LOCAL = cargaNueva(); guardarCarga();
       if (r.cancion) { MIAS.push(r.id); guardarMias(); }
