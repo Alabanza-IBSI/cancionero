@@ -2906,6 +2906,7 @@ function settings() {
       ${Object.keys(TEMAS).length ? `<h3>Tema</h3><p class="hint">Al tocar otro, se ve antes de aplicarlo.</p>
       <div class="seg" role="radiogroup" aria-label="Tema">${[['', 'Zafiro'], ...Object.entries(TEMAS).map(([v, x]) => [v, x.nombre])].map(([v, t]) =>
         `<button type="button" role="radio" data-estilo="${v}" aria-checked="${(TEMAS[P.estilo] ? P.estilo : '') === v}">${esc(t)}</button>`).join('')}</div>` : ''}</section>
+    <section class="adm" id="mcsec" hidden><h3>Mis canciones</h3><div id="mcbox"></div></section>
     <section class="adm"><h3 id="admt">${esAdmin() ? 'Administración' : 'Cuenta'}</h3><div id="adm"></div></section>
     <p class="privl"><a href="privacidad.html">Política de privacidad</a></p>
 `;
@@ -2937,8 +2938,9 @@ function settings() {
     datosCuenta().then(() => { if (document.body.dataset.screen === 'ajustes') settings(); }).catch(e => { const er = $('#er'); if (er) er.textContent = e.message; });
     return; }
   const sesion = `<div class="sesion"><p class="hint">Ingresaste como <b>${esc(ADMIN.email)}</b> · ${esc(ROLES[ADMIN.rol] || ADMIN.rol)}</p><button type="button" id="out">Cerrar sesión</button>${ADMIN.llave ? `<a class="misdisp" href="#/ajustes/dispositivos">Mis dispositivos${misSes() ? ` (${misSes().length})` : ''}</a>` : ''}</div>`;
+  misCancionesUI();
   if (!esAdmin()) {
-    box.innerHTML = '<div id="mpl"></div><h3 class="ctah">Mis canciones cargadas</h3>' + filaBorradores() + '<div id="mcs"><p class="hint">Cargando…</p></div>' + sesion;
+    box.innerHTML = '<div id="mpl"></div>' + sesion;
     perfilUI(); misCargasUI(); misPedidosLinkUI();
     $('#out').onclick = () => { cerrarSesionMia(); settings(); };
     return;
@@ -2950,7 +2952,6 @@ function settings() {
     <button type="button" class="rvbtn" id="rvb">Revisiones pendientes${REV_N ? ` <span class="rvn">${REV_N}</span>` : ''}</button>
     ${ADMIN.rol === 'duenio' ? '<button type="button" class="rvbtn" id="usb">Usuarios</button>' : ''}
     ${ADMIN.rol === 'duenio' && ADMIN.llave ? '<button type="button" class="rvbtn" id="seb">Sesiones</button>' : ''}
-    ${filaBorradores()}
     <h3 class="ctah" id="avh">Avisos</h3><div id="avs"><p class="hint">Cargando…</p></div>
     ${sesion}`;
   perfilUI();
@@ -3412,6 +3413,18 @@ function ponerBorradores(L) {
   if (!ADMIN) return;
   try { localStorage.setItem('cancionero.v:borradores:' + ADMIN.email, JSON.stringify(L)); } catch (e) {}
   document.querySelectorAll('.borrs').forEach(a => { const f = document.createElement('div'); f.innerHTML = filaBorradores(); a.replaceWith(...f.childNodes); });
+  if ($('#mcbox')) misCancionesUI();
+}
+/** Ajustes → "Mis canciones" (v244): el botón Borradores (N) si hay alguno; el Usuario, además, "Mis canciones cargadas".
+ *  Dueño y Admin: la sección solo se ve con al menos un borrador. */
+function misCancionesUI() {
+  const sec = $('#mcsec'), box = $('#mcbox'); if (!sec || !box || DEMO || !ADMIN || !ADMIN.rol) return;
+  const n = misBorradoresGuardados().length, usuario = !esAdmin();
+  const bot = n ? `<button type="button" class="rvbtn" id="bob">Borradores (${n})</button>` : '';
+  if (usuario && $('#mcs')) { const b = $('#bob'); if (b) { if (n) b.textContent = `Borradores (${n})`; else b.remove(); } else if (n) box.insertAdjacentHTML('afterbegin', bot); }
+  else box.innerHTML = bot + (usuario ? '<h3 class="ctah">Mis canciones cargadas</h3><div id="mcs"><p class="hint">Cargando…</p></div>' : '');
+  sec.hidden = !usuario && !n;
+  if ($('#bob')) $('#bob').onclick = () => go('#/canciones/borradores');
 }
 /** Fila "Borradores (N)": solo con sesión y si hay alguno. */
 const filaBorradores = () => { const n = DEMO || !ADMIN ? 0 : misBorradoresGuardados().length;

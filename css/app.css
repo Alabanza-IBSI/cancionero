@@ -1140,4 +1140,6 @@ body[data-screen="cargar"] #app > .title { padding-right: 104px; }
 .adm .seg { display: flex; width: 100%; }
 .adm .seg button { flex: 1 1 0; white-space: nowrap; padding: 0 8px; }
 .adm > .primary { justify-self: stretch; }
-#adm > :is(#imp, .rvbtn) { width: 100%; justify-content: center; }
+#adm > :is(#imp, .rvbtn), #mcbox > .rvbtn { width: 100%; justify-content: center; }
+#mcbox { justify-self: stretch; }
+#mcbox > .ctah:first-child { border-top: 0; padding-top: 0; margin-top: 4px; }   /* Usuario sin borradores: "Mis canciones cargadas" justo bajo el título */
