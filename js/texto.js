@@ -136,7 +136,9 @@ export function juntarAcordes(texto) {
   return out.join('\n');
 }
 
-export function textoALineas(texto, chord, line, conPuente) {
+// exacto (v246, cargadas desde la app): cada acorde en su columna aunque esté después de la última letra (la letra se
+// completa con espacios) y sin juntar los espacios repetidos de la letra. Sin exacto, como siempre (Word).
+export function textoALineas(texto, chord, line, conPuente, exacto) {
   const R = limpiarPegado(texto).replace(/\r/g, '').replace(/♭/g, 'b').replace(/♯/g, '#').replace(/\t/g, '    ').split('\n').map(x => x.replace(/\s+$/, ''));
   const L = [], avisos = [];
   const ac = c => /\s|^\([^()]*[-–]/.test(c) ? c.split(/([-–|\s])/).map(p => CH_RE.test(p.replace(/[{}()[\]]/g, '')) ? chord(p) : p).join('') : chord(c);
@@ -154,7 +156,8 @@ export function textoALineas(texto, chord, line, conPuente) {
       const nt = i + 1 < R.length ? R[i + 1] : '';
       if (nt.trim() && !chordyNota(nt) && !/^\[[^\]]+\]$/.test(nt.trim())) {
         // Par acordes / letra: cada acorde se ancla a la letra en su columna.
-        const lead = nt.length - nt.replace(/^\s+/, '').length, lyr = nt.trim(), pos = [];
+        const lead = nt.length - nt.replace(/^\s+/, '').length, pos = [];
+        let lyr = nt.trim();
         const notas = conNota ? [...t.matchAll(NOTA_RE)].filter(m => esNota(m[0])).map(m => [m.index, m.index + m[0].length]) : [];
         let k = 0;
         while (k < t.length) {
@@ -163,7 +166,7 @@ export function textoALineas(texto, chord, line, conPuente) {
           if (nn) k = nn[1]; else while (k < t.length && !/\s/.test(t[k])) k++;
           let gr = esGrupo(t.slice(st, k));
           if (!nn && !gr && t[st] === '(' && !t.slice(st, k).includes(')')) { const z = t.indexOf(')', k); if (z > 0 && esGrupo(t.slice(st, z + 1))) { k = z + 1; gr = true; } }
-          const tok = t.slice(st, k), j = Math.max(0, Math.min(lyr.length, st - lead));
+          const tok = t.slice(st, k), j = Math.max(0, exacto ? st - lead : Math.min(lyr.length, st - lead));
           const limpio = z => z.replace(/[[\]{}]/g, '');
           // "(Am-)G" → "(Am)-G": primero se despegan los paréntesis (regla de 28-11-2026), después se separa por el guion.
           const tk = nn || gr ? tok : despegar(tok);
@@ -173,11 +176,12 @@ export function textoALineas(texto, chord, line, conPuente) {
         // Un paréntesis puede abarcar varios acordes del renglón: la regla se aplica al renglón entero (las notas no cuentan).
         { const q = pos.filter(x => x[2]), v = parenLista(q.map(x => x[1])); q.forEach((x, n) => { x[1] = v[n]; }); }
         const segs = [];
+        if (exacto && pos.length) lyr = lyr.padEnd(pos[pos.length - 1][0]);
         if (!pos.length || pos[0][0] > 0) segs.push(['', pos.length ? lyr.slice(0, pos[0][0]) : lyr]);
         pos.forEach(([a, c], q) => segs.push([ac(c), lyr.slice(a, q + 1 < pos.length ? pos[q + 1][0] : lyr.length)]));
         // Sin "_" de estiramiento ni espacios repetidos, tampoco entre un segmento y el siguiente.
-        const out = segs.map(([c, w]) => [c, w.replace(/_+/g, '').replace(/ {2,}/g, ' ')]);
-        out.forEach((sg, q) => { if (q && /\s$/.test(out[q - 1][1]) && /^\s/.test(sg[1])) sg[1] = sg[1].replace(/^\s+/, ''); });
+        const out = segs.map(([c, w]) => [c, exacto ? w : w.replace(/_+/g, '').replace(/ {2,}/g, ' ')]);
+        if (!exacto) out.forEach((sg, q) => { if (q && /\s$/.test(out[q - 1][1]) && /^\s/.test(sg[1])) sg[1] = sg[1].replace(/^\s+/, ''); });
         L.push({ t: 'pair', segs: out });
         i++; continue;
       }

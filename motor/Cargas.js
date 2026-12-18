@@ -32,7 +32,13 @@ function cancionesCargadas_(ig) {
 // tal cual. Al aprobar, el Word se arma desde las líneas (textoWordDeLineas_, compensado en Times) y la canción sigue
 // saliendo de las líneas, no del Word; una reimportación con el Word sin cambios tampoco la pisa (Importar.js).
 /** Líneas de la app validadas, o null si no vinieron o no sirven (entonces se usa el conversor, como antes). */
-function lineasApp_(L) { if (!Array.isArray(L) || !L.length) return null; try { return lineasValidas_(L); } catch (e) { return null; } }
+function lineasApp_(L) {
+  if (!Array.isArray(L) || !L.length) return null;
+  let V; try { V = lineasValidas_(L); } catch (e) { return null; }
+  // v246: el acorde tal cual lo escribió la app ("(Gm   F)" con sus espacios, como lo deja el conversor de Word).
+  V.forEach((l, i) => { if (l.t === 'pair') l.segs.forEach((x, k) => { const o = L[i].segs[k] && L[i].segs[k][0]; if (o != null) x[0] = String(o).replace(/[\r\n]/g, ' ').trim().slice(0, 400); }); });
+  return V;
+}
 /** Pone en dest la letra y los tonos de src (canción por carácter) y la marca deTexto. pegado: undefined = el de src; null = sin texto. */
 function copiarDeTexto_(dest, src, pegado) {
   ['lineas', 'tono', 'tonos', 'modulante', 'modulanteManual'].forEach(k => { if (src[k] !== undefined) dest[k] = JSON.parse(JSON.stringify(src[k])); else delete dest[k]; });

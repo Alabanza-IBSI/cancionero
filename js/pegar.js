@@ -106,10 +106,15 @@ export function partirCancion(texto) {
   const m0 = i < R.length && /^\s*([^[\]]*?[^\s[\]][^[\]]*?)\s*\[\s*([A-G][#b]?m?(?:\s*[-–/]\s*[A-G][#b]?m?)*)\s*\]\s*$/.exec(R[i]);
   if (m0 && !LAB_RE.test(R[i])) { titulo = m0[1].trim(); tono = m0[2].replace(/\s+/g, ''); i++; }
   const crudas = []; let cur = null;
-  const nueva = (label, ch) => { cur = { label, lineas: ch ? [ch] : [] }; crudas.push(cur); };
+  // v246: "(SUBE) [Coro]" / "(Baja) Inter": la indicación va al título que sigue, como en el conversor de Word (sec.mod).
+  let mod = null;
+  const nueva = (label, ch) => { cur = { label, lineas: ch ? [ch] : [] }; if (mod) { cur.mod = mod; mod = null; } crudas.push(cur); };
   let prevTitulo = false;
   for (; i < R.length; i++) {
-    const t = R[i].replace(/\s+$/, ''), s = t.trim();
+    let t = R[i].replace(/\s+$/, '');
+    const mm = /^\s*\((sube|baja|subida|bajada)\)\s*/i.exec(t), sinMod = mm && t.slice(mm[0].length);
+    if (mm && (LAB_RE.test(sinMod) || tituloLibre(sinMod.trim()) || tituloSuelto(sinMod.trim(), true))) { mod = mm[1].toUpperCase(); t = sinMod; }
+    const s = t.trim();
     if (!s) { if (cur) cur.lineas.push(''); prevTitulo = false; continue; }
     const m = LAB_RE.exec(t);
     if (m) {
@@ -128,7 +133,7 @@ export function partirCancion(texto) {
     // v245: los renglones vacíos del principio de la parte se conservan (como en lo pegado); los del final, no.
     while (c.lineas.length && !c.lineas[c.lineas.length - 1].trim()) c.lineas.pop();
     const tx = c.lineas.join('\n'), td = tipoDe(c.label);
-    const p = { tipo: td.tipo, nombre: td.nombre, texto: tx, rep: td.rep };
+    const p = { tipo: td.tipo, nombre: td.nombre, texto: tx, rep: td.rep, ...(c.mod ? { mod: c.mod } : {}) };
     // Repetición: sin contenido → la primera anterior con ese nombre; con la misma letra que una anterior del mismo tipo (o
     // esa letra dos veces seguidas: xN) → esa.
     const previas = partes.filter(x => !x.de && x._base === td.base);

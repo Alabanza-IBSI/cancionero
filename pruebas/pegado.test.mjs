@@ -20,7 +20,7 @@ let nid = 0;
 function cargaDe(pegado, datos) {
   const l = Lm.limpiarSitio(pegado), r = P.partirCancion(l.texto), ids = new Map(); r.partes.forEach(p => ids.set(p, 'p' + nid++));
   return { datos: Object.assign({ titulo: r.titulo, interprete: '', tono: r.tono, bpm: '', link: '' }, datos), forma: 'pegar', pegado: l.texto, reconocido: true,
-    partes: r.partes.map(p => ({ id: ids.get(p), tipo: p.tipo, nombre: p.nombre, texto: p.texto, rep: p.rep, ...(p.de ? { de: ids.get(p.de) } : {}) })) };
+    partes: r.partes.map(p => ({ id: ids.get(p), tipo: p.tipo, nombre: p.nombre, texto: p.texto, rep: p.rep, ...(p.mod ? { mod: p.mod } : {}), ...(p.de ? { de: ids.get(p.de) } : {}) })) };
 }
 /** Lo que muestra el cuadro de Corregir abierto desde la canción (editarConCarga en app.js). */
 const cuadroDesdeCancion = s => typeof s.pegado === 'string' ? s.pegado : T.lineasATexto(s.lineas, c => c, l => l).replace(/^\s*\n+/, '').replace(/\s+$/, '');
@@ -70,31 +70,35 @@ const cargaMotor = (C, extra) => Object.assign({ datos: C.datos }, (({ original,
 /** Cada acorde de lo pegado: [renglón de letra, columna, acorde, letra que tiene abajo]. */
 function acordesDelTexto(t) {
   const L = t.split('\n'), out = [];
-  L.forEach((l, i) => { if (!T.chordy(l) || /^\s*\[/.test(l)) return; const ly = L[i + 1] || '';
-    for (const m of l.matchAll(/\S+/g)) out.push([ly.trim(), m.index, m[0], ly[m.index] ?? '·']); });
+  const letra = l => l != null && l.trim() && !T.chordy(l) && !/^\s*(?:\((?:sube|baja)\)\s*)?\[/i.test(l) && !/^\s*\(.*\)\s*$/.test(l);
+  L.forEach((l, i) => { if (!T.chordy(l) || /^\s*\[/.test(l) || !letra(L[i + 1])) return; const ly = L[i + 1];
+    for (const m of juntarParentesis(l)) out.push([ly.trim(), m.index, m[0].replace(/\s+/g, ' '), ly[m.index] ?? '·']); });
   return out;
 }
 /** Lo mismo desde la canción (lo que dibujan Cantante y Músico: un par por acorde, el acorde sobre el comienzo de su trozo). */
 function acordesDeLaCancion(s) {
   const out = [];
   s.lineas.filter(l => l.t === 'pair').forEach(l => { const ly = l.segs.map(x => x[1]).join(''); let col = 0;
-    l.segs.forEach(([c, t]) => { if (c) out.push([ly.trim(), col, c, ly[col] ?? '·']); col += t.length; }); });
+    l.segs.forEach(([c, t]) => { if (c) out.push([ly.trim(), col, c.replace(/\s+/g, ' ').replace(/^(\S+) (\()/, '$1$2'), ly[col] ?? '·']); col += t.length; }); });
   return out;
 }
 /** El Word medido en Times (como lo dibuja Word): cada acorde, la letra de abajo que le queda debajo (sin los "_"). */
 function acordesDelWord(w) {
   const A = (ch, b) => run(`ancho_(${JSON.stringify(ch)}, ${b})`), ancho = (s, b) => Array.from(s).reduce((a, c) => a + A(c, b), 0);
   const L = w.texto.split('\n'), neg = new Set(w.neg || []), out = [];
-  L.forEach((l, i) => { if (!neg.has(i)) return; const ly = L[i + 1] || '';
-    for (const m of l.matchAll(/\S+/g)) {
+  L.forEach((l, i) => { const ly = L[i + 1]; if (!neg.has(i) || ly == null || !ly.trim() || neg.has(i + 1) || /^\s*(?:\(\w+\)\s*)?\[/.test(ly)) return;
+    for (const m of juntarParentesis(l)) {
       const x = ancho(l.slice(0, m.index), true);
       // La letra que tiene abajo: la que empieza más cerca de x (Word dibuja el acorde desde x).
       let k = 0, best = Infinity; for (let j = 0; j <= ly.length; j++) { const d = Math.abs(ancho(ly.slice(0, j), false) - x); if (d < best) { best = d; k = j; } }
       const limpia = ly.slice(0, k).replace(/_/g, '').length;
-      out.push([ly.replace(/_/g, '').trim(), limpia, m[0], ly.replace(/_/g, '')[limpia] ?? '·', +(best / A(' ', true)).toFixed(2)]);
+      out.push([ly.replace(/_/g, '').trim(), limpia, m[0].replace(/\s+/g, ' '), ly.replace(/_/g, '')[limpia] ?? '·', +(best / A(' ', true)).toFixed(2)]);
     } });
   return out;
 }
+/** Los acordes de un renglón: un ( ) con varios es uno solo ("(Gm   F)", "(F# B C# F#)"), como en la canción. */
+const juntarParentesis = l => [...l.matchAll(/\([^()]*\)|\S+/g)];
+const vaciosCancion = L => L.flatMap((l, i) => l.t === 'sec' ? [(() => { let k = 0; while (L[i + 1 + k] && L[i + 1 + k].t === 'blank') k++; return k; })()] : []);
 const sinDist = L => L.map(x => x.slice(0, 4));
 
 // ======== 1. El texto de la prueba (exacto) ========
@@ -106,16 +110,17 @@ function circuito(nombre, pegado, datos, rolAprueba) {
   // Vista previa = canción en la app = lo pegado.
   eq(nombre + ': vista previa, cada acorde sobre la misma letra', acordesDeLaCancion(app.armarCancion(C).song), esperado);
   // Renglones vacíos después de cada título: los mismos que en lo pegado.
-  const vaciosTexto = pegado.split('\n').flatMap((l, i, L) => /^\s*\[/.test(l) ? [(() => { let k = 0; while (L[i + 1 + k] === '') k++; return k; })()] : []);
-  const vaciosCancion = L => L.flatMap((l, i) => l.t === 'sec' ? [(() => { let k = 0; while (L[i + 1 + k] && L[i + 1 + k].t === 'blank') k++; return k; })()] : []);
-  eq(nombre + ': renglones vacíos después de cada título (vista previa)', vaciosCancion(app.armarCancion(C).song.lineas), vaciosTexto);
+  const vaciosTexto = pegado.split('\n').flatMap((l, i, L) => /^\s*(?:\((?:sube|baja)\)\s*)?\[/i.test(l) ? [(() => { let k = 0; while (L[i + 1 + k] === '') k++; return k; })()] : []);
+  // (La canción de casos tiene títulos con acordes al lado y "(Baja) Coro": ahí se cuentan aparte.)
+  const chV = nombre !== 'Casos' ? eq : () => {};
+  chV(nombre + ': renglones vacíos después de cada título (vista previa)', vaciosCancion(app.armarCancion(C).song.lineas), vaciosTexto);
   // Publicar (Usuario).
   const pub = pedido('publicarCarga_', 'u@x', 'U', cargaMotor(C));
   eq(nombre + ': publicada', pub.estado, 'publicada');
   const id = pub.id;
   let s = cancion(id);
   eq(nombre + ': publicada, acordes por carácter', acordesDeLaCancion(s), esperado);
-  eq(nombre + ': publicada, renglones vacíos después de cada título', vaciosCancion(s.lineas), vaciosTexto);
+  chV(nombre + ': publicada, renglones vacíos después de cada título', vaciosCancion(s.lineas), vaciosTexto);
   eq(nombre + ': publicada, Corregir desde la canción = lo pegado', cuadroDesdeCancion(s), pegado);
   const rev = JSON.parse(F()['A/cargas.json']).find(x => x.id === id);
   eq(nombre + ': Corregir desde Revisiones = lo pegado', rev.original, pegado);
@@ -126,7 +131,8 @@ function circuito(nombre, pegado, datos, rolAprueba) {
   eq(nombre + ': aprobada, con Word', !!ap.word, true);
   eq(nombre + ': aprobada, sigue saliendo de lo pegado (no del Word)', [s.deTexto, acordesDeLaCancion(s)], [true, esperado]);
   eq(nombre + ': aprobada, Corregir desde la canción = lo pegado', cuadroDesdeCancion(s), pegado);
-  eq(nombre + ': aprobada, renglones vacíos después de cada título', vaciosCancion(s.lineas), vaciosTexto);
+  chV(nombre + ': aprobada, renglones vacíos después de cada título', vaciosCancion(s.lineas), vaciosTexto);
+  const aprobada = s;
   if (process.env.VOLCAR) fs.writeFileSync(process.env.VOLCAR + '-' + nombre + '.json', JSON.stringify(s));   // para mirarla en el navegador
   const w = ultimoWord(), aw = acordesDelWord(w);
   eq(nombre + ': Word medido en Times, cada acorde sobre la misma letra', sinDist(aw), esperado);
@@ -156,7 +162,7 @@ function circuito(nombre, pegado, datos, rolAprueba) {
   eq(nombre + ': reimportación sin errores', ri.fallidas, []);
   const w2 = cancion(id);
   eq(nombre + ': Word cambiado en el Drive → sale del Word', [w2.deTexto, w2.pegado], [undefined, undefined]);
-  return id;
+  return { id, aprobada };
 }
 const F = () => ctx.F;
 circuito('Puente', ORIG, { titulo: 'Puente prueba', tono: 'D' });
@@ -189,6 +195,53 @@ Gloria, gloria, aleluya amén
 G      D/F#       Em7   A7sus4
 Santo, santo, santo es el Señor`;
 circuito('Otra', OTRA, {});
+
+// ======== 2b. Cada caso que el conversor de Word ya resuelve: la cargada desde la app queda igual (v246) ========
+const CASOS = `Casos [D]
+
+[Intro] D  A  Bm  G
+
+[Estrofa]
+D              A
+Hola mundo bonito
+G    (Gm   F)    D(F#m)     (A)
+Te canto esta canción
+Eb
+Santo, santo es el Señor
+            (Eb) (la 4ta vez se mutea)
+
+[Inter]
+D - A - Bm - G
+/Bsus2/
+
+[Coro] (Sube a E)
+E   (F# B C# F#)   B
+Santo es el Señor
+
+(SUBE) [Puente]
+F#           C#
+Digno es el Cordero
+
+(Baja) Coro
+
+[Final]
+E  B  C#m  A
+(E)`;
+{
+  const { aprobada: s } = circuito('Casos', CASOS, {});
+  const ps = CASOS.split('\n').map((l, i) => ({ runs: l ? [{ text: l, bold: i > 0 && !/^\s*\[/.test(l) && T.chordy(l) }] : [] }));
+  const w = JSON.parse(JSON.stringify(run(`cancionDe_('Casos [D].docx', ${JSON.stringify(ps)}, 'w', {}, [])`))).song;
+  const secs = L => L.filter(l => l.t === 'sec').map(l => [l.v.replace(/ \d+$/, ''), l.mod || '', l.tono]);
+  const solos = L => L.filter(l => l.t === 'ch' || l.t === 'mix' || l.t === 'ly').map(l => [l.t, String(l.v).replace(/\s+/g, ' ').trim(), l.t === 'mix' ? l.at != null : '', !!l.puente]);
+  const acs = L => L.flatMap(l => l.t === 'pair' ? l.segs.map(x => x[0]).filter(Boolean) : []);
+  eq('casos: partes, (SUBE)/(Baja) y tono de cada parte, igual que Word', secs(s.lineas), secs(w.lineas));
+  // Renglones de solo acordes seguidos: la app los junta en uno con " | " (juntarAcordes, desde antes de la v245).
+  const juntos = L => L.reduce((o, l, i) => { const p = o[o.length - 1]; if (l.t === 'ch' && p && p.t === 'ch' && L[i - 1].t === 'ch') p.v += '  |  ' + l.v; else o.push({ ...l }); return o; }, []);
+  eq('casos: renglones de solo acordes, mixtos anclados, notas y puentes, igual que Word', solos(s.lineas), solos(juntos(w.lineas)));
+  eq('casos: vacíos después de cada título, igual que Word', vaciosCancion(s.lineas), vaciosCancion(w.lineas));
+  eq('casos: los acordes (paréntesis, grupos, pegados), igual que Word', acs(s.lineas), acs(w.lineas));
+  eq('casos: tonos y Modulante, igual que Word', [s.tonos, !!s.modulante], [w.tonos, !!w.modulante]);
+}
 
 // ======== 3. Un Word importado: Corregir y guardar sin cambios la deja igual ========
 {

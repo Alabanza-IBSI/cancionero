@@ -1262,7 +1262,10 @@ function sheetRows(item, mus, vari, ed) {
         const segs = l.segs.map(([c, t], i) => [!c ? '' : g[i] ? (VER[g[i]] ? ac(TG[g[i]], c) : '') : ac(T, c), t]);
         const it = []; segs.forEach(([c, t]) => t.split(/(\s+)/).forEach((x, j) => { if (j === 0 || x) it.push({ c: j === 0 ? c : '', t: x }); }));
         const words = []; let cur = [];
-        it.forEach(o => { if (/^\s+$/.test(o.t) && !o.c) { if (cur.length) words.push(cur); words.push([o]); cur = []; } else cur.push(o); });
+        // v246: un acorde después de la última letra (la letra se completó con espacios, solo en las cargadas desde la app;
+        // en Word nunca hay espacios repetidos) va pegado a esos espacios: no baja solo.
+        it.forEach(o => { if (/^\s+$/.test(o.t) && !o.c) { if (cur.length) words.push(cur); words.push([o]); cur = []; }
+          else if (o.c && !o.t && !cur.length && words.length && /^\s{2,}$/.test(words[words.length - 1][0].t)) words[words.length - 1].push(o); else cur.push(o); });
         if (cur.length) words.push(cur);
         const sg = o => `<span class="sg"><b>${esc(o.c)}</b><span>${esc(o.t)}</span></span>`;
         return `<div class="pair"${dl()}>${words.map(w => `<span class="w">${w.map(sg).join('')}</span>`).join('')}</div>`;
@@ -1692,7 +1695,7 @@ function hojaParteW(s, k, inf, arr) {
 /** Editar una canción con el editor de la carga: la canción pasa a texto como en los Word y se reconoce sola. */
 function editarConCarga(s) {
   CORRIGE = { edita: s.id, datos: { titulo: s.titulo || '', interprete: s.interprete || '', tono: s.tono || '', bpm: s.bpm ? String(s.bpm) : '', link: '' },
-    partes: [], modo: 'm', forma: 'pegar', reconocido: false,
+    partes: [], modo: 'm', forma: 'pegar', reconocido: false, deTexto: !!s.deTexto,
     // v245: cargada desde la app → el texto pegado tal cual (lo guarda el motor); si no, la canción pasada a texto.
     pegado: typeof s.pegado === 'string' ? s.pegado : lineasATexto(s.lineas, c => c, l => l).replace(/^\s*\n+/, '').replace(/\s+$/, '') };
   go('#/canciones/corregir');
@@ -3508,12 +3511,13 @@ function armarCancion(C) {
   const tonos = [...new Set(C.partes.map(p => tp[p.de || p.id]).filter(Boolean))];
   C.partes.forEach(p => {
     const v = nom[p.id] + (p.rep > 1 ? ' x' + p.rep : '');
-    lineas.push({ t: 'blank' }, { t: 'sec', v, tono: tp[p.de || p.id] || tono0 });
-    // v245: los renglones vacíos después del título, los de lo pegado (antes siempre uno; una repetición, uno como antes).
-    const vac = p.de ? 1 : ((p.texto || '').replace(/\r/g, '').match(/^(?:[ \t]*\n)*/)[0].match(/\n/g) || []).length;
+    lineas.push({ t: 'blank' }, { t: 'sec', v, tono: tp[p.de || p.id] || tono0, ...(p.mod ? { mod: p.mod } : {}) });   // v246: (SUBE) / (BAJA)
+    // v245: los renglones vacíos después del título, los de lo pegado (antes siempre uno). Una repetición (solo el título),
+    // ninguno: el de antes de la parte siguiente la separa, como en Word (v246).
+    const vac = p.de ? 0 : ((p.texto || '').replace(/\r/g, '').match(/^(?:[ \t]*\n)*/)[0].match(/\n/g) || []).length;
     for (let k = 0; k < vac; k++) lineas.push({ t: 'blank' });
     if (p.de) return;
-    const r = textoALineas(juntarAcordes(p.texto), c => c, l => l, false);
+    const r = textoALineas(juntarAcordes(p.texto), c => c, l => l, false, !C.edita || !!C.deTexto);   // v246: exacto, salvo una canción de Word
     r.avisos.forEach(a => avisos.push(nom[p.id] + ': ' + a));
     r.lineas.forEach(l => lineas.push(l));
   });
@@ -3534,7 +3538,7 @@ function textoCanonico(C) {
   const tono = sg && sg.secuencia.length > 1 ? sg.secuencia.map(k => tonoMas(k, dif)).join(' - ') : t0;
   const out = [(d.titulo.trim() || 'Canción nueva') + (tono ? ' [' + tono + ']' : '')];
   C.partes.forEach(p => {
-    out.push('', '[' + nom[p.id] + ']' + (p.rep > 1 ? ' x' + p.rep : ''));
+    out.push('', (p.mod ? '(' + p.mod + ') ' : '') + '[' + nom[p.id] + ']' + (p.rep > 1 ? ' x' + p.rep : ''));
     if (!p.de) { const t = juntarAcordes(p.texto).replace(/\r/g, '').replace(/\s+$/, ''); if (t.trim()) out.push(t); }   // v245: sin borrar los renglones vacíos del principio
   });
   return out.join('\n');
@@ -3794,7 +3798,7 @@ function cargar() {
     QUITADO = l.quitado; CAPO = l.capo && tonoSitio ? { capo: l.capo, tono: tonoSitio } : null;
     if (!r.partes.length) { $('#cg-res').innerHTML = '<p class="err">No hay nada para reconocer: pegá la canción en el cuadro.</p>'; return; }
     const ids = new Map(); r.partes.forEach(p => ids.set(p, idParte()));
-    C.partes = r.partes.map(p => ({ id: ids.get(p), tipo: p.tipo, nombre: p.nombre, texto: p.texto, rep: p.rep, ...(p.de ? { de: ids.get(p.de) } : {}) }));
+    C.partes = r.partes.map(p => ({ id: ids.get(p), tipo: p.tipo, nombre: p.nombre, texto: p.texto, rep: p.rep, ...(p.mod ? { mod: p.mod } : {}), ...(p.de ? { de: ids.get(p.de) } : {}) }));
     C.reconocido = true;
     if (r.titulo && !d.titulo.trim()) { d.titulo = r.titulo; $('#cg-titulo').value = r.titulo; versiones(); }
     if (r.tono && !d.tono.trim()) { d.tono = r.tono; $('#cg-tono').value = r.tono; }
