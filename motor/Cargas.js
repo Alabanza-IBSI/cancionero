@@ -45,7 +45,26 @@ function copiarDeTexto_(dest, src, pegado) {
   dest.deTexto = true;
   const p = pegado === undefined ? src.pegado : pegado;
   if (typeof p === 'string' && p) dest.pegado = p; else delete dest.pegado;
+  // v249: el texto que llega con sus líneas queda firmado con ellas; el que se arrastra de antes conserva su firma (o ninguna).
+  const f = typeof pegado === 'string' ? firmaLineas_(dest.lineas) : src.pegadoDe;
+  if (dest.pegado && f) dest.pegadoDe = f; else delete dest.pegadoDe;
   return dest;
+}
+// v249: firma de lo que se ve de la canción: la letra sin espacios con cada acorde en su letra, los renglones de acordes y
+// los títulos. No cambia con espacios ni con el tono. El texto pegado vale solo si se guardó con estas mismas líneas.
+function firmaLineas_(L) {
+  const sin = x => String(x == null ? '' : x).replace(/[\s_]+/g, '');
+  const t = (L || []).map(l => {
+    if (l.t === 'pair') { let txt = ''; const o = []; (l.segs || []).forEach(([c, w]) => { if (c) o.push(txt.length + ':' + sin(c)); txt += sin(w); }); return 'p' + txt + '|' + o.join(','); }
+    return l.t === 'ch' || l.t === 'mix' ? 'c' + sin(l.v) : l.t === 'ly' ? 'l' + sin(l.v) : l.t === 'sec' ? 's' + sin(l.v) : '';
+  }).filter(Boolean).join('\n');
+  let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
+  return t.length.toString(36) + '.' + h.toString(36);
+}
+/** v249: lo que va a la app: el texto pegado solo si corresponde a la canción actual; si no, Editar la rearma desde sus líneas. */
+function pegadoVigente_(s) {
+  if (typeof s.pegado !== 'string' || (s.pegadoDe && s.pegadoDe === firmaLineas_(s.lineas))) return s;
+  const o = Object.assign({}, s); delete o.pegado; delete o.pegadoDe; return o;
 }
 
 /** Texto con el formato de los Word → { estado, song?, motivo? } (publicar y aprobar con corrección).
@@ -68,7 +87,7 @@ function convertirCarga_(id, datos, texto, lineas, pegado) {
       if (datos.tono) song.tonoOriginal = datos.tono;
       if (datos.link) song.link = datos.link;
       const L = lineasApp_(lineas);
-      if (L) { song.lineas = L; song.deTexto = true; if (pegado) song.pegado = String(pegado); }
+      if (L) { song.lineas = L; song.deTexto = true; if (pegado) { song.pegado = String(pegado); song.pegadoDe = firmaLineas_(L); } }   // v249: firmado con sus líneas
       if (!conAcordes) { song.sinAcordes = true; carga.motivo = 'No se reconocieron los acordes.'; }
       else try { analizarTonos_(song, song.tono); } catch (e) { /* sin análisis de tonos: se publica igual */ }
       carga.song = song; carga.estado = conAcordes ? 'publicada' : 'solo-letra';

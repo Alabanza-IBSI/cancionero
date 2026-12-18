@@ -433,7 +433,7 @@ function conDatos_(s, d) {
 // "Actualizar" (fresco) vuelve a leer también los datos de la app (datos-canciones.json), no solo la planilla.
 function cancioneroConDatos_(ig) { const d = medir_('datos', () => datosCanciones_(ig)); const c = cancionero_(ig), P = datosPlanilla_(ig);
   const N = novedades_(ig);
-  return medir_('mezclar', () => conPlanilla_(c.map(s => conDatos_(s, d)), P).map(s => N[s.id] ? Object.assign({}, s, { nov: N[s.id] }) : s)); }
+  return medir_('mezclar', () => conPlanilla_(c.map(s => conDatos_(pegadoVigente_(s), d)), P).map(s => N[s.id] ? Object.assign({}, s, { nov: N[s.id] }) : s)); }   // v249: pegadoVigente_
 
 // ---------- Novedades del Inicio (07-12-2026, app v160) ----------
 // Canciones nuevas (carga aprobada o Word nuevo) o actualizadas (corregidas, editadas, Word cambiado) en los últimos

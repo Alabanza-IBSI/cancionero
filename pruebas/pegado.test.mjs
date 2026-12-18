@@ -187,6 +187,31 @@ circuito('Puente', ORIG, { titulo: 'Puente prueba', tono: 'D' });
   eq('app vieja (Usuario): la sugerencia lleva "sin texto"', JSON.parse(ctx.F['A/sugerencias.json']).find(x => x.id === sg.sugerencia).pegado, null);
 }
 
+// v249: el texto pegado va a la app solo si se guardó con las líneas actuales (firma). Pedidos separados.
+{
+  const vigente = id => JSON.parse(JSON.stringify(run(`pegadoVigente_(cancionero_(IG).find(s => s.id === ${JSON.stringify(id)}))`)));
+  const C = cargaDe(ORIG, { titulo: 'Firma', tono: 'D' });
+  const id = pedido('publicarCarga_', 'u@x', 'U', cargaMotor(C)).id;
+  pedido('aprobarCarga_', id, 'admin@x', {});
+  eq('firma: aprobada, Editar muestra lo pegado exacto (ida y vuelta)', cuadroDesdeCancion(vigente(id)), ORIG);
+  const C2 = cargaDe(cuadroDesdeCancion(vigente(id)), cancion(id));
+  pedido('editarCancion_', { email: 'duenio@x' }, 'duenio', id, app.armarCancion(C2).song.lineas, '', app.cargaParaMotor(C2).original);
+  eq('firma: guardada desde Editar sin cambios, sigue exacto', cuadroDesdeCancion(vigente(id)), ORIG);
+  // Como quedó El pesebre: un motor anterior (@130) guardó líneas nuevas de una app vieja y dejó el texto de antes, sin firma.
+  run(`CACHE = {}; (() => { const f = s => { if (s.id !== ${JSON.stringify(id)}) return s; delete s.pegadoDe;
+    const pr = s.lineas.find(l => l.t === 'pair' && l.segs.length > 1); pr.segs[1][0] = 'Bm'; return s; };
+    const e = leerJson_('A', 'import-estado.json', {}); f(e.canciones[${JSON.stringify(id)}]); escribirJson_('A', 'import-estado.json', e);
+    escribirJson_('A', 'cancionero.json', leerJson_('A', 'cancionero.json', []).map(f)); })()`);
+  const s = vigente(id);
+  eq('firma: editada antes del arreglo → sin el texto viejo', s.pegado, undefined);
+  eq('firma: Editar rearma desde la canción (con el acorde nuevo)', cuadroDesdeCancion(s), T.lineasATexto(s.lineas, c => c, l => l).replace(/^\s*\n+/, '').replace(/\s+$/, ''));
+  eq('firma: la canción no cambió', JSON.stringify(s.lineas) === JSON.stringify(cancion(id).lineas), true);
+  // Firmada pero las líneas cambiaron por otro lado → tampoco.
+  run(`CACHE = {}; (() => { const e = leerJson_('A', 'cancionero.json', []); const s = e.find(x => x.id === ${JSON.stringify(id)}); s.pegado = 'viejo'; s.pegadoDe = 'x.1'; escribirJson_('A', 'cancionero.json', e); })()`);
+  eq('firma: firma de otras líneas → sin el texto', vigente(id).pegado, undefined);
+  eq('firma: no cambia con espacios ni con el tono', run(`firmaLineas_([{ t: 'sec', v: 'Coro', tono: 'D' }, { t: 'pair', segs: [['', 'Ho  la '], ['G', 'mun do']] }]) === firmaLineas_([{ t: 'sec', v: 'Coro', tono: 'E' }, { t: 'pair', segs: [['', 'Hola'], ['G', 'mundo']] }])`), true);
+}
+
 // Borrador publicado por el Dueño (publica y aprueba): igual.
 {
   const C = cargaDe(ORIG, { titulo: 'Puente borrador', tono: 'D' });
