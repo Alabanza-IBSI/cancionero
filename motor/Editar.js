@@ -20,7 +20,7 @@ function textoWordDeLineas_(lineas) {
   const w = (t, bold) => Array.from(t).reduce((a, ch) => a + ancho_(ch, bold), 0);
   // v222: mixto anclado ("(Eb) (la 4ta vez se mutea)" bajo "Santo, santo"): espacios hasta donde empieza "at" en la letra de arriba,
   // así el conversor lo vuelve a ubicar ahí (CONV 20). Se buscan en la letra sin "_" de estiramiento.
-  let ult = '';
+  let ult = '', xsPar = null;   // xsPar (v250): dónde empieza cada letra del último par, en Times
   const sangria = at => {
     const ch = Array.from(ult), pos = []; let pl = '';
     ch.forEach((c, k) => { if (c !== '_') { pos.push(k); pl += c; } });
@@ -29,6 +29,17 @@ function textoWordDeLineas_(lineas) {
     return ' '.repeat(Math.max(0, Math.round(x / e)));
   };
   (lineas || []).forEach(l => {
+    const xp = xsPar; xsPar = null;
+    // v250: renglón de solo acordes debajo de una letra, cada acorde debajo de su letra (el conversor lo lee igual).
+    if (l.t === 'ch' && xp && colsValidas_(l.cols)) {
+      const tk = String(l.v).split(/\s+/).filter(Boolean);
+      if (tk.length === l.cols.length) {
+        let fila = '', anchoFila = 0;
+        tk.forEach((c, q) => { const x = xp[Math.min(xp.length - 1, l.cols[q])]; let n = fila ? 1 : 0;
+          while (anchoFila + (n + 1) * ESP <= x + ESP / 2) n++; fila += ' '.repeat(n) + c; anchoFila += n * ESP + w(c, true); });
+        ac(fila); return;
+      }
+    }
     if (l.t === 'blank') out.push('');
     else if (l.t === 'sec') out.push((l.mod ? '(' + l.mod + ') ' : '') + '[' + l.v + ']');   // "(SUBE) [Inter]"
     else if (l.t === 'ch' || l.t === 'mix') ac(l.t === 'mix' && l.at ? sangria(String(l.at)) + String(l.v) : String(l.v));
@@ -37,6 +48,7 @@ function textoWordDeLineas_(lineas) {
       // Letra con los acordes encima, cada acorde sobre el comienzo de su sílaba. Si no entra después del anterior,
       // la letra se estira con "_" justo antes de esa sílaba: el conversor no los cuenta al ubicar el acorde y los borra.
       let fila = '', anchoFila = 0, letra = '';
+      const xs = [];
       l.segs.forEach(([c0, t]) => {
         if (c0) {
           // "D (F#m)" / "(F#m) A9" se escriben pegados: el conversor los vuelve a separar igual. Una nota con palabras, como está.
@@ -49,9 +61,11 @@ function textoWordDeLineas_(lineas) {
           while (anchoFila + (n + 1) * ESP <= x + ESP / 2) n++;
           fila += ' '.repeat(n) + c; anchoFila += n * ESP + w(c, true);
         }
+        let x = w(letra, false); for (const ch of String(t)) { xs.push(x); x += ancho_(ch, false); }
         letra += t;
       });
-      ac(fila); out.push(letra.replace(/\s+$/, '')); ult = letra;
+      xs.push(w(letra, false));
+      ac(fila); out.push(letra.replace(/\s+$/, '')); ult = letra; xsPar = xs;
     }
   });
   while (out.length && !out[out.length - 1].trim()) out.pop();
@@ -60,6 +74,9 @@ function textoWordDeLineas_(lineas) {
 
 /** Párrafos del Word (como los lee el conversor). neg: índices de los renglones en negrita, contando el título. */
 const parrafosDe_ = (texto, neg) => texto.split('\n').map((l, i) => ({ runs: l ? [{ text: l, bold: neg ? neg.has(i) : i > 0 && !/^\s*\[/.test(l) && !!l.trim() && chordy_(l) }] : [] }));
+
+/** v250: lugar de cada acorde de un renglón de solo acordes en la letra de arriba. */
+const colsValidas_ = c => Array.isArray(c) && c.length > 0 && c.length <= 60 && c.every(n => Number.isInteger(n) && n >= 0 && n <= 2000);
 
 /** Valida las líneas que manda la app. */
 function lineasValidas_(L) {
@@ -70,7 +87,7 @@ function lineasValidas_(L) {
     if (l.t === 'blank') return { t: 'blank' };
     if (l.t === 'sec') return Object.assign({ t: 'sec', v: s(l.v).replace(/[\r\n\[\]]/g, ' ').trim() }, /^[A-Za-zÁÉÍÓÚáéíóú ]{2,12}$/.test(l.mod || '') ? { mod: l.mod } : {});
     if (l.t === 'ly' || l.t === 'ch' || l.t === 'mix') return Object.assign({ t: l.t, v: s(l.v).replace(/[\r\n]/g, ' ') },
-      l.t === 'mix' && l.at ? { at: s(l.at).replace(/[\r\n]/g, ' ').slice(0, 40) } : {});   // v221: dónde va el mixto (bajo qué frase)
+      l.t === 'mix' && l.at ? { at: s(l.at).replace(/[\r\n]/g, ' ').slice(0, 40) } : {}, l.t === 'ch' && colsValidas_(l.cols) ? { cols: l.cols.slice() } : {});   // v221: dónde va el mixto (bajo qué frase)
     if (l.t === 'pair' && Array.isArray(l.segs)) return { t: 'pair', segs: l.segs.slice(0, 60).map(x => [s(x && x[0]).replace(/\s+/g, ' ').trim(), s(x && x[1]).replace(/[\r\n]/g, ' ')]) };
     throw apiError_('Formato inválido.', 'formato');
   });
@@ -122,7 +139,7 @@ function guardarEnWord_(ig, id, lineas, nombreNuevo, pegado) {
     if (v0 && v0.deTexto) { const src = { lineas: JSON.parse(JSON.stringify(lineas)), tono, pegado: v0.pegado }; try { analizarTonos_(src, tono); } catch (e) {} copiarDeTexto_(r.song, src, pegado); }
     const prev = est.archivos[fid] || {};
     est.canciones[id] = r.song;
-    est.archivos[fid] = { upd, v: CONV_V, nombre, id, enPlanilla: prev.enPlanilla, dudas: r.dudas, cambio: true };
+    est.archivos[fid] = { upd, v: IMPORT_V, nombre, id, enPlanilla: prev.enPlanilla, dudas: r.dudas, cambio: true };
     escribirJson_(datos, 'import-estado.json', est);
     escribirJson_(subcarpeta_(datos, 'canciones'), id + '.json', r.song);
     const todas = leerJson_(datos, 'cancionero.json', []).map(s => s.id === id ? r.song : s);

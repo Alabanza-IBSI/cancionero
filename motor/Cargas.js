@@ -56,7 +56,7 @@ function firmaLineas_(L) {
   const sin = x => String(x == null ? '' : x).replace(/[\s_]+/g, '');
   const t = (L || []).map(l => {
     if (l.t === 'pair') { let txt = ''; const o = []; (l.segs || []).forEach(([c, w]) => { if (c) o.push(txt.length + ':' + sin(c)); txt += sin(w); }); return 'p' + txt + '|' + o.join(','); }
-    return l.t === 'ch' || l.t === 'mix' ? 'c' + sin(l.v) : l.t === 'ly' ? 'l' + sin(l.v) : l.t === 'sec' ? 's' + sin(l.v) : '';
+    return l.t === 'ch' || l.t === 'mix' ? 'c' + sin(l.v) + (Array.isArray(l.cols) ? '@' + l.cols.join(',') : '') : l.t === 'ly' ? 'l' + sin(l.v) : l.t === 'sec' ? 's' + sin(l.v) : '';
   }).filter(Boolean).join('\n');
   let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
   return t.length.toString(36) + '.' + h.toString(36);

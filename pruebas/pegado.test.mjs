@@ -295,7 +295,7 @@ E  B  C#m  A
   const r = JSON.parse(JSON.stringify(run(`cancionDe_('Importada [G].docx', ${JSON.stringify(ps)}, 'imp', {}, [])`)));
   ctx.F['A/cancionero.json'] = JSON.stringify(JSON.parse(ctx.F['A/cancionero.json'] || '[]').concat([r.song]));
   ctx.F['A/import-estado.json'] = JSON.stringify(Object.assign(JSON.parse(ctx.F['A/import-estado.json'] || '{"archivos":{},"canciones":{}}'), {}));
-  run(`(() => { const e = leerJson_('A', 'import-estado.json', { archivos: {}, canciones: {} }); e.archivos.fimp = { id: 'imp', nombre: 'Importada [G].docx', upd: 1, v: CONV_V };
+  run(`(() => { const e = leerJson_('A', 'import-estado.json', { archivos: {}, canciones: {} }); e.archivos.fimp = { id: 'imp', nombre: 'Importada [G].docx', upd: 1, v: IMPORT_V };
     e.canciones.imp = ${JSON.stringify(r.song)}; escribirJson_('A', 'import-estado.json', e); ARCH.fimp = { nombre: 'Importada [G].docx', upd: 1 }; })()`);
   const s0 = cancion('imp');
   const C = cargaDe(cuadroDesdeCancion(s0), s0);

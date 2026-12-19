@@ -49,6 +49,9 @@ const TANDA_MS = 4.5 * 60 * 1000;
 // Subir cuando cambia Convertir.js o Tonos.js. Los Word sin cambios se reconvierten desde la copia de sus
 // párrafos (Datos/import-parrafos.json, sin volver a bajarlos) y solo se reescriben las canciones cuyo resultado cambia.
 const CONV_V = 20; // 20: renglón que empieza con un acorde y sigue texto ("(Eb) (la 4ta vez se mutea)") es mixto, anclado a la letra de arriba. 19: un ( ) con varias notas o acordes es UN grupo tal cual ("(F# B C# F#)", "(B-F#-B)"), voz del piano. 18: acordes entre barras ("/B-E-F#-G#m-F#-B/", "/Bsus2/") son renglón de acordes. 17: un ( ) con varios acordes los hace opcionales a todos, cada uno con el suyo ("(Gm   F)" → "(Gm)   (F)"). 16: los pegados se separan ("D(F#m)" → "D (F#m)"). 15: acordes 7M (A7M/C#), 7dim, 7aug5, alteraciones (E7(#9)) y barras de tiempo "/". 14: título con acordes seguido de otro título son dos partes; títulos con espacios adelante ("  [Estrofa 1]"). 13: título escrito como en la planilla; "Anástasis" queda en el título. 12: "[Parte] [x2]" es un solo título. 11: "Coro en Eb" en el título fija el tono de la parte; sin caracteres invisibles
+// v250: versión de lo que se hace en Importar.js después del conversor (anclarAbajo_). El estado guarda CONV_V + esta:
+// al subirla se vuelven a leer los Word (desde la copia de los párrafos) sin cambiar Convertir.js ni CONV_V.
+const ANCLA_V = 1, IMPORT_V = CONV_V + '.' + ANCLA_V;
 // Subir cuando cambia leerDocx_ (lo que se guarda de cada Word): descarta la copia de los párrafos.
 const LECTOR_V = 1;
 
@@ -62,6 +65,37 @@ function compactar_(ps) {
   });
 }
 
+/**
+ * v250: renglón de solo acordes DEBAJO de una letra (que tiene sus acordes arriba): cada acorde queda en su letra
+ * (cols: lugar en el texto de la letra), medido en Times como los mixtos. Los párrafos se buscan en orden y solo se
+ * anclan si sus acordes son los mismos que convirtió el conversor. Intro, Inter y finales sueltos no cambian.
+ */
+function anclarAbajo_(ps, L) {
+  const tx = p => texto_(p).replace(/\s+$/, ''), toks = t => t.trim().split(/\s+/).map(x => x.replace(/[()[\]{}]/g, '')).join(' ');
+  const letra = t => !!t.trim() && !chordy_(t) && !chordyNota_(t) && !LAB_RE.test(t);
+  const cand = [];
+  for (let i = 2; i < ps.length; i++) {
+    const t = tx(ps[i]), lt = tx(ps[i - 1]), at = tx(ps[i - 2]), nt = i + 1 < ps.length ? tx(ps[i + 1]) : '';
+    if (!t.trim() || !chordy_(t) || LAB_RE.test(t) || !letra(lt) || !(chordy_(at) || chordyNota_(at)) || LAB_RE.test(at) || letra(nt)) continue;
+    const tc = Array.from(t), lc = Array.from(lt), cx = xs_(ps[i]), lx = xs_(ps[i - 1]), off = lc.length - Array.from(lt.replace(/^\s+/, '')).length;
+    const cols = [];
+    for (let k = 0; k < tc.length; k++) if (!/\s/.test(tc[k]) && (k === 0 || /\s/.test(tc[k - 1]))) {
+      let j = 0; for (let q = 1; q < lx.length; q++) if (Math.abs(lx[q] - cx[k]) < Math.abs(lx[j] - cx[k])) j = q;
+      j = Math.max(0, Math.min(lc.length - off, j - off));
+      cols.push(lc.slice(off, off + j).filter(c => c !== '_').join('').length);   // en la letra sin "_" (como el conversor)
+    }
+    cand.push({ k: toks(t), cols });
+  }
+  let c = 0;
+  L.forEach((l, n) => {
+    if (l.t !== 'ch' || n === 0 || L[n - 1].t !== 'pair') return;
+    const k = toks(l.v), q = cand.findIndex((x, m) => m >= c && x.k === k); if (q < 0) return;
+    c = q + 1; const largo = L[n - 1].segs.map(x => x[1]).join('').length;
+    if (cand[q].cols.length === String(l.v).trim().split(/\s+/).length) l.cols = cand[q].cols.map(x => Math.min(largo, x));
+  });
+  return L;
+}
+
 /** Canción a partir de los párrafos de un Word (convertirParrafos_ modifica los párrafos: se le pasa una copia). */
 function cancionDe_(nombre, ps, id, cat, conocidos) {
   const { titulo, tono: tonoArchivo, interprete: intArchivo, dudosos } = nombreArchivo_(nombre, conocidos);
@@ -70,7 +104,7 @@ function cancionDe_(nombre, ps, id, cat, conocidos) {
   // De la planilla se toma solo cómo se escribe el título (misma clave: tildes, mayúsculas, guiones; aprobado por
   // Lautaro el 28-11-2026). Intérprete, tono original y BPM se aplican al leer (conPlanilla_ en Store.js, por nombre de Word).
   const song = { id, titulo: c.titulo || titulo, interprete: intArchivo || '', tono: conv.tono || tonoArchivo,
-                 lineas: conv.lineas, bpm: null, estado: 'oficial', fuente: nombre };
+                 lineas: anclarAbajo_(ps, conv.lineas), bpm: null, estado: 'oficial', fuente: nombre };
   if (!song.lineas.length) throw new Error('El documento no tiene letra.');
   // Tono por parte, transiciones, puentes y Modulante (SPEC §6). song.tono pasa a ser el tono de inicio.
   const dudas = analizarTonos_(song, song.tono);
@@ -113,7 +147,7 @@ function importarCanciones_(ig, desdeCero) {
     const fid = f.getId(), nombre = f.getName(), upd = f.getLastUpdated().getTime(), prev = estado.archivos[fid];
     const copia = parrafos.archivos[fid], conCopia = !!(copia && copia.upd === upd);
     // Ya convertido, sin cambios y con su copia de párrafos (o con error, que no se guarda copia): nada que hacer.
-    if (prev && prev.upd === upd && prev.v === CONV_V && (conCopia || prev.error)) { paso('comparar'); continue; }
+    if (prev && prev.upd === upd && prev.v === IMPORT_V && (conCopia || prev.error)) { paso('comparar'); continue; }
     paso('comparar');
     if (Date.now() - t0 > TANDA_MS) { pendientes++; continue; }
     try {
@@ -143,12 +177,12 @@ function importarCanciones_(ig, desdeCero) {
       if (cambio) guardarCancion(id, r.song); else iguales++;
       paso('guardarCancion');
       // Novedad: Word nuevo, o cambiado por alguien (no la primera importación ni una versión nueva del conversor).
-      if (cambio && yaHabia && (!prev || prev.v === CONV_V)) anotarNovedad_(ig, id, prev ? 'actualizada' : 'nueva');
+      if (cambio && yaHabia && (!prev || prev.v === IMPORT_V)) anotarNovedad_(ig, id, prev ? 'actualizada' : 'nueva');
       estado.canciones[id] = r.song;
-      estado.archivos[fid] = { upd, v: CONV_V, nombre, id, enPlanilla: r.enPlanilla, dudas: r.dudas, cambio };
+      estado.archivos[fid] = { upd, v: IMPORT_V, nombre, id, enPlanilla: r.enPlanilla, dudas: r.dudas, cambio };
       paso('novedad');
     } catch (e) {
-      estado.archivos[fid] = { upd, v: CONV_V, nombre, error: String(e && e.message || e) };
+      estado.archivos[fid] = { upd, v: IMPORT_V, nombre, error: String(e && e.message || e) };
     }
     hechos++;
   }

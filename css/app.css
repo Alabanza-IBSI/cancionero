@@ -254,6 +254,8 @@ input[type=search]::placeholder { color: var(--mute); }
 .lines .sg { display: inline-flex; flex-direction: column; white-space: pre; }
 .lines .sg b { color: var(--ch); font-family: var(--f-acorde); font-weight: var(--w-acorde); min-height: 1.3em; font-size: var(--acorde-em); width: 0; overflow: visible; white-space: nowrap; }
 .lines .sg > span { min-height: 1.35em; }
+.lines .sg > i { color: var(--ch); font-family: var(--f-acorde); font-weight: var(--w-acorde); font-style: normal; min-height: 1.3em; font-size: var(--acorde-em); width: 0; overflow: visible; white-space: nowrap; }
+.lines .w.sinb .sg > b, .lines .w.sini .sg > i { min-height: 0; }
 .lines .mix.at { font-family: var(--f-letra); white-space: pre-wrap; }
 .lines .sec { font-family: var(--f-sec); font-weight: var(--w-sec); font-style: var(--sec-style); text-transform: var(--sec-tt); letter-spacing: var(--sec-ls); color: var(--sec); margin-top: .8em; font-size: var(--sec-em); }
 .lines .sec:first-child { margin-top: 0; }
@@ -723,7 +725,7 @@ body.imprimiendo #print { display: block; width: 210mm; max-width: none; margin:
 #print .lines div { white-space: pre-wrap; }
 #print .lines .sec.inl { white-space: nowrap; }
 #print .sec { color: var(--print-ink); font-weight: 700; }
-#print .sg > b, #print .ch, #print .mix, #print .modi { color: var(--print-ch); }
+#print .sg > b, #print .sg > i, #print .ch, #print .mix, #print .modi { color: var(--print-ch); }
 /* Medir sin que los renglones se partan solos (para saber cuánto se puede agrandar). */
 #print .lines.medir div { white-space: pre; }
 #print .lines.medir .pair { flex-wrap: nowrap; }
@@ -748,7 +750,7 @@ body.imprimiendo #print { display: block; width: 210mm; max-width: none; margin:
 #print .lines, #print .lines div, #print .lines .acl, #print .lines b { font-family: "Times New Roman", Times, serif; }
 #print .phoja h2 { font: 400 16pt/1.2 "Times New Roman", Times, serif; color: #212121; }
 #print .sec, #print .sec .acl, #print .medsep { color: #212121; font-weight: 400; }
-#print .sg > b, #print .ch, #print .mix, #print .modi { color: #FF7700; font-weight: 700; }
+#print .sg > b, #print .sg > i, #print .ch, #print .mix, #print .modi { color: #FF7700; font-weight: 700; }
 /* Copia lista para el diálogo: en pantalla sigue la app; al imprimir, solo la copia. No depende de 'afterprint'. */
 @media print {
   body.pcopia > *:not(#print) { display: none !important; }

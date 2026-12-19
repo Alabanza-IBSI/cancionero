@@ -1258,31 +1258,46 @@ function sheetRows(item, mus, vari, ed) {
     };
     // data-l: número de renglón de letra dentro de la parte, igual en Cantante y en Músico (para acomodarlos al cambiar).
     let nl = 0; const dl = () => ` data-l="${k}.${nl++}"`;
-    const line = l => {
+    // v250: renglón de solo acordes debajo de una letra, con su lugar en esa letra (cols): cada acorde va debajo de su letra
+    // (en el mismo renglón de la hoja, así baja con su palabra si la letra no entra). Si no se puede, queda como siempre.
+    const bajos = new Set();
+    const abajo = (l, nx) => { if (!mus || !nx || nx.t !== 'ch' || !Array.isArray(nx.cols)) return null;
+      const tk = textoCh(nx).split(/\s+/).filter(Boolean); if (tk.length !== nx.cols.length) return null; bajos.add(nx); return tk.map((c, n) => [nx.cols[n], c]); };
+    const line = (l, nx) => {
       if (l.t === 'blank') return '<div class="gap"></div>';
       if (l.t === 'pair') {
         if (!mus) return `<div${dl()}>${esc(l.segs.map(x => x[1]).join('').trim())}</div>`;
         const g = l.puente || l.modula || l.repite ? gruposAcordes(l.segs.map(x => x[0]), l.puente) : [];
         // Una nota con palabras ("(Para repetir coro: C#/F)") va entera; se transportan solo sus acordes.
         const ac = (X, c) => /\s|^\([^()]*[-–]/.test(c) ? xpose(X, c) : X.chord(c);
-        const segs = l.segs.map(([c, t], i) => [!c ? '' : g[i] ? (VER[g[i]] ? ac(TG[g[i]], c) : '') : ac(T, c), t]);
-        const it = []; segs.forEach(([c, t]) => t.split(/(\s+)/).forEach((x, j) => { if (j === 0 || x) it.push({ c: j === 0 ? c : '', t: x }); }));
+        let segs = l.segs.map(([c, t], i) => [!c ? '' : g[i] ? (VER[g[i]] ? ac(TG[g[i]], c) : '') : ac(T, c), t]);
+        const ab = abajo(l, nx);
+        if (ab) {   // cada acorde de abajo parte la letra en su lugar; después de la última letra va con la última
+          const nu = []; let b = 0;
+          segs.forEach(([c, t], q) => { const fin = b + t.length, cs = ab.filter(([p]) => p >= b && (p < fin || (q === segs.length - 1)));
+            let a = 0, cur = [c, '', ''];
+            cs.forEach(([p, u]) => { const o = Math.min(t.length, p - b); if (o > a) { cur[1] = t.slice(a, o); nu.push(cur); cur = ['', '', '']; a = o; } cur[2] = cur[2] ? cur[2] + ' ' + u : u; });
+            cur[1] = t.slice(a); nu.push(cur); b = fin; });
+          segs = nu;
+        }
+        const it = []; segs.forEach(([c, t, u]) => t.split(/(\s+)/).forEach((x, j) => { if (j === 0 || x) it.push({ c: j === 0 ? c : '', t: x, u: j === 0 ? u || '' : '' }); }));
         const words = []; let cur = [];
         // v246: un acorde después de la última letra (la letra se completó con espacios, solo en las cargadas desde la app;
         // en Word nunca hay espacios repetidos) va pegado a esos espacios: no baja solo.
         it.forEach(o => { if (/^\s+$/.test(o.t) && !o.c) { if (cur.length) words.push(cur); words.push([o]); cur = []; }
-          else if (o.c && !o.t && !cur.length && words.length && /^\s{2,}$/.test(words[words.length - 1][0].t)) words[words.length - 1].push(o); else cur.push(o); });
+          else if ((o.c || o.u) && !o.t && !cur.length && words.length && /^\s{2,}$/.test(words[words.length - 1][0].t)) words[words.length - 1].push(o); else cur.push(o); });
         if (cur.length) words.push(cur);
-        const sg = o => `<span class="sg"><b>${esc(o.c)}</b><span>${esc(o.t)}</span></span>`;
-        return `<div class="pair"${dl()}>${words.map(w => `<span class="w">${w.map(sg).join('')}</span>`).join('')}</div>`;
+        const sg = o => `<span class="sg"><b>${esc(o.c)}</b><span>${esc(o.t)}</span>${ab ? `<i>${conSube(esc(o.u))}</i>` : ''}</span>`;
+        return `<div class="pair${ab ? ' bajo' : ''}"${dl()}>${words.map(w => `<span class="w">${w.map(sg).join('')}</span>`).join('')}</div>`;
       }
+      if (l.t === 'ch' && bajos.has(l)) return '';
       if (l.t === 'ch') { const v = textoCh(l); return v.trim() ? `<div class="ch">${conSube(esc(v))}</div>` : ''; }
       if (l.t === 'mix') { const v = textoCh(l); return v.trim() ? `<div class="mix${l.at != null ? ' at' : ''}"${l.at != null ? ` data-anchor="${esc(l.at)}"` : ''}>${conSube(esc(v))}</div>` : ''; }
       return `<div${l.t === 'ly' ? ' class="ly"' + dl() : ''}>${esc(mus ? l.v : l.v.replace(/\s{2,}/g, ' ').trim())}</div>`;
     };
     // Aclaración del título ("(Primera vez menos acordes)", primer renglón de la parte): va en el renglón del título.
     const iA = ls.findIndex(l => l.t !== 'blank'), acl = iA >= 0 && ls[iA].t === 'ly' && /^\(.*\)$/.test(String(ls[iA].v).trim()) && labOf(e) ? String(ls[iA].v).trim() : '';
-    const L = ls.filter((l, i) => !acl || i !== iA).map(line).filter(Boolean);
+    const L = ls.filter((l, i) => !acl || i !== iA).map((l, i, a) => line(l, a[i + 1])).filter(Boolean);
     const aclH = acl ? `<span class="acl">${esc(acl)}</span>` : '';
     // Indicador en el renglón del título: "Coro  ↑ A (+1½)".
     const ind = p.indicador ? `<span class="modi">${p.indicador.dir} ${esc(showKey(T.key, P.not))} (${enTonos(p.indicador.dif)})</span>` : '';
@@ -1748,9 +1763,9 @@ function anchorMixes(raiz = app) {
 
 // Separa acordes que chocan (sin empujar la letra salvo que sea necesario).
 function fixChords(box) {
-  box.querySelectorAll('.pair').forEach(p => {
+  box.querySelectorAll('.pair').forEach(p => ['b', 'i'].forEach(tag => {   // v250: también los acordes de abajo (i)
     let prev = null;
-    p.querySelectorAll('.sg>b').forEach(b => {
+    p.querySelectorAll('.sg>' + tag).forEach(b => {
       if (!b.textContent) return;
       if (prev) {
         const a = prev.getBoundingClientRect(), c = b.getBoundingClientRect();
@@ -1759,6 +1774,18 @@ function fixChords(box) {
       }
       prev = b;
     });
+  }));
+  filasSinAcordes(box);
+}
+// v250: con la letra cortada en varios renglones, uno que no tiene acordes arriba (o abajo) no deja ese lugar vacío.
+// Antes cada palabra guardaba el alto de los acordes y "Jesús." bajaba con un renglón en blanco encima.
+function filasSinAcordes(box) {
+  box.querySelectorAll('.pair .w.sinb, .pair .w.sini').forEach(w => w.classList.remove('sinb', 'sini'));
+  box.querySelectorAll('.pair').forEach(p => {
+    const ws = [...p.querySelectorAll(':scope > .w')], F = [];
+    ws.forEach(w => { const y = w.getBoundingClientRect().bottom, f = F.find(x => Math.abs(x.y - y) < 3); f ? f.w.push(w) : F.push({ y, w: [w] }); });
+    if (F.length < 2) return;
+    F.forEach(f => ['b', 'i'].forEach(tag => { if (!f.w.some(w => [...w.querySelectorAll('.sg>' + tag)].some(x => x.textContent))) f.w.forEach(w => w.classList.add('sin' + tag)); }));
   });
 }
 // Renglones de solo acordes que no entran en el ancho (SPEC §0, 29-11-2026), en la app y en la impresión: pasan al

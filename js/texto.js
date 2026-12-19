@@ -71,6 +71,7 @@ const textoAcordes = l => l.t === 'pair' ? l.segs.map(x => x[0]).filter(Boolean)
  */
 export function lineasATexto(L, chord, line) {
   const out = [];
+  let mapa = null;   // v250: columna de cada letra del último par (para los acordes anclados abajo)
   let ult = '';   // último renglón de letra, tal como queda escrito (para ubicar un mixto anclado: v220)
   const columna = at => { // columna de "at" en ult, salteando "_" y espacios de estiramiento
     const pos = []; let pl = '';
@@ -78,6 +79,11 @@ export function lineasATexto(L, chord, line) {
     const j = pl.lastIndexOf(at); return j >= 0 ? pos[j] : 0;
   };
   (L || []).forEach(l => {
+    const m = mapa; mapa = null;
+    if (l.t === 'ch' && m && Array.isArray(l.cols)) {
+      const tk = line(l.v, false).split(/\s+/).filter(Boolean);
+      if (tk.length === l.cols.length) { let f = ''; tk.forEach((x, n) => { const c = m[Math.min(m.length - 1, l.cols[n])]; f = (f ? f.padEnd(Math.max(c, f.length + 1)) : ' '.repeat(c)) + x; }); out.push(f); return; }
+    }
     if (l.t === 'blank') out.push('');
     else if (l.t === 'sec') out.push('[' + l.v + ']');
     else if (l.t === 'ly') { out.push(l.v); ult = l.v; }
@@ -86,6 +92,7 @@ export function lineasATexto(L, chord, line) {
       // Si un acorde no entra sobre su sílaba (acordes juntos), la letra se estira como en el Word: con "_" dentro
       // de una palabra ("de_rro_ta") o con espacios entre palabras. Al convertir, los "_" se borran.
       let fila = '', letra = '';
+      const cols = [];
       l.segs.forEach(([c, t]) => {
         if (c) {
           const min = fila.length ? fila.length + 1 : 0;
@@ -95,9 +102,10 @@ export function lineasATexto(L, chord, line) {
           }
           fila = fila.padEnd(letra.length) + chord(c);
         }
+        for (let q = 0; q < t.length; q++) cols.push(letra.length + q);
         letra += t;
       });
-      out.push(fila, letra); ult = letra;
+      cols.push(letra.length); out.push(fila, letra); ult = letra; mapa = cols;
     }
   });
   while (out.length && !out[out.length - 1].trim()) out.pop();
@@ -141,6 +149,7 @@ export function juntarAcordes(texto) {
 export function textoALineas(texto, chord, line, conPuente, exacto) {
   const R = limpiarPegado(texto).replace(/\r/g, '').replace(/♭/g, 'b').replace(/♯/g, '#').replace(/\t/g, '    ').split('\n').map(x => x.replace(/\s+$/, ''));
   const L = [], avisos = [];
+  let ultPar = null;   // v250: último par acordes/letra (para anclar a su letra un renglón de solo acordes de abajo)
   const ac = c => /\s|^\([^()]*[-–]/.test(c) ? c.split(/([-–|\s])/).map(p => CH_RE.test(p.replace(/[{}()[\]]/g, '')) ? chord(p) : p).join('') : chord(c);
   const casi = (t, n) => {                            // casi todo acordes: avisa qué no se pudo leer
     const k = tokens(sinNotas(t)), malos = k.filter(x => !CH_RE.test(x));
@@ -183,9 +192,18 @@ export function textoALineas(texto, chord, line, conPuente, exacto) {
         const out = segs.map(([c, w]) => [c, exacto ? w : w.replace(/_+/g, '').replace(/ {2,}/g, ' ')]);
         if (!exacto) out.forEach((sg, q) => { if (q && /\s$/.test(out[q - 1][1]) && /^\s/.test(sg[1])) sg[1] = sg[1].replace(/^\s+/, ''); });
         L.push({ t: 'pair', segs: out });
-        i++; continue;
+        i++; ultPar = { r: i, n: L.length - 1, lead, lyr }; continue;
       }
-      if (!conNota) { L.push({ t: 'ch', v: line(parentesis(s), false) }); continue; }
+      if (!conNota) {
+        const o = { t: 'ch', v: line(parentesis(s), false) };
+        // v250: debajo de una letra, cada acorde queda en su letra (cols: lugar en el texto de la letra, sin acordes).
+        if (ultPar && ultPar.r === i - 1 && ultPar.n === L.length - 1) {
+          const largo = L[ultPar.n].segs.map(x => x[1]).join('').length, st = [...t.matchAll(/\S+/g)].map(m => m.index - ultPar.lead);
+          const lugar = j => { j = Math.max(0, Math.min(ultPar.lyr.length, j)); return Math.min(largo, exacto ? j : ultPar.lyr.slice(0, j).replace(/_+/g, '').replace(/ {2,}/g, ' ').length); };
+          if (st.length && st.length === o.v.split(/\s+/).filter(Boolean).length) o.cols = st.map(lugar);
+        }
+        L.push(o); continue;
+      }
     }
     casi(t, n);
     // v220: "      (Eb) (la 4ta vez se mutea)": empieza con un acorde y sigue texto → mixto (el acorde se transporta). Con

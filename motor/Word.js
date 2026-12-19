@@ -116,7 +116,7 @@ function wordDeCarga_(ig, c) {
     const estado = leerJson_(datos, 'import-estado.json', { archivos: {}, canciones: {} });
     estado.canciones = estado.canciones || {}; estado.archivos = estado.archivos || {};
     estado.canciones[c.id] = r.song;
-    estado.archivos[f.getId()] = { upd: f.getLastUpdated().getTime(), v: CONV_V, nombre, id: c.id, enPlanilla: r.enPlanilla, dudas: r.dudas, cambio: true };
+    estado.archivos[f.getId()] = { upd: f.getLastUpdated().getTime(), v: IMPORT_V, nombre, id: c.id, enPlanilla: r.enPlanilla, dudas: r.dudas, cambio: true };
     escribirJson_(datos, 'import-estado.json', estado);
     escribirJson_(subcarpeta_(datos, 'canciones'), c.id + '.json', r.song);
     const todas = leerJson_(datos, 'cancionero.json', []).filter(s => s.id !== c.id).concat([r.song]).sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
