@@ -17,8 +17,21 @@ function hojaCanciones_(ig) {
   return { sh, h, H: v[h].map(String), v };
 }
 
-/** Fila (1 = primera de la hoja) de la canción, con las mismas reglas que conPlanilla_; version = intérprete de esa fila. 0 si no hay. */
-function filaDe_(t, s, version) {
+/**
+ * Fila (1 = primera de la hoja) de la canción, con las mismas reglas que unirPlanilla_ (v251): la fila con el link "Abrir" a
+ * su Word, o a un Word de su grupo (mismo nombre sin tono y misma letra); si no hay, por título. version = intérprete de esa fila.
+ */
+function filaDe_(t, s, version, ig) {
+  if (ig) {
+    const P = datosPlanilla_(ig, true), cl = x => norm_(x || '').replace(/ /g, '');
+    if (P && P.f) {
+      const todas = cancionero_(ig).filter(x => x.fuente && !x.deTexto), GL = gruposLetra_(todas), mio = todas.filter(x => x.id === s.id || (GL[s.id] && GL[x.id] === GL[s.id])).map(x => x.id);
+      for (const ids of [[s.id], mio]) {
+        const fs = P.f.filter(r => r.sid && ids.indexOf(r.sid) >= 0 && (!version || cl(r.x.i) === cl(version)));
+        if (fs.length) return fs[0].r;
+      }
+    }
+  }
   const cT = col_(t.H, /cancion|titulo|nombre/), cI = col_(t.H, COL_PLANILLA_.interprete);
   const w = String(s.fuente || '').replace(/\.docx$/i, '');
   const ks = [norm_(w), norm_(w.replace(/\[[^\]]*\]/g, ' ').replace(/\s+v\d+\s*$/i, ''))];
@@ -39,7 +52,7 @@ function celdaLinks_(actual, valores) {
 
 /** Escribe los datos en la fila de la canción (o de su versión). Error si no puede. */
 function escribirEnPlanilla_(ig, s, valores, version) {
-  const t = hojaCanciones_(ig), f = filaDe_(t, s, version);
+  const t = hojaCanciones_(ig), f = filaDe_(t, s, version, ig);
   if (!f) throw new Error('no tiene fila en la pestaña Canciones' + (version ? ' para la versión de ' + version : ''));
   Object.keys(COL_PLANILLA_).forEach(c => {
     if (!(c in valores)) return;
@@ -50,7 +63,7 @@ function escribirEnPlanilla_(ig, s, valores, version) {
     const j = col_(t.H, COL_LINK_); if (j < 0) throw new Error('falta la columna Link');
     t.sh.getRange(f, j + 1).setValue(celdaLinks_(t.v[f - 1][j], valores));
   }
-  CacheService.getScriptCache().remove(ck_(ig, 'planilla-datos'));
+  CacheService.getScriptCache().remove(ck_(ig, 'planilla-filas'));
   return f;
 }
 
@@ -77,7 +90,7 @@ function agregarFilaPlanilla_(ig, s, word) {
   const jL = col_(t.H, COL_LINK_); if (jL >= 0) sh.getRange(f, jL + 1).setValue(celdaLinks_('', { link: s.link || '', spotify: s.spotify || '' }));
   const jH = col_(t.H, /letra y acordes|abrir/);
   if (jH >= 0) sh.getRange(f, jH + 1).setFormula('=HYPERLINK("https://drive.google.com/file/d/' + word.id + '/view","Abrir")');
-  CacheService.getScriptCache().remove(ck_(ig, 'planilla-datos'));
+  CacheService.getScriptCache().remove(ck_(ig, 'planilla-filas'));
   return f;
 }
 

@@ -17,7 +17,7 @@ vm.runInContext(`
   function escribirJson_(d, n, v) { F[n] = JSON.stringify(v); }
   var F = {};
   function cancionero_() { return [{ id: 's1', titulo: 'Roca firme', interprete: 'X' }, { id: 's2', titulo: 'Otra', fuente: 'Otra.docx' }]; }
-  function datosPlanilla_() { return { otra: { l: 'https://youtu.be/AAAAAAAAAAA' } }; }
+  function datosPlanilla_() { return { t: { otra: { l: 'https://youtu.be/AAAAAAAAAAA' } }, f: [] }; }
 
   function rolDe_(ig, e) { return e === 'admin@x' ? 'admin' : 'usuario'; }
   function agregarAviso_() {} function medir_(k, fn) { return fn(); }
@@ -74,10 +74,10 @@ t('bpm con valor: no admin', () => run(`editarDatos_(ig, 's1', { bpm: 90 }, null
     ['', 'Digno es el Señor', 80, 'Vino Nuevo', 'A'], ['https://youtu.be/CCCCCCCCCCC', 'Digno es el Señor', '-', '-', '-']];
   vm.runInContext(`function planilla_() { return { getSheetByName: () => ({ getLastRow: () => 4, getDataRange: () => ({ getValues: () => V }) }) }; }
     function medir_(k, fn) { return fn(); }`, c2);
-  const P = vm.runInContext(`datosPlanilla_({}, true)`, c2), g = P['glorioso dia'] || {};
+  const P = vm.runInContext(`datosPlanilla_({}, true)`, c2), g = P.t['glorioso dia'] || {};
   if (g.b === 110 && g.i === 'Passion Music' && g.t === 'D' && g.l && g.sp) ok++; else { bad++; console.log('FALLA planilla por encabezado', P); }
   // Varias filas, un Word: otro intérprete = otra versión; sin intérprete = la misma (completa el link).
-  const d = P['digno es el senor'], e = P['este es mi deseo'];
+  const d = P.t['digno es el senor'], e = P.t['este es mi deseo'];
   if (d.i === 'Vino Nuevo' && d.l && !d.otras && e.i === 'Claudio Freidzon' && e.otras.length === 1 && e.otras[0].i === 'Andrea Francisco' && e.otras[0].t === 'C#') ok++;
   else { bad++; console.log('FALLA filas repetidas', JSON.stringify([d, e])); }
   const S = vm.runInContext(`conPlanilla_([{ id: 'e', titulo: 'Este es mi deseo', fuente: 'Este es mi deseo [G].docx', interprete: 'Hillsong' }], ${JSON.stringify(P)})`, c2)[0];

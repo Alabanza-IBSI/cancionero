@@ -1025,7 +1025,6 @@ const esMioPend = (s, c) => !!valorDato(s, c) && MIS_PEND[s.id + '|' + c] === va
 const puedeLink = (s, c) => !valorDato(s, c) || esAdmin() || esMioLink(s, c);
 function botonDato(s, c, n) {
   const v = valorDato(s, c);
-  if (c === 'interprete' && s.interpreteDePlanilla) return '';
   if (v && !esAdmin() && !esMioPend(s, c)) return '';
   return `<button type="button" class="edd" data-dato="${c}" aria-haspopup="dialog" aria-label="${v ? 'Cambiar' : 'Completar'} ${n.toLowerCase()}" title="${v ? (esAdmin() ? 'Cambiar (admin)' : 'Corregir') : 'Completar'}">✎</button>`;
 }
@@ -3159,6 +3158,16 @@ function contarRevisiones(ya) {
   REV_AT = Date.now();
   datosCuenta(ya && Date.now() - CTA_T > 30000).catch(() => {});
 }
+// v251: Word y filas de la planilla que no se pudieron unir (por el link "Abrir"): se muestran sin datos de la planilla.
+// Se corrigen en la planilla (link o fila); no cuentan en el numerito.
+function planillaRevHTML(L) {
+  if (!L || !L.length) return '';
+  const it = x => `<li><div class="ctan"><b>${esc(x.titulo)}${x.fila ? ' · fila ' + esc(x.fila) : ''}</b><span>${esc(x.motivo)}</span>${(x.words || []).map(w => `<span>${esc(w)}</span>`).join('')}</div></li>`;
+  const imp = L.filter(x => x.que !== 'sinfila'), sf = L.filter(x => x.que === 'sinfila');
+  return `<h3 class="ctah">Planilla para revisar (${L.length})</h3><p class="hint">Cada fila va al Word de su link “Abrir”. Se corrige en la pestaña Canciones.</p>
+    ${imp.length ? `<ul class="ctas avs">${imp.map(it).join('')}</ul>` : ''}
+    ${sf.length ? `<details class="rvorig"><summary>Word sin fila en la planilla (${sf.length})</summary><ul class="ctas avs">${sf.map(it).join('')}</ul></details>` : ''}`;
+}
 function revisiones() {
   setTabs(null); document.body.dataset.screen = 'revisiones';
   app.innerHTML = `${back()}<h2 class="title">Revisiones pendientes</h2><div id="rvs"><p class="hint">Cargando…</p></div>`;
@@ -3188,6 +3197,7 @@ function revisiones() {
         <span>${esc(p.nombre || p.quien || 'Sin cuenta')} · ${esc(fechaHora(p.fecha))} · ya se ve en la app</span>
         <span class="pdb"><button type="button" data-pb="${esc(p.cancion)}">Ver canción</button><button type="button" class="danger-l" data-dr="${esc(p.id)}">Rechazar</button><button type="button" class="primary" data-da="${esc(p.id)}">Aprobar</button></span></div></li>`).join('')}</ul>` : ''}
       ${Pl.length ? `<h3 class="ctah">Pedidos de cambio de link (${Pl.length})</h3><ul class="ctas avs">${Pl.map(p => pedidoLinkHTML(p, 'rl')).join('')}</ul>` : ''}
+      ${planillaRevHTML(r.planilla)}
       <h3 class="ctah">Cambios sugeridos${Sg.length ? ` (${Sg.length})` : ''}</h3>
       ${Sg.length ? `<ul class="ctas rvl">${Sg.map(g => `<li data-g="${esc(g.id)}" class="nuevo"><div class="ctan">
         <b>${esc(g.titulo)}</b>

@@ -23,7 +23,7 @@ vm.runInContext(`
   function conLock_(fn) { return fn(); }
   function conNombres_(ig, L) { return L; }
   function pedidos_(ig) { return leerJson_(datos_(ig), 'pedidos.json', []); }
-  function sugerenciasPendientes_() { return []; }
+  function sugerenciasPendientes_() { return []; } function planillaParaRevisar_() { return []; }
   function cancionero_(ig) { return leerJson_(datos_(ig), 'cancionero.json', []).concat(cancionesCargadas_(ig)); }
   function cancioneroConDatos_(ig) { return cancionero_(ig); }
   function anotarCuenta_() {} function perfilDe_() { return {}; } const INSTRUMENTOS_ = []; function esLlave_() { return false; }

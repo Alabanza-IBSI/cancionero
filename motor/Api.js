@@ -214,7 +214,7 @@ function doPost(e) {
       case 'pedidos': verificarAdmin_(ig, b.idToken); return conNombres_(ig, pedidos_(ig).filter(p => !p.resuelto), 'quien');
       case 'resolverPedidoDato': { const e = verificarAdmin_(ig, b.idToken); return conLock_(() => resolverPedidoDato_(ig, String(b.pid || ''), e, !!b.acepta)); }
       case 'descartarPedido': { const e = verificarAdmin_(ig, b.idToken); return conLock_(() => descartarPedido_(ig, String(b.pid || ''), e)); }
-      case 'revisiones': verificarAdmin_(ig, b.idToken); return { cargas: conNombres_(ig, revisiones_(ig)), pedidos: conNombres_(ig, pedidos_(ig).filter(p => !p.resuelto), 'quien'), sugerencias: conNombres_(ig, sugerenciasPendientes_(ig)) };
+      case 'revisiones': verificarAdmin_(ig, b.idToken); return { cargas: conNombres_(ig, revisiones_(ig)), pedidos: conNombres_(ig, pedidos_(ig).filter(p => !p.resuelto), 'quien'), sugerencias: conNombres_(ig, sugerenciasPendientes_(ig)), planilla: planillaParaRevisar_(ig) };   // v251: Word ↔ planilla
       // Editar la letra y los acordes desde la lista (02-12-2026): Dueño y Administrador, al Word; Usuario, sugerencia.
       case 'editarCancion': { let t = null, rol = '';   // v248: cada pedido queda en Datos/ediciones.json con su resultado
         try { t = verificarCuenta_(b.idToken); rol = rolDe_(ig, t.email);

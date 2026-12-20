@@ -467,13 +467,19 @@ function anotarNovedad_(ig, id, tipo) {
 // Las columnas se buscan por el nombre del encabezado, no por posición.
 // Vacío o "-": no cuenta.
 /** Filas de la pestaña Canciones. Los encabezados no siempre están en la fila 1 (arriba va "Ver tonos de:"). */
-function filasCanciones_(ig) {
+function filasCanciones_(ig, conAbrir) {
   const sh = planilla_(ig).getSheetByName('Canciones');
-  if (!sh || sh.getLastRow() < 1) return { headers: [], rows: [] };
+  if (!sh || sh.getLastRow() < 1) return { headers: [], rows: [], abrir: [], n0: 1 };
   const v = sh.getDataRange().getValues();
   let h = v.slice(0, 10).findIndex(r => r.some(x => /^(cancion|titulo)$/.test(norm_(x))));
   if (h < 0) h = 0;
-  return { headers: v[h].map(String), rows: v.slice(h + 1) };
+  const headers = v[h].map(String), rows = v.slice(h + 1);
+  // v251: columna "Letra y acordes" / "Abrir": la fórmula HYPERLINK (o el link de la celda) con el id del Word.
+  let abrir = rows.map(() => '');
+  const jH = conAbrir && rows.length ? col_(headers, /letra y acordes|abrir/) : -1;
+  if (jH >= 0) { const g = sh.getRange(h + 2, jH + 1, rows.length, 1), F = g.getFormulas(), R = g.getRichTextValues ? g.getRichTextValues() : [];
+    abrir = F.map((f, q) => f[0] || (R[q] && R[q][0] && R[q][0].getLinkUrl()) || ''); }
+  return { headers, rows, abrir, n0: h + 2 };
 }
 const PLANILLA_TTL_ = 600;
 const TONO_ORIG_ = /^[A-G][#b]?m?(\s*[-–]\s*[A-G][#b]?m?)*$/;
@@ -483,7 +489,7 @@ const TONO_ORIG_ = /^[A-G][#b]?m?(\s*[-–]\s*[A-G][#b]?m?)*$/;
 // la última vez, se olvida lo leído de la planilla (reuniones, registro, personas, datos de canciones), sin releer Drive.
 // shortcut: Drive tarda unos segundos en actualizar la fecha de modificación de una planilla; editado a mano recién, puede
 // hacer falta otro "Actualizar".
-const CLAVES_PLANILLA_ = ['reuniones', 'registro', 'personas', 'planilla-datos'];
+const CLAVES_PLANILLA_ = ['reuniones', 'registro', 'personas', 'planilla-filas'];
 function revisarPlanilla_(ig) {
   const c = CacheService.getScriptCache(), k = ck_(ig, 'planilla-mod');
   const m = String(DriveApp.getFileById(ig.planillaId).getLastUpdated().getTime());
@@ -492,34 +498,50 @@ function revisarPlanilla_(ig) {
   c.put(k, m, CACHE_TTL); return true;
 }
 function datosPlanilla_(ig, fresco) {
-  const k = ck_(ig, 'planilla-datos'), c = CacheService.getScriptCache(), v = fresco ? null : medir_('planilla-cache', () => c.get(k));
+  const k = ck_(ig, 'planilla-filas'), c = CacheService.getScriptCache(), v = fresco ? null : medir_('planilla-cache', () => c.get(k));
   if (v) return JSON.parse(v);
-  const out = {};
+  let out;
   try {
-    const t = medir_('planilla-leer', () => filasCanciones_(ig)), H = t.headers, cT = col_(H, /cancion|titulo|nombre/), cI = col_(H, /interprete|artista|autor/),
+    const t = medir_('planilla-leer', () => filasCanciones_(ig, true)), H = t.headers, cT = col_(H, /cancion|titulo|nombre/), cI = col_(H, /interprete|artista|autor/),
           cK = col_(H, /tono original/), cB = col_(H, /bpm/), cL = col_(H, /^link$|^enlace$/);
-    if (cT >= 0) t.rows.forEach(r => {
-      const n = norm_(r[cT]); if (!n) return;
-      const x = {}, i = cI >= 0 ? String(r[cI]).trim() : '', to = cK >= 0 ? String(r[cK]).trim() : '', b = cB >= 0 ? +r[cB] : 0;
-      if (i && i !== '-') x.i = i.slice(0, 200);
-      if (to && TONO_ORIG_.test(to)) x.t = to.replace(/\s*[-–]\s*/g, '-');
-      if (b >= 20 && b <= 400) x.b = Math.round(b);
-      // Link para escuchar (30-11-2026): solo YouTube / YouTube Music; si no es válido, no se manda.
-      // En la misma celda pueden ir YouTube y Spotify (separados por espacio o renglón): cada uno va aparte.
-      const ls = cL >= 0 ? String(r[cL] || '').split(/\s+/) : [];
-      const l = ls.map(linkYoutube_).find(Boolean), sp = ls.map(linkSpotify_).find(Boolean);
-      if (l) x.l = l; if (sp) x.sp = sp;
-      if (!Object.keys(x).length) return;
-      // Varias filas con el mismo nombre (05-12-2026, SPEC §0): otro intérprete = otra versión del mismo Word (va en
-      // "otras"); mismo intérprete o sin intérprete = la misma versión (completa lo que le falta).
-      const y = out[n]; if (!y) { out[n] = x; return; }
-      const cl = v => norm_(v || '').replace(/ /g, ''), igual = [y].concat(y.otras || []).find(v => !x.i || !v.i || cl(v.i) === cl(x.i));
-      if (igual) Object.keys(x).forEach(c => { if (igual[c] == null) igual[c] = x[c]; });
-      else (y.otras = y.otras || []).push(x);
-    });
+    // v251: el link "Abrir" de cada fila (id del Word) dice a qué Word va. Se resuelve a la canción con import-estado.json.
+    const est = t.abrir.some(Boolean) ? leerJson_(datos_(ig), 'import-estado.json', { archivos: {} }) : { archivos: {} };
+    out = filasPlanilla_(t.rows, { cT, cI, cK, cB, cL }, t.abrir, t.n0, fid => (est.archivos[fid] || {}).id || null);
   } catch (e) { return {}; }
   try { c.put(k, JSON.stringify(out), PLANILLA_TTL_); } catch (e) {}
   return out;
+}
+/** Id del Word del link "Abrir" (=HYPERLINK("https://drive.google.com/file/d/ID/view",…) o celda con link), o ''. */
+const idDeAbrir_ = f => ((/\/d\/([\w-]{20,})/.exec(String(f || '')) || /[?&]id=([\w-]{20,})/.exec(String(f || '')) || [])[1]) || '';
+/**
+ * Filas de la pestaña Canciones → { t: { título: datos } (filas sin Word o con un Word que no está), f: [{ r, n, x, w, sid }] }.
+ * x: { i?, t?, b?, l?, sp? }; w: id del Word del link "Abrir"; sid: la canción de ese Word (null si el Word no está: link roto).
+ */
+function filasPlanilla_(rows, C, abrir, n0, sidDe) {
+  const T = {}, F = [];
+  rows.forEach((r, q) => {
+    const n = C.cT >= 0 ? norm_(r[C.cT]) : ''; if (!n) return;
+    const x = {}, i = C.cI >= 0 ? String(r[C.cI]).trim() : '', to = C.cK >= 0 ? String(r[C.cK]).trim() : '', b = C.cB >= 0 ? +r[C.cB] : 0;
+    if (i && i !== '-') x.i = i.slice(0, 200);
+    if (to && TONO_ORIG_.test(to)) x.t = to.replace(/\s*[-–]\s*/g, '-');
+    if (b >= 20 && b <= 400) x.b = Math.round(b);
+    // Link para escuchar (30-11-2026): YouTube y Spotify en la misma celda, cada uno aparte.
+    const ls = C.cL >= 0 ? String(r[C.cL] || '').split(/\s+/) : [];
+    const l = ls.map(linkYoutube_).find(Boolean), sp = ls.map(linkSpotify_).find(Boolean);
+    if (l) x.l = l; if (sp) x.sp = sp;
+    const w = idDeAbrir_(abrir[q]), sid = w ? sidDe(w) : null;
+    F.push({ r: n0 + q, n, x, w, sid, tit: String(r[C.cT]).trim().slice(0, 120) });
+    if (!sid && Object.keys(x).length) juntarFila_(T, n, x);
+  });
+  return { t: T, f: F };
+}
+// Varias filas para el mismo Word (o el mismo título): otro intérprete = otra versión (va en "otras"); mismo intérprete o
+// sin intérprete = la misma versión (completa lo que le falta). (05-12-2026, SPEC §0)
+function juntarFila_(M, k, x) {
+  const y = M[k]; if (!y) { M[k] = Object.assign({}, x); return; }
+  const cl = v => norm_(v || '').replace(/ /g, ''), igual = [y].concat(y.otras || []).find(v => !x.i || !v.i || cl(v.i) === cl(x.i));
+  if (igual) Object.keys(x).forEach(c => { if (igual[c] == null) igual[c] = x[c]; });
+  else (y.otras = y.otras || []).push(Object.assign({}, x));
 }
 /**
  * Cada fila va al Word que nombra: con el nombre completo ("Jesús en el centro [C]") o sin el tono ni una
@@ -554,24 +576,72 @@ function linkYoutube_(v) {
   const t = String(v == null ? '' : v).trim();
   return /^https?:\/\/(www\.|m\.|music\.)?(youtube\.com\/(watch\?v=|shorts\/|live\/)|youtu\.be\/)[\w-]{11}([?&#][\w=&%.-]*)?$/.test(t) ? t.slice(0, 300) : '';
 }
-function conPlanilla_(songs, P) {
-  if (!P || !Object.keys(P).length) return songs;
+// Palabras de la letra de un Word (4 letras o más, sin tildes).
+function palabrasLetra_(s) {
+  const t = (s.lineas || []).map(x => x.t === 'pair' ? x.segs.map(y => y[1]).join('') : x.t === 'ly' ? String(x.v) : '').join(' ');
+  const o = {}; norm_(t).split(/[^a-z0-9ñ]+/).forEach(w => { if (w.length >= 4) o[w] = 1; }); return o;
+}
+// Misma letra: la mitad o más de las palabras del más corto están en el otro (otro tono, otra copia del mismo tema).
+function mismaLetra_(a, b) {
+  const A = palabrasLetra_(a), B = palabrasLetra_(b), ka = Object.keys(A), kb = Object.keys(B), m = Math.min(ka.length, kb.length);
+  if (!m) return true;
+  return (ka.length <= kb.length ? ka : kb).filter(w => (ka.length <= kb.length ? B : A)[w]).length * 2 >= m;
+}
+/** Grupo de cada Word: { id: n } entre los Word con el mismo nombre sin el tono; mismo n = misma letra. */
+function gruposLetra_(songs) {
+  const g = {}, porB = {};
+  songs.forEach(s => { (porB[baseWord_(s)] = porB[baseWord_(s)] || []).push(s); });
+  Object.keys(porB).forEach(b => { const L = porB[b], rep = [];
+    L.forEach(s => { let n = rep.findIndex(r => mismaLetra_(r, s)); if (n < 0) { rep.push(s); n = rep.length - 1; } g[s.id] = b + '|' + n; }); });
+  return g;
+}
+const baseWord_ = s => norm_(String(s.fuente || '').replace(/\.docx$/i, '').replace(/\[[^\]]*\]/g, ' ').replace(/\s+v\d+\s*$/i, ''));
+/**
+ * v251 (SPEC §0): cada fila de la planilla va al Word de su link "Abrir" (id), no al título. Los otros Word del mismo grupo
+ * (mismo nombre sin el tono y la misma letra: el mismo tema en otro tono) toman esa fila si no tienen otra.
+ * Fila sin link (o con un Word que no está): por título, solo si ese título es un único grupo y ningún Word suyo tiene ya
+ * una fila por link. Mismo título con letra distinta = canciones distintas. Lo que no se pudo unir va a revisar (Dueño/Admin).
+ */
+function unirPlanilla_(songs, P) {
+  const rev = [], asig = {}, porSid = {};
+  if (!P || !P.f) return { songs, rev };
   const word = s => String(s.fuente || '').replace(/\.docx$/i, '');
-  const porFila = {}, fila = {};
-  songs.forEach(s => {
-    // Sin el tono, y sin una revisión al final ("Desde mi interior [C] v2" usa la fila "Desde mi interior").
-    const k = [norm_(word(s)), norm_(word(s).replace(/\[[^\]]*\]/g, ' ').replace(/\s+v\d+\s*$/i, ''))].find(x => x && P[x]);
-    if (k) { fila[s.id] = k; (porFila[k] = porFila[k] || []).push(s); }
+  const de = songs.filter(s => s.fuente && !s.deTexto), byId = {}, GL = gruposLetra_(de), grupo = s => GL[s.id], G = {}, B = {};
+  songs.forEach(s => { byId[s.id] = s; });
+  de.forEach(s => { (G[grupo(s)] = G[grupo(s)] || []).push(s); (B[baseWord_(s)] = B[baseWord_(s)] || {})[grupo(s)] = 1; });
+  // Varias filas con link al mismo Word: primero la que lo nombra entero ("Jesús en el centro [C]"), después las demás.
+  const exacta = r => r.sid && byId[r.sid] && norm_(word(byId[r.sid])) === r.n ? 0 : 1;
+  P.f.slice().sort((a, b) => exacta(a) - exacta(b)).forEach(r => {
+    if (r.sid && byId[r.sid]) { if (Object.keys(r.x).length) juntarFila_(porSid, r.sid, r.x); else porSid[r.sid] = porSid[r.sid] || {}; }
+    else if (r.w) rev.push({ que: 'link', fila: r.r, titulo: r.tit, motivo: 'El link "Abrir" va a un Word que no está en Letra y Acordes.' });
   });
-  const clave = x => norm_(x).replace(/ /g, '');
-  const ambigua = {};
-  Object.keys(porFila).forEach(k => {
-    const d = {}; porFila[k].forEach(s => { if (s.interprete && s.interprete !== '-') d[clave(s.interprete)] = 1; });
-    if (Object.keys(d).length > 1) ambigua[k] = 1;
+  Object.keys(porSid).forEach(id => { asig[id] = porSid[id]; });
+  const clave = x => norm_(x || '').replace(/ /g, '');
+  // El mismo tema en otro tono: toma la fila de su grupo si todas las filas del grupo dicen el mismo intérprete.
+  Object.keys(G).forEach(g => {
+    const xs = G[g].filter(s => asig[s.id]).map(s => asig[s.id]); if (!xs.length) return;
+    const ints = {}; xs.forEach(x => { ints[clave(x.i)] = 1; });
+    if (Object.keys(ints).length === 1) G[g].forEach(s => { if (!asig[s.id]) asig[s.id] = xs[0]; });
   });
-  return songs.map(s => {
-    const k = fila[s.id]; if (!k || ambigua[k]) return s;
-    const x = P[k], o = Object.assign({}, s);
+  // Por título (filas sin link): solo si no hay dudas.
+  const porTit = {};
+  de.forEach(s => { if (asig[s.id]) return;
+    const k = [norm_(word(s)), baseWord_(s)].find(x => x && P.t[x]); if (k) (porTit[k] = porTit[k] || []).push(s); });
+  Object.keys(porTit).forEach(k => {
+    const ss = porTit[k], gs = {}; ss.forEach(s => { gs[grupo(s)] = 1; });
+    const bs = {}; ss.forEach(s => { bs[baseWord_(s)] = 1; }); const ya = de.some(s => bs[baseWord_(s)] && P.f.some(r => r.sid === s.id));
+    const own = {}; ss.forEach(s => { if (s.interprete && s.interprete !== '-') own[clave(s.interprete)] = 1; });
+    if (Object.keys(gs).length === 1 && !ya && Object.keys(own).length <= 1) ss.forEach(s => { asig[s.id] = P.t[k]; });
+    else rev.push({ que: 'titulo', titulo: ss[0].titulo, words: ss.map(s => word(s)), motivo: Object.keys(gs).length > 1 ? 'Mismo título con letra distinta: la fila (sin link) no se aplicó.' : 'La fila no tiene link "Abrir" y el título ya tiene un Word unido por link: no se aplicó.' });
+  });
+  // Mismo nombre con letra distinta: son canciones distintas; se avisa para revisar sus filas.
+  Object.keys(B).forEach(b => { if (Object.keys(B[b]).length < 2) return;
+    const ws = de.filter(s => baseWord_(s) === b);
+    rev.push({ que: 'letra', titulo: ws[0].titulo, words: ws.map(s => word(s) + (asig[s.id] && asig[s.id].i ? ' → ' + asig[s.id].i : ' → sin fila')), motivo: 'Mismo título con letra distinta: son canciones distintas. Revisá que cada fila tenga el link a su Word.' }); });
+  de.forEach(s => { if (!asig[s.id] && !rev.some(r => r.words && r.words.indexOf(word(s)) >= 0)) rev.push({ que: 'sinfila', titulo: s.titulo, words: [word(s)], motivo: 'Word sin fila en la planilla: se muestra sin datos de la planilla.' }); });
+  const out = songs.map(s => {
+    const x = asig[s.id]; if (!x) return s;
+    const o = Object.assign({}, s);
     if (x.i) { o.interprete = x.i; o.interpreteDePlanilla = true; }
     if (x.t && !s.tonoOriginal) o.tonoOriginal = x.t;
     if (x.b && !s.bpm) o.bpm = x.b;
@@ -581,6 +651,13 @@ function conPlanilla_(songs, P) {
     if (x.otras) o.versiones = x.otras.map(v => ({ interprete: v.i || '', tonoOriginal: v.t || '', bpm: v.b || null, link: v.l || '', spotify: v.sp || '' }));
     return o;
   });
+  return { songs: out, rev };
+}
+const conPlanilla_ = (songs, P) => unirPlanilla_(songs, P).songs;
+/** Lo que no se pudo unir con la planilla, para Revisiones (Dueño y Admin). */
+function planillaParaRevisar_(ig) {
+  const d = datosCanciones_(ig);
+  return unirPlanilla_(cancionero_(ig).map(s => conDatos_(s, d)), datosPlanilla_(ig)).rev;
 }
 
 // cuenta: { email, nombre } de la sesión de Google (cualquier rol), para los links. opt: { duenio, permitido } al aceptar un pedido.
@@ -605,7 +682,7 @@ function editarDatos_(ig, id, campos, admin, cuenta, opt) {
     P = datosPlanilla_(ig, true); return vista();
   }
   // Con la planilla alimentada por la app (prueba), el Dueño o un Administrador cambia también el intérprete que vino de ahí.
-  if (campos && 'interprete' in campos && !(admin && ig.prueba) && vista().interpreteDePlanilla)
+  if (campos && 'interprete' in campos && !ig.prueba && vista().interpreteDePlanilla)   // v251: en prueba sigue las reglas de los demás datos
     throw apiError_('El intérprete de esta canción se cambia en la planilla (pestaña Canciones).', 'planilla');
   const x = d[id] || { cambios: [] }, actual = conDatos_(base, d), fecha = new Date().toISOString(), avisos = [], aPlanilla = {};
   let n = 0; const revisar = [];
@@ -615,7 +692,7 @@ function editarDatos_(ig, id, campos, admin, cuenta, opt) {
     if (c === 'bpm') { v = v === '' || v == null ? null : Math.round(+v); if (v != null && !(v >= 20 && v <= 400)) throw apiError_('BPM inválido (20 a 400).', 'formato'); }
     else if (esCampoLink_(c)) v = linkValido_(c, v);
     else v = String(v == null ? '' : v).trim().slice(0, 80);
-    const a0 = c === 'link' || c === 'spotify' ? (vista() || {})[c] : actual[c];   // el link puede venir de la planilla
+    const a0 = (vista() || actual)[c];   // v251: lo que se ve (puede venir de la planilla), también intérprete, tono original y BPM
     const antes = a0 == null || a0 === '-' ? (c === 'bpm' ? null : '') : a0;
     if (v === antes) return;
     const dueAntes = (x.duenos || {})[c] || null;

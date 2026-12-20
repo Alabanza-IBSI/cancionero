@@ -134,10 +134,10 @@ const prep = sh => { [4, 5, 6].forEach(r => { sh.F[r + ':5'] = 'IF(MAXIFS(Regist
   igual(P()[0].resuelto, 'aceptado', 'aprobado: pedido resuelto');
 
   const sh2 = base(), c2 = motor(sh2); prepU(c2); const ant = JSON.stringify(sh2.V);
-  run(c2, `editarDatos_(ig, 's', { tonoOriginal: 'A' }, null, { email: 'u@x' })`);
+  run(c2, `editarDatos_(ig, 's', { bpm: 125 }, null, { email: 'u@x' })`);   // v251: el tono original de la planilla (B) ya es un dato cargado
   const id2 = JSON.parse(run(c2, 'F["pedidos.json"]'))[0].id;
   run(c2, `resolverPedidoDato_(ig, '${id2}', 'admin@x', false)`);
-  igual('tonoOriginal' in JSON.parse(run(c2, 'F["datos-canciones.json"]')).s, false, 'rechazado: se borra de la app');
+  igual('bpm' in JSON.parse(run(c2, 'F["datos-canciones.json"]')).s, false, 'rechazado: se borra de la app');
   igual(JSON.stringify(sh2.V), ant, 'rechazado: la planilla no cambia');
 
   const sh3 = base(), c3 = motor(sh3); prepU(c3);
@@ -155,12 +155,54 @@ const prep = sh => { [4, 5, 6].forEach(r => { sh.F[r + ':5'] = 'IF(MAXIFS(Regist
   igual([P().length, P()[0].valor, P()[0].antes, D().s.bpm], [1, 122, null, 122], 'corrección: una revisión, valor nuevo, en la app');
   let e = null; try { run(c, `editarDatos_(ig, 's', { bpm: 99 }, null, null, { autor: 'OTRO' })`); } catch (x) { e = x.code; }
   igual(e, 'admin', 'otro dispositivo no lo corrige');
-  run(c, `editarDatos_(ig, 's', { tonoOriginal: 'A' }, null, { email: 'u@x' }, { autor: 'A2' })`);
-  run(c, `editarDatos_(ig, 's', { tonoOriginal: 'Ab' }, null, { email: 'u@x' }, { autor: 'otro' })`);
-  igual(D().s.tonoOriginal, 'Ab', 'misma cuenta en otro dispositivo: lo corrige');
+  run(c, `editarDatos_(ig, 'x', { tonoOriginal: 'A' }, null, { email: 'u@x' }, { autor: 'A2' })`);
+  run(c, `editarDatos_(ig, 'x', { tonoOriginal: 'Ab' }, null, { email: 'u@x' }, { autor: 'otro' })`);
+  igual(D().x.tonoOriginal, 'Ab', 'misma cuenta en otro dispositivo: lo corrige');
   const idb = P().find(p => p.campo === 'bpm').id; run(c, `resolverPedidoDato_(ig, '${idb}', 'admin@x', true)`);
   e = null; try { run(c, `editarDatos_(ig, 's', { bpm: 125 }, null, null, { autor: 'A1' })`); } catch (x) { e = x.code; }
   igual(e, 'admin', 'ya aprobado: no lo corrige');
+}
+// 11. v251: cada fila va al Word de su link "Abrir", no al título. Falla si se vuelve a unir solo por título.
+{
+  const c = motor(base());
+  const L = (...t) => t.map(v => ({ t: 'pair', segs: [['C', v]] }));
+  const songs = [
+    { id: 'asc', titulo: 'Amor sin condición', fuente: 'Amor sin condición [F].docx', lineas: L('Antes de hablar cantaste sobre mí', 'Oh tu amor me envuelve me sostiene') },
+    { id: 'de', titulo: 'Digno', fuente: 'Digno (Elevation) [C].docx', lineas: L('Cargaste Tú mi cruz', 'Mi vergüenza llevaste') },
+    { id: 'de2', titulo: 'Digno', fuente: 'Digno (Elevation) [D].docx', lineas: L('Cargaste Tú mi cruz', 'Mi vergüenza llevaste') },
+    { id: 'dm', titulo: 'Digno', fuente: 'Digno (Marcos Brunet) [E-A].docx', lineas: L('No tengo nada para ofrecer', 'nada que te pueda sorprender') },
+    { id: 'lq', titulo: 'Lo único que quiero', fuente: 'Lo único que quiero [C].docx', lineas: L('Anhelo conocerte más', 'Vivir en santidad en intimidad') },
+    { id: 'lq2', titulo: 'Lo único que quiero', fuente: 'Lo único que quiero [G].docx', lineas: L('Anhelo conocerte más', 'Vivir en santidad en intimidad') },
+    { id: 'lqx', titulo: 'Lo único que quiero', fuente: 'Lo unico que quiero [G].docx', lineas: L('Lo único que quiero es cuando veas mi vida', 'Encuentres algo verdadero') },
+  ];
+  const ab = id => `=HYPERLINK("https://drive.google.com/file/d/${id}/view","Abrir")`;
+  const rows = [
+    ['Amor sin condición', 'Marco Barrientos', 'G', 144, '', '', ''],                                    // sin link: no se pega
+    ['Amor sin condición', 'TWICE', '-', '-', '', 'Abrir', 'https://www.youtube.com/watch?v=5hC5nKr-yUY'],
+    ['Digno', 'Marco Barrientos ft. Yvonne Muñoz y Marcos Brunet', 'E-A', 130, '', '', ''],
+    ['Digno (Elevation)', 'Elevation Worship', 'Eb', 135, '', 'Abrir', ''],
+    ['Lo único que quiero', 'Marco Barrientos ft. Marcela Gándara', 'A', 68, '', 'Abrir', ''],
+  ], abrir = ['', ab('W_asc_000000000000000000'), '', ab('W_de_0000000000000000000'), ab('W_lq_0000000000000000000')];
+  c.SONGS = songs; c.ROWS = rows; c.ABRIR = abrir;
+  const r = run(c, `(() => { const P = filasPlanilla_(ROWS, { cT: 0, cI: 1, cK: 2, cB: 3, cL: 6 }, ABRIR, 4, w => ({ W_asc_000000000000000000: 'asc', W_de_0000000000000000000: 'de', W_lq_0000000000000000000: 'lq' })[w] || null);
+    return unirPlanilla_(SONGS, P); })()`);
+  const v = {}; r.songs.forEach(x => { v[x.id] = x; });
+  igual([v.asc.interprete, v.asc.tonoOriginal || '', v.asc.bpm || null, v.asc.link], ['TWICE', '', null, 'https://www.youtube.com/watch?v=5hC5nKr-yUY'], 'link: Amor sin condición es la de TWICE, sin el tono ni el BPM de Marco Barrientos');
+  igual([v.de.interprete, v.de2.interprete], ['Elevation Worship', 'Elevation Worship'], 'link: Digno (Elevation) y su otro tono');
+  igual(v.dm.interprete || '', '', 'Digno (Marcos Brunet): sin fila, no toma la de "Digno"');
+  igual([v.lq.interprete, v.lq2.interprete], ['Marco Barrientos ft. Marcela Gándara', 'Marco Barrientos ft. Marcela Gándara'], 'link: Lo único que quiero y su otro tono (misma letra)');
+  igual(v.lqx.interprete || '', '', '"Lo unico que quiero [G]" (otra letra): no toma la fila');
+  igual(r.rev.some(x => x.que === 'letra' && /Lo único/.test(x.titulo)), true, 'mismo título con letra distinta: a revisar');
+}
+// 12. v251: ✎ Intérprete. Un Usuario completa uno vacío: va a Revisiones (Datos cargados), queda en el historial; uno de la planilla, no lo cambia.
+{
+  const sh = base(), c = motor(sh), antes = JSON.stringify(sh.V);
+  run(c, `editarDatos_(ig, 'x', { interprete: 'Grupo X' }, null, { email: 'u@x', nombre: 'U' })`);
+  igual(JSON.parse(run(c, 'F["pedidos.json"]')).map(p => [p.tipo, p.campo, p.valor]), [['dato', 'interprete', 'Grupo X']], 'usuario: intérprete a Revisiones');
+  igual(JSON.parse(run(c, 'F["datos-canciones.json"]')).x.cambios[0].campo, 'interprete', 'usuario: en el historial');
+  igual(JSON.stringify(sh.V), antes, 'usuario: la planilla no cambia');
+  let e = null; try { run(c, `editarDatos_(ig, 'e', { interprete: 'Otro' }, null, { email: 'u@x' })`); } catch (x) { e = x.code; }
+  igual(e, 'admin', 'usuario: no cambia el intérprete que viene de la planilla');
 }
 console.log(ok + ' bien, ' + bad + ' fallas');
 process.exit(bad ? 1 : 0);
