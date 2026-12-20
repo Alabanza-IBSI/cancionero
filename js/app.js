@@ -620,15 +620,28 @@ function cortarVt() {
   try { VT.skipTransition(); } catch (e) {}
   VT = null; delete document.documentElement.dataset.vt;
 }
+// v254: vuelve al scroll guardado y lo sostiene mientras la pantalla termina de crecer (datos que llegan, listas por
+// tandas), si nadie la movió; si quedó más corta, lo más abajo posible.
+const FONDO = {};   // v254: pantallas que se dejaron al final: al volver, de nuevo al final (aunque cambie de alto)
+const alFinal = () => scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+function volverA(y, fin) {
+  if (fin) y = 1e7;
+  scrollTo(0, y); if (scrollY >= y - 1) return;
+  let ult = scrollY; const ro = new ResizeObserver(() => { if (Math.abs(scrollY - ult) > 1) return ro.disconnect(); scrollTo(0, y); ult = scrollY; if (scrollY >= y - 1) ro.disconnect(); });
+  ro.observe(app); setTimeout(() => ro.disconnect(), 2500);
+}
 function transition(fn) {
-  const R = document.documentElement;
+  const R = document.documentElement, dir = NAVDIR;
   R.dataset.dir = NAVDIR; NAVDIR = 'fwd';
   const de = PREV; PREV = location.hash;
   let m = de && de !== PREV ? movimiento(de, PREV) : null, rect = null;
   // v226: las 4 pantallas principales guardan su scroll al dejarlas y lo recuperan al volver (barra de abajo o deslizar).
+  // v254: toda pantalla guarda su scroll al dejarla; volver (flecha, gesto, atrás del celular: a un nivel más arriba)
+  // la deja donde estaba. Ir a una pantalla nueva empieza arriba.
   const PRINC = /^#\/(inicio|canciones|reuniones|ajustes)$/, entre = de && PRINC.test(de) && PRINC.test(PREV);
-  if ((m && m.t === 'abrir') || entre) SCROLLS[de] = scrollY;
-  const a = PREV, dibujar = ((m && m.t === 'volver') || entre) && SCROLLS[a] != null ? () => { fn(); scrollTo(0, SCROLLS[a]); } : fn;
+  const vuelve = de && de !== PREV && dir === 'back' && nivel(PREV) < nivel(de);
+  if (de && de !== PREV) { SCROLLS[de] = scrollY; FONDO[de] = scrollY > 0 && alFinal(); }
+  const a = PREV, dibujar = ((m && m.t === 'volver') || entre || vuelve) && SCROLLS[a] != null ? () => { fn(); volverA(SCROLLS[a], FONDO[a]); } : fn;
   if (!document.startViewTransition || reduced() || document.hidden) { dibujar(); return; }
   if (VT) { cortarVt(); dibujar(); return; }
   if (m && m.t === 'abrir' && !(rect = enPantalla(document.querySelector(m.sel)))) m = null;
