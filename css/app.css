@@ -1149,3 +1149,16 @@ body[data-screen="cargar"] #app > .title { padding-right: 104px; }
 
 /* v248: Corregir con un borrador sin guardar (Recuperar / Descartar) */
 .cgpend { margin: 8px 0 12px; }
+
+/* v256: la pantalla de al lado mientras se desliza entre las pestañas (js/app.js "las dos pantallas a la vez"): copia de
+   la que quedó al dejarla, con las reglas que en el body dependen de cuál es la pantalla (Inicio: encabezado; Ajustes:
+   secciones y estado pegado abajo). .swin es la que se desplaza (posición guardada); .swpane la que se mueve de costado,
+   así los botones flotantes de la copia quedan quietos en la pantalla. */
+.swpane { position: fixed; inset: 0; z-index: 19; background: var(--bg); pointer-events: none; will-change: transform; }
+.swin { position: absolute; inset: 0; overflow: hidden; display: flex; flex-direction: column; padding-bottom: calc(54px + env(safe-area-inset-bottom)); box-sizing: border-box; }
+.swin > * { flex: none; }
+.swin > main { flex: 1 0 auto; }
+.swpane .top { display: flex; }
+.swpane[data-s="ajustes"] .cfg { display: none; }
+.swpane[data-s="ajustes"] main > section { border-top: 1px solid var(--line); padding-top: 20px; margin-top: 22px; }
+.swpane .status { display: flex; position: sticky; bottom: calc(54px + env(safe-area-inset-bottom)); z-index: 19; background: var(--bg); padding-bottom: 10px; box-shadow: 0 50svh 0 50svh var(--bg); clip-path: inset(-1px -50vw -100svh -50vw); }

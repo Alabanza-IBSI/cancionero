@@ -578,7 +578,7 @@ function movimiento(de, a) {
   if (reu(A) && cancionReu(D) && A[1] === D[1]) return { t: 'volver', sel: `[data-o="${D[2]}"]` };
   // Pestañas de abajo (v159): de costado, según el orden de la barra (Inicio · Canciones · Reuniones · Ajustes).
   const tab = x => x.length <= 1 ? ['inicio', 'canciones', 'reuniones', 'ajustes'].indexOf(x[0] || 'inicio') : -1, td = tab(D), ta = tab(A);
-  if (td >= 0 && ta >= 0 && td !== ta) return { t: ta > td ? 'izq' : 'der' };
+  if (td >= 0 && ta >= 0 && td !== ta) return { t: ta > td ? 'izq' : 'der', tab: 1 };
   // Historial: crece desde el botón flotante de Reuniones y al volver se achica hacia él.
   if (D.length === 1 && D[0] === 'reuniones' && A.length === 1 && A[0] === 'historial') return { t: 'abrir', sel: '#fab-hist' };
   if (A.length === 1 && A[0] === 'reuniones' && D.length === 1 && D[0] === 'historial') return { t: 'volver', sel: '#fab-hist' };
@@ -591,7 +591,7 @@ function movimiento(de, a) {
 const enPantalla = el => { if (!el) return null; const r = el.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight ? r : null; };
 // Transform que lleva la pantalla entera (origen arriba a la izquierda, ver CSS) a ocupar el rectángulo r.
 const aCaja = r => `translate(${r.left}px, ${r.top}px) scale(${r.width / innerWidth}, ${r.height / innerHeight})`;
-function animarVt(t, r) {
+function animarVt(t, r, tab) {
   const R = document.documentElement, A = [], img = n => `::view-transition-${n}(root)`;
   // fill "both": cada imagen queda en su estado final hasta que el navegador saca la transición. Sin eso, la pantalla
   // vieja volvía a verse entera uno a tres cuadros al final de "volver" (el flash de la v78).
@@ -606,6 +606,8 @@ function animarVt(t, r) {
   } else {
     // De costado, como las páginas del teléfono: la que va arriba se mueve entera y la de abajo solo un 30 %.
     const ida = t === 'izq', ms = T[t];
+    // v256: entre las pestañas de abajo, como el gesto: las dos se mueven juntas, la misma distancia y el mismo tiempo.
+    if (tab) { anim('new', [{ transform: `translateX(${ida ? 100 : -100}%)` }, { transform: 'none' }], T.izq); anim('old', [{ transform: 'none' }, { transform: `translateX(${ida ? -100 : 100}%)` }], T.izq); return A; }
     anim('new', [{ transform: `translateX(${ida ? 100 : -30}%)` }, { transform: 'none' }], ms);
     anim('old', [{ transform: 'none' }, { transform: `translateX(${ida ? -30 : 100}%)` }], ms);
   }
@@ -622,6 +624,7 @@ function cortarVt() {
 }
 // v254: vuelve al scroll guardado y lo sostiene mientras la pantalla termina de crecer (datos que llegan, listas por
 // tandas), si nadie la movió; si quedó más corta, lo más abajo posible.
+let GESTO_FIN = null, GESTO_ANDA = false; const CAPA = {};   // v256: deslizar entre pestañas (ver "las dos pantallas a la vez")
 const FONDO = {};   // v254: pantallas que se dejaron al final: al volver, de nuevo al final (aunque cambie de alto)
 const alFinal = () => scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
 function volverA(y, fin) {
@@ -641,7 +644,9 @@ function transition(fn) {
   const PRINC = /^#\/(inicio|canciones|reuniones|ajustes)$/, entre = de && PRINC.test(de) && PRINC.test(PREV);
   const vuelve = de && de !== PREV && dir === 'back' && nivel(PREV) < nivel(de);
   if (de && de !== PREV) { SCROLLS[de] = scrollY; FONDO[de] = scrollY > 0 && alFinal(); }
+  if (de && de !== PREV && PRINC.test(de)) capturarPant(de);   // v256: lo que se ve al deslizar hacia esta pantalla
   const a = PREV, dibujar = ((m && m.t === 'volver') || entre || vuelve) && SCROLLS[a] != null ? () => { fn(); volverA(SCROLLS[a], FONDO[a]); } : fn;
+  if (GESTO_FIN) { if (VT) cortarVt(); dibujar(); GESTO_FIN(); GESTO_FIN = null; return; }   // v256: el gesto ya hizo el movimiento
   if (!document.startViewTransition || reduced() || document.hidden) { dibujar(); return; }
   if (VT) { cortarVt(); dibujar(); return; }
   if (m && m.t === 'abrir' && !(rect = enPantalla(document.querySelector(m.sel)))) m = null;
@@ -650,7 +655,7 @@ function transition(fn) {
   let done = false;
   const once = () => { if (done) return; done = true; dibujar(); if (m && m.t === 'volver') rect = enPantalla(document.querySelector(m.sel)); };
   const vt = VT = document.startViewTransition(once);
-  vt.ready.then(() => { if (m && VT === vt) VT_ANIMS = animarVt(m.t, rect); }).catch(() => {});   // saltearla no es un error
+  vt.ready.then(() => { if (m && VT === vt) VT_ANIMS = animarVt(m.t, rect, m.tab); }).catch(() => {});   // saltearla no es un error
   // Al terminar (las fotos ya no existen) se cancelan las animaciones: con fill "both" quedarían colgadas en el documento.
   vt.finished.catch(() => {}).finally(() => { if (VT === vt) { VT_ANIMS.forEach(x => x.cancel()); VT = null; VT_ANIMS = []; if (R.dataset.vt === (m && m.t)) delete R.dataset.vt; } });
   setTimeout(() => { if (!done) { vt.skipTransition?.(); once(); } }, 300);
@@ -4288,8 +4293,43 @@ const PANT = ['#/inicio', '#/canciones', '#/reuniones', '#/ajustes'], BORDE_GEST
 let PG = null;
 const pantIdx = () => PANT.indexOf(location.hash || INICIO);
 const desplazaCostado = t => { for (let n = t; n && n !== document.body; n = n.parentElement) if (n.scrollWidth > n.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(n).overflowX)) return true; return false; };
-const ponX = (x, anim) => { app.style.transition = anim && !reduced() ? 'transform .22s cubic-bezier(.2,.8,.2,1)' : 'none'; app.style.transform = x ? `translateX(${x}px)` : ''; };
+// v256: las dos pantallas a la vez, siguiendo el dedo. La que entra es la copia que quedó al dejarla (CAPA, en
+// transition), en su posición guardada; la actual se mueve entera (título de Inicio y estado de Ajustes incluidos).
+// Se mueven los hijos de #app y no #app: un transform en #app haría que los botones flotantes (fixed) se vayan con él.
+// Al soltar termina en T.izq ms y la pantalla real se dibuja en el mismo cuadro en que se saca la copia (GESTO_FIN).
+// (GESTO_FIN y GESTO_ANDA se declaran junto a FONDO: transition los lee desde el primer dibujo)
+const capasActuales = () => [...app.children, ...(document.body.dataset.screen === 'inicio' ? [document.querySelector('.top')] : []), statusEl];
+function capturarPant(h) {
+  const m = app.cloneNode(true); m.removeAttribute('id'); m.removeAttribute('aria-live'); m.style.viewTransitionName = 'none';
+  m.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
+  for (const x of m.children) { x.style.transform = ''; x.style.transition = ''; }
+  const sin = x => { x = x.cloneNode(true); x.removeAttribute('id'); x.style.transform = ''; x.style.transition = ''; return x; };
+  CAPA[h] = { main: m, top: h === '#/inicio' ? sin(document.querySelector('.top')) : null, st: h === '#/ajustes' ? sin(statusEl) : null };
+}
+const TIT_PANT = { '#/canciones': 'Canciones', '#/reuniones': 'Reuniones', '#/ajustes': 'Ajustes' };
+function panelPant(h) {
+  const p = document.createElement('div'), w = document.createElement('div'), c = CAPA[h];
+  p.className = 'swpane'; p.dataset.s = h.slice(2); p.setAttribute('aria-hidden', 'true'); p.inert = true; w.className = 'swin'; p.append(w);
+  if (c) { if (c.top) w.append(c.top); w.append(c.main); if (c.st) w.append(c.st); }
+  else w.innerHTML = h === '#/inicio' ? '<header class="top"><h1>Cancionero</h1></header><main style="view-transition-name:none"><div class="esq"><span class="esq-hero"><b></b><b></b><b></b></span></div></main>'
+    : `<main style="view-transition-name:none"><h2 class="title">${TIT_PANT[h]}</h2>${ESQ_LISTA.replace('<span class="esq-back"></span><span class="esq-tit"></span>', '')}</main>`;
+  document.body.append(p);
+  w.scrollTop = FONDO[h] ? 1e7 : SCROLLS[h] || 0;
+  return p;
+}
+// Mueve la pantalla actual a x y la vecina (si hay) a su lado; anim: con la animación corta del final.
+function ponX(x, anim) {
+  const t = anim && !reduced() ? `transform ${T.izq}ms ${EASE}` : 'none', tr = x ? `translateX(${x}px)` : '';
+  for (const el of capasActuales()) { el.style.transition = t; el.style.transform = tr; }
+  if (PG && PG.pane) { PG.pane.style.transition = t; PG.pane.style.transform = `translateX(${x + PG.lado * innerWidth}px)`; }
+}
+function quitarGesto(g) {
+  for (const el of [...capasActuales(), document.querySelector('.top')]) { el.style.transition = ''; el.style.transform = ''; }   // .top también al dejar Inicio
+  if (g && g.pane) g.pane.remove();
+  GESTO_ANDA = false;
+}
 document.addEventListener('touchstart', e => {
+  if (GESTO_ANDA) return;
   PG = null; const i = pantIdx(), t = e.touches[0];
   if (i < 0 || e.touches.length !== 1 || document.querySelector('.tsheetw:not(.cierra), .askf, .acwrap')) return;
   if (t.clientX < BORDE_GESTO || t.clientX > innerWidth - BORDE_GESTO) return;
@@ -4297,25 +4337,28 @@ document.addEventListener('touchstart', e => {
   PG = { i, x: t.clientX, y: t.clientY, t0: Date.now(), dir: 0, dx: 0 };
 }, { passive: true });
 document.addEventListener('touchmove', e => {
-  if (!PG) return; const t = e.touches[0], dx = t.clientX - PG.x, dy = t.clientY - PG.y;
+  if (!PG || GESTO_ANDA) return; const t = e.touches[0], dx = t.clientX - PG.x, dy = t.clientY - PG.y;
   if (!PG.dir) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; PG.dir = Math.abs(dy) <= Math.abs(dx) * TAN20 ? 1 : -1; }
   if (PG.dir < 0) { PG = null; return; }
-  const fuera = (dx > 0 && PG.i === 0) || (dx < 0 && PG.i === PANT.length - 1);
-  PG.dx = dx; PG.dy = dy; if (!reduced()) ponX(fuera ? dx * .2 : dx);   // en los extremos, un leve rebote
+  const lado = dx < 0 ? 1 : -1, j = PG.i + lado, fuera = j < 0 || j >= PANT.length;
+  if (PG.lado !== lado) { if (PG.pane) PG.pane.remove(); PG.pane = null; PG.lado = lado; if (!fuera && !reduced()) PG.pane = panelPant(PANT[j]); }
+  PG.dx = dx; PG.dy = dy; if (!reduced()) ponX(fuera ? dx * .2 : dx);   // en los extremos, resistencia y vuelve
 }, { passive: true });
+const gestoRapido = (dx, dy, ms) => Math.abs(dx) > 40 && ms < 250 && Math.abs(dy || 0) <= Math.abs(dx) * TAN20;
 const finGesto = () => {
-  const g = PG; PG = null; if (!g || g.dir !== 1) return;
+  const g = PG; if (!g || g.dir !== 1 || GESTO_ANDA) { PG = null; return; }
   const j = g.i + (g.dx < 0 ? 1 : -1);
-  // v226: solo un gesto claramente horizontal: más de 80 px y menos de 20° de inclinación (uno en diagonal al bajar la lista no cambia).
-  if (j < 0 || j >= PANT.length || !gestoHorizontal(g.dx, g.dy)) { ponX(0, true); return; }
-  const lado = g.dx < 0 ? 1 : -1;
-  const ir = () => { go(PANT[j]); if (reduced()) { ponX(0); return; }
-    ponX(lado * innerWidth * .35); requestAnimationFrame(() => requestAnimationFrame(() => ponX(0, true))); };
-  if (reduced()) return ir();
-  ponX(-lado * innerWidth, true); setTimeout(ir, 180);
+  // v226: solo un gesto claramente horizontal: más de 80 px y menos de 20° de inclinación (uno en diagonal al bajar la lista no cambia). v256: o rápido.
+  if (j < 0 || j >= PANT.length || !(gestoHorizontal(g.dx, g.dy) || gestoRapido(g.dx, g.dy, Date.now() - g.t0))) {
+    if (reduced() || !g.dx) { quitarGesto(g); PG = null; return; }
+    GESTO_ANDA = true; ponX(0, true); setTimeout(() => { quitarGesto(g); PG = null; }, T.izq); return;
+  }
+  if (reduced()) { quitarGesto(g); PG = null; go(PANT[j]); return; }
+  GESTO_ANDA = true; ponX(-g.lado * innerWidth, true);
+  setTimeout(() => { PG = null; GESTO_FIN = () => quitarGesto(g); go(PANT[j]); if (GESTO_FIN) { GESTO_FIN(); GESTO_FIN = null; } }, T.izq);
 };
 document.addEventListener('touchend', finGesto, { passive: true });
-document.addEventListener('touchcancel', () => { if (PG) { PG = null; ponX(0, true); } }, { passive: true });
+document.addEventListener('touchcancel', () => { const g = PG; if (g) { PG = null; quitarGesto(g); } }, { passive: true });
 
 // Primera carga sin nada guardado: la forma de la pantalla en gris mientras llegan los datos. index.html ya trae la del
 // Inicio; en una lista (al recargar ahí) se pone la de la lista.
