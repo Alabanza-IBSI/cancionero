@@ -955,7 +955,7 @@ function songList() {
   ${filaBorradores()}
   <ul class="list" id="res"></ul>
   <button type="button" class="fab arriba" id="arriba" aria-label="Volver arriba" title="Volver arriba" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>`;
-  if ($('#cg')) $('#cg').onclick = () => go('#/canciones/cargar');
+  if ($('#cg')) $('#cg').onclick = cargarNueva;
   $('#arriba').onclick = () => scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' });
   requestAnimationFrame(verArriba);   // v239: en el cuadro siguiente; leer scrollY acá forzaba a calcular toda la página
   const q = $('#q'), res = $('#res');
@@ -3529,6 +3529,28 @@ async function abrirBorrador(id, b) {
   } catch (x) { b.disabled = false; if (e) e.textContent = x.message;
     if (x.code === 'no-existe') ponerBorradores(misBorradoresGuardados().filter(y => y.id !== id)); }
 }
+/** v252: "+ Cargar canción" abre siempre una carga nueva: un borrador se abre solo desde Borradores. Si en el teléfono
+ *  quedó algo a medio escribir (que no es un borrador), se pregunta si seguir con eso o empezar una nueva. */
+function cargarNueva() {
+  CORRIGE = null; const L = leerCarga();
+  if (L.borrador || L.edita) { CARGA_LOCAL = cargaNueva(); guardarCarga(); return go('#/canciones/cargar'); }
+  const escrito = L.partes.length || String(L.pegado || '').trim() || Object.values(L.datos || {}).some(v => String(v || '').trim());
+  if (!escrito || $('#cg-seg')) return go('#/canciones/cargar');
+  const a = document.createElement('div'); a.className = 'cgask'; a.id = 'cg-seg'; $('#cg').after(a);
+  a.innerHTML = confirmHTML('Tenés una carga a medio escribir en este teléfono.', 'Seguir con lo que estabas escribiendo'); abrirAviso(a);
+  a.querySelector('#n').textContent = 'Empezar una nueva';
+  a.querySelector('#y').onclick = () => go('#/canciones/cargar');
+  a.querySelector('#n').onclick = () => { CARGA_LOCAL = cargaNueva(); guardarCarga(); go('#/canciones/cargar'); };
+}
+// v252: el borrador que apunta el teléfono ya no existe o ya se publicó (en otro dispositivo, o quedó de antes): se descarta solo.
+let BORR_VISTO = '';
+function revisarBorradorLocal(C) {
+  if (!C.borrador || BORR_VISTO === C.borrador || !ADMIN) return; BORR_VISTO = C.borrador;
+  ds.misBorradores(ADMIN.token).then(L => { ponerBorradores(L);
+    if (L.some(x => x.id === C.borrador) || CARGA_LOCAL !== C) return;
+    CARGA_LOCAL = cargaNueva(); guardarCarga();
+    if (document.body.dataset.screen === 'cargar') { toast('Ese borrador ya se publicó o se borró: empezás una carga nueva.'); cargar(); } }).catch(() => {});
+}
 const idParte = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 
 /** Nombre de cada parte: numeración automática por tipo (Estrofa 1, Estrofa 2) si hay más de una; las repetidas, el de su original. */
@@ -3648,6 +3670,7 @@ function cargar() {
   const rev = /corregir/.test(location.hash) && CORRIGE;
   if (!rev) CORRIGE = null;
   const C = leerCarga(), d = C.datos, edita = rev && C.edita, adm = esAdmin();
+  if (!rev) revisarBorradorLocal(C);
   // v248: el borrador de Corregir que quedó sin guardar (abrirCorrige): recuperarlo tal cual o descartarlo.
   if (rev && C.pendiente) setTimeout(() => {
     const r = $('#cg-recu'), x = $('#cg-desc'); if (!r) return;
