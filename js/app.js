@@ -12,6 +12,7 @@ import { VISTA_CANCIONES, VISTA_REUNION } from './vista-tema.js';
 import { leerAcorde, notasDe, guitarra, svgPiano, svgBajo, svgGuitarra, instrumentoDe } from './acordes.js';
 import { partirCancion } from './pegar.js';
 import { limpiarSitio } from './limpiar.js';
+import { medidorIniciar, medidorHTML, medidorActivar } from './medidor.js';   // medidor TEMPORAL (v253)
 
 // Motor real si hay iglesia (?c= o config) y no se pidió ?demo=1; si no, modo demo local.
 const qs = new URLSearchParams(location.search);
@@ -21,6 +22,7 @@ const DEMO = location.pathname.startsWith('/cancionero-prueba/') || qs.has('demo
 const ds = DEMO ? new LocalDataSource({ seedFn: demoSeed, novFn: demoNovedades }) : new ApiDataSource({ url: CONFIG.motor[CONFIG.entorno], iglesia: IGLESIA });
 // v247: cada pedido lleva la versión de la app ("v247"); el motor la anota en la sesión y Sesiones la muestra.
 if (!DEMO) ds.vP = versionApp().then(v => { ds.v = v; }, () => {});
+if (!DEMO) medidorIniciar({ version: () => ds.v || '', vuelo: () => ds.vuelo || 0 });   // medidor TEMPORAL (v253)
 // v248: escrituras al motor en vuelo (ds.vuelo, apidatasource.js): la recarga por versión nueva las espera, y cerrar o
 // recargar la pestaña mientras tanto pide confirmación (también con guardados de reunión en la cola).
 const sinVuelo = () => ds.vuelo ? new Promise(ok => addEventListener('sin-vuelo', ok, { once: true })) : Promise.resolve();
@@ -2945,9 +2947,10 @@ function settings() {
         `<button type="button" role="radio" data-estilo="${v}" aria-checked="${(TEMAS[P.estilo] ? P.estilo : '') === v}">${esc(t)}</button>`).join('')}</div>` : ''}</section>
     <section class="adm" id="mcsec" hidden><h3>Mis canciones</h3><div id="mcbox"></div></section>
     <section class="adm"><h3 id="admt">${esAdmin() ? 'Administración' : 'Cuenta'}</h3><div id="adm"></div></section>
+    ${!DEMO && ADMIN && ADMIN.rol === 'duenio' ? medidorHTML() : ''}
     <p class="privl"><a href="privacidad.html">Política de privacidad</a></p>
 `;
-  activarInstalar(); notifUI();
+  activarInstalar(); notifUI(); medidorActivar();   // medidor TEMPORAL (v253)
   $('#encendida') && ($('#encendida').onchange = e => { P.encendida = e.target.checked; savePrefs(); mantenerEncendida(); });
   if (!VER) versionApp().then(v => { VER = [v, CONFIG.versionMotor?.[CONFIG.entorno] && 'motor ' + CONFIG.versionMotor[CONFIG.entorno]].filter(Boolean).join(' · '); paintStatus(); });
   $$('[data-tema]').forEach(b => b.onclick = () => { P.tema = b.dataset.tema; savePrefs(); aplicarTema();

@@ -1,0 +1,82 @@
+// MEDIDOR TEMPORAL (v253, 20-12-2026): mide en el teléfono del Dueño cuánto tarda cada cambio de pantalla y qué pasaba
+// en ese momento (pedidos al motor, tareas largas, service worker, memoria, segundo plano). No manda nada al motor ni
+// cambia cómo funciona la app: solo mira. Para sacarlo: borrar este archivo, su import y las 2 líneas "medidor" de
+// js/app.js (settings) y su entrada en sw.js.
+const K_ON = 'cancionero.medidor.on', K_LOG = 'cancionero.medidor.log', MAX = 200;
+const prendido = () => { try { return localStorage.getItem(K_ON) === '1'; } catch (e) { return false; } };
+const leer = () => { try { return JSON.parse(localStorage.getItem(K_LOG)) || []; } catch (e) { return []; } };
+const anotar = r => { if (!prendido()) return; const L = leer(); L.push(r); if (L.length > MAX) L.splice(0, L.length - MAX); try { localStorage.setItem(K_LOG, JSON.stringify(L)); } catch (e) {} };
+
+let OPT = { version: () => '', vuelo: () => 0 }, puesto = false, nav = null, oculto = 0, volvio = 0;
+const enVuelo = new Set(), largas = [];
+const ahora = () => performance.now();
+
+function empezar(de, a) {
+  if (!prendido() || de === a) return;
+  if (nav) cerrar();
+  const n = { de, a, t0: ahora(), visto: null, ultimo: null, largas: [], hora: new Date().toISOString(),
+    pedidos: [...enVuelo].map(x => x.a + (x.post ? ' (POST)' : '') + ' hace ' + Math.round(ahora() - x.t) + ' ms'),
+    guardando: OPT.vuelo() || 0, fondo: volvio && ahora() - volvio < 5000 ? Math.round(oculto / 1000) : 0,
+    memoria: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null, swEspera: null };
+  nav = n;
+  navigator.serviceWorker?.getRegistration().then(r => { n.swEspera = !!(r && r.waiting); }).catch(() => {});
+  n.quieto = setTimeout(cerrar, 30000);
+}
+function cerrar() {
+  const n = nav; if (!n) return; nav = null; clearTimeout(n.quieto); clearTimeout(n.calma);
+  anotar({ hora: n.hora, de: n.de, a: n.a, visto: n.visto, ultimo: n.ultimo == null ? n.visto : Math.max(n.ultimo, n.visto || 0), pedidos: n.pedidos, largas: n.largas, guardando: n.guardando,
+    fondo: n.fondo, memoria: n.memoria, sw: n.swEspera, v: OPT.version() });
+}
+function cambioPantalla() {
+  const n = nav; if (!n) return; const t = Math.round(ahora() - n.t0);
+  if (n.visto == null) requestAnimationFrame(() => setTimeout(() => { if (n.visto == null) n.visto = Math.round(ahora() - n.t0); }));
+  n.ultimo = t; clearTimeout(n.calma); n.calma = setTimeout(cerrar, 1500);
+}
+
+/** Se llama una vez al abrir la app. Solo engancha los observadores si está prendido. */
+export function medidorIniciar(opt) {
+  OPT = Object.assign(OPT, opt || {});
+  if (prendido()) poner();
+}
+function poner() {
+  if (puesto) return; puesto = true;
+  const f0 = window.fetch;
+  window.fetch = function (u, o) {
+    const url = String(u && u.url || u);
+    if (!/script\.google/.test(url)) return f0.apply(this, arguments);
+    const b = o && typeof o.body === 'string' ? o.body : '', x = { a: (/"a":"(\w+)"/.exec(b) || /[?&]a=(\w+)/.exec(url) || [])[1] || '?', post: !!b, t: ahora() };
+    enVuelo.add(x); return f0.apply(this, arguments).finally(() => enVuelo.delete(x));
+  };
+  for (const m of ['pushState', 'replaceState']) { const h0 = history[m];
+    history[m] = function (s, t, url) { const de = location.hash; const r = h0.apply(this, arguments); if (url != null) empezar(de, location.hash); return r; }; }
+  let prev = location.hash;
+  addEventListener('popstate', () => { empezar(prev, location.hash); });
+  addEventListener('hashchange', e => { const de = new URL(e.oldURL).hash; if (!nav || nav.a !== location.hash) empezar(de, location.hash); });
+  setInterval(() => { prev = location.hash; }, 200);
+  const box = document.getElementById('app');
+  if (box) new MutationObserver(cambioPantalla).observe(box, { childList: true, subtree: true, characterData: true });
+  try { new PerformanceObserver(l => l.getEntries().forEach(e => { if (e.duration > 200 && nav) nav.largas.push(Math.round(e.duration)); })).observe({ type: 'longtask' }); } catch (e) {}
+  document.addEventListener('visibilitychange', () => { if (document.hidden) oculto = Date.now(); else { oculto = Date.now() - oculto; volvio = ahora(); } });
+}
+
+const texto = () => leer().map(r => [r.hora.slice(11, 19), (r.de || '-') + ' → ' + (r.a || '-'), 'se ve ' + (r.visto ?? '?') + ' ms', 'último cambio ' + (r.ultimo ?? '?') + ' ms',
+  r.pedidos.length ? 'pedidos: ' + r.pedidos.join(', ') : 'sin pedidos', r.largas.length ? 'tareas largas: ' + r.largas.join('+') + ' ms' : '',
+  r.guardando ? 'guardando: ' + r.guardando : '', r.fondo ? 'volvía de ' + r.fondo + ' s en segundo plano' : '', r.memoria != null ? 'memoria ' + r.memoria + ' MB' : '',
+  r.sw ? 'SW esperando' : '', r.v].filter(Boolean).join(' · ')).join('\n');
+
+/** Sección de Ajustes (solo Dueño). */
+export const medidorHTML = () => `<section class="adm" id="medsec"><h3>Medidor (temporal)</h3>
+  <label class="fila-aj"><input type="checkbox" role="switch" id="medon" aria-labelledby="medon-t" aria-describedby="medon-d"${prendido() ? ' checked' : ''}><span><b id="medon-t">Medir los cambios de pantalla</b><small id="medon-d">Anota en este teléfono cuánto tarda cada pantalla (últimos ${MAX}). No manda nada.</small></span></label>
+  <p class="hint" id="medn">Registros: ${leer().length}</p>
+  <button type="button" class="rvbtn" id="medcp">Copiar registro</button><button type="button" class="rvbtn" id="medbo">Borrar registro</button></section>`;
+export function medidorActivar() {
+  const on = document.getElementById('medon'); if (!on) return;
+  const n = () => { const p = document.getElementById('medn'); if (p) p.textContent = 'Registros: ' + leer().length; };
+  on.onchange = () => { try { localStorage.setItem(K_ON, on.checked ? '1' : '0'); } catch (e) {} if (on.checked) poner(); else if (nav) { clearTimeout(nav.quieto); clearTimeout(nav.calma); nav = null; } };
+  document.getElementById('medbo').onclick = () => { try { localStorage.removeItem(K_LOG); } catch (e) {} n(); };
+  document.getElementById('medcp').onclick = async e => { const t = texto() || '(sin registros)', b = e.target;
+    try { await navigator.clipboard.writeText(t); }
+    catch (x) { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); }
+    b.textContent = 'Copiado'; setTimeout(() => { b.textContent = 'Copiar registro'; }, 1500); n(); };
+}
+export const medidorTexto = texto;
