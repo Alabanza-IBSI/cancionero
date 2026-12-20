@@ -94,6 +94,26 @@ function agregarFilaPlanilla_(ig, s, word) {
   return f;
 }
 
+/**
+ * v251: pone en la fila f el link "Abrir" al Word fid (=HYPERLINK, como al aprobar una carga). Queda en el historial de la
+ * canción de ese Word (campo "word") y en el de la que lo tenía antes. Solo la celda de "Letra y acordes".
+ */
+function ponerAbrir_(ig, f, fid, quien) {
+  const t = hojaCanciones_(ig), jH = col_(t.H, /letra y acordes|abrir/); if (jH < 0) throw new Error('falta la columna Letra y acordes');
+  const cel = t.sh.getRange(f, jH + 1), antes = idDeAbrir_(cel.getFormula() || ''), est = leerJson_(datos_(ig), 'import-estado.json', { archivos: {} });
+  const de = x => (est.archivos[x] || {}), fecha = new Date().toISOString();
+  cel.setFormula('=HYPERLINK("https://drive.google.com/file/d/' + fid + '/view","Abrir")');
+  const d = leerJson_(datos_(ig), 'datos-canciones.json', {});
+  [de(fid).id, de(antes).id].filter((x, i, a) => x && a.indexOf(x) === i).forEach(id => {
+    const x = d[id] || { cambios: [] };
+    x.cambios = [{ campo: 'word', antes: 'fila ' + f + ': ' + (de(antes).nombre || antes || '—'), despues: 'fila ' + f + ': ' + (de(fid).nombre || fid), fecha, admin: quien }].concat(x.cambios || []).slice(0, LIM_ACORDES_.cambios);
+    d[id] = x;
+  });
+  escribirJson_(datos_(ig), 'datos-canciones.json', d); cacheDel_(ck_(ig, 'datos-canciones'));
+  CacheService.getScriptCache().remove(ck_(ig, 'planilla-filas'));
+  return { fila: f, antes: de(antes).nombre || antes, ahora: de(fid).nombre };
+}
+
 // ---------- Datos que carga un Usuario: se ven al instante y quedan en revisión (05-12-2026, SPEC §0) ----------
 // Van a Datos/pedidos.json (tipo 'dato'), en Revisiones pendientes. Aprobar: se escriben en la planilla (prueba).
 // Rechazar: se borran de la app (vuelve lo que había). Si el dato cambió después (otro lo editó), no se pisa.
