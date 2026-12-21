@@ -55,7 +55,8 @@ ws.addEventListener('message', async e => { const m = JSON.parse(e.data); if (m.
     body: Buffer.from(JSON.stringify({ ok: true, data: motor(b.a || u.searchParams.get('a')) })).toString('base64') }, S); });
 
 const URL0 = `http://localhost:${PUERTO}/`;
-const abrir = async h => { await ev(`history.replaceState(null, '', location.pathname + ${JSON.stringify(h)}); true`); await cdp('Page.reload', {}, S); await pausa(400); };
+// Recargar recién cuando la app arrancó (guardó la ruta): si no, arranca en Inicio, como al abrirla de cero.
+const abrir = async h => { await hasta("!!sessionStorage.getItem('cancionero:ruta')", 20000); await ev(`history.replaceState(null, '', location.pathname + ${JSON.stringify(h)}); true`); await cdp('Page.reload', {}, S); await pausa(400); };
 const fallas = [];
 const toque = async (type, x, yy) => { if (type === 'touchEnd') await ev("window.__fase = 'soltado'; true"); return cdp('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: yy }] }, S); };
 // Cuadro por cuadro (requestAnimationFrame): pantalla, si está la vecina y dónde está cada una (transform calculado).

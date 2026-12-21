@@ -57,7 +57,8 @@ ws.addEventListener('message', async e => { const m = JSON.parse(e.data); if (m.
 const URL0 = `http://localhost:${PUERTO}/`;
 const CARGA = { datos: { titulo: 'Prueba borrador', interprete: '', tono: 'G', bpm: '', link: '' }, partes: [{ id: 'p1', tipo: 'estrofa', nombre: '', texto: 'G        C        D        G\nHola que tal mundo hoy' }], modo: 'm', forma: 'armar', pegado: '', reconocido: false };
 const local = () => ev(`JSON.parse(localStorage.getItem('cancionero.carga') || 'null')`);
-const abrir = async h => { await ev(`history.replaceState(null, '', location.pathname + ${JSON.stringify(h)}); true`); await cdp('Page.reload', {}, S); await pausa(300); };
+// Recargar recién cuando la app arrancó (guardó la ruta): si no, arranca en Inicio, como al abrirla de cero.
+const abrir = async h => { await hasta("!!sessionStorage.getItem('cancionero:ruta')", 20000); await ev(`history.replaceState(null, '', location.pathname + ${JSON.stringify(h)}); true`); await cdp('Page.reload', {}, S); await pausa(300); };
 const ir = async h => { await ev(`location.hash = ${JSON.stringify(h)}`); };
 const fallas = [];
 const ver = (n, c) => { if (!c) fallas.push(n); };

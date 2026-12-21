@@ -72,6 +72,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const $ = s => app.querySelector(s), $$ = s => [...app.querySelectorAll(s)];
 // Canciones fijas de la vista previa de temas (id "vista-…", nunca están en la lista).
 const VISTA_SONGS = prepare(VISTA_CANCIONES.map(x => ({ ...x })));
+const FILAS_H = new Map();   // v257: HTML de cada fila de Canciones (ver songList)
 const songBy = id => SONGS.find(s => s.id === id) || (String(id).startsWith('vista-') ? VISTA_SONGS.find(s => s.id === id) : undefined);
 const sesBy = id => SES.find(r => r.id === id);
 // Canciones y versiones (SPEC §0, regla cerrada el 28-11-2026): mismo título = misma canción; sus Word son la misma
@@ -643,9 +644,9 @@ function transition(fn) {
   // la deja donde estaba. Ir a una pantalla nueva empieza arriba.
   const PRINC = /^#\/(inicio|canciones|reuniones|ajustes)$/, entre = de && PRINC.test(de) && PRINC.test(PREV);
   const vuelve = de && de !== PREV && dir === 'back' && nivel(PREV) < nivel(de);
-  if (de && de !== PREV) { SCROLLS[de] = scrollY; FONDO[de] = scrollY > 0 && alFinal(); }
+  if (de && de !== PREV) { SCROLLS[de] = scrollY; FONDO[de] = !entre && scrollY > 0 && alFinal(); }   // v257: entre pestañas nunca "al final": vuelve a su lugar exacto
   if (de && de !== PREV && PRINC.test(de)) capturarPant(de);   // v256: lo que se ve al deslizar hacia esta pantalla
-  const a = PREV, dibujar = ((m && m.t === 'volver') || entre || vuelve) && SCROLLS[a] != null ? () => { fn(); volverA(SCROLLS[a], FONDO[a]); } : fn;
+  const a = PREV, dibujar = ((m && m.t === 'volver') || entre || vuelve) && SCROLLS[a] != null ? () => { fn(); volverA(SCROLLS[a], !entre && FONDO[a]); } : fn;
   if (GESTO_FIN) { if (VT) cortarVt(); dibujar(); GESTO_FIN(); GESTO_FIN = null; return; }   // v256: el gesto ya hizo el movimiento
   if (!document.startViewTransition || reduced() || document.hidden) { dibujar(); return; }
   if (VT) { cortarVt(); dibujar(); return; }
@@ -874,10 +875,11 @@ function paintStatus() {
   const isToday = d && isoOf(d) === isoOf(new Date());
   const when = d ? (isToday ? 'hoy ' + hm : fmt(isoOf(d)).slice(0, 5)) : '';
   statusEl.dataset.online = s.online; statusEl.classList.toggle('act', ACTUALIZANDO);
-  statusEl.innerHTML = `<span class="dot" aria-hidden="true"></span><span class="info"><span>${s.online
+  const html = `<span class="dot" aria-hidden="true"></span><span class="info"><span>${s.online
     ? (ACTUALIZANDO ? 'Actualizando…' : d ? 'Actualizado ' + esc(when) : 'Conectado')
     : 'Sin conexión' + (d ? ' · datos del ' + esc(isToday ? 'hoy' : fmt(isoOf(d)).slice(0, 5)) : '')}</span>${VER ? `<span class="vapp" aria-label="Versión cargada">${esc(VER)}</span>` : ''}${s.source === 'demo' ? '<span class="demo">Modo demo</span>' : ''}</span>
     ${s.online ? `<button type="button" id="refresh"${ACTUALIZANDO ? ' disabled>Actualizando…' : '>Actualizar'}</button>` : ''}`;
+  if (html !== statusEl._html) { statusEl.innerHTML = html; statusEl._html = html; }   // v257: sin cambios no se redibuja (parpadeaba en Ajustes)
   const b = document.getElementById('refresh');
   // Actualizar: datos del motor al momento (la planilla también) y, si hay una versión nueva de la app, la trae ya:
   // el service worker nuevo toma el control y la página se recarga sola en la misma pantalla.
@@ -985,16 +987,21 @@ function songList() {
     const f = buscar(q.value);
     // Coinciden por nombre arriba; solo por letra abajo (rank 1), con una línea entre los dos grupos si hay de los dos.
     // v226: cada fila ya dibujada se reusa (mismo HTML = mismo nodo, se mueve); solo se arman las que cambian.
-    const H = []; f.forEach((x, i) => { if (i && x.rank === 1 && f[i - 1].rank !== 1) H.push('<li class="sep-letra" role="separator"></li>'); H.push(songItem(x, 'data-id')); });
+    // v257: el HTML de cada fila se arma recién al ponerla (antes, las de todas las canciones juntas: ~3 s en un
+    // teléfono lento) y queda guardado hasta que cambian los datos (FILAS_H, se vacía en aplicar).
+    const H = []; f.forEach((x, i) => { if (i && x.rank === 1 && f[i - 1].rank !== 1) H.push('<li class="sep-letra" role="separator"></li>'); H.push(x); });
     if (!H.length) H.push('<li class="empty">No hay canciones con ese nombre, intérprete ni frase. Probá con otra palabra.</li>');
+    const aHtml = x => { if (typeof x === 'string') return x; const k = x.s.id + '|' + (x.ver || '') + '|' + (x.who || '') + '|' + (x.snip || ''); let h = FILAS_H.get(k); if (h == null) FILAS_H.set(k, h = songItem(x, 'data-id')); return h; };
     const viejas = new Map(); [...res.children].forEach(li => viejas.set(li._h, li));
     const t = document.createElement('template');
-    const fila = h => { let li = viejas.get(h); if (li) { viejas.delete(h); return li; } t.innerHTML = h; li = t.content.firstElementChild; li._h = h; return li; };
+    const fila = x => { const h = aHtml(x); let li = viejas.get(h); if (li) { viejas.delete(h); return li; } t.innerHTML = h; li = t.content.firstElementChild; li._h = h; return li; };
     // v239: primero las filas que entran en pantalla (y hasta donde se vuelve, si se vuelve de una canción); el resto en el
     // cuadro siguiente. Las filas miden más de 48 px, así que n alcanza de sobra.
     const n = Math.ceil(((SCROLLS[location.hash] || 0) + innerHeight * 2) / 48), yo = ++tanda;
     res.replaceChildren(...H.slice(0, n).map(fila));
-    if (H.length > n) requestAnimationFrame(() => setTimeout(() => { if (yo === tanda && res.isConnected) res.append(...H.slice(n).map(fila)); }));
+    // El resto, de a 60 filas por tarea (sin tareas largas que traben el dedo).
+    const mas = i => { if (yo !== tanda || !res.isConnected || i >= H.length) return; res.append(...H.slice(i, i + 60).map(fila)); setTimeout(() => mas(i + 60)); };
+    if (H.length > n) requestAnimationFrame(() => setTimeout(() => mas(n)));
   };
   // v226: filtra cuando pasan 150 ms desde la última letra.
   let qT; q.oninput = () => { lastQ = q.value; clearTimeout(qT); qT = setTimeout(paint, 150); }; paint();
@@ -2949,6 +2956,7 @@ function versionApp() {
 }
 
 function settings() {
+  FILAS_H.clear();   // v257: lo que se cambie acá (tema, notación) puede cambiar cómo se ve cada fila de Canciones
   setTabs(null); document.body.dataset.screen = 'ajustes';
   const st = ds.status();
   app.innerHTML = `<h2 class="title">Ajustes</h2>
@@ -4165,6 +4173,7 @@ function pedirNotas() {
     if (/^#\/reunion\/[^/]+$/.test(location.hash) && Object.keys(NOTAS_M).length) render(); }).catch(() => { NOTAS_T = 0; });
 }
 function aplicar(songs, reg, ses, pers) {
+  FILAS_H.clear();   // v257: filas de Canciones armadas con los datos anteriores
   songs = songs.filter(s => !s.verDe);   // las versiones de la planilla se vuelven a armar abajo
   ponerDatosLocales(songs);
   if (songs.length) { songs.forEach(s => { NOMBRES_VISTOS[s.id] = TITULOS[s.id] || s.titulo; }); try { localStorage.setItem('cancionero.vistos', JSON.stringify(NOMBRES_VISTOS)); } catch (e) {} }
@@ -4314,7 +4323,7 @@ function panelPant(h) {
   else w.innerHTML = h === '#/inicio' ? '<header class="top"><h1>Cancionero</h1></header><main style="view-transition-name:none"><div class="esq"><span class="esq-hero"><b></b><b></b><b></b></span></div></main>'
     : `<main style="view-transition-name:none"><h2 class="title">${TIT_PANT[h]}</h2>${ESQ_LISTA.replace('<span class="esq-back"></span><span class="esq-tit"></span>', '')}</main>`;
   document.body.append(p);
-  w.scrollTop = FONDO[h] ? 1e7 : SCROLLS[h] || 0;
+  w.scrollTop = SCROLLS[h] || 0;
   return p;
 }
 // Mueve la pantalla actual a x y la vecina (si hay) a su lado; anim: con la animación corta del final.
@@ -4355,7 +4364,10 @@ const finGesto = () => {
   }
   if (reduced()) { quitarGesto(g); PG = null; go(PANT[j]); return; }
   GESTO_ANDA = true; ponX(-g.lado * innerWidth, true);
-  setTimeout(() => { PG = null; GESTO_FIN = () => quitarGesto(g); go(PANT[j]); if (GESTO_FIN) { GESTO_FIN(); GESTO_FIN = null; } }, T.izq);
+  // v257: ir a Inicio desde otra pestaña es un "atrás" del historial y se dibuja después (popstate): la copia se saca
+  // recién ahí, en el mismo cuadro (antes se sacaba al toque, se veía la vieja y otra animación: el "va y vuelve").
+  setTimeout(() => { PG = null; GESTO_FIN = () => quitarGesto(g); go(PANT[j]);
+    if (GESTO_FIN) setTimeout(() => { if (GESTO_FIN) { GESTO_FIN(); GESTO_FIN = null; } }, 2000); }, T.izq);
 };
 document.addEventListener('touchend', finGesto, { passive: true });
 document.addEventListener('touchcancel', () => { const g = PG; if (g) { PG = null; quitarGesto(g); } }, { passive: true });
