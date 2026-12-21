@@ -9,7 +9,7 @@ const CLAVE_CODES = ['clave', 'bloqueo', 'formato', 'no-existe'];
 // Pedidos POST que no cambian canciones, reuniones, historial ni personas (v188): no cuentan como "escritura", así los
 // datos nuevos que llegan por detrás no se descartan (antes, a=cuenta al abrir con sesión hacía descartarlos siempre).
 const SIN_CAMBIO = new Set(['cuenta', 'miRol', 'perfil', 'guardarPerfil', 'sesiones', 'cerrarSesion', 'entrar', 'salir', 'verificarClave',
-  'revisiones', 'misCargas', 'cuentas', 'nombrarAdmin', 'avisos', 'avisosLeidos', 'pedidos', 'misPedidosLink', 'bandaOpciones', 'push', 'misNotas', 'pdfImprimir', 'guardarBorrador', 'misBorradores', 'borrarBorrador']);
+  'revisiones', 'misCargas', 'cuentas', 'nombrarAdmin', 'directores', 'avisos', 'avisosLeidos', 'pedidos', 'misPedidosLink', 'bandaOpciones', 'push', 'misNotas', 'pdfImprimir', 'guardarBorrador', 'misBorradores', 'borrarBorrador']);
 const auth = c => c && typeof c === 'object' ? { idToken: c.idToken } : { clave: c };
 
 export class ApiDataSource {
@@ -179,6 +179,11 @@ export class ApiDataSource {
   avisosLeidos(idToken) { return this._post('avisosLeidos', { idToken }); }
   /** Solo Dueño: marca o saca Administrador. Devuelve las cuentas. */
   nombrarAdmin(idToken, email, admin) { return this._post('nombrarAdmin', { idToken, email, admin }); }
+  // v264: Directores (Dueño y Administradores). Todos devuelven la lista [{ n, reuniones, registro }].
+  directores(idToken) { return this._post('directores', { idToken }); }
+  agregarDirector(idToken, nombre) { return this._post('agregarDirector', { idToken, nombre }); }
+  renombrarDirector(idToken, nombre, nuevo, unir) { return this._post('renombrarDirector', { idToken, nombre, nuevo, unir }); }
+  borrarDirector(idToken, nombre, registro) { return this._post('borrarDirector', { idToken, nombre, registro }); }
   publicar(idToken, carga) { return this._post('publicar', { idToken, ...carga }); }
   // Borradores (v243): solo los de esta cuenta (el motor responde "no existe" a cualquier otra).
   guardarBorrador(idToken, carga) { return this._post('guardarBorrador', { idToken, ...carga }); }

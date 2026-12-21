@@ -877,6 +877,7 @@ function pantalla() {
     if (!p.length || p[0] === 'inicio') return inicio();
     if (p[0] === 'canciones') return p[1] === 'cargar' || (p[1] === 'corregir' && CORRIGE) ? cargar() : p[1] === 'borradores' ? borradoresUI() : songList();
     if (p[0] === 'ajustes' && p[1] === 'usuarios') return usuarios();
+    if (p[0] === 'ajustes' && p[1] === 'directores') return directoresUI();
     if (p[0] === 'ajustes' && (p[1] === 'sesiones' || p[1] === 'dispositivos')) return pantallaSesiones(p[1] === 'dispositivos');
     if (p[0] === 'ajustes') return p[1] !== 'revisiones' ? settings() : p[2] === 'corregir' && CORRIGE ? cargar() : revisiones();
     if (p[0] === 'reuniones') return p[1] === 'nueva' ? newSes() : sesList();
@@ -3045,6 +3046,7 @@ function settings() {
     <p class="hint">Convierte los Word de “Letra y Acordes”. Solo procesa los nuevos o modificados; si son muchos puede tardar varios minutos.</p>
     <div id="res" role="status"></div>
     <button type="button" class="rvbtn" id="rvb">Revisiones pendientes${REV_N ? ` <span class="rvn">${REV_N}</span>` : ''}</button>
+    <button type="button" class="rvbtn" id="drb">Directores</button>
     ${ADMIN.rol === 'duenio' ? '<button type="button" class="rvbtn" id="usb">Usuarios</button>' : ''}
     ${ADMIN.rol === 'duenio' && ADMIN.llave ? '<button type="button" class="rvbtn" id="seb">Sesiones</button>' : ''}
     <h3 class="ctah" id="avh">Avisos</h3><div id="avs"><p class="hint">Cargando…</p></div>
@@ -3052,6 +3054,7 @@ function settings() {
   perfilUI();
   $('#rvb').onclick = () => go('#/ajustes/revisiones');
   $('#usb') && ($('#usb').onclick = () => go('#/ajustes/usuarios'));
+  $('#drb').onclick = () => go('#/ajustes/directores');
   $('#seb') && ($('#seb').onclick = () => go('#/ajustes/sesiones'));
   contarRevisiones(true);
   avisosDuenio();
@@ -3451,6 +3454,53 @@ function cuentasDuenio() {
   const pintar0 = pintar; pintar = L => pintar0(guardar(L));
   ds.cuentas(ADMIN.token).then(L => { if ($('#ctas') && JSON.stringify(L) !== JSON.stringify(viejo)) pintar(L); else guardar(L); })
     .catch(x => { if (!viejo) box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
+}
+
+// ---------- Directores (v264, Dueño y Administradores; motor/Directores.js) ----------
+// La lista para elegir quién dirige: agregar, renombrar (también en reuniones y Registro) y borrar (sale de la lista;
+// las reuniones pasadas quedan). Cada cambio pide confirmación y dice a cuántas reuniones y filas del Registro toca.
+const usosDir = x => [x.reuniones ? x.reuniones + (x.reuniones === 1 ? ' reunión' : ' reuniones') : '', x.registro ? x.registro + (x.registro === 1 ? ' fila' : ' filas') + ' del Registro' : '']
+  .filter(Boolean).join(' · ') || 'Sin reuniones ni Registro';
+function directoresUI() {
+  setTabs(null); document.body.dataset.screen = 'directores';
+  app.innerHTML = `${back()}<h2 class="title">Directores</h2><p class="meta">Los nombres para elegir quién dirige.</p><div id="dirs"><p class="hint">Cargando…</p></div>`;
+  if (DEMO || !esAdmin()) { $('#dirs').innerHTML = '<p class="hint">Solo el dueño y los administradores ven los directores. Iniciá sesión en Ajustes.</p>'; return; }
+  const box = $('#dirs'), K = 'cancionero.directores';
+  let L = null; try { L = JSON.parse(localStorage.getItem(K)); } catch (e) {}
+  const error = x => { const e = $('#dre'); if (e) e.textContent = x.message || 'No se pudo.'; };
+  // Lista nueva del motor: se guarda, se dibuja y la app usa esos nombres para elegir. rehacer: cambió en reuniones o Registro.
+  const listo = (N, rehacer) => { L = N; try { localStorage.setItem(K, JSON.stringify(N)); } catch (e) {} PERS = N.map(x => x.n); pintar();
+    if (rehacer) traer(true).then(r => aplicar(...r)).catch(() => {}); };
+  const pintar = () => {
+    if (!$('#dirs')) return;
+    box.innerHTML = `<form class="dira" id="dra"><input id="drn" maxlength="40" autocomplete="off" placeholder="Nombre" aria-label="Nombre nuevo"><button type="submit" class="primary">Agregar</button></form>
+      <p class="err" id="dre" role="alert"></p>
+      <ul class="ctas dirs">${L.map((x, i) => `<li><div class="ctan"><b>${esc(x.n)}</b><span>${usosDir(x)}</span></div>
+        <div class="dirb"><button type="button" class="neutro" data-ren="${i}">Renombrar</button><button type="button" class="neutro" data-bor="${i}">Borrar</button></div>
+        <div class="askwrap" data-ask="${i}"></div></li>`).join('')}</ul>`;
+    $('#dra').onsubmit = async ev => { ev.preventDefault(); const n = $('#drn').value.trim(); if (!n) return; const b = ev.target.querySelector('button'); b.disabled = true;
+      try { listo(await ds.agregarDirector(ADMIN.token, n)); toast('Agregado: ' + n); } catch (x) { b.disabled = false; error(x); } };
+    const abrir = (i, html) => { $$('[data-ask]').forEach(a => { if (a.dataset.ask !== String(i)) cerrarAviso(a); }); const a = $(`[data-ask="${i}"]`); a.innerHTML = html; abrirAviso(a); return a; };
+    const enviar = async (a, fn, rehacer, aviso) => { const y = a.querySelector('#y'); y.disabled = true; $('#dre').textContent = '';
+      try { listo(await fn(), rehacer); toast(aviso); } catch (x) { y.disabled = false; error(x); } };
+    $$('[data-bor]').forEach(b => b.onclick = () => { const x = L[+b.dataset.bor];
+      const a = abrir(b.dataset.bor, confirmHTML(`¿Borrar a <b>${esc(x.n)}</b> de la lista? Deja de aparecer para elegir; las reuniones pasadas quedan como están.`
+        + (x.registro ? `<label class="dirr"><input type="checkbox" id="drr"> Borrar también ${x.registro === 1 ? 'su fila' : 'sus ' + x.registro + ' filas'} del Registro</label>` : ''), 'Sí, borrar', true));
+      a.querySelector('#n').onclick = () => cerrarAviso(a);
+      a.querySelector('#y').onclick = () => { const r = a.querySelector('#drr'), reg = !!(r && r.checked); enviar(a, () => ds.borrarDirector(ADMIN.token, x.n, reg), reg, 'Borrado: ' + x.n); }; });
+    $$('[data-ren]').forEach(b => b.onclick = () => { const x = L[+b.dataset.ren];
+      const a = abrir(b.dataset.ren, `<form class="askf" id="drf"><input id="drv" maxlength="40" autocomplete="off" value="${esc(x.n)}" aria-label="Nombre nuevo"><button type="submit" class="primary">Seguir</button><button type="button" class="neutro" id="drc">Cancelar</button></form>`);
+      const v = a.querySelector('#drv'); v.focus(); v.select(); a.querySelector('#drc').onclick = () => cerrarAviso(a);
+      a.querySelector('#drf').onsubmit = ev => { ev.preventDefault(); const nuevo = v.value.trim(); if (!nuevo || nuevo === x.n) return cerrarAviso(a);
+        const otro = L.find(o => o !== x && o.n.trim().toLowerCase() === nuevo.toLowerCase()), usos = x.reuniones || x.registro ? ` También cambia en ${usosDir(x).replace(' · ', ' y ')}.` : '';
+        a.innerHTML = otro ? confirmHTML(`<b>${esc(otro.n)}</b> ya está en la lista. ¿Unir a <b>${esc(x.n)}</b> con <b>${esc(otro.n)}</b>? Queda uno solo, <b>${esc(otro.n)}</b>.${usos}`, 'Sí, unir')
+          : confirmHTML(`¿Cambiar <b>${esc(x.n)}</b> por <b>${esc(nuevo)}</b>?${usos}`, 'Sí, cambiar');
+        a.querySelector('#n').onclick = () => cerrarAviso(a);
+        a.querySelector('#y').onclick = () => enviar(a, () => ds.renombrarDirector(ADMIN.token, x.n, otro ? otro.n : nuevo, !!otro), !!(x.reuniones || x.registro), otro ? 'Unidos en ' + otro.n : 'Ahora es ' + nuevo); }; });
+  };
+  if (Array.isArray(L)) pintar();
+  ds.directores(ADMIN.token).then(N => { if (JSON.stringify(N) !== JSON.stringify(L)) listo(N); })
+    .catch(x => { if (!L && $('#dirs')) box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
 }
 
 // Sesiones del usuario (v215): las suyas, de lo último guardado; null si todavía no se sabe.

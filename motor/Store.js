@@ -2,6 +2,7 @@
 // Reglas con la planilla: solo se LEE Canciones/Registro/Personas; se AGREGAN filas al final de
 // Registro y Personas; la pestaña Reuniones la crea y la maneja el motor. Nunca se modifican ni
 // borran filas existentes. Antes de la primera escritura se respalda la planilla en Datos/.
+// Excepción (v264, Directores.js): Dueño/Admin renombran o borran directores desde Ajustes (Personas, Reuniones y Registro), con respaldo antes.
 
 // ---------- Caché (CacheService con trozos de 90 KB) ----------
 const CACHE_TTL = 6 * 60 * 60;
@@ -135,7 +136,8 @@ function registro_(ig) {
 function personas_(ig) {
   const k = ck_(ig, 'personas'); const c = cacheGet_(k); if (c) return c;
   const t = tabla_(planilla_(ig), 'Personas'), seen = {}, out = [];
-  t.rows.forEach(r => { const n = String(r[0] || '').trim(); if (n && !seen[n.toLowerCase()]) { seen[n.toLowerCase()] = 1; out.push(n); } });
+  // v264: la columna B "borrada" (Directores.js) los saca de la lista para elegir.
+  t.rows.forEach(r => { const n = String(r[0] || '').trim(); if (n && !r[1] && !seen[n.toLowerCase()]) { seen[n.toLowerCase()] = 1; out.push(n); } });
   cachePut_(k, out); return out;
 }
 
@@ -199,7 +201,8 @@ function respaldar_(ig) {
 }
 
 function agregarPersonas_(ig, nombres) {
-  const nuevos = [], ya = personas_(ig).map(n => n.toLowerCase());
+  // Los borrados (v264) cuentan como conocidos: editar una reunión vieja no los vuelve a sumar.
+  const nuevos = [], ya = personasFilas_(ig).map(p => p.n.toLowerCase());
   nombres.forEach(n => { n = String(n || '').trim(); if (n && ya.indexOf(n.toLowerCase()) < 0) { ya.push(n.toLowerCase()); nuevos.push(n); } });
   if (!nuevos.length) return;
   respaldar_(ig);

@@ -31,6 +31,8 @@
 //   a=cuenta         { idToken, que: ['revisiones','avisos','sesiones'] } → { email, rol, sid?, perfil, revisiones?, avisos?, sesiones? }  (un solo pedido para Ajustes y al abrir)
 //   a=perfil         { idToken } → { nombre, instrumentos, opciones, google }  (Perfiles.js)
 //   a=guardarPerfil  { idToken, nombre, instrumentos } → igual que a=perfil
+//   a=directores { idToken } · a=agregarDirector { idToken, nombre } · a=renombrarDirector { idToken, nombre, nuevo, unir? }
+//   a=borrarDirector { idToken, nombre, registro? } → [{ n, reuniones, registro }]  (Dueño/Admin; Directores.js)
 //   a=nombrarAdmin   { idToken, email, admin: bool } → cuentas  (solo Dueño; el Dueño no se puede quitar)
 //   a=avisos         { idToken } → [{ id, fecha, quien, que, cancion, titulo, campo, antes, despues, leido }]  (Dueño y Administradores, leído por persona; Datos/avisos.json)
 //   a=avisosLeidos   { idToken } → avisos  (Dueño y Administradores: marca todos como leídos para quien lo pide)
@@ -242,6 +244,11 @@ function doPost(e) {
         return conLock_(() => Object.assign({ opciones: INSTRUMENTOS_, google: g.nombre || '' }, guardarPerfil_(ig, t.email, g.nombre, b))); }
       case 'avisos': { const e = verificarAdmin_(ig, b.idToken); return conNombres_(ig, avisosPara_(ig, e), 'quien'); }
       case 'avisosLeidos': { const e = verificarAdmin_(ig, b.idToken); return conLock_(() => avisosLeidos_(ig, e)); }
+      // v264: Directores (Directores.js), Dueño y Administradores. Devuelven la lista [{ n, reuniones, registro }].
+      case 'directores': verificarAdmin_(ig, b.idToken); return directores_(ig);
+      case 'agregarDirector': verificarAdmin_(ig, b.idToken); return conLock_(() => agregarDirector_(ig, b.nombre));
+      case 'renombrarDirector': verificarAdmin_(ig, b.idToken); return conLock_(() => renombrarDirector_(ig, b.nombre, b.nuevo, !!b.unir));
+      case 'borrarDirector': verificarAdmin_(ig, b.idToken); return conLock_(() => borrarDirector_(ig, b.nombre, !!b.registro));
       case 'nombrarAdmin': { verificarDuenio_(ig, b.idToken); return conLock_(() => nombrarAdmin_(ig, String(b.email || ''), !!b.admin)); }
       case 'importar': {
         verificarAdmin_(ig, b.idToken);

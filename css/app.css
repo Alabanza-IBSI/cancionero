@@ -1172,3 +1172,20 @@ body[data-screen="cargar"] #app > .title { padding-right: 104px; }
 /* v258: filas de Canciones que se agregan debajo de lo que se ve (js/app.js songList, "mas"): el navegador no las maqueta
    ni las pinta hasta que se acercan; la altura estimada se reemplaza por la real al verlas (auto). */
 #res > li.cv { content-visibility: auto; contain-intrinsic-size: auto 58px; }
+
+/* v264: Directores (Ajustes, Dueño y Administradores). */
+body[data-screen="directores"] #dirs { margin-top: 14px; display: grid; gap: 10px; }
+.dira { display: flex; gap: 8px; }
+.dira input { flex: 1; min-width: 0; font-size: 16px; padding: 8px 10px; min-height: 44px; border: 1px solid var(--line); border-radius: var(--r-btn); background: var(--card); color: var(--ink); }
+.dira .primary { margin: 0; min-height: 44px; }
+.dirs li { flex-wrap: wrap; }
+.dirb { display: flex; gap: 6px; flex: none; }
+.dirb button { min-height: 40px; padding: 0 12px; font-weight: 600; font-size: 14px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.dirb [data-bor] { color: var(--danger); }
+.dirs .askwrap { flex-basis: 100%; }
+.dirs .askwrap:empty { display: none; }
+.dirs .askf { margin: 0; }
+.dirs #drv { flex: 1; min-width: 0; letter-spacing: normal; width: auto; }
+.dirr { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-weight: 600; }
+.dirr input { flex: none; width: 20px; height: 20px; min-height: 0; margin: 0; padding: 0; accent-color: var(--danger); }
+.dirs .ctan { flex: 1 1 0; }   /* el texto se parte; los botones quedan siempre a la derecha */
