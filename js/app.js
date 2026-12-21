@@ -565,7 +565,10 @@ new MutationObserver(() => { if (REVISA) return; REVISA = true; queueMicrotask((
 // Links internos (#/…): pasan por go para respetar los niveles.
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href^="#/"]'); if (!a || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey) return;
-  e.preventDefault(); a.hasAttribute('data-back') ? atras() : go(a.getAttribute('href'));
+  e.preventDefault();
+  // v261: la pestaña en la que ya se está no vuelve a dibujar nada: arriba, nada; más abajo, sube suave hasta arriba.
+  if (a.closest('#tabbar') && a.getAttribute('href') === location.hash) { if (scrollY > 0) scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' }); return; }
+  a.hasAttribute('data-back') ? atras() : go(a.getAttribute('href'));
 });
 
 // ---------- Movimiento entre pantallas (SPEC §10; v78 29-11-2026, v79 30-11-2026) ----------
@@ -580,7 +583,10 @@ const EASE = 'cubic-bezier(.32, .72, 0, 1)';
 const T = { abrir: 150, volver: 120, izq: 150, der: 120, modo: 220, fundido: 160,
   hoja: 260, hojaFuera: 200, velo: 260, veloFuera: 200, aviso: 220, avisoFuera: 160, fila: 240, filaFuera: 180, sello: 220, selloFuera: 160, resalta: 500 };
 let PREV = '';
-const SCROLLS = {};   // dónde estaba cada lista al abrir algo: al volver, la lista queda igual y la pantalla se achica hacia la fila
+const SCROLLS = {};
+// v261: la posición la maneja la app (SCROLLS). Con 'auto', ir a Inicio (es un atrás del historial) dejaba que Chrome
+// moviera el scroll al de Inicio antes de guardar el de la pantalla que se dejaba: Canciones guardaba 0 o una posición vieja.
+history.scrollRestoration = 'manual';   // dónde estaba cada lista al abrir algo: al volver, la lista queda igual y la pantalla se achica hacia la fila
 const num = x => /^\d+$/.test(x || '');
 function movimiento(de, a) {
   const D = segs(de), A = segs(a), q = x => CSS.escape(x);
@@ -664,6 +670,9 @@ function transition(fn) {
   if (GESTO_FIN) { if (VT) cortarVt(); dibujar(); GESTO_FIN(); GESTO_FIN = null; return; }
   // v258: tocar una pestaña de abajo cambia directo, en el mismo cuadro: sin animación que espere a dibujar las dos.
   if (m && m.tab) { if (VT) cortarVt(); dibujar(); return; }   // v256: el gesto ya hizo el movimiento
+  // v261: la misma pantalla otra vez (datos nuevos, un cambio en Ajustes, al abrir): directo. Antes pasaba por una View
+  // Transition sin movimiento (fundido de toda la página) y, mientras duraba, los toques caían en su capa y se perdían.
+  if (!m) { if (VT) cortarVt(); dibujar(); return; }
   if (!document.startViewTransition || reduced() || document.hidden) { dibujar(); return; }
   if (VT) { cortarVt(); dibujar(); return; }
   if (m && m.t === 'abrir' && !(rect = enPantalla(document.querySelector(m.sel)))) m = null;
@@ -4341,7 +4350,8 @@ function clonVisible(el) {
 }
 function capturarPant(h) {
   const m = clonVisible(app); m.removeAttribute('id'); m.removeAttribute('aria-live'); m.style.viewTransitionName = 'none';
-  m.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
+  // v261: los id de adentro quedan: hay CSS por id (#pf, #adm, #mcbox…) y sin él la copia salía distinta (el campo del
+  // nombre de Ajustes, más angosto). La copia va al final del body: buscar un id encuentra primero la pantalla real.
   for (const x of m.children) { x.style.transform = ''; x.style.transition = ''; }
   const sin = x => { x = x.cloneNode(true); x.removeAttribute('id'); x.style.transform = ''; x.style.transition = ''; return x; };
   CAPA[h] = { main: m, top: h === '#/inicio' ? sin(document.querySelector('.top')) : null, st: h === '#/ajustes' ? sin(statusEl) : null };

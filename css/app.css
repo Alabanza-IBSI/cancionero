@@ -541,6 +541,7 @@ button.stamp.volver .stamp-l { opacity: 1; white-space: nowrap; }
 @keyframes out-back{ to   { opacity: 0; transform: translateX(24px); } }
 ::view-transition-old(main) { animation: out-fwd .12s var(--ease-out) both; }
 ::view-transition-new(main) { animation: in-fwd .15s var(--ease-out) both; }   /* v238: ~150 ms (antes .26s) */
+::view-transition { pointer-events: none; }   /* v261: durante una transición los toques llegan a la pantalla (antes se perdían en su capa) */
 ::view-transition-group(main) { animation: none; }   /* sin estirar el tamaño: solo se mueven y funden las fotos */
 :root[data-dir="back"]::view-transition-old(main) { animation-duration: .11s; }
 :root[data-dir="back"]::view-transition-new(main) { animation-duration: .13s; }
