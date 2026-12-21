@@ -118,7 +118,7 @@ Antes de empezar: leer `referencia/SPEC.md` §0 (Registro de decisiones).
 - **Probar en el celular (Lautaro):** v264 Directores (borrar Test, Test2 y Prueba; Test2 con su fila del Registro); v263 encabezado intérprete · BPM; v262 posición al deslizar entre pestañas; v260 notificaciones de Revisiones juntas en una; v256–v258 pestañas y deslizar.
 - **Medidor temporal (v253/v259/v262):** sacarlo (`js/medidor.js` y sus llamadas) cuando confirmemos que la posición al deslizar anda bien; el arreglo de v262 es preventivo, la causa no se reprodujo en emulación.
 - **Velocidad al guardar:** ✎ sin relecturas; aprobar y Word: lo no esencial después de responder; el aviso de Revisiones fuera del candado.
-- **Historial:** la etiqueta "word" en castellano; "Lo unico que quiero [G]" duplicado en "Planilla para revisar"; la etiqueta del motor en `js/config.js` desfasada.
+- **Historial:** la etiqueta "word" en castellano; "Lo unico que quiero [G]" duplicado en "Planilla para revisar".
 - **Reimportar los Word (subir IMPORT_V)** para el anclaje de acordes de abajo (v250); después revisar El victorioso y Santo.
 - **Canciones para corregir a mano:** Autoridad, Glorioso Día, Los de nuestro lado, Quiero quemar; "Lo unico que quiero [G]" sin tilde (nombre e intérprete).
 - **9 Word sin fila en la planilla.**
