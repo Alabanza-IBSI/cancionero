@@ -184,12 +184,17 @@ input[type=search]::placeholder { color: var(--mute); }
 .escuchar:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 @media print { .escuchar { display: none; } }
 .songhead { display: flex; align-items: flex-start; gap: 16px; justify-content: space-between; margin: 2px 0 12px; }
+.songhead > div { min-width: 0; }   /* v263: para que el renglón del intérprete pueda acortarse con "…" */
 /* Corte de renglón (v242, SPEC §0): títulos balanceados y párrafos sin una palabra sola al final. Longhand text-wrap-style
    para no tocar nowrap/pre; nunca dentro de la hoja de la canción (.lines) ni de la impresión (#print), ni en campos. */
 :is(h1, h2, h3, h4, .title, legend, dt):not(:is(.lines, #print) *) { text-wrap-style: balance; }
 :is(p, li, dd, small, figcaption, blockquote, label, .hint, .meta, .empty, .vacio-ini, .toast):not(:is(.lines, #print) *) { text-wrap-style: pretty; }
 .title { font: var(--w-title) var(--fs-title)/1.1 var(--f-title); margin: 4px 0 4px; letter-spacing: var(--ls-title); text-wrap: balance; }
 .meta { color: var(--mute); font-size: 14px; margin: 0 0 4px; }
+.meta .mrow { display: inline-flex; max-width: 100%; vertical-align: bottom; white-space: nowrap; }   /* v263: un solo renglón; "▶ Escuchar" al lado si entra */
+.meta .mi { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.meta .mt { flex: none; }
+.meta .escuchar { margin-top: 8px; }   /* v263: separado del renglón de arriba cuando baja */
 .meta b { color: var(--ink); font-weight: 600; }
 .stamp { flex: none; display: grid; justify-items: center; align-content: center; min-width: 66px; padding: 8px 10px 6px; border: var(--bw-stamp) solid var(--stamp-bd); border-radius: var(--r-card); color: var(--ch); background: var(--stamp-bg); }
 .stamp-k { font: 700 var(--fs-stamp)/1 var(--f-stamp); font-variant-numeric: lining-nums; letter-spacing: -.01em; }

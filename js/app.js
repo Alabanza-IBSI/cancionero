@@ -291,6 +291,10 @@ document.addEventListener('click', e => {
   w.querySelector('.vars a').focus({ preventScroll: true });
   abrirHoja(w);
 });
+// v263: el renglón de abajo del título, en UNO solo: intérprete · lo demás (tono, BPM). Si no entra, se acorta el
+// intérprete con "…"; lo demás queda entero. En la pantalla de la canción no va el tono: ya lo dice el cuadro de la derecha.
+const renglonMeta = (s, tono) => { const t = [tono, s.bpm && !s.medley ? esc(s.bpm) + ' BPM' : ''].filter(Boolean).join(' · '), i = esc(interp(s));
+  return `<span class="mrow">${i ? `<span class="mi">${i}</span>` : ''}${t ? `<span class="mt">${i ? '&nbsp;· ' : ''}${t}</span>` : ''}</span>`; };
 function tonoMeta(s) {
   if (s.metaVista) return esc(s.metaVista);     // canción fija de la vista previa: lo mismo que se ve en la lista
   if (s.tonoOriginal) return 'Tono original ' + esc(s.tonoOriginal);
@@ -1041,7 +1045,7 @@ function pickMode(s) {
        <div class="hist-row"><span>Tono última vez</span><b class="kc">${esc(last.t)}</b></div>` : ''}
        ${names.length ? `<div class="hist-row pp"><label><span>Tono por persona</span> <select id="pp"><option value="">Elegir…</option>${names.map(p => `<option>${esc(p)}</option>`).join('')}</select></label><span id="ppo" aria-live="polite"></span></div>` : ''}</div>`;
   app.innerHTML = `${back()}
-  <header class="songhead"><div><h2 class="title">${esc(s.titulo)}</h2><p class="meta">${[esc(interp(s)), `${tonoMeta(s)}${s.bpm ? ' · ' + esc(s.bpm) + ' BPM' : ''}`].filter(Boolean).join(' · ')}${escuchar(s)}</p>${s.estado === 'nueva' ? `<p class="meta nueva-m"><span class="nueva">Nueva · sin revisar</span>${s.sinAcordes ? ' Sin acordes todavía.' : ''}</p>` : ''}</div>${stamp(escrito(s, shOrig(s) ? keyAt(s, shOrig(s)) : s.tono), shOrig(s) ? (s.tonoOriginal ? 'Tono original' : 'Tono habitual') : !REP[s.id] ? (s.tonoOriginal && s.tono === String(s.tonoOriginal).split(/\s*[-→]\s*/)[0] ? 'Tono original' : 'Tono') : REP[s.id].regla === 1 ? 'Tono original' : REP[s.id].regla === 2 ? 'Tono más usado' : 'Tono original no registrado')}</header>
+  <header class="songhead"><div><h2 class="title">${esc(s.titulo)}</h2><p class="meta">${renglonMeta(s, '')}${escuchar(s)}</p>${s.estado === 'nueva' ? `<p class="meta nueva-m"><span class="nueva">Nueva · sin revisar</span>${s.sinAcordes ? ' Sin acordes todavía.' : ''}</p>` : ''}</div>${stamp(escrito(s, shOrig(s) ? keyAt(s, shOrig(s)) : s.tono), shOrig(s) ? (s.tonoOriginal ? 'Tono original' : 'Tono habitual') : !REP[s.id] ? (s.tonoOriginal && s.tono === String(s.tonoOriginal).split(/\s*[-→]\s*/)[0] ? 'Tono original' : 'Tono') : REP[s.id].regla === 1 ? 'Tono original' : REP[s.id].regla === 2 ? 'Tono más usado' : 'Tono original no registrado')}</header>
   <p class="ask">¿Cómo la vas a usar?</p>${modeChooser()}${hist}${fichaDatos(s)}${zonaBorrar(s)}`;
   activarBorrar(s);
   $$('[data-mode]').forEach(b => b.onclick = () => go(`#/cancion/${s.id}/${b.dataset.mode}`));
@@ -1425,7 +1429,7 @@ function hojaHTML(v, atras = back()) {
   // Recuadro del tono en una reunión: "Reunión" si está en el tono del director; si se transportó, botón "↺ Volver a X".
   const shReu = c ? shiftTo(s, c.tono) : 0, enReu = !!c && shift === shReu, kReu = c ? showKey(c.tono, P.not) : '';
   // Encabezado: intérprete · tono original (y BPM) en un renglón; "Dirige X" abajo, solo si hay director.
-  const meta = [esc(interp(s)), s.medley ? 'Medley' : `${tonoMeta(s)}${s.bpm ? ' · ' + esc(s.bpm) + ' BPM' : ''}`].filter(Boolean).join(' · ') + escuchar(s)
+  const meta = renglonMeta(s, s.medley ? 'Medley' : tonoMeta(s)) + escuchar(s)
     + (ctx && ctx.quien ? `</p><p class="meta"><b>Dirige ${esc(ctx.quien)}</b>` : '');
   // v136 (Lautaro): al bajar en la canción, la flecha de volver queda flotando arriba (sin subir hasta el tope).
   const flot = atras ? atras.replace('class="back"', 'class="back flot" id="volverf" hidden') : '';
