@@ -9,6 +9,10 @@ const anotar = r => { if (!prendido()) return; const L = leer(); L.push(r); if (
 
 let OPT = { version: () => '', vuelo: () => 0 }, puesto = false, nav = null, oculto = 0, volvio = 0;
 const enVuelo = new Set(), largas = [];
+// v259: el último toque/evento del usuario (para decir qué había pasado antes de un cambio tardío) y los toques medidos con
+// Event Timing (del toque al cuadro pintado, lo que el teléfono tarda de verdad en mostrar la respuesta).
+let ultEv = null; const toques = [];
+const desc = x => !x ? '?' : x.nodeType !== 1 ? '#texto' : x.tagName.toLowerCase() + (x.id ? '#' + x.id : '') + (typeof x.className === 'string' && x.className ? '.' + x.className.trim().split(/\s+/)[0] : '');
 const ahora = () => performance.now();
 
 function empezar(de, a) {
@@ -17,7 +21,7 @@ function empezar(de, a) {
   const n = { de, a, t0: ahora(), visto: null, ultimo: null, largas: [], hora: new Date().toISOString(),
     pedidos: [...enVuelo].map(x => x.a + (x.post ? ' (POST)' : '') + ' hace ' + Math.round(ahora() - x.t) + ' ms'),
     guardando: OPT.vuelo() || 0, fondo: volvio && ahora() - volvio < 5000 ? Math.round(oculto / 1000) : 0,
-    memoria: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null, swEspera: null };
+    memoria: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null, swEspera: null, tardios: [] };
   nav = n;
   navigator.serviceWorker?.getRegistration().then(r => { n.swEspera = !!(r && r.waiting); }).catch(() => {});
   n.quieto = setTimeout(cerrar, 30000);
@@ -25,10 +29,21 @@ function empezar(de, a) {
 function cerrar() {
   const n = nav; if (!n) return; nav = null; clearTimeout(n.quieto); clearTimeout(n.calma);
   anotar({ hora: n.hora, de: n.de, a: n.a, visto: n.visto, ultimo: n.ultimo == null ? n.visto : Math.max(n.ultimo, n.visto || 0), pedidos: n.pedidos, largas: n.largas, guardando: n.guardando,
-    fondo: n.fondo, memoria: n.memoria, sw: n.swEspera, v: OPT.version() });
+    fondo: n.fondo, memoria: n.memoria, sw: n.swEspera, v: OPT.version(), toque: toqueDe(n), tardios: n.tardios });
 }
-function cambioPantalla() {
+// El toque que llevó a este cambio: el más lento de los que empezaron hasta 2 s antes (o apenas después) del cambio.
+function toqueDe(n) {
+  const L = toques.filter(e => e.startTime >= n.t0 - 2000 && e.startTime <= n.t0 + 50); if (!L.length) return null;
+  const e = L.reduce((a, b) => b.duration > a.duration ? b : a);
+  return { tipo: e.name, cuadro: Math.round(e.duration), espera: Math.round(e.processingStart - e.startTime), antes: Math.round(n.t0 - e.startTime) };
+}
+function cambioPantalla(ms) {
   const n = nav; if (!n) return; const t = Math.round(ahora() - n.t0);
+  // Cambios más de 300 ms después de empezar: qué elemento y qué había pasado justo antes (evento del usuario, pedido que terminó).
+  if (t > 300 && n.tardios.length < 4) { const m = ms[0];
+    n.tardios.push(t + ' ms ' + desc(m.target) + (m.addedNodes.length ? ' +' + m.addedNodes.length + ' (' + desc(m.addedNodes[0]) + ')' : '') + (m.removedNodes.length ? ' −' + m.removedNodes.length : '') + (m.type === 'characterData' ? ' texto' : '')
+      + (ms.length > 1 ? ' y ' + (ms.length - 1) + ' más' : '') + ', ' + (ultEv && ultEv.t > n.t0 ? 'tras ' + ultEv.tipo + ' hace ' + Math.round(ahora() - ultEv.t) + ' ms' : 'sin toque del usuario después del cambio')
+      + (enVuelo.size ? ', pedidos en curso: ' + [...enVuelo].map(x => x.a).join('+') : '') + (n.fin && ahora() - n.fin < 400 ? ', justo después de terminar un pedido' : '')); }
   if (n.visto == null) requestAnimationFrame(() => setTimeout(() => { if (n.visto == null) n.visto = Math.round(ahora() - n.t0); }));
   n.ultimo = t; clearTimeout(n.calma); n.calma = setTimeout(cerrar, 1500);
 }
@@ -45,7 +60,7 @@ function poner() {
     const url = String(u && u.url || u);
     if (!/script\.google/.test(url)) return f0.apply(this, arguments);
     const b = o && typeof o.body === 'string' ? o.body : '', x = { a: (/"a":"(\w+)"/.exec(b) || /[?&]a=(\w+)/.exec(url) || [])[1] || '?', post: !!b, t: ahora() };
-    enVuelo.add(x); return f0.apply(this, arguments).finally(() => enVuelo.delete(x));
+    enVuelo.add(x); return f0.apply(this, arguments).finally(() => { enVuelo.delete(x); if (nav) nav.fin = ahora(); });
   };
   for (const m of ['pushState', 'replaceState']) { const h0 = history[m];
     history[m] = function (s, t, url) { const de = location.hash; const r = h0.apply(this, arguments); if (url != null) empezar(de, location.hash); return r; }; }
@@ -56,10 +71,14 @@ function poner() {
   const box = document.getElementById('app');
   if (box) new MutationObserver(cambioPantalla).observe(box, { childList: true, subtree: true, characterData: true });
   try { new PerformanceObserver(l => l.getEntries().forEach(e => { if (e.duration > 200 && nav) nav.largas.push(Math.round(e.duration)); })).observe({ type: 'longtask' }); } catch (e) {}
+  try { new PerformanceObserver(l => l.getEntries().forEach(e => { if (e.interactionId) { toques.push(e); if (toques.length > 30) toques.shift(); } })).observe({ type: 'event', durationThreshold: 16, buffered: false }); } catch (e) {}
+  for (const k of ['pointerdown', 'click', 'keydown', 'scroll', 'input']) addEventListener(k, () => { ultEv = { tipo: k, t: ahora() }; }, { capture: true, passive: true });
   document.addEventListener('visibilitychange', () => { if (document.hidden) oculto = Date.now(); else { oculto = Date.now() - oculto; volvio = ahora(); } });
 }
 
-const texto = () => leer().map(r => [r.hora.slice(11, 19), (r.de || '-') + ' → ' + (r.a || '-'), 'se ve ' + (r.visto ?? '?') + ' ms', 'último cambio ' + (r.ultimo ?? '?') + ' ms',
+const texto = () => leer().map(r => [r.hora.slice(11, 19), (r.de || '-') + ' → ' + (r.a || '-'),
+  r.toque ? 'toque→cuadro ' + r.toque.cuadro + ' ms (' + r.toque.tipo + ', esperó ' + r.toque.espera + ' ms para atenderse, ' + r.toque.antes + ' ms antes del cambio)' : '',
+  'se ve ' + (r.visto ?? '?') + ' ms', 'último cambio ' + (r.ultimo ?? '?') + ' ms', r.tardios?.length ? 'cambios tardíos: ' + r.tardios.join(' / ') : '',
   r.pedidos.length ? 'pedidos: ' + r.pedidos.join(', ') : 'sin pedidos', r.largas.length ? 'tareas largas: ' + r.largas.join('+') + ' ms' : '',
   r.guardando ? 'guardando: ' + r.guardando : '', r.fondo ? 'volvía de ' + r.fondo + ' s en segundo plano' : '', r.memoria != null ? 'memoria ' + r.memoria + ' MB' : '',
   r.sw ? 'SW esperando' : '', r.v].filter(Boolean).join(' · ')).join('\n');
