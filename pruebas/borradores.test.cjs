@@ -39,6 +39,7 @@ vm.runInContext(`
   function convertirParrafos_(P) { const L = P.map(p => p.runs[0].text); const t = (/\\[([^\\]]+)\\]\\s*$/.exec(L[0]) || [])[1];
     return { tono: t, lineas: L.slice(1).filter(x => x.trim()).map(v => ({ t: /^[A-G]/.test(v) && v.trim().split(/\\s+/).every(w => /^[A-G][#b]?m?7?$/.test(w)) ? 'ch' : 'ly', v })) }; }
   function analizarTonos_() {}
+  function avisarRevision_() {} function quienAviso_() { return ''; }   // v260: avisos al celular (se prueban en revaviso.test.cjs)
 `, ctx);
 for (const f of ['Api', 'Cargas', 'Borrar']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
 const run = s => vm.runInContext(s, ctx);

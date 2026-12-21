@@ -128,6 +128,10 @@ function datoARevisar_(ig, s, L, cuenta, autor) {
   });
   if (P.length > 300) P.length = 300;
   escribirJson_(datos_(ig), 'pedidos.json', P);
+  // v260: "Juan sugirió BPM y tono original de Lavado"
+  const NOM = { interprete: 'intérprete', tonoOriginal: 'tono original', bpm: 'BPM' }, cs = L.map(r => NOM[r.campo] || r.campo);
+  avisarRevision_(ig, cuenta ? cuenta.email : '', (cuenta ? quienAviso_(ig, cuenta.email, cuenta.nombre) : (autor || 'Alguien')) + ' sugirió '
+    + (cs.length > 1 ? cs.slice(0, -1).join(', ') + ' y ' + cs[cs.length - 1] : cs[0]) + ' de ' + s.titulo);
 }
 
 /** Aprobar o rechazar un dato cargado por un Usuario (Dueño o Administrador). */

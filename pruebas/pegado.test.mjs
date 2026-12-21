@@ -29,6 +29,7 @@ const sinTitulo = t => t.replace(/^[^\n]*\[[^\]\n]+\][ \t]*(?:\n|$)/, x => /^\s*
 // ---- Motor real con Drive falso ----
 const ctx = { console, Utilities: { getUuid: () => crypto.randomUUID(), zip: (b, n) => ({ setContentType() { return this; }, setName() { return this; } }), newBlob: () => ({}) } };
 vm.createContext(ctx);
+vm.runInContext("function avisarRevision_() {} function quienAviso_() { return ''; }", ctx);   // v260: avisos al celular (revaviso.test.cjs)
 for (const f of ['Convertir', 'Tonos', 'Importar', 'Word', 'Editar', 'Cargas', 'Links']) vm.runInContext(fs.readFileSync(path.join(R, 'motor', f + '.js'), 'utf8'), ctx, { filename: f });
 vm.runInContext(`
   var F = {}, CACHE = {}, WORDS = [], ARCH = {}, n = 0;

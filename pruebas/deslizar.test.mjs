@@ -119,6 +119,27 @@ try {
     if (!/^flex [1-9]/.test(ti)) fallas.push(`${n}: la copia de Inicio no muestra el título (${ti})`);
     await toque('touchEnd'); await pausa(900); if (await ev('document.body.dataset.screen') !== 'inicio') fallas.push(`${n}: no pasó a Inicio`);
     await ev(`document.querySelector('[data-tab="r"]').click(); true`); await pausa(900);
+    // v260: en las 4 pestañas y en los dos sentidos, la copia que entra muestra todo lo que muestra la pantalla real
+    // (título de Inicio, barra de estado de Ajustes, lo de #app), a la misma altura; nada aparece después de soltar.
+    await cdp('Emulation.setCPUThrottlingRate', { rate: 6 }, S);
+    const VIS = `(sel => { const out = [], root = sel ? document.querySelector(sel) : document.body; if (!root) return null;
+      const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let x;
+      while ((x = w.nextNode())) { const t = x.textContent.trim(), e = x.parentElement; if (!t || e.closest('.tabbar, .toast') || (!sel && e.closest('.swpane'))) continue;
+        if (getComputedStyle(e).visibility === 'hidden') continue; const r = e.getBoundingClientRect();
+        if (!r.height || r.bottom <= 2 || r.top >= innerHeight - 60) continue; out.push(Math.round(r.top) + ' ' + t.slice(0, 40)); }
+      return out; })`;
+    const ORD = ['inicio', 'c', 'r', 'ajustes'];
+    for (const [de, a] of [['inicio', 'c'], ['c', 'r'], ['r', 'ajustes'], ['ajustes', 'r'], ['r', 'c'], ['c', 'inicio']]) {
+      await ev(`document.querySelector('[data-tab="${de}"]').click(); true`); await pausa(900);
+      const sig = ORD.indexOf(a) > ORD.indexOf(de);
+      await deslizar(n, sig ? W - 40 : 40, sig ? 40 : W - 40, { soltar: false, pasos: 12 });
+      const cop = await ev(VIS + "('.swpane')");
+      await toque('touchEnd'); await pausa(1500);
+      const real = await ev(VIS + '()'), falta = real.filter(r => !(cop || []).some(c => c.slice(c.indexOf(' ')) === r.slice(r.indexOf(' ')) && Math.abs(parseInt(c) - parseInt(r)) <= 3));
+      if (await ev('document.body.dataset.screen') !== a) fallas.push(`${n} deslizar ${de}→${a}: no llegó`);
+      else if (falta.length) fallas.push(`${n} deslizar ${de}→${a}: en la copia faltaba o estaba en otro lugar: ${falta.slice(0, 4).join(' | ')} — copia: ${(cop || []).filter(c => /Actualiz|motor/.test(c)).join(' | ') || 'nada de eso'}`);
+    }
+    await cdp('Emulation.setCPUThrottlingRate', { rate: 1 }, S); await ev('window.__lt = []; true');
     // Inicio: el título (fuera de #app) se mueve con su pantalla.
     await ev(`document.querySelector('[data-tab="inicio"]').click(); true`); await pausa(900);
     const i0 = await ev(titulo); const mi = await deslizar(n, W - 60, W - 200, { soltar: false });

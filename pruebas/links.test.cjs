@@ -9,7 +9,8 @@ const ctx = {
 };
 vm.createContext(ctx);
 for (const f of ['Store', 'Links', 'Borrar', 'Planilla']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
-vm.runInContext(`
+vm.runInContext(`function avisarRevision_() {} function quienAviso_() { return ''; }   // v260 (revaviso.test.cjs)
+
   function apiError_(m, c) { const e = new Error(m); e.code = c; return e; }
 
   function datos_() { return 'D'; }

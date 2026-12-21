@@ -1,7 +1,7 @@
 // Service worker: la app abre con los archivos guardados en el teléfono, sin esperar a la red (29-11-2026); los .json,
 // red primero y caché si no hay conexión. Una versión nueva llega con un sw.js nuevo (VERSION): se instala con los
 // archivos frescos del servidor y espera: toma el control en la próxima apertura o al tocar "Actualizar" en el aviso (js/app.js).
-const VERSION = 'v259-2026-12-21';
+const VERSION = 'v260-2026-12-21';
 // La copia de prueba (alabanza-ibsi.github.io/cancionero-prueba/) comparte el dominio con la app real: sus cachés llevan
 // otro nombre, así ninguna de las dos borra ni lee las de la otra.
 const PFX = self.registration.scope.includes('/cancionero-prueba/') ? 'prueba-' : '';
@@ -62,9 +62,24 @@ self.addEventListener('fetch', e => {
 });
 
 // Notificaciones (fase 5, v185): el motor manda por Firebase { rid, title, body }; acá se muestra y, al tocarla, abre la reunión.
+// Revisiones (v260): UNA notificación que se va actualizando ("Para revisar: 8 cambios"); al expandirla, una línea por
+// acción, las más nuevas arriba. Suena/vibra con cada una (renotify). Se limpia al tocarla o al abrir Revisiones.
+const REV_MAX = 30;
+function juntarRev(prev, linea) {
+  const total = ((prev && prev.total) || 0) + 1, lineas = [linea].concat((prev && prev.lineas) || []).slice(0, REV_MAX);
+  return { total, lineas, title: 'Para revisar: ' + total + (total === 1 ? ' cambio' : ' cambios'),
+    body: lineas.join('\n') + (total > lineas.length ? '\n…y ' + (total - lineas.length) + ' más' : '') };
+}
+async function mostrarRev(linea) {
+  const [n] = await self.registration.getNotifications({ tag: 'rev' });
+  const r = juntarRev(n && n.data, linea);
+  await self.registration.showNotification(r.title, { body: r.body, tag: 'rev', renotify: true, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png',
+    data: { rev: true, total: r.total, lineas: r.lineas } });
+}
 self.addEventListener('push', e => {
   let j = {}; try { j = e.data ? e.data.json() : {}; } catch (x) {}
   const d = j.data || j;
+  if (d.tipo === 'rev') return e.waitUntil(mostrarRev(d.body || ''));
   e.waitUntil(self.registration.showNotification(d.title || 'Cancionero', { body: d.body || '', tag: 'r-' + (d.rid || ''), renotify: true,
     icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { rid: d.rid || '' } }));
 });
@@ -72,6 +87,12 @@ self.addEventListener('push', e => {
 // (sin recargar); con la app cerrada, se abre con "?r=<reunión>", que el arranque respeta en vez de ir a Inicio.
 self.addEventListener('notificationclick', e => {
   e.notification.close();
+  if (e.notification.data?.rev) return e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async L => {
+    const c = L.find(x => x.url.startsWith(self.registration.scope));
+    if (!c) return clients.openWindow(self.registration.scope + '?v=rev');
+    try { await c.focus(); } catch (x) {}
+    c.postMessage({ abrirRevisiones: true });
+  }));
   const rid = e.notification.data?.rid || '', url = self.registration.scope + (rid ? '?r=' + encodeURIComponent(rid) : '');
   e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async L => {
     const c = L.find(x => x.url.startsWith(self.registration.scope));

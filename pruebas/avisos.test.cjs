@@ -21,7 +21,8 @@ const ctx = {
       : { getResponseCode: () => 400 }; } },
 };
 vm.createContext(ctx);
-vm.runInContext(`
+vm.runInContext(`function avisarRevision_() {} function quienAviso_() { return ''; }   // v260 (revaviso.test.cjs)
+
   function apiError_(m, c) { const e = new Error(m); e.code = c; return e; }
   var F = {}; const ck_ = (ig, w) => ig.rootId + ':' + w;
   function cacheGet_() { return null; } function cachePut_() {} function cacheDel_() {} function cacheDel_() {}

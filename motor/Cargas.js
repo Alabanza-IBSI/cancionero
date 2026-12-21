@@ -117,6 +117,7 @@ function publicarCarga_(ig, email, nombre, b) {
   L.unshift(carga);
   medir_('escribir', () => escribirJson_(datos_(ig), 'cargas.json', L));
   cacheDel_(ck_(ig, 'cargas'));
+  if (SIN_REVISAR_.indexOf(carga.estado) >= 0) avisarRevision_(ig, email, quienAviso_(ig, email, nombre) + ' cargó ' + (datos.titulo || 'una canción'));   // v260
   // "Canciones cargadas" (Cuentas) se cuenta de cargas.json: ya no se abre la planilla al publicar (tardaba 1-2 s).
   return { id, estado: carga.estado, motivo: carga.motivo || '', cancion: carga.song || null };
 }
@@ -249,6 +250,7 @@ function publicarBorrador_(ig, email, nombre, rol, b) {
   escribirJson_(datos_(ig), 'cargas.json', L);
   cacheDel_(ck_(ig, 'cargas'));
   if (adm) anotarNovedad_(ig, cancion && cancion.id || p.id, 'nueva');
+  else if (SIN_REVISAR_.indexOf(p.estado) >= 0) avisarRevision_(ig, email, quienAviso_(ig, email, p.nombre) + ' cargó ' + (p.datos.titulo || 'una canción'));   // v260
   return { id: p.id, estado: p.estado, motivo: p.motivo || '', cancion, word };
 }
 /** Una reunión no puede tener borradores (canciones sueltas ni dentro de un medley). */

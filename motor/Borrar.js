@@ -60,6 +60,7 @@ function pedirBorrar_(ig, id, email, nombre, motivo) {
               quien: email, nombre: nombre || '', motivo: String(motivo || '').trim().slice(0, 300), fecha: new Date().toISOString() });
   if (P.length > 300) P.length = 300;
   escribirJson_(datos_(ig), 'pedidos.json', P);
+  avisarRevision_(ig, email, quienAviso_(ig, email, nombre) + ' pidió borrar ' + s.titulo);   // v260
   return { ok: true };
 }
 

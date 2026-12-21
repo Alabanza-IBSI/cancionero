@@ -30,7 +30,8 @@ function motor(sh, prueba = true) {
   vm.createContext(ctx);
   for (const f of ['Store', 'Links', 'Planilla']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
   ctx.SH = sh; ctx.ig = { rootId: 'r', prueba };
-  vm.runInContext(`
+  vm.runInContext(`function avisarRevision_() {} function quienAviso_() { return ''; }   // v260 (revaviso.test.cjs)
+
     function apiError_(m, c) { const e = new Error(m); e.code = c; e.api = true; return e; }
     function planilla_() { return { getSheetByName: n => n === 'Canciones' ? SH : null }; }
     function datos_() { return 'D'; } var F = {}, AV = [];

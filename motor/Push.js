@@ -5,6 +5,9 @@
 // ESPERA_MIN_ minutos sin cambios, sale UN aviso por persona con todo ("Cambiaron los tonos y la fecha."). Un disparador
 // por tiempo (avisosPendientes) hace el envío. "Te agregaron a la banda." sale enseguida.
 // La clave privada de la cuenta de servicio está en Propiedades del script: FCM_SA (JSON). Nunca en el código.
+// Revisiones (v260): todo lo que queda pendiente en Revisiones (y los avisos de Admin al Dueño) avisa enseguida al Dueño y
+// a los Administradores, nunca a quien lo hizo. Sale con tipo 'rev' y una línea ("Juan cargó Lavado"); el celular (sw.js)
+// las junta en UNA notificación por persona ("Para revisar: 8 cambios"), sin mezclarse con las de reuniones.
 const FCM_PROYECTO_ = 'cancionero-516004';
 const TOKENS_POR_CUENTA_ = 6;
 
@@ -102,13 +105,32 @@ function avisosPendientes() {
   if (falta) programarAvisos_(1);
 }
 
+/** A quién avisar de Revisiones: Dueño y Administradores, sin quien hizo la acción (puro, se prueba sin red). */
+function destinosRevision_(ig, actor) {
+  actor = String(actor || '').toLowerCase();
+  return [duenioDe_(ig)].concat(ig.admins || []).map(x => String(x || '').toLowerCase()).filter((e, i, L) => e && e !== actor && L.indexOf(e) === i);
+}
+/** El nombre corto de quien hizo algo, para la línea del aviso: el de su perfil, o el de Google, o el principio del email. */
+function quienAviso_(ig, email, nombre) {
+  let n = nombre || '';
+  try { n = (conNombres_(ig, [{ email: String(email || '').toLowerCase(), nombre: n }])[0] || {}).nombre || n; } catch (e) {}
+  return String(n || String(email || '').split('@')[0] || 'Alguien').trim().split(/\s+/)[0];
+}
+/** Aviso de Revisiones: una línea para el Dueño y los Administradores, menos quien la hizo. Nunca hace fallar la acción. */
+function avisarRevision_(ig, actor, linea) {
+  try {
+    const a = destinosRevision_(ig, actor);
+    if (a.length) enviarPush_(ig, a.map(email => ({ email, tipo: 'rev', title: 'Para revisar', body: linea })));
+  } catch (e) { console.log('avisos revisiones: ' + e.message); }
+}
+
 /** Manda los avisos por la API HTTP v1 de FCM; saca los tokens que FCM da por muertos. */
 function enviarPush_(ig, msgs) {
   const d = datos_(ig), P = leerJson_(d, 'push.json', {}), reqs = [], de = [];
   msgs.forEach(m => (P[m.email] || []).forEach(x => {
     de.push([m.email, x.t]);
     reqs.push({ url: 'https://fcm.googleapis.com/v1/projects/' + FCM_PROYECTO_ + '/messages:send', method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-      payload: JSON.stringify({ message: { token: x.t, data: { rid: m.rid, title: m.title, body: m.body },
+      payload: JSON.stringify({ message: { token: x.t, data: { rid: m.rid || '', tipo: m.tipo || '', title: m.title, body: m.body },
         webpush: { headers: { Urgency: 'high', TTL: '86400' } } } }) });
   }));
   if (!reqs.length) return 0;

@@ -487,12 +487,14 @@ function compartido() {
 }
 // Notificación tocada con la app cerrada (v187): sw.js abre "?r=<reunión>". Se va a esa reunión (o a Reuniones si ya no
 // existe) en vez de Inicio; el arranque espera los datos frescos si la reunión no estaba en lo guardado.
-const ABRIR_R = qs.get('r') || '';
+const ABRIR_R = qs.get('r') || '', ABRIR_REV = !ABRIR_R && qs.get('v') === 'rev';   // v260: notificación de Revisiones
 const destinoAviso = rid => sesBy(rid) ? '#/reunion/' + rid : '#/reuniones';
 function navInit() {
   const comp = compartido();
   if (ABRIR_R) { const q = new URLSearchParams(location.search); q.delete('r'); desdeInicio(''); desdeRev('');
     history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + destinoAviso(ABRIR_R)); }
+  else if (ABRIR_REV) { const q = new URLSearchParams(location.search); q.delete('v'); desdeInicio(''); desdeRev('');
+    history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + '#/ajustes/revisiones'); }
   else if (!esRecarga()) { desdeInicio(''); desdeRev(''); history.replaceState(null, '', location.pathname + location.search + (comp ? '#/canciones/cargar' : INICIO)); }
   const h = location.hash || INICIO;
   if (history.state && history.state.nav) { NIVEL = history.state.d;   // recarga: el historial ya está armado
@@ -2930,16 +2932,16 @@ async function pushApagar(a = ADMIN, callado) {
 }
 function notifUI() {
   const box = $('#nt'); if (!box) return;
-  const h = t => { box.innerHTML = `<p class="hint">${t}</p>`; };
+  const h = t => { box.innerHTML = `<h3>Notificaciones</h3><p class="hint">${t}</p>`; };   // v260: con interruptor, el título es el del interruptor
   if (DEMO || !ds.push || !CONFIG.firebase) return h('En modo demo no hay notificaciones.');
   if (!pushSoporta()) return h(esIOS() ? 'En iPhone hacen falta iOS 16.4 o más y la app agregada a la pantalla de inicio (abrila desde ese ícono).' : 'Este navegador no puede recibir notificaciones. En Android, usá la app instalada desde Chrome.');
   if (!ADMIN) return h('Entrá con tu cuenta (más abajo) para recibirlas.');
   const on = !!localStorage.getItem(PUSH_K) && Notification.permission === 'granted';
-  box.innerHTML = `<label class="fila-aj"><input type="checkbox" role="switch" id="ntsw" aria-labelledby="ntsw-t" aria-describedby="ntsw-d"${on ? ' checked' : ''}><span><b id="ntsw-t">Avisos de mis reuniones</b><small id="ntsw-d">Cuando te suman a la banda o cambia una reunión donde estás, aunque la app esté cerrada.</small></span></label><p class="hint" id="nth" role="status"></p>`;
+  box.innerHTML = `<label class="fila-aj"><input type="checkbox" role="switch" id="ntsw" aria-labelledby="ntsw-t" aria-describedby="ntsw-d"${on ? ' checked' : ''}><span><b id="ntsw-t">Notificaciones</b><small id="ntsw-d">${on ? 'Notificaciones activadas' : 'Activar notificaciones'}</small></span></label><p class="hint" id="nth" role="status"></p>`;
   const sw = $('#ntsw'), msg = $('#nth');
   sw.onchange = async () => {
     sw.disabled = true; msg.textContent = sw.checked ? 'Activando…' : 'Desactivando…';
-    try { if (sw.checked) await pushPrender(); else await pushApagar(); msg.textContent = sw.checked ? 'Activadas en este celular.' : 'Desactivadas.'; }
+    try { if (sw.checked) await pushPrender(); else await pushApagar(); msg.textContent = ''; $('#ntsw-d').textContent = sw.checked ? 'Notificaciones activadas' : 'Activar notificaciones'; }
     catch (e) { sw.checked = !sw.checked; msg.textContent = e.message || 'No se pudo.'; }
     finally { sw.disabled = false; }
   };
@@ -2977,7 +2979,7 @@ function settings() {
     <p class="meta">${esc(INFO.nombre || (DEMO ? 'Modo demo' : ''))}${INFO.actualizado ? ' · canciones importadas el ' + esc(fmt(INFO.actualizado.slice(0, 10))) : ''}</p>
     <section class="adm" id="pfs" hidden><h3>Mi perfil</h3><div id="pf"></div></section>
     ${seccionInstalar()}
-    <section class="adm" id="nts"><h3>Notificaciones</h3><div id="nt"></div></section>
+    <section class="adm" id="nts"><div id="nt"></div></section>
     <section class="adm"><h3>Pantalla</h3><p class="hint">Solo en este dispositivo.</p>
       ${'wakeLock' in navigator ? `<label class="fila-aj"><input type="checkbox" role="switch" id="encendida" aria-labelledby="encendida-t" aria-describedby="encendida-d"${P.encendida ? ' checked' : ''}><span><b id="encendida-t">Pantalla siempre encendida</b><small id="encendida-d">Mientras la app esté abierta, el teléfono no se apaga solo.</small></span></label>` : ''}
       <div class="seg" role="radiogroup" aria-label="Modo de pantalla">${[['', 'Automático'], ['light', 'Claro'], ['dark', 'Oscuro']].map(([v, t]) =>
@@ -3213,6 +3215,7 @@ function planillaRevHTML(L) {
 }
 function revisiones() {
   setTabs(null); document.body.dataset.screen = 'revisiones';
+  navigator.serviceWorker?.getRegistration().then(r => r && r.getNotifications({ tag: 'rev' })).then(L => (L || []).forEach(n => n.close())).catch(() => {});   // v260: vista, se limpia
   app.innerHTML = `${back()}<h2 class="title">Revisiones pendientes</h2><div id="rvs"><p class="hint">Cargando…</p></div>`;
   if (DEMO || !esAdmin() || !ADMIN || ADMIN.exp * 1000 < Date.now() + 60000) { $('#rvs').innerHTML = '<p class="hint">Iniciá sesión como administrador en Ajustes.</p>'; return; }
   const box = $('#rvs');
@@ -4321,7 +4324,8 @@ const desplazaCostado = t => { for (let n = t; n && n !== document.body; n = n.p
 // Se mueven los hijos de #app y no #app: un transform en #app haría que los botones flotantes (fixed) se vayan con él.
 // Al soltar termina en T.izq ms y la pantalla real se dibuja en el mismo cuadro en que se saca la copia (GESTO_FIN).
 // (GESTO_FIN y GESTO_ANDA se declaran junto a FONDO: transition los lee desde el primer dibujo)
-const capasActuales = () => [...app.children, ...(document.body.dataset.screen === 'inicio' ? [document.querySelector('.top')] : []), statusEl];
+// Lo que se ve de cada pestaña fuera de #app también va en la copia: el título en Inicio y la barra de estado en Ajustes.
+const capasActuales = () => { const sc = document.body.dataset.screen; return [...app.children, ...(sc === 'inicio' ? [document.querySelector('.top')] : []), ...(sc === 'ajustes' ? [statusEl] : [])]; };
 // v258: solo se copia lo que se ve; lo de fuera de la pantalla queda como hueco del mismo alto (misma etiqueta y clase, sin
 // contenido), así la copia tiene la misma altura y posición sin clonar las 300 filas de Canciones (medio segundo al salir).
 function clonVisible(el) {
@@ -4488,6 +4492,7 @@ if (ds.info) {
   if ('serviceWorker' in navigator) {
     // Notificación tocada con la app abierta o en segundo plano (v187): sw.js avisa y se va a la reunión sin recargar.
     navigator.serviceWorker.addEventListener('message', async e => {
+      if (e.data && e.data.abrirRevisiones) { go('#/ajustes/revisiones'); return; }
       const rid = e.data && e.data.abrirReunion; if (!rid) return;
       if (!sesBy(rid)) { try { aplicar(...await traer()); } catch (x) {} }
       desdeInicio(''); go(destinoAviso(rid));

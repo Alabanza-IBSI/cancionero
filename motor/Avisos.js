@@ -9,6 +9,18 @@ function agregarAviso_(ig, a) {
   L.unshift(Object.assign({ id: 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), fecha: new Date().toISOString(), leido: false }, a));
   if (L.length > 200) L.length = 200;
   escribirJson_(datos_(ig), 'avisos.json', L);
+  avisarRevision_(ig, a.quien, lineaAviso_(ig, a));   // v260: también al celular (sin quien lo hizo)
+}
+/** "Ana cambió BPM de Lavado", "Ana borró Lavado"… para la notificación. */
+function lineaAviso_(ig, a) {
+  const q = a.quien ? quienAviso_(ig, a.quien) : '', t = a.titulo || '';
+  const NOM = { interprete: 'intérprete', tonoOriginal: 'tono original', bpm: 'BPM' };
+  if (a.que === 'dato') return q + ' cambió ' + (NOM[a.campo] || a.campo) + ' de ' + t;
+  if (a.que === 'borro') return q + ' borró ' + t;
+  if (a.que === 'nombre') return q + ' cambió el nombre: ' + t;
+  if (a.que === 'letra') return q + ' editó la letra de ' + t;
+  if (a.que === 'planilla') return 'No se pudo escribir en la planilla: ' + t;
+  return (q ? q + ': ' : '') + t;
 }
 
 /** Avisos como los ve una persona (Dueño o Administrador): leído por persona (v236, a.leidos = emails que los marcaron).

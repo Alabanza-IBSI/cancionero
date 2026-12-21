@@ -40,6 +40,7 @@ function pedirCambioLink_(ig, id, campo, valor, t, motivo) {
               quien: t.email, nombre: t.nombre || '', motivo: String(motivo || '').trim().slice(0, 300), fecha: new Date().toISOString() });
   if (P.length > 300) P.length = 300;
   escribirJson_(datos_(ig), 'pedidos.json', P);
+  avisarRevision_(ig, t.email, quienAviso_(ig, t.email, t.nombre) + ' sugirió el link de ' + (campo === 'spotify' ? 'Spotify' : 'YouTube') + ' de ' + s.titulo);   // v260
   return { ok: true, aDuenio: !!due };
 }
 

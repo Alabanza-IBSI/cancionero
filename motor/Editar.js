@@ -204,6 +204,7 @@ function editarCancion_(ig, t, rol, id, lineas, nota, pegado) {
     estado: 'pendiente', nota: String(nota || '').trim().slice(0, 300), lineas: L };
   if (pegado !== undefined) sg.pegado = pegado;
   conLock_(() => { const S2 = sugerencias_(ig); S2.unshift(sg); if (S2.length > 500) S2.length = 500; escribirJson_(datos_(ig), 'sugerencias.json', S2); });
+  avisarRevision_(ig, t.email, quienAviso_(ig, t.email, t.nombre) + ' sugirió un cambio en la letra de ' + s.titulo);   // v260
   return { guardada: false, sugerencia: sg.id };
 }
 
