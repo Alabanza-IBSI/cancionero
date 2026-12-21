@@ -12,7 +12,7 @@ import { VISTA_CANCIONES, VISTA_REUNION } from './vista-tema.js';
 import { leerAcorde, notasDe, guitarra, svgPiano, svgBajo, svgGuitarra, instrumentoDe } from './acordes.js';
 import { partirCancion } from './pegar.js';
 import { limpiarSitio } from './limpiar.js';
-import { medidorIniciar, medidorHTML, medidorActivar } from './medidor.js';   // medidor TEMPORAL (v253)
+import { medidorIniciar, medidorHTML, medidorActivar, medidorPos } from './medidor.js';   // medidor TEMPORAL (v253)
 
 // Motor real si hay iglesia (?c= o config) y no se pidió ?demo=1; si no, modo demo local.
 const qs = new URLSearchParams(location.search);
@@ -664,7 +664,7 @@ function transition(fn) {
   // la deja donde estaba. Ir a una pantalla nueva empieza arriba.
   const PRINC = /^#\/(inicio|canciones|reuniones|ajustes)$/, entre = de && PRINC.test(de) && PRINC.test(PREV);
   const vuelve = de && de !== PREV && dir === 'back' && nivel(PREV) < nivel(de);
-  if (de && de !== PREV) { SCROLLS[de] = scrollY; FONDO[de] = !entre && scrollY > 0 && alFinal(); }   // v257: entre pestañas nunca "al final": vuelve a su lugar exacto
+  if (de && de !== PREV) { SCROLLS[de] = scrollY; FONDO[de] = !entre && scrollY > 0 && alFinal(); medidorPos('guardada', scrollY); }   // v257: entre pestañas nunca "al final": vuelve a su lugar exacto
   if (de && de !== PREV && PRINC.test(de)) capturarPant(de);   // v256: lo que se ve al deslizar hacia esta pantalla
   const a = PREV, dibujar = ((m && m.t === 'volver') || entre || vuelve) && SCROLLS[a] != null ? () => { fn(); volverA(SCROLLS[a], !entre && FONDO[a]); } : fn;
   if (GESTO_FIN) { if (VT) cortarVt(); dibujar(); GESTO_FIN(); GESTO_FIN = null; return; }
@@ -4364,7 +4364,7 @@ function panelPant(h) {
   else w.innerHTML = h === '#/inicio' ? '<header class="top"><h1>Cancionero</h1></header><main style="view-transition-name:none"><div class="esq"><span class="esq-hero"><b></b><b></b><b></b></span></div></main>'
     : `<main style="view-transition-name:none"><h2 class="title">${TIT_PANT[h]}</h2>${ESQ_LISTA.replace('<span class="esq-back"></span><span class="esq-tit"></span>', '')}</main>`;
   document.body.append(p);
-  w.scrollTop = SCROLLS[h] || 0;
+  w.scrollTop = SCROLLS[h] || 0; medidorPos('copia', w.scrollTop);   // medidor TEMPORAL (v262)
   return p;
 }
 // Mueve la pantalla actual a x y la vecina (si hay) a su lado; anim: con la animación corta del final.
@@ -4388,7 +4388,10 @@ document.addEventListener('touchstart', e => {
 }, { passive: true });
 document.addEventListener('touchmove', e => {
   if (!PG || GESTO_ANDA) return; const t = e.touches[0], dx = t.clientX - PG.x, dy = t.clientY - PG.y;
-  if (!PG.dir) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; PG.dir = Math.abs(dy) <= Math.abs(dx) * TAN20 ? 1 : -1; }
+  if (!PG.dir) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; PG.dir = Math.abs(dy) <= Math.abs(dx) * TAN20 ? 1 : -1;
+    // v262: deslizar de costado frena la lista donde está (corta cualquier impulso) y esa es la posición que se guarda al soltar.
+    // (scrollTo a la misma posición a veces no hace nada y el impulso sigue: por eso 1 px y de vuelta).
+    if (PG.dir > 0) { medidorPos('gesto'); PG.sy = scrollY; scrollTo(0, PG.sy + 1); scrollTo(0, PG.sy); } }
   if (PG.dir < 0) { PG = null; return; }
   const lado = dx < 0 ? 1 : -1, j = PG.i + lado, fuera = j < 0 || j >= PANT.length;
   if (PG.lado !== lado) { if (PG.pane) PG.pane.remove(); PG.pane = null; PG.lado = lado; if (!fuera && !reduced()) PG.pane = panelPant(PANT[j]); }
@@ -4404,10 +4407,10 @@ const finGesto = () => {
     GESTO_ANDA = true; ponX(0, true); setTimeout(() => { quitarGesto(g); PG = null; }, T.izq); return;
   }
   if (reduced()) { quitarGesto(g); PG = null; go(PANT[j]); return; }
-  GESTO_ANDA = true; ponX(-g.lado * innerWidth, true);
+  GESTO_ANDA = true; scrollTo(0, g.sy); ponX(-g.lado * innerWidth, true);   // v262: la misma posición que tocando la pestaña
   // v257: ir a Inicio desde otra pestaña es un "atrás" del historial y se dibuja después (popstate): la copia se saca
   // recién ahí, en el mismo cuadro (antes se sacaba al toque, se veía la vieja y otra animación: el "va y vuelve").
-  setTimeout(() => { PG = null; GESTO_FIN = () => quitarGesto(g); go(PANT[j]);
+  setTimeout(() => { PG = null; GESTO_FIN = () => quitarGesto(g); scrollTo(0, g.sy); go(PANT[j]);
     if (GESTO_FIN) setTimeout(() => { if (GESTO_FIN) { GESTO_FIN(); GESTO_FIN = null; } }, 2000); }, T.izq);
 };
 document.addEventListener('touchend', finGesto, { passive: true });

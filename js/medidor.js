@@ -2,7 +2,7 @@
 // en ese momento (pedidos al motor, tareas largas, service worker, memoria, segundo plano). No manda nada al motor ni
 // cambia cómo funciona la app: solo mira. Para sacarlo: borrar este archivo, su import y las 2 líneas "medidor" de
 // js/app.js (settings) y su entrada en sw.js.
-const K_ON = 'cancionero.medidor.on', K_LOG = 'cancionero.medidor.log', MAX = 200;
+const K_ON = 'cancionero.medidor.on', K_LOG = 'cancionero.medidor.log', MAX = 300;   // v262: 300 (antes 200)
 const prendido = () => { try { return localStorage.getItem(K_ON) === '1'; } catch (e) { return false; } };
 const leer = () => { try { return JSON.parse(localStorage.getItem(K_LOG)) || []; } catch (e) { return []; } };
 const anotar = r => { if (!prendido()) return; const L = leer(); L.push(r); if (L.length > MAX) L.splice(0, L.length - MAX); try { localStorage.setItem(K_LOG, JSON.stringify(L)); } catch (e) {} };
@@ -48,6 +48,31 @@ function cambioPantalla(ms) {
   n.ultimo = t; clearTimeout(n.calma); n.calma = setTimeout(cerrar, 1500);
 }
 
+// v262: posición de la lista en cada cambio de pestaña (deslizando o tocando): al empezar, si se estaba moviendo y a qué
+// velocidad, la guardada al salir, la de la copia, la real después de soltar y cada cambio en los 2 s siguientes (y quién).
+let P = null, quien = null, tocando = false; const muestras = [];
+const yy = () => Math.round(scrollY);
+function velocidad() { const t = ahora(), L = muestras.filter(m => t - m[0] < 200); if (!L.length || t - L[L.length - 1][0] > 100) return 0;
+  const a = L[0], b = L[L.length - 1]; return b[0] > a[0] ? Math.round((b[1] - a[1]) / (b[0] - a[0]) * 1000) : 0; }
+/** La app avisa: 'gesto' (empieza un deslizamiento de costado), 'guardada' (posición que guardó al salir), 'copia' (la de la copia). */
+export function medidorPos(q, v) {
+  if (!puesto || !prendido()) return;
+  if (q === 'gesto' || q === 'tocar') { const vel = velocidad();
+    P = { tipo: 'pos', como: q === 'gesto' ? 'deslizar' : 'tocar', hora: new Date().toISOString(), de: location.hash, y0: yy(), vel, guardada: null, copia: null, real: null, cambios: [], t0: ahora() };
+    const p = P, fin = ahora() + 5000;
+    (function esperar() { if (P !== p) return; if (ahora() > fin) return terminar(p);
+      if (location.hash === p.de || document.querySelector('.swpane')) return requestAnimationFrame(esperar);
+      p.a = location.hash; p.real = yy(); p.tReal = Math.round(ahora() - p.t0); p.ult = p.real; p.mirar = ahora(); setTimeout(() => terminar(p), 2000); })();
+  } else if (P && q === 'guardada') P.guardada = Math.round(v); else if (P && q === 'copia' && P.copia == null) P.copia = Math.round(v);
+}
+function terminar(p) { if (P !== p) return; P = null; delete p.t0; delete p.ult; delete p.mirar; anotar(p); }
+function alMoverse() {
+  const t = ahora(), y = yy(); muestras.push([t, y]); while (muestras.length && t - muestras[0][0] > 300) muestras.shift();
+  const p = P; if (!p || !p.mirar || p.cambios.length >= 8 || Math.abs(y - p.ult) < 1) return;
+  p.cambios.push(Math.round(t - p.mirar) + ' ms ' + p.ult + '→' + y + ' por ' + (quien && t - quien.t < 50 ? quien.f : tocando ? 'el dedo' : 'el navegador (impulso o cambio de alto)'));
+  p.ult = y;
+}
+
 /** Se llama una vez al abrir la app. Solo engancha los observadores si está prendido. */
 export function medidorIniciar(opt) {
   OPT = Object.assign(OPT, opt || {});
@@ -73,10 +98,20 @@ function poner() {
   try { new PerformanceObserver(l => l.getEntries().forEach(e => { if (e.duration > 200 && nav) nav.largas.push(Math.round(e.duration)); })).observe({ type: 'longtask' }); } catch (e) {}
   try { new PerformanceObserver(l => l.getEntries().forEach(e => { if (e.interactionId) { toques.push(e); if (toques.length > 30) toques.shift(); } })).observe({ type: 'event', durationThreshold: 16, buffered: false }); } catch (e) {}
   for (const k of ['pointerdown', 'click', 'keydown', 'scroll', 'input']) addEventListener(k, () => { ultEv = { tipo: k, t: ahora() }; }, { capture: true, passive: true });
+  addEventListener('scroll', alMoverse, { passive: true });
+  addEventListener('touchstart', () => { tocando = true; }, { capture: true, passive: true });
+  for (const k of ['touchend', 'touchcancel']) addEventListener(k, () => { tocando = false; }, { capture: true, passive: true });
+  addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('#tabbar a')) medidorPos('tocar'); }, { capture: true, passive: true });
+  // Quién movió la lista: la función de la app que llamó a scrollTo/scrollBy (del nombre en la pila, si se puede).
+  for (const m of ['scrollTo', 'scrollBy']) { const f0 = window[m];
+    window[m] = function () { quien = { t: ahora(), f: m + ' desde ' + ((new Error().stack || '').split('\n').slice(2).map(l => (/at (\S+) \(/.exec(l) || [])[1]).find(Boolean) || '?') }; return f0.apply(this, arguments); }; }
   document.addEventListener('visibilitychange', () => { if (document.hidden) oculto = Date.now(); else { oculto = Date.now() - oculto; volvio = ahora(); } });
 }
 
-const texto = () => leer().map(r => [r.hora.slice(11, 19), (r.de || '-') + ' → ' + (r.a || '-'),
+const textoPos = r => [r.hora.slice(11, 19), 'POSICIÓN ' + r.como + ' ' + (r.de || '-') + ' → ' + (r.a || '?'), 'al empezar ' + r.y0 + (r.vel ? ' (moviéndose a ' + r.vel + ' px/s)' : ' (quieta)'),
+  'guardada ' + (r.guardada ?? '?'), r.copia != null ? 'copia ' + r.copia : '', 'real ' + (r.real ?? '?') + (r.tReal != null ? ' a los ' + r.tReal + ' ms' : ''),
+  r.cambios.length ? 'después: ' + r.cambios.join(' / ') : 'sin cambios en 2 s'].filter(Boolean).join(' · ');
+const texto = () => leer().map(r => r.tipo === 'pos' ? textoPos(r) : [r.hora.slice(11, 19), (r.de || '-') + ' → ' + (r.a || '-'),
   r.toque ? 'toque→cuadro ' + r.toque.cuadro + ' ms (' + r.toque.tipo + ', esperó ' + r.toque.espera + ' ms para atenderse, ' + r.toque.antes + ' ms antes del cambio)' : '',
   'se ve ' + (r.visto ?? '?') + ' ms', 'último cambio ' + (r.ultimo ?? '?') + ' ms', r.tardios?.length ? 'cambios tardíos: ' + r.tardios.join(' / ') : '',
   r.pedidos.length ? 'pedidos: ' + r.pedidos.join(', ') : 'sin pedidos', r.largas.length ? 'tareas largas: ' + r.largas.join('+') + ' ms' : '',
