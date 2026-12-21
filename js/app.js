@@ -73,6 +73,18 @@ const $ = s => app.querySelector(s), $$ = s => [...app.querySelectorAll(s)];
 // Canciones fijas de la vista previa de temas (id "vista-…", nunca están en la lista).
 const VISTA_SONGS = prepare(VISTA_CANCIONES.map(x => ({ ...x })));
 const FILAS_H = new Map();   // v257: HTML de cada fila de Canciones (ver songList)
+const claveFila = x => x.s.id + '|' + (x.ver || '') + '|' + (x.who || '') + '|' + (x.snip || '');
+// v258: las filas de la lista completa se arman de antemano en los ratos libres (la primera vez que se abría Canciones
+// tardaba más de 1 s armándolas); de a pocas, sin trabar nada. Se vuelve a empezar si cambian los datos.
+let CALIENTA = 0;
+function calentarFilas() {
+  const yo = ++CALIENTA, idle = window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 8 }), 50));
+  let f = null, i = 0;
+  const paso = d => { if (yo !== CALIENTA) return; f ??= buscar('');
+    while (i < f.length && d.timeRemaining() > 3) { const k = claveFila(f[i]); if (!FILAS_H.has(k)) FILAS_H.set(k, songItem(f[i], 'data-id')); i++; }
+    if (i < f.length) idle(paso); };
+  idle(paso);
+}
 const songBy = id => SONGS.find(s => s.id === id) || (String(id).startsWith('vista-') ? VISTA_SONGS.find(s => s.id === id) : undefined);
 const sesBy = id => SES.find(r => r.id === id);
 // Canciones y versiones (SPEC §0, regla cerrada el 28-11-2026): mismo título = misma canción; sus Word son la misma
@@ -647,7 +659,9 @@ function transition(fn) {
   if (de && de !== PREV) { SCROLLS[de] = scrollY; FONDO[de] = !entre && scrollY > 0 && alFinal(); }   // v257: entre pestañas nunca "al final": vuelve a su lugar exacto
   if (de && de !== PREV && PRINC.test(de)) capturarPant(de);   // v256: lo que se ve al deslizar hacia esta pantalla
   const a = PREV, dibujar = ((m && m.t === 'volver') || entre || vuelve) && SCROLLS[a] != null ? () => { fn(); volverA(SCROLLS[a], !entre && FONDO[a]); } : fn;
-  if (GESTO_FIN) { if (VT) cortarVt(); dibujar(); GESTO_FIN(); GESTO_FIN = null; return; }   // v256: el gesto ya hizo el movimiento
+  if (GESTO_FIN) { if (VT) cortarVt(); dibujar(); GESTO_FIN(); GESTO_FIN = null; return; }
+  // v258: tocar una pestaña de abajo cambia directo, en el mismo cuadro: sin animación que espere a dibujar las dos.
+  if (m && m.tab) { if (VT) cortarVt(); dibujar(); return; }   // v256: el gesto ya hizo el movimiento
   if (!document.startViewTransition || reduced() || document.hidden) { dibujar(); return; }
   if (VT) { cortarVt(); dibujar(); return; }
   if (m && m.t === 'abrir' && !(rect = enPantalla(document.querySelector(m.sel)))) m = null;
@@ -991,16 +1005,16 @@ function songList() {
     // teléfono lento) y queda guardado hasta que cambian los datos (FILAS_H, se vacía en aplicar).
     const H = []; f.forEach((x, i) => { if (i && x.rank === 1 && f[i - 1].rank !== 1) H.push('<li class="sep-letra" role="separator"></li>'); H.push(x); });
     if (!H.length) H.push('<li class="empty">No hay canciones con ese nombre, intérprete ni frase. Probá con otra palabra.</li>');
-    const aHtml = x => { if (typeof x === 'string') return x; const k = x.s.id + '|' + (x.ver || '') + '|' + (x.who || '') + '|' + (x.snip || ''); let h = FILAS_H.get(k); if (h == null) FILAS_H.set(k, h = songItem(x, 'data-id')); return h; };
+    const aHtml = x => { if (typeof x === 'string') return x; const k = claveFila(x); let h = FILAS_H.get(k); if (h == null) FILAS_H.set(k, h = songItem(x, 'data-id')); return h; };
     const viejas = new Map(); [...res.children].forEach(li => viejas.set(li._h, li));
     const t = document.createElement('template');
     const fila = x => { const h = aHtml(x); let li = viejas.get(h); if (li) { viejas.delete(h); return li; } t.innerHTML = h; li = t.content.firstElementChild; li._h = h; return li; };
     // v239: primero las filas que entran en pantalla (y hasta donde se vuelve, si se vuelve de una canción); el resto en el
     // cuadro siguiente. Las filas miden más de 48 px, así que n alcanza de sobra.
-    const n = Math.ceil(((SCROLLS[location.hash] || 0) + innerHeight * 2) / 48), yo = ++tanda;
-    res.replaceChildren(...H.slice(0, n).map(fila));
-    // El resto, de a 60 filas por tarea (sin tareas largas que traben el dedo).
-    const mas = i => { if (yo !== tanda || !res.isConnected || i >= H.length) return; res.append(...H.slice(i, i + 60).map(fila)); setTimeout(() => mas(i + 60)); };
+    const n = Math.ceil(((SCROLLS[location.hash] || 0) + innerHeight * 1.5) / 48), yo = ++tanda;
+    res.replaceChildren(...H.slice(0, n).map(x => { const li = fila(x); li.classList.remove('cv'); return li; }));
+    // El resto, de a 60 filas por tarea (sin tareas largas que traben el dedo). v258: con .cv, sin maquetar ni pintar hasta que se acercan.
+    const mas = i => { if (yo !== tanda || !res.isConnected || i >= H.length) return; res.append(...H.slice(i, i + 60).map(x => { const li = fila(x); li.classList.add('cv'); return li; })); setTimeout(() => mas(i + 60)); };
     if (H.length > n) requestAnimationFrame(() => setTimeout(() => mas(n)));
   };
   // v226: filtra cuando pasan 150 ms desde la última letra.
@@ -2956,7 +2970,7 @@ function versionApp() {
 }
 
 function settings() {
-  FILAS_H.clear();   // v257: lo que se cambie acá (tema, notación) puede cambiar cómo se ve cada fila de Canciones
+  FILAS_H.clear(); setTimeout(calentarFilas, 3000);   // v257: lo que se cambie acá (tema, notación) puede cambiar cómo se ve cada fila de Canciones
   setTabs(null); document.body.dataset.screen = 'ajustes';
   const st = ds.status();
   app.innerHTML = `<h2 class="title">Ajustes</h2>
@@ -4173,7 +4187,7 @@ function pedirNotas() {
     if (/^#\/reunion\/[^/]+$/.test(location.hash) && Object.keys(NOTAS_M).length) render(); }).catch(() => { NOTAS_T = 0; });
 }
 function aplicar(songs, reg, ses, pers) {
-  FILAS_H.clear();   // v257: filas de Canciones armadas con los datos anteriores
+  FILAS_H.clear(); setTimeout(calentarFilas, 300);   // v257: filas de Canciones armadas con los datos anteriores (v258: y de nuevo de antemano)
   songs = songs.filter(s => !s.verDe);   // las versiones de la planilla se vuelven a armar abajo
   ponerDatosLocales(songs);
   if (songs.length) { songs.forEach(s => { NOMBRES_VISTOS[s.id] = TITULOS[s.id] || s.titulo; }); try { localStorage.setItem('cancionero.vistos', JSON.stringify(NOMBRES_VISTOS)); } catch (e) {} }
@@ -4308,8 +4322,21 @@ const desplazaCostado = t => { for (let n = t; n && n !== document.body; n = n.p
 // Al soltar termina en T.izq ms y la pantalla real se dibuja en el mismo cuadro en que se saca la copia (GESTO_FIN).
 // (GESTO_FIN y GESTO_ANDA se declaran junto a FONDO: transition los lee desde el primer dibujo)
 const capasActuales = () => [...app.children, ...(document.body.dataset.screen === 'inicio' ? [document.querySelector('.top')] : []), statusEl];
+// v258: solo se copia lo que se ve; lo de fuera de la pantalla queda como hueco del mismo alto (misma etiqueta y clase, sin
+// contenido), así la copia tiene la misma altura y posición sin clonar las 300 filas de Canciones (medio segundo al salir).
+function clonVisible(el) {
+  if (el.getElementsByTagName('*').length <= 150) return el.cloneNode(true);
+  const c = el.cloneNode(false);
+  for (const x of el.childNodes) {
+    if (x.nodeType !== 1) { c.append(x.cloneNode(true)); continue; }
+    const r = x.getBoundingClientRect();
+    if (r.bottom >= -innerHeight && r.top <= innerHeight * 2) { c.append(clonVisible(x)); continue; }
+    const v = x.cloneNode(false); v.removeAttribute('id'); v.style.cssText = `height:${r.height}px;box-sizing:border-box;visibility:hidden;overflow:hidden`; c.append(v);
+  }
+  return c;
+}
 function capturarPant(h) {
-  const m = app.cloneNode(true); m.removeAttribute('id'); m.removeAttribute('aria-live'); m.style.viewTransitionName = 'none';
+  const m = clonVisible(app); m.removeAttribute('id'); m.removeAttribute('aria-live'); m.style.viewTransitionName = 'none';
   m.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
   for (const x of m.children) { x.style.transform = ''; x.style.transition = ''; }
   const sin = x => { x = x.cloneNode(true); x.removeAttribute('id'); x.style.transform = ''; x.style.transition = ''; return x; };

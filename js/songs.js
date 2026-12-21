@@ -160,7 +160,18 @@ export function tonosTocados(item, songById) {
 }
 
 /** Ítems de una reunión como lista plana { id, tono: 'G→Ab→A', quien }: cada canción de un medley por separado. */
+// v258: memoria por reunión: el Inicio y la lista de Canciones calculan el historial de cada canción recorriendo todas las
+// reuniones, y esto se repetía por cada fila. Se recalcula si cambia la reunión (se edita en el lugar) o sus canciones.
+// shortcut: la firma de cada canción es tono + modulante + cantidad de renglones; un cambio de tono de una parte que no
+// cambie eso no se ve hasta recargar los datos. Si pasa, sumar a la firma lo que falte.
+const PLANOS = new WeakMap();
 export function itemsPlanos(r, songById = () => null) {
+  const ids = []; (r.canciones || []).forEach(x => x.tipo === 'medley' ? (x.canciones || []).forEach(c => ids.push(c.id)) : ids.push(x.id));
+  const firma = JSON.stringify(r.canciones || []) + ids.map(id => { const s = songById(id); return s ? `|${s.tono}${s.modulante ? 'm' : ''}${(s.lineas || []).length}` : '|-'; }).join('');
+  const c = PLANOS.get(r); if (c && c.f === songById && c.firma === firma) return c.out;
+  const out = itemsPlanos0(r, songById); PLANOS.set(r, { f: songById, firma, out }); return out;
+}
+function itemsPlanos0(r, songById) {
   const out = [];
   (r.canciones || []).forEach(x => tonosTocados(x, songById).forEach(t => out.push({ id: t.id, tono: t.tonos.filter(Boolean).join('→'), quien: t.quien })));
   return out;

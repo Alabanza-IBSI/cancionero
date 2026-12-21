@@ -112,6 +112,13 @@ try {
     const p1 = await ev(titulo); const m2 = await deslizar(n, W - 60, W - 260, { soltar: false });
     if (m2.p == null || Math.abs((m2.t - p1.t) - (m2.p - W - p1.t)) > 3) fallas.push(`${n} Canciones→Reuniones: no se mueven igual (${JSON.stringify(m2)})`);
     await toque('touchEnd'); await pausa(900); if (await ev('document.body.dataset.screen') !== 'r') fallas.push(`${n}: no pasó a Reuniones`);
+    // v258: hacia Inicio, la copia lleva su título arriba (antes salía sin él y al soltar todo bajaba).
+    await ev(`document.querySelector('[data-tab="c"]').click(); true`); await pausa(900);
+    await deslizar(n, 60, 260, { soltar: false });
+    const ti = await ev(`(() => { const p = document.querySelector('.swpane'), t = p && p.querySelector('.top'); return t ? getComputedStyle(t).display + ' ' + Math.round(t.getBoundingClientRect().height) : 'sin copia'; })()`);
+    if (!/^flex [1-9]/.test(ti)) fallas.push(`${n}: la copia de Inicio no muestra el título (${ti})`);
+    await toque('touchEnd'); await pausa(900); if (await ev('document.body.dataset.screen') !== 'inicio') fallas.push(`${n}: no pasó a Inicio`);
+    await ev(`document.querySelector('[data-tab="r"]').click(); true`); await pausa(900);
     // Inicio: el título (fuera de #app) se mueve con su pantalla.
     await ev(`document.querySelector('[data-tab="inicio"]').click(); true`); await pausa(900);
     const i0 = await ev(titulo); const mi = await deslizar(n, W - 60, W - 200, { soltar: false });

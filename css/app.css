@@ -1158,7 +1158,10 @@ body[data-screen="cargar"] #app > .title { padding-right: 104px; }
 .swin { position: absolute; inset: 0; overflow: hidden; display: flex; flex-direction: column; padding-bottom: calc(54px + env(safe-area-inset-bottom)); box-sizing: border-box; }
 .swin > * { flex: none; }
 .swin > main { flex: 1 0 auto; }
-.swpane .top { display: flex; }
+.swpane .top.top { display: flex; }   /* v258: .top.top gana a "body:not([data-screen=inicio]) .top { display: none }" (si no, la copia de Inicio salía sin título) */
 .swpane[data-s="ajustes"] .cfg { display: none; }
 .swpane[data-s="ajustes"] main > section { border-top: 1px solid var(--line); padding-top: 20px; margin-top: 22px; }
 .swpane .status { display: flex; position: sticky; bottom: calc(54px + env(safe-area-inset-bottom)); z-index: 19; background: var(--bg); padding-bottom: 10px; box-shadow: 0 50svh 0 50svh var(--bg); clip-path: inset(-1px -50vw -100svh -50vw); }
+/* v258: filas de Canciones que se agregan debajo de lo que se ve (js/app.js songList, "mas"): el navegador no las maqueta
+   ni las pinta hasta que se acercan; la altura estimada se reemplaza por la real al verlas (auto). */
+#res > li.cv { content-visibility: auto; contain-intrinsic-size: auto 58px; }

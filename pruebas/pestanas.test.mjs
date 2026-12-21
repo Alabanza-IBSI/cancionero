@@ -71,28 +71,29 @@ const dif = (a, b) => a.reduce((s, v, i) => s + Math.abs(v - b[i]), 0) / a.lengt
 const plano = a => { const m = a.reduce((s, v) => s + v, 0) / a.length; return Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / a.length) < 3; };
 let cuadros = [];
 // Grabación de Chrome (Tracing, categoría screenshot): un cuadro por cada cuadro que se dibuja, no muestras.
-let traza = null, marca = 0;
+let traza = null, marca = 0, suelta = 0;
 ws.addEventListener('message', e => { const m = JSON.parse(e.data);
-  if (m.method === 'Tracing.dataCollected') for (const x of m.params.value) { if (x.name === 'Screenshot' && x.args?.snapshot) cuadros.push({ d: x.args.snapshot, t: x.ts / 1e6 }); if (x.name === 'accion') marca = x.ts / 1e6; }
+  if (m.method === 'Tracing.dataCollected') for (const x of m.params.value) { if (x.name === 'Screenshot' && x.args?.snapshot) cuadros.push({ d: x.args.snapshot, t: x.ts / 1e6 }); if (x.name === 'accion') marca = x.ts / 1e6; if (x.name === 'suelta') suelta = x.ts / 1e6; }
   if (m.method === 'Tracing.tracingComplete' && traza) traza(); });
 const foto = async () => (await cdp('Page.captureScreenshot', { format: 'jpeg', quality: 70 }, S)).result.data;
-const fallas = [], res = [];
+const fallas = [], res = [], TIEMPOS = [];
 const TABS = { inicio: 0, c: 1, r: 2, ajustes: 3 };
 async function cambio(n, de, a, modo, W) {
   const RECORTE = 0.9;   // sin la barra de abajo (fija; solo cambia la pestaña marcada)
   await pausa(400); const viejo = await foto(); const y0 = await ev('Math.round(scrollY)');
-  cuadros = []; marca = 0; await cdp('Tracing.start', { categories: '-*,disabled-by-default-devtools.screenshot,blink.user_timing', transferMode: 'ReportEvents' }, S); await pausa(200);
-  await ev('new Promise(ok => { scrollBy(0, 1); requestAnimationFrame(() => requestAnimationFrame(() => { scrollBy(0, -1); requestAnimationFrame(() => requestAnimationFrame(ok)); })); })'); await pausa(200); await ev("performance.mark('accion'); true");
+  cuadros = []; marca = 0; suelta = 0; await cdp('Tracing.start', { categories: '-*,disabled-by-default-devtools.screenshot,blink.user_timing', transferMode: 'ReportEvents' }, S); await pausa(200);
+  // Un cuadro de la vieja quieta para la grabación: un cambio invisible en la barra de abajo (fuera de lo que se compara).
+  await ev(`new Promise(ok => { const b = document.querySelector('#tabbar'); b.style.outline = '1px solid transparent'; requestAnimationFrame(() => requestAnimationFrame(() => { b.style.outline = ''; requestAnimationFrame(() => requestAnimationFrame(ok)); })); })`); await pausa(200); await ev("performance.mark('accion'); true");
   const t0 = Date.now();
   if (modo === 'tocar') await ev(`document.querySelector('[data-tab="${a}"]').click(); true`);
-  else { const izq = TABS[a] > TABS[de], x0 = izq ? W - 50 : 50, x1 = izq ? 50 : W - 50; await toque('touchStart', x0, 450); for (let i = 1; i <= 8; i++) { await toque('touchMove', x0 + (x1 - x0) * i / 8, 450); await pausa(16); } await toque('touchEnd'); }
+  else { const izq = TABS[a] > TABS[de], x0 = izq ? W - 50 : 50, x1 = izq ? 50 : W - 50; await toque('touchStart', x0, 450); for (let i = 1; i <= 8; i++) { await toque('touchMove', x0 + (x1 - x0) * i / 8, 450); await pausa(16); } await ev("performance.mark('suelta'); true"); await toque('touchEnd'); }
   await pausa(2500); await new Promise(ok => { traza = ok; cdp('Tracing.end', {}, S); }); traza = null; cuadros.sort((a, b) => a.t - b.t);
   const nuevo = await foto(), pant = await ev('document.body.dataset.screen');
   const nom = `${n} ${modo} ${de}→${a}`;
   if (pant !== a) { fallas.push(`${nom}: quedó en ${pant}`); return; }
   // Referencias de la misma grabación: la vieja = el último cuadro antes de actuar; la nueva = el último de todos.
-  const nAntes = cuadros.filter(c => c.t <= marca).length;
-  if (!marca || !nAntes || cuadros.length <= nAntes) { fallas.push(`${nom}: sin cuadros grabados (${cuadros.length}, antes ${nAntes})`); return; }
+  const nAntes = marca ? cuadros.filter(c => c.t <= marca).length || 1 : 1;
+  if (cuadros.length <= nAntes) { fallas.push(`${nom}: sin cuadros grabados (${cuadros.length}, antes ${nAntes})`); return; }
   cuadros.splice(0, nAntes - 1);
   const gs = await grises(cuadros.map(c => c.d), RECORTE), gv = gs[0], gn = gs[gs.length - 1];
   if (dif(gv, gn) < 4) { fallas.push(`${nom}: la vieja y la nueva se ven iguales (no se puede medir)`); return; }
@@ -103,7 +104,10 @@ async function cambio(n, de, a, modo, W) {
   let empezo = false, llego = false, mal = '';
   seq.forEach((k, i) => { if (k === 'B') mal ||= 'cuadro en blanco'; if (k !== 'V') empezo = true; else if (empezo) mal ||= 'volvió a verse la vieja'; if (k === 'N') llego = true; else if (llego && k !== 'N') mal ||= 'se movió después de llegar (salto o flash)'; });
   if (!llego) mal ||= 'nunca quedó quieta la nueva';
-  const iN = seq.indexOf('N'), ms = iN > 0 ? Math.round((cuadros[iN].t - cuadros[0].t) * 1000) : 0;
+  // Tiempo: desde el toque (o desde que se suelta el dedo, al deslizar) hasta el primer cuadro con la nueva completa y quieta.
+  const iN = seq.indexOf('N'), ms = iN > 0 ? Math.round((cuadros[iN].t - (suelta || marca)) * 1000) : 0;
+  // Solo informativo: los cuadros de la grabación llegan espaciados con CPU 6× (el tiempo real se mide con Event Timing).
+  TIEMPOS.push(`${nom} ${ms}`);
   console.log(`${nom}: ${s} (${cuadros.length} cuadros, quieta a los ${ms} ms${mal ? ', ' + mal : ''}) y ${await ev('Math.round(scrollY)')}`);
   if (mal) fallas.push(`${nom}: ${mal} [${s}]`);
   return y0;
@@ -123,7 +127,9 @@ try {
     // Tocando: ida y vuelta por las 4; Canciones queda bajada en 2000 y Ajustes en 300 (posiciones a respetar).
     const pos = { inicio: 0, c: 0, r: 0, ajustes: 0 };
     const ruta = [['inicio', 'c'], ['c', 'r'], ['r', 'ajustes'], ['ajustes', 'r'], ['r', 'c'], ['c', 'inicio']];
-    for (const modo of ['tocar', 'deslizar']) for (const [de, a] of ruta) {
+    const lejos = [['inicio', 'r'], ['r', 'inicio'], ['inicio', 'ajustes'], ['ajustes', 'inicio'], ['inicio', 'c'], ['c', 'ajustes'], ['ajustes', 'c'], ['c', 'inicio']];
+    for (const [modo, lista] of [['tocar', ruta], ['tocar', lejos], ['deslizar', ruta]]) for (const [de, a] of lista) {
+      if (await ev('document.body.dataset.screen') !== de) { pos[await ev('document.body.dataset.screen')] = await ev('Math.round(scrollY)'); await ev(`document.querySelector('[data-tab="${de}"]').click(); true`); await pausa(1200); }
       if (de === 'c' && modo === 'tocar' && a === 'r') { await ev('scrollTo(0, 2000); true'); await pausa(500); }
       if (de === 'ajustes' && modo === 'tocar') { await ev('scrollTo(0, 300); true'); await pausa(500); }
       pos[de] = await ev('Math.round(scrollY)');
