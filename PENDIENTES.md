@@ -113,6 +113,16 @@ Estado al 08-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibs
 Antes de empezar: leer `referencia/SPEC.md` §0 (Registro de decisiones).
 
 ## 1. En curso / sin terminar (estado real)
+
+### v245–v264 (18 al 21-12): lo que queda
+- **Probar en el celular (Lautaro):** v264 Directores (borrar Test, Test2 y Prueba; Test2 con su fila del Registro); v263 encabezado intérprete · BPM; v262 posición al deslizar entre pestañas; v260 notificaciones de Revisiones juntas en una; v256–v258 pestañas y deslizar.
+- **Medidor temporal (v253/v259/v262):** sacarlo (`js/medidor.js` y sus llamadas) cuando confirmemos que la posición al deslizar anda bien; el arreglo de v262 es preventivo, la causa no se reprodujo en emulación.
+- **Velocidad al guardar:** ✎ sin relecturas; aprobar y Word: lo no esencial después de responder; el aviso de Revisiones fuera del candado.
+- **Historial:** la etiqueta "word" en castellano; "Lo unico que quiero [G]" duplicado en "Planilla para revisar"; la etiqueta del motor en `js/config.js` desfasada.
+- **Reimportar los Word (subir IMPORT_V)** para el anclaje de acordes de abajo (v250); después revisar El victorioso y Santo.
+- **Canciones para corregir a mano:** Autoridad, Glorioso Día, Los de nuestro lado, Quiero quemar; "Lo unico que quiero [G]" sin tilde (nombre e intérprete).
+- **9 Word sin fila en la planilla.**
+- **Al pasar a estable: subir motor y app juntos** (el motor estable no devuelve la fecha del Word, que la app usa desde v248 para confirmar "Guardado").
 - **Candado del motor (motor @54, 30-11)** — Hecho: con `SOLO_PRUEBA = true` (`motor/Config.js`) el motor solo atiende iglesias con `prueba: true` y nunca la carpeta de IBSI; si no, responde "Este motor es solo de prueba" (código `solo-prueba`). Probado: PRUEBA responde info y canciones; la regla, simulada con iglesias sin `prueba`, con `prueba: false` y con la carpeta de IBSI: las tres rechazadas. El motor estable (@2) no cambia. **Al pasar a estable:** poner `SOLO_PRUEBA = false` en el despliegue estable, con aprobación.
 - **Reuniones duplicadas al crear (v90, 30-11)** — Hecho y confirmado por Lautaro en el celular. **Falta (Lautaro):** borrar a mano las reuniones duplicadas de PRUEBA cuando ya no sirvan.
 - **Nombre de la iglesia (v88, 30-11)** — Hecho: sin "IBSI MAS" fijo; el encabezado muestra el nombre guardado al instante y el del motor en paralelo. Probado en local con PRUEBA (solo leyendo) y en demo.
