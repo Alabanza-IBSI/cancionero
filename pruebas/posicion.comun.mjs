@@ -88,10 +88,15 @@ try {
       const dedo = lleno && p === 'c' && otra === 'inicio' && como === 'tocar';   // el caso del video, con el dedo (impulso incluido)
       await tab(p);
       for (let k = 0; k < (dedo ? 3 : 1); k++) {
-        if (dedo) { await pausa(700); await fling(450, 6); } else { await ev('scrollTo(0, 1200); true'); await pausa(300); } const y1 = await y();
+        // v267: con el dedo, 4 deslizamientos: la lista todavía se mueve cuando se toca la pestaña (Chrome no manda el click).
+        // Se compara con donde quedó al tocar (el toque la frena), y tiene que haber cambiado de pantalla.
+        if (dedo) { await pausa(700); await fling(450, 4); } else { await ev('scrollTo(0, 1200); true'); await pausa(300); } let y1 = await y();
         if (y1 < 300) { fallas.push(`${n} ${p}: no bajó (${y1})`); break; }
-        await ir(otra, como); await ir(p, como); const y2 = await y();
-        if (Math.abs(y2 - y1) > 3) fallas.push(`${n} ${como} ${p} vía ${otra} (${k + 1}): bajado en ${y1}, volvió a ${y2}`);
+        await ev(`window.__ysal = null; window.__ys || (window.__ys = addEventListener('pointerup', e => { if (e.target.closest('#tabbar')) window.__ysal ??= Math.round(scrollY); }, true) || 1); true`);
+        await ir(otra, como); const llego = await ev('document.body.dataset.screen'); if (dedo) y1 = await ev('window.__ysal') ?? y1;
+        if (llego !== PANT[otra]) fallas.push(`${n} ${como} ${p} → ${otra} (${k + 1}): no cambió de pantalla (sigue en ${llego})`);
+        await ir(p, como); const y2 = await y();
+        if (Math.abs(y2 - y1) > 3) fallas.push(`${n} ${como} ${p} vía ${otra} (${k + 1}): dejada en ${y1}, volvió a ${y2}`);
         if (dedo) await fling(-450, 14); else { await ev('scrollTo(0, 0); true'); await pausa(300); } const y3 = await y();
         if (y3 !== 0) { fallas.push(`${n} ${p}: no subió a 0 (${y3})`); break; }
         await ir(otra, como); await ir(p, como); const y4 = await y();

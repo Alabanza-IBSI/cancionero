@@ -568,6 +568,17 @@ document.addEventListener('click', e => {
   if (a.closest('#tabbar') && a.getAttribute('href') === location.hash) { if (scrollY > 0) scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' }); return; }
   a.hasAttribute('data-back') ? atras() : go(a.getAttribute('href'));
 });
+// v267 (SPEC §0 "Tocar una pestaña con la lista moviéndose"): si la lista todavía se desliza, Chrome usa el toque para
+// frenarla y no manda el click: la pantalla no cambiaba y el toque siguiente, sobre la pestaña activa, subía la lista.
+// Toque corto sobre OTRA pestaña: se navega al levantar el dedo si el click no llegó. La activa sigue solo con click (frenar no la sube).
+{ let pd = null;
+  const barra = document.getElementById('tabbar');
+  barra?.addEventListener('pointerdown', e => { const a = e.target.closest('a[href^="#/"]'); pd = a && e.pointerType !== 'mouse' ? { a, x: e.clientX, y: e.clientY } : null; });
+  barra?.addEventListener('pointerup', e => { const p = pd; pd = null; const a = e.target.closest('a[href^="#/"]');
+    if (!p || a !== p.a || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10 || a.getAttribute('href') === location.hash) return;
+    const h = a.getAttribute('href'), hecho = ev => { clearTimeout(t); removeEventListener('click', hecho, true); if (ev && ev.target.closest && ev.target.closest('#tabbar a') === a) return; if (location.hash !== h) go(h); };
+    addEventListener('click', hecho, true); const t = setTimeout(hecho, 60); });
+  barra?.addEventListener('pointercancel', () => { pd = null; }); }
 
 // ---------- Movimiento entre pantallas (SPEC §10; v78 29-11-2026, v79 30-11-2026) ----------
 // Abrir un elemento (canción de la lista, canción de la reunión): la pantalla nueva crece desde lo
@@ -2996,10 +3007,10 @@ function settings() {
     <section class="adm" id="nts"><div id="nt"></div></section>
     <section class="adm"><h3>Pantalla</h3><p class="hint">Solo en este dispositivo.</p>
       ${'wakeLock' in navigator ? `<label class="fila-aj"><input type="checkbox" role="switch" id="encendida" aria-labelledby="encendida-t" aria-describedby="encendida-d"${P.encendida ? ' checked' : ''}><span><b id="encendida-t">Pantalla siempre encendida</b><small id="encendida-d">Mientras la app esté abierta, el teléfono no se apaga solo.</small></span></label>` : ''}
-      <div class="seg" role="radiogroup" aria-label="Modo de pantalla">${[['', 'Automático'], ['light', 'Claro'], ['dark', 'Oscuro']].map(([v, t]) =>
+      <p class="aj-t" id="modot">Modo</p><div class="seg" role="radiogroup" aria-labelledby="modot">${[['', 'Automático'], ['light', 'Claro'], ['dark', 'Oscuro']].map(([v, t]) =>
         `<button type="button" role="radio" data-tema="${v}" aria-checked="${(P.tema || '') === v}">${t}</button>`).join('')}</div>
-      ${Object.keys(TEMAS).length ? `<h3>Tema</h3><p class="hint">Al tocar otro, se ve antes de aplicarlo.</p>
-      <div class="seg" role="radiogroup" aria-label="Tema">${[['', 'Zafiro'], ...Object.entries(TEMAS).map(([v, x]) => [v, x.nombre])].map(([v, t]) =>
+      ${Object.keys(TEMAS).length ? `<p class="aj-t" id="temat">Tema</p><p class="hint">Al tocar otro, se ve antes de aplicarlo.</p>
+      <div class="seg" role="radiogroup" aria-labelledby="temat">${[['', 'Zafiro'], ...Object.entries(TEMAS).map(([v, x]) => [v, x.nombre])].map(([v, t]) =>
         `<button type="button" role="radio" data-estilo="${v}" aria-checked="${(TEMAS[P.estilo] ? P.estilo : '') === v}">${esc(t)}</button>`).join('')}</div>` : ''}</section>
     <section class="adm" id="mcsec" hidden><h3>Mis canciones</h3><div id="mcbox"></div></section>
     <section class="adm"><h3 id="admt">${esAdmin() ? 'Administración' : 'Cuenta'}</h3><div id="adm"></div></section>

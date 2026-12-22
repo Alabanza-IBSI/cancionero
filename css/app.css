@@ -1245,3 +1245,7 @@ body[data-screen="ajustes"] #app > section, .swpane[data-s="ajustes"] main > sec
 :is(.row b, .ctan b, .bndh b, .medsel li b, .cgph b, .edn) { font-weight: var(--w-fila); }
 :is(.form label, .edr label, .acn, .pfn, .instt) { font-size: var(--t-ayuda); }
 .mesc { margin: var(--s-2) 0 0; }
+/* v267: título de un ajuste con selector (Ajustes → Pantalla: "Modo", "Tema"): nivel fila, pegado a su selector. */
+.aj-t { font-size: var(--t-fila); font-weight: var(--w-fila); line-height: 1.3; }
+.adm > .aj-t + .seg { margin-top: calc(var(--r-etiqueta) - var(--r-grupo)); }
+.adm > .aj-t + .hint + .seg { margin-top: calc(var(--s-3) - var(--r-grupo)); }
