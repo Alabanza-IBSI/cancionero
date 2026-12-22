@@ -5,7 +5,7 @@
 // La reunión es de ejemplo, con canciones reales; no existe en ningún lado.
 // Los id empiezan con "vista-" para no mezclarse nunca con los de la lista.
 export const VISTA_CANCIONES = [
-  { id: 'vista-tu-amor-por-mi', titulo: 'Tu amor por mi', interprete: 'Marcos Witt', tono: 'B', tonoOriginal: 'D', metaVista: 'Tono original D', lineas: [
+  { id: 'vista-tu-amor-por-mi', titulo: 'Tu amor por mi', interprete: 'Marcos Witt', tono: 'B', tonoOriginal: 'D', lineas: [
     { t: 'blank' }, { t: 'sec', v: 'Estrofa', tono: 'B' }, { t: 'blank' },
     { t: 'pair', segs: [['B', 'Tu amor  '], ['F#/B', 'por '], ['F#/Eb', '  mi,'], ['F#/G#', ' es más dulce que la miel.'], ['F#/Eb', '']] },
     { t: 'pair', segs: [['', 'Y tu mi'], ['G#m/E', 'seri'], ['B/Eb', 'cordia es nue'], ['E/C#', 'va ca'], ['Bsus/F#', 'da día.'], ['F#', '']] },

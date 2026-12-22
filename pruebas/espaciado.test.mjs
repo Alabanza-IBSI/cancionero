@@ -82,6 +82,12 @@ try {
       if (n === 'editar-reunion') { await ev(`document.querySelector('#ed').click(), true`); await hasta(`!!document.querySelector('li.ed')`, 10000); await pausa(400); }
       ok(await ev(`document.documentElement.scrollWidth <= innerWidth`), `${tag} ${n}: la página se ensancha`);
       await captura(`${n}-${tag}`);
+      if (n === 'reunion') {   // v266: Modo, Imprimir, Editar y Borrar en un solo renglón
+        const r = await ev(`(() => { const b = [...document.querySelectorAll('.ctl:has(#sm2) > button')]; return { tops: [...new Set(b.map(x => Math.round(x.getBoundingClientRect().top)))].length,
+          anchos: b.map(x => x.id + ':' + Math.round(x.getBoundingClientRect().width)).join(' '), fila: Math.round(document.querySelector('.ctl:has(#sm2)').getBoundingClientRect().width) }; })()`);
+        console.log(tag, 'reunión', JSON.stringify(r));
+        ok(r.tops === 1, `${tag}: los botones de la reunión no entran en un renglón (${r.anchos}; fila ${r.fila})`);
+      }
       if (n === 'hoja') hojas[tag] = await ev(`(() => { const l = document.querySelector('.lines'); if (!l) return null;
         return { texto: l.innerText, alto: Math.round(l.getBoundingClientRect().height), renglones: [...l.querySelectorAll('div')].slice(0, 400).map(d => Math.round(d.getBoundingClientRect().height * 10) / 10) }; })()`);
       if (n === 'ajustes') {

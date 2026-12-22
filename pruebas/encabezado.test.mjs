@@ -1,6 +1,8 @@
-// v263: en la pantalla de la canción, debajo del título va intérprete · BPM en UN solo renglón (sin el tono: ya lo dice el
-// cuadro de la derecha). El BPM nunca baja solo; si no entra, el intérprete se acorta con "…". El cuadro del tono no se
-// corre y la página no se ensancha. 360/375/412 px, claro y oscuro. Correr: node pruebas/encabezado.test.mjs
+// v263/v266 (SPEC §0 "Encabezado de la canción"): en la ficha y en la hoja de la canción, debajo del título va
+// intérprete · BPM en UN solo renglón; el tono (ni el original) nunca va en el texto: lo dice el cuadro de la derecha.
+// "▶ Escuchar" SIEMPRE en su propio renglón, abajo. El BPM nunca baja solo; si no entra, el intérprete se acorta con "…".
+// El cuadro del tono no se corre y la página no se ensancha. 360/375/412/1280 px, claro y oscuro.
+// Correr: node pruebas/encabezado.test.mjs
 import { createServer } from 'node:http';
 import { readFile, mkdtemp, rm } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
@@ -36,7 +38,7 @@ const hasta = async (expr, ms = 8000) => { for (const t0 = Date.now(); Date.now(
 
 const base = Object.values(JSON.parse(await readFile(join(RAIZ, 'pruebas/canciones-prueba.json'), 'utf8')));
 const SONGS = Array.from({ length: 300 }, (_, i) => ({ ...base[i % base.length], id: 'c' + i, titulo: 'Canción ' + String(i).padStart(2, '0') }));
-Object.assign(SONGS[0], { titulo: 'Autoridad', interprete: 'Elevation Worship', tono: 'C', bpm: 72, link: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' });
+Object.assign(SONGS[0], { titulo: 'Autoridad', interprete: 'Elevation Worship', tono: 'C', bpm: 72, tonoOriginal: 'D', link: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' });
 Object.assign(SONGS[1], { titulo: 'Larga', interprete: 'Hillsong Young & Free con Elevation Worship y Maverick City Music', tono: 'Bb', bpm: 140, link: '' });
 const item = i => ({ id: 'c' + (i % 300), tono: 'G', quien: 'Ana' });
 const REUS = [{ id: 'rl', nombre: 'Domingo largo', fecha: '2027-01-03', director: 'Ana', canciones: Array.from({ length: 30 }, (_, i) => item(i)) },
@@ -63,26 +65,32 @@ const fallas = [];
 try {
   await cdp('Page.navigate', { url: URL0 }, S); await hasta('!!document.body');
   await abrir('#/inicio'); await hasta(`document.body.dataset.screen === 'inicio' && !document.querySelector('.esq')`, 20000);
-  for (const [w, osc] of [[375, false], [412, true], [360, false]]) {
+  for (const [w, osc] of [[375, false], [375, true], [412, false], [412, true], [360, false], [1280, false]]) {
     await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: 800, deviceScaleFactor: 2, mobile: true }, S);
     await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: osc ? 'dark' : 'light' }] }, S);
-    for (const id of ['c0', 'c1']) {
-      await abrir('#/cancion/' + id); await hasta(`!!document.querySelector('.songhead .mrow')`, 15000); await pausa(300);
+    for (const ruta of ['c0', 'c1', 'c0/m', 'c1/m']) { const id = ruta.split('/')[0];
+      await abrir('#/cancion/' + ruta); await hasta(`!!document.querySelector('.songhead .mrow')`, 15000); await pausa(300);
       const r = await ev(`(() => { const row = document.querySelector('.songhead .mrow'), mt = row.querySelector('.mt'), mi = row.querySelector('.mi'), lh = parseFloat(getComputedStyle(row).lineHeight) || 20;
         const k = document.querySelector('.songhead > :last-child').getBoundingClientRect(), a = mt.getBoundingClientRect(), b = row.getBoundingClientRect();
         return { alto: row.getBoundingClientRect().height, lh, texto: row.textContent, mtEntero: a.right <= b.right + 0.5 && mt.scrollWidth <= Math.ceil(a.width) + 1,
-          acortado: mi ? mi.scrollWidth > mi.clientWidth : false, tono: k.right <= innerWidth + 0.5, ancho: document.documentElement.scrollWidth <= innerWidth }; })()`);
-      const n = `${w} ${osc ? 'oscuro' : 'claro'} ${id}`;
+          acortado: mi ? mi.scrollWidth > mi.clientWidth : false, tono: k.right <= innerWidth + 0.5, ancho: document.documentElement.scrollWidth <= innerWidth,
+          textoCab: document.querySelector('.songhead > div').textContent,
+          esc: (() => { const e = document.querySelector('.songhead .escuchar'); if (!e) return null; const q = e.getBoundingClientRect();
+            return { debajo: q.top >= b.bottom - 0.5, solo: !!e.closest('.mesc') && !e.closest('.meta') }; })() }; })()`);
+      const n = `${w} ${osc ? 'oscuro' : 'claro'} ${ruta}`;
+      if (id === 'c0' && !r.esc) fallas.push(`${n}: falta ▶ Escuchar`);
+      if (r.esc && !(r.esc.debajo && r.esc.solo)) fallas.push(`${n}: ▶ Escuchar no está en su propio renglón, abajo del intérprete`);
+      if (/Tono|\bD\b/.test(r.textoCab)) fallas.push(`${n}: el tono aparece en el texto del encabezado: ${r.textoCab}`);
       if (r.alto > r.lh * 1.5) fallas.push(`${n}: el renglón ocupa ${r.alto} px (más de un renglón): ${r.texto}`);
       if (!r.mtEntero) fallas.push(`${n}: el tono y el BPM no se ven enteros`);
       if (!/BPM$/.test(r.texto.trim())) fallas.push(`${n}: el renglón no termina en BPM: ${r.texto}`);
       if (!r.tono || !r.ancho) fallas.push(`${n}: el tono de la derecha se corre o la página se ensancha`);
       if (/Tono/.test(r.texto)) fallas.push(`${n}: el renglón repite el tono: ${r.texto}`);
       if (id === 'c0' && r.texto.replace(/\s+/g, ' ').trim() !== 'Elevation Worship · 72 BPM') fallas.push(`${n}: dice "${r.texto}"`);
-      if (id === 'c1' && !r.acortado) fallas.push(`${n}: el intérprete largo no se acortó`);
+      if (id === 'c1' && w < 800 && !r.acortado) fallas.push(`${n}: el intérprete largo no se acortó`);
     }
   }
 } finally { ch.kill(); srv.close(); await pausa(300); await rm(perfil, { recursive: true, force: true }).catch(() => {}); }
 if (fallas.length) { console.log('encabezado: FALLA', fallas); process.exit(1); }
-console.log('encabezado: ok (intérprete · BPM en un renglón, sin repetir el tono; intérprete largo con "…"; 360/375/412, claro/oscuro)');
+console.log('encabezado: ok (ficha y hoja: intérprete · BPM en un renglón, sin tono en el texto, ▶ Escuchar abajo; intérprete largo con "…"; 360/375/412/1280, claro/oscuro)');
 process.exit(0);

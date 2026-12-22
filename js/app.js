@@ -139,8 +139,6 @@ function armarGrupos() {
       ids.forEach(id => { const x = songBy(id); if (x && !x[c]) { x[c] = de[c]; if ((c === 'link' || c === 'spotify') && de.linkDe && de.linkDe[c]) x.linkDe = { ...(x.linkDe || {}), [c]: de.linkDe[c] }; } });
     }); });
 }
-// Etiqueta del tono en el encabezado (mismas reglas que la agrupación): "Tono original X" (del intérprete),
-// si no "Tono habitual X" (el que más se repite en el Registro; empate: el más reciente), si no "Tono registrado X" (el del Word).
 // "▶ Escuchar" (v92; Spotify v93): links de la columna Link de la planilla (el motor manda solo los válidos y los vuelve
 // a validar acá). Con uno solo, el botón lo abre directo; con YouTube y Spotify, abre una hoja para elegir. Siempre afuera
 // (app de YouTube / Spotify en el celular, pestaña nueva en la compu).
@@ -291,16 +289,12 @@ document.addEventListener('click', e => {
   w.querySelector('.vars a').focus({ preventScroll: true });
   abrirHoja(w);
 });
-// v263: el renglón de abajo del título, en UNO solo: intérprete · lo demás (tono, BPM). Si no entra, se acorta el
-// intérprete con "…"; lo demás queda entero. En la pantalla de la canción no va el tono: ya lo dice el cuadro de la derecha.
+// v266 (SPEC §0 "Encabezado de la canción"): debajo del título, intérprete · BPM en UN renglón (si no entra, se acorta el
+// intérprete con "…"; el BPM queda entero). El tono nunca va en el texto: lo dice el cuadro de la derecha. "▶ Escuchar"
+// siempre en su propio renglón, abajo, en la ficha y en la hoja, en cualquier ancho.
+const lineaEscuchar = s => { const e = escuchar(s); return e ? `<p class="mesc">${e.trim()}</p>` : ''; };
 const renglonMeta = (s, tono) => { const t = [tono, s.bpm && !s.medley ? esc(s.bpm) + ' BPM' : ''].filter(Boolean).join(' · '), i = esc(interp(s));
   return `<span class="mrow">${i ? `<span class="mi">${i}</span>` : ''}${t ? `<span class="mt">${i ? '&nbsp;· ' : ''}${t}</span>` : ''}</span>`; };
-function tonoMeta(s) {
-  if (s.metaVista) return esc(s.metaVista);     // canción fija de la vista previa: lo mismo que se ve en la lista
-  if (s.tonoOriginal) return 'Tono original ' + esc(s.tonoOriginal);
-  const T = tonoHabitual(s);
-  return T ? 'Tono habitual ' + esc(T) : 'Tono registrado ' + esc(s.tono);
-}
 // Búsqueda sobre todos los Word; cada grupo aparece una sola vez, con su Word representativo.
 // Un título con varias versiones (SPEC §0, 29-11-2026): una fila por versión, una abajo de la otra, en orden alfabético
 // de intérprete; debajo del título, el intérprete y la variante con nombre. Tocar la fila abre esa versión directo.
@@ -996,7 +990,7 @@ function inicio() {
 // el buscador y "+ Cargar canción".
 // v130: centrada y justo abajo del buscador (que queda fijo arriba al bajar); puede tapar una canción.
 const verArriba = () => { const b = $('#arriba'); if (!b) return; b.hidden = scrollY < 400;
-  const sb = $('.searchbox'); if (!b.hidden && sb) b.style.top = Math.max(8, Math.round(sb.getBoundingClientRect().bottom) + 8) + 'px'; };
+  const sb = $('.searchbox'); if (!b.hidden && sb) b.style.top = Math.max(esp(2), Math.round(sb.getBoundingClientRect().bottom) + esp(2)) + 'px'; };
 addEventListener('scroll', verArriba, { passive: true });
 const verVolver = () => { const b = $('#volverf'); if (b) b.hidden = scrollY < 250; };
 addEventListener('scroll', verVolver, { passive: true });
@@ -1046,7 +1040,7 @@ function pickMode(s) {
        <div class="hist-row"><span>Tono última vez</span><b class="kc">${esc(last.t)}</b></div>` : ''}
        ${names.length ? `<div class="hist-row pp"><label><span>Tono por persona</span> <select id="pp"><option value="">Elegir…</option>${names.map(p => `<option>${esc(p)}</option>`).join('')}</select></label><span id="ppo" aria-live="polite"></span></div>` : ''}</div>`;
   app.innerHTML = `${back()}
-  <header class="songhead"><div><h2 class="title">${esc(s.titulo)}</h2><p class="meta">${renglonMeta(s, '')}${escuchar(s)}</p>${s.estado === 'nueva' ? `<p class="meta nueva-m"><span class="nueva">Nueva · sin revisar</span>${s.sinAcordes ? ' Sin acordes todavía.' : ''}</p>` : ''}</div>${stamp(escrito(s, shOrig(s) ? keyAt(s, shOrig(s)) : s.tono), shOrig(s) ? (s.tonoOriginal ? 'Tono original' : 'Tono habitual') : !REP[s.id] ? (s.tonoOriginal && s.tono === String(s.tonoOriginal).split(/\s*[-→]\s*/)[0] ? 'Tono original' : 'Tono') : REP[s.id].regla === 1 ? 'Tono original' : REP[s.id].regla === 2 ? 'Tono más usado' : 'Tono original no registrado')}</header>
+  <header class="songhead"><div><h2 class="title">${esc(s.titulo)}</h2><p class="meta">${renglonMeta(s, '')}</p>${lineaEscuchar(s)}${s.estado === 'nueva' ? `<p class="meta nueva-m"><span class="nueva">Nueva · sin revisar</span>${s.sinAcordes ? ' Sin acordes todavía.' : ''}</p>` : ''}</div>${stamp(escrito(s, shOrig(s) ? keyAt(s, shOrig(s)) : s.tono), shOrig(s) ? (s.tonoOriginal ? 'Tono original' : 'Tono habitual') : !REP[s.id] ? (s.tonoOriginal && s.tono === String(s.tonoOriginal).split(/\s*[-→]\s*/)[0] ? 'Tono original' : 'Tono') : REP[s.id].regla === 1 ? 'Tono original' : REP[s.id].regla === 2 ? 'Tono más usado' : 'Tono original no registrado')}</header>
   <p class="ask">¿Cómo la vas a usar?</p>${modeChooser()}${hist}${fichaDatos(s)}${zonaBorrar(s)}`;
   activarBorrar(s);
   $$('[data-mode]').forEach(b => b.onclick = () => go(`#/cancion/${s.id}/${b.dataset.mode}`));
@@ -1429,9 +1423,9 @@ function hojaHTML(v, atras = back()) {
   const fin = '<div class="sheetend"><button type="button" id="pr">Imprimir o guardar PDF</button></div>';
   // Recuadro del tono en una reunión: "Reunión" si está en el tono del director; si se transportó, botón "↺ Volver a X".
   const shReu = c ? shiftTo(s, c.tono) : 0, enReu = !!c && shift === shReu, kReu = c ? showKey(c.tono, P.not) : '';
-  // Encabezado: intérprete · tono original (y BPM) en un renglón; "Dirige X" abajo, solo si hay director.
-  const meta = renglonMeta(s, s.medley ? 'Medley' : tonoMeta(s)) + escuchar(s)
-    + (ctx && ctx.quien ? `</p><p class="meta"><b>Dirige ${esc(ctx.quien)}</b>` : '');
+  // Encabezado: intérprete · BPM en un renglón (sin tono: lo dice el cuadro); ▶ Escuchar abajo; "Dirige X" abajo, solo si hay director.
+  const meta = renglonMeta(s, s.medley ? 'Medley' : '') + '</p>' + lineaEscuchar(s)
+    + (ctx && ctx.quien ? `<p class="meta"><b>Dirige ${esc(ctx.quien)}</b>` : '<p hidden>');
   // v136 (Lautaro): al bajar en la canción, la flecha de volver queda flotando arriba (sin subir hasta el tope).
   const flot = atras ? atras.replace('class="back"', 'class="back flot" id="volverf" hidden') : '';
   const html = `${atras}${flot}
@@ -1988,6 +1982,26 @@ function bandaVista(r) {
   return `<div class="bandav">${voces.length ? `<p><b>Voces</b><span>${voces.map(p => `<span class="bvi">${esc(p.n)}</span>`).join('')}</span></p>` : ''}
     ${inst.length ? `<p><b>Instrumentos</b><span>${inst.map(p => `<span class="bvi">${esc(p.n)}${sinVoz(p).length ? ' · ' + esc(sinVoz(p).join(', ')) : ''}</span>`).join('')}</span></p>` : ''}</div>`;
 }
+// Menús chicos (repeticiones y ⋯ de una parte, ⋯ de la reunión): flotan junto al botón; se cierran al tocar afuera, con Escape o al desplazar.
+// v266: los espacios que calcula el JS salen de la misma escala del CSS (--s-1 4 px, --s-2 8 px…).
+// Se lee una sola vez por paso (la escala no cambia con el tema): sin getComputedStyle en cada desplazamiento.
+const ESP = {}, esp = n => ESP[n] ??= parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--s-' + n)) || 0;
+let cerrarPop = null, popDe = null;
+const pop = (btn, cls, html, wire) => {
+  const mismo = popDe === btn; if (cerrarPop) cerrarPop(); if (mismo) return;
+  const p = document.createElement('div'); p.className = 'pop ' + cls; p.innerHTML = html; app.append(p);
+  const b = btn.getBoundingClientRect(), W = document.documentElement.clientWidth;
+  const s1 = esp(1), s2 = esp(2), izq = cls === 'step' ? b.left - s2 : b.right - p.offsetWidth;
+  p.style.left = Math.max(s2, Math.min(izq, W - p.offsetWidth - s2)) + 'px';
+  p.style.top = (b.bottom + p.offsetHeight + s2 > innerHeight ? b.top - p.offsetHeight - s1 : b.bottom + s1) + 'px';
+  const fuera = ev => { if (!p.contains(ev.target) && !btn.contains(ev.target)) cerrar(); };
+  const tecla = ev => { if (ev.key === 'Escape') { cerrar(); btn.focus(); } };
+  const cerrar = () => { p.remove(); btn.setAttribute('aria-expanded', 'false'); cerrarPop = popDe = null;
+    document.removeEventListener('pointerdown', fuera, true); document.removeEventListener('keydown', tecla); removeEventListener('scroll', cerrar); };
+  document.addEventListener('pointerdown', fuera, true); document.addEventListener('keydown', tecla); addEventListener('scroll', cerrar, { passive: true });
+  btn.setAttribute('aria-expanded', 'true'); cerrarPop = cerrar; popDe = btn;
+  wire(p, cerrar); const f = p.querySelector('button:not(:disabled), input'); if (f) f.focus({ preventScroll: true });
+};
 /** HTML de la pantalla de una reunión ya con modo elegido (modo: 'm' | 'c'); atras: la flecha de arriba. */
 function sesHTML(r, modo, atras = back()) {
   let nv = 0; const rows = r.canciones.map((c, i) => { if (esNota(c)) return P.verNotas === false ? '' : notaPlegada(c.nota, c.priv);
@@ -2001,7 +2015,7 @@ function sesHTML(r, modo, atras = back()) {
   const ojo = hayN ? `<button type="button" id="ojo" class="ojo" aria-pressed="${!ver}" aria-label="${ver ? 'Ocultar' : 'Mostrar'} las notas de la reunión" title="${ver ? 'Ocultar' : 'Mostrar'} notas">${ver ? OJO : OJO_NO}</button>` : '';
   return `${atras}<div class="edtit"><h2 class="title">${esc(nombreSes(r))}</h2>${ojo}</div><p class="meta">Dirige ${esc(r.director)}</p>${botonPlaylist(r)}${avisoFaltan(r)}
   <div class="ctl"><button type="button" id="sm2" class="modebtn" title="Cambiar modo">${modo === 'm' ? ICON.piano : ICON.mic}Modo: ${modo === 'm' ? 'Músico' : 'Cantante'} ⇄</button><span class="sp"></span>
-    <button type="button" id="pr" title="Imprimir o guardar como PDF"${sinNotas(r.canciones).length ? '' : ' disabled'}>Imprimir</button><button type="button" id="ed">Editar</button><button type="button" id="del">Borrar</button></div>
+    <button type="button" id="pr" title="Imprimir o guardar como PDF"${sinNotas(r.canciones).length ? '' : ' disabled'}>Imprimir</button><button type="button" id="ed">Editar</button><button type="button" id="rmas" class="mas" aria-haspopup="menu" aria-expanded="false" aria-label="Más opciones de la reunión">⋯</button></div>
   <div id="ask" class="askwrap"></div>
   ${bandaVista(r)}
   <ol class="list setlist">${rows || '<li class="empty">Sin canciones todavía. Tocá “Editar” para agregarlas.</li>'}</ol>
@@ -2047,7 +2061,10 @@ function openSes(r) {
       catch (x) { $('#er').textContent = x instanceof ClaveError ? x.message : 'No se pudo verificar la clave.'; kk.select(); } };
   };
   $('#ed').onclick = () => ask('Editar', () => go(`#/reunion/${r.id}/editar`));
-  $('#del').onclick = () => ask('Borrar', clave => {
+  // v266: "Borrar" va en el menú ⋯ (con Modo, Imprimir y Editar no entraba en un renglón a 375 px).
+  $('#rmas').onclick = e => pop(e.currentTarget, 'menu', '<button type="button" class="del" id="del">Borrar reunión</button>', (m, cerrar) => {
+    m.querySelector('#del').onclick = () => { cerrar(); borrarReu(); }; });
+  const borrarReu = () => ask('Borrar', clave => {
     const a = $('#ask');
     a.innerHTML = confirmHTML(`¿Borrar “${esc(nombreSes(r))}”?`, 'Sí, borrar', true);
     abrirAviso(a);
@@ -2674,23 +2691,6 @@ function parts(r, i, abrirTono) {
   $('#ap').onchange = e => { const [id, n] = e.target.value.split('|'), b = ABde(id)[+n];
     if (b) { const x = { src: b.id, label: b.label, rep: 1 }; if (medley) x.cancion = id; c.arr.push(x); re(); } };
 
-  // ---- Menús chicos (repeticiones y ⋯): flotan junto al botón; se cierran al tocar afuera, con Escape o al desplazar.
-  let cerrarPop = null, popDe = null;
-  const pop = (btn, cls, html, wire) => {
-    const mismo = popDe === btn; if (cerrarPop) cerrarPop(); if (mismo) return;
-    const p = document.createElement('div'); p.className = 'pop ' + cls; p.innerHTML = html; app.append(p);
-    const b = btn.getBoundingClientRect(), W = document.documentElement.clientWidth;
-    const izq = cls === 'step' ? b.left - 8 : b.right - p.offsetWidth;
-    p.style.left = Math.max(8, Math.min(izq, W - p.offsetWidth - 8)) + 'px';
-    p.style.top = (b.bottom + p.offsetHeight + 8 > innerHeight ? b.top - p.offsetHeight - 4 : b.bottom + 4) + 'px';
-    const fuera = ev => { if (!p.contains(ev.target) && !btn.contains(ev.target)) cerrar(); };
-    const tecla = ev => { if (ev.key === 'Escape') { cerrar(); btn.focus(); } };
-    const cerrar = () => { p.remove(); btn.setAttribute('aria-expanded', 'false'); cerrarPop = popDe = null;
-      document.removeEventListener('pointerdown', fuera, true); document.removeEventListener('keydown', tecla); removeEventListener('scroll', cerrar); };
-    document.addEventListener('pointerdown', fuera, true); document.addEventListener('keydown', tecla); addEventListener('scroll', cerrar, { passive: true });
-    btn.setAttribute('aria-expanded', 'true'); cerrarPop = cerrar; popDe = btn;
-    wire(p, cerrar); const f = p.querySelector('button:not(:disabled), input'); if (f) f.focus({ preventScroll: true });
-  };
   // Repeticiones: − x2 +, sin volver a dibujar la página (no cambia ningún tono).
   $$('[data-r]').forEach(btn => btn.onclick = () => {
     const e = c.arr[+btn.dataset.r];
