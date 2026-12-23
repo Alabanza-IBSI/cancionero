@@ -1009,6 +1009,22 @@ body[data-screen="ajustes"] #app > section { border-top: 1px solid var(--line); 
 .ajrow b { font-weight: 600; font-size: 16px; }
 .ajrow small { color: var(--mute); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ajrow svg { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--mute); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* v278: Mi registro. Cada canción es una fila del índice con ⋯ al lado; "Más info" abre debajo, un tono por línea. */
+.mrpl { margin-top: var(--s-4); }
+#mrb { display: grid; gap: var(--s-3); margin-top: var(--s-4); }
+#mrb > .rvbtn { width: 100%; justify-content: center; margin-top: 0; }
+.mrc { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; border-bottom: 1px solid var(--line); }
+.mrc > .ajrow { border-bottom: 0; }
+.mrc .ajrow b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mrx { min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--mute); font: inherit; font-size: 20px; font-weight: 700; line-height: 1; border-radius: var(--r-pill); }
+.mrx[aria-expanded="true"] { color: var(--acc); }
+.mrinfo { grid-column: 1 / -1; padding: 0 0 var(--s-3); }
+.mrit { margin: 0 0 var(--s-2); color: var(--mute); font-size: 13px; }
+.mrinfo ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.mrinfo li { display: flex; gap: var(--s-3); align-items: baseline; }
+.mrinfo li span { color: var(--mute); font-size: 14px; }
+/* No cargada en la app: solo texto. Tocarla no hace nada: sin resaltado, sin selección, sin menú de copiar. */
+.nocarg > .ajrow { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; cursor: default; }
 /* Apartados: mismo ritmo que las secciones de Ajustes. */
 body[data-screen="ajsec"] #app > section + section { border-top: 1px solid var(--line); margin-top: var(--r-seccion); padding-top: var(--r-seccion); }
 body[data-screen="ajsec"] #app > section .sesion:first-child { margin-top: 0; padding-top: 0; border-top: 0; }

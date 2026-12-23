@@ -9,7 +9,7 @@ const CLAVE_CODES = ['clave', 'bloqueo', 'formato', 'no-existe'];
 // Pedidos POST que no cambian canciones, reuniones, historial ni personas (v188): no cuentan como "escritura", así los
 // datos nuevos que llegan por detrás no se descartan (antes, a=cuenta al abrir con sesión hacía descartarlos siempre).
 const SIN_CAMBIO = new Set(['cuenta', 'miRol', 'perfil', 'guardarPerfil', 'sesiones', 'cerrarSesion', 'entrar', 'salir', 'verificarClave',
-  'revisiones', 'misCargas', 'cuentas', 'nombrarAdmin', 'directores', 'avisos', 'avisosLeidos', 'pedidos', 'misPedidosLink', 'bandaOpciones', 'push', 'misNotas', 'pdfImprimir', 'guardarBorrador', 'misBorradores', 'borrarBorrador', 'pedirSoy', 'cuentasVincular', 'ocultarCuenta']);
+  'revisiones', 'misCargas', 'cuentas', 'nombrarAdmin', 'directores', 'avisos', 'avisosLeidos', 'pedidos', 'misPedidosLink', 'bandaOpciones', 'push', 'misNotas', 'pdfImprimir', 'guardarBorrador', 'misBorradores', 'borrarBorrador', 'pedirSoy', 'cuentasVincular', 'ocultarCuenta', 'miRegistro']);
 const auth = c => c && typeof c === 'object' ? { idToken: c.idToken } : { clave: c };
 
 export class ApiDataSource {
@@ -155,6 +155,7 @@ export class ApiDataSource {
   perfil(idToken) { return this._post('perfil', { idToken }); }
   guardarPerfil(idToken, p) { return this._post('guardarPerfil', { idToken, nombre: p.nombre, instrumentos: p.instrumentos, ...(p.disponible !== undefined ? { disponible: p.disponible } : {}) }); }
   /** v269: director ↔ cuenta (motor/Vinculos.js). Devuelven el perfil (contestar, pedir) o la lista de directores. */
+  miRegistro(idToken, persona) { return this._post('miRegistro', persona ? { idToken, persona } : { idToken }); }   // v278
   contestarParecido(idToken, n, si) { return this._post('contestarParecido', { idToken, n, si: !!si }); }
   pedirSoy(idToken, n) { return this._post('pedirSoy', { idToken, n }); }
   resolverPedidoSoy(idToken, pid, acepta) { return this._post('resolverPedidoSoy', { idToken, pid, acepta: !!acepta }); }

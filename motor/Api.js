@@ -32,6 +32,7 @@
 //   a=perfil         { idToken } → { nombre, instrumentos, opciones, google }  (Perfiles.js)
 //   a=guardarPerfil  { idToken, nombre, instrumentos, disponible? } → igual que a=perfil
 //   v269 (Vinculos.js): el perfil trae disponible, noSoy, pidio y, mientras falte contestar, parecidos [{ n, aparece }].
+//   a=miRegistro { idToken, persona? (solo Dueño) } → { persona, canciones: [{ id|null, titulo, f, t, tonos: [{ t, f, veces }] }], reuniones: [{ id, nombre, fecha }] } | { sinVincular, parecidos } (v278)
 //   a=contestarParecido { idToken, n, si } · a=pedirSoy { idToken, n } → perfil · a=resolverPedidoSoy { idToken, pid, acepta } (Dueño/Admin)
 //   a=cuentasVincular { idToken } → [{ c, nombre }] · a=vincularDirector { idToken, n, c } · a=desvincularDirector { idToken, n } → directores (Dueño/Admin)
 //   a=ocultarCuenta  { idToken, email, oculto } → cuentas (solo Dueño)
@@ -247,6 +248,8 @@ function doPost(e) {
       case 'guardarPerfil': { const t = verificarCuenta_(b.idToken), g = cuentaSinPerfil_(b.idToken);
         return conLock_(() => { guardarPerfil_(ig, t.email, g.nombre, b); return perfilVista_(ig, t.email, g.nombre); }); }
       // v269: director ↔ cuenta (Vinculos.js). La pregunta la contesta la cuenta; Directores: Dueño y Administradores.
+      case 'miRegistro': { const t = verificarCuenta_(b.idToken), g = cuentaSinPerfil_(b.idToken), rol = rolDe_(ig, t.email);   // v278
+        return miRegistro_(ig, t.email, rol, b.persona, perfilDe_(ig, t.email, g.nombre).nombre); }
       case 'contestarParecido': { const t = verificarCuenta_(b.idToken), g = cuentaSinPerfil_(b.idToken);
         return conLock_(() => { contestarParecido_(ig, t.email, perfilDe_(ig, t.email, g.nombre).nombre, String(b.n || ''), !!b.si); return perfilVista_(ig, t.email, g.nombre); }); }
       case 'pedirSoy': { const t = verificarCuenta_(b.idToken), g = cuentaSinPerfil_(b.idToken);

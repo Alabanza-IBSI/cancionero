@@ -416,18 +416,23 @@ const INICIO = '#/inicio';
 let DESDE_INICIO = (() => { try { return sessionStorage.getItem('cancionero:desdeInicio') || ''; } catch (e) { return ''; } })();
 // Canción abierta desde Revisiones pendientes (01-12-2026, pedido por Lautaro): su flecha vuelve a Revisiones.
 let DESDE_REV = (() => { try { return sessionStorage.getItem('cancionero:desdeRev') || ''; } catch (e) { return ''; } })();
-const desdeRev = id => { DESDE_REV = id || ''; try { sessionStorage.setItem('cancionero:desdeRev', DESDE_REV); } catch (e) {} };
-const desdeInicio = id => { DESDE_INICIO = id || ''; try { sessionStorage.setItem('cancionero:desdeInicio', DESDE_INICIO); } catch (e) {} };
+const desdeRev = id => { desdeMr(''); DESDE_REV = id || ''; try { sessionStorage.setItem('cancionero:desdeRev', DESDE_REV); } catch (e) {} };
+// v278: canción o reunión abierta desde Mi registro ('c:id' / 'r:id'): la flecha vuelve a esa lista.
+let DESDE_MR = (() => { try { return sessionStorage.getItem('cancionero:desdeMr') || ''; } catch (e) { return ''; } })();
+const desdeMr = v => { DESDE_MR = v || ''; try { sessionStorage.setItem('cancionero:desdeMr', DESDE_MR); } catch (e) {} };
+const desdeInicio = id => { desdeMr(''); DESDE_INICIO = id || ''; try { sessionStorage.setItem('cancionero:desdeInicio', DESDE_INICIO); } catch (e) {} };
 const esPasada = r => !!r && !(r.fecha >= isoOf(new Date()));   // sin fecha cuenta como pasada (va al Historial)
 const padre = h => {
   const p = segs(h);
   if (!p.length || p[0] === 'inicio') return null;
   if (p.length === 1) return p[0] === 'historial' ? '#/reuniones' : INICIO;      // canciones, reuniones, ajustes
+  if (p[0] === 'cancion' && DESDE_MR === 'c:' + p[1]) return '#/ajustes/registro/canciones';
   if (p[0] === 'cancion') return DESDE_REV && DESDE_REV === p[1] ? '#/ajustes/revisiones' : '#/canciones';                                  // la canción y su vista: mismo nivel
   if (p[0] === 'canciones') return '#/canciones';                                // cargar canción
   // v277: las pantallas de Administración vuelven a Administración; las de Mi perfil, a Mi perfil; los apartados, a Ajustes.
-  if (p[0] === 'ajustes') return p.length === 2 ? (/^(revisiones|usuarios|directores|sesiones)$/.test(p[1]) ? '#/ajustes/admin' : /^(dispositivos|registro|cargadas|borradores)$/.test(p[1]) ? '#/ajustes/perfil' : '#/ajustes') : '#/ajustes/revisiones';
+  if (p[0] === 'ajustes') return p.length === 2 ? (/^(revisiones|usuarios|directores|sesiones)$/.test(p[1]) ? '#/ajustes/admin' : /^(dispositivos|registro|cargadas|borradores)$/.test(p[1]) ? '#/ajustes/perfil' : '#/ajustes') : p[1] === 'registro' ? '#/ajustes/registro' : '#/ajustes/revisiones';
   if (p[0] === 'reuniones') return '#/reuniones';                                // nueva reunión
+  if (p[0] === 'reunion' && p.length === 2 && DESDE_MR === 'r:' + p[1]) return '#/ajustes/registro/reuniones';
   if (p[0] === 'reunion' && p.length === 2) return DESDE_INICIO === p[1] ? INICIO : esPasada(sesBy(p[1])) ? '#/historial' : '#/reuniones';
   if (p[0] === 'reunion') return '#/' + p.slice(0, -1).join('/');
   return INICIO;
@@ -440,7 +445,7 @@ const nombreDe = h => {
   if (p[0] === 'canciones') return 'Canciones';
   if (p[0] === 'reuniones') return 'Reuniones';
   if (p[0] === 'historial') return 'Historial';
-  if (p[0] === 'ajustes') return p.length === 1 ? 'Ajustes' : AJ_SEC[p[1]] || 'Revisiones';
+  if (p[0] === 'ajustes') return p.length === 1 ? 'Ajustes' : p[1] === 'registro' ? (p[2] ? (p[2] === 'canciones' ? 'Canciones' : 'Reuniones') : 'Mi registro') : AJ_SEC[p[1]] || 'Revisiones';
   if (p[0] === 'reunion') { const r = sesBy(p[1]); return p[2] === 'editar' ? 'Editar reunión' : r ? nombreSes(r) : 'Reunión'; }
   return 'Volver';
 };
@@ -954,7 +959,7 @@ function pantalla() {
     if (!p.length || p[0] === 'inicio') return inicio();
     if (p[0] === 'canciones') return p[1] === 'cargar' || (p[1] === 'corregir' && CORRIGE) ? cargar() : p[1] === 'borradores' ? borradoresUI() : songList();
     if (p[0] === 'ajustes' && AJ_SEC[p[1]] && !p[2]) return ajustesSec(p[1]);   // v277: apartados de Ajustes
-    if (p[0] === 'ajustes' && p[1] === 'registro') return miRegistro();
+    if (p[0] === 'ajustes' && p[1] === 'registro') return miRegistro(p[2]);
     if (p[0] === 'ajustes' && p[1] === 'borradores') return borradoresUI();
     if (p[0] === 'ajustes' && p[1] === 'cargadas') return misCargadas();
     if (p[0] === 'ajustes' && p[1] === 'usuarios') return usuarios();
@@ -3226,15 +3231,69 @@ function calentarAjustes() {
     <section class="adm"><h3 class="ctah">Avisos (1 nuevo)</h3><ul class="nov avs"><li class="nuevo"><div class="avi"><span><b>Ana cambió el BPM de Hay poder</b><small>«70» → «72»</small></span><time>hace 5 min</time></div></li></ul>
       <button type="button">Marcar como leídos</button></section>
     <section class="adm"><div id="_adm"><button type="button" class="primary">Importar canciones de Drive</button><p class="hint">Convierte los Word de “Letra y Acordes”.</p>
-      <button type="button" class="rvbtn">Revisiones pendientes <span class="rvn">2</span></button><button type="button" class="rvbtn">Directores</button></div></section>`;
+      <button type="button" class="rvbtn">Revisiones pendientes <span class="rvn">2</span></button><button type="button" class="rvbtn">Directores</button></div></section>
+    <div class="searchbox">${ICON.search}<input type="search" placeholder="Buscar canción"></div>
+    <nav class="ajidx mrl"><div class="mrc"><a class="ajrow"><span><b>Cordero de Dios (en vivo)</b><small>G→Ab→A · 01-07-2025</small></span></a><button type="button" class="mrx">⋯</button>
+      <div class="mrinfo"><p class="mrit">Más info</p><ul><li><b class="kc">B</b><span>2 veces · la última el 01-06-2025</span></li></ul></div></div></nav>`;
   document.body.append(c); void c.offsetHeight; c.getBoundingClientRect();
   requestAnimationFrame(() => setTimeout(() => c.remove()));
 }
 addEventListener('load', () => setTimeout(() => (window.requestIdleCallback || setTimeout)(calentarAjustes, { timeout: 4000 }), 2500));
-/** Mi perfil → Mi registro (v277): por ahora vacía. */
-function miRegistro() {
+// ---------- Mi registro (v278, motor a=miRegistro) ----------
+// Lo propio junto: canciones del Registro a nombre de la persona (la última vez; ⋯ → cada tono distinto) y las reuniones
+// que dirigió como director principal. Lo guardado al instante y lo nuevo por detrás (alInstante). El Dueño elige persona.
+let MR_PER = (() => { try { return sessionStorage.getItem('cancionero:mrPer') || ''; } catch (e) { return ''; } })();
+const mrDatos = pintar => alInstante('miRegistro:' + MR_PER, () => ds.miRegistro(ADMIN.token, MR_PER), pintar,
+  x => { const e = $('#mre'); if (e) e.textContent = x.message; });
+const mrTono = t => t ? esc(t) : '—';
+const CHEV = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+function miRegistro(sub) {
   setTabs(null); document.body.dataset.screen = 'ajsec';
-  app.innerHTML = `${back()}<h2 class="title">Mi registro</h2><p class="hint">Próximamente.</p>`;
+  if (sub === 'canciones' || sub === 'reuniones') return mrLista(sub);
+  const duenio = ADMIN && ADMIN.rol === 'duenio';
+  app.innerHTML = `${back()}<h2 class="title">Mi registro</h2>
+    ${duenio ? `<div class="form mrpl"><label>Persona<select id="mrp"><option value="">Yo</option>${PERS.map(n => `<option value="${esc(n)}"${n === MR_PER ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label></div>` : ''}
+    <div id="mrb"><button type="button" class="rvbtn" data-ir="#/ajustes/registro/canciones">Canciones</button><button type="button" class="rvbtn" data-ir="#/ajustes/registro/reuniones">Reuniones</button></div>
+    <div id="mrsv"></div><div id="pfsoy" class="askwrap"></div><p class="err" id="mre" role="alert"></p>`;
+  if (DEMO || !ADMIN) { $('#mrb').hidden = true; $('#mre').textContent = 'Iniciá sesión en Ajustes → Mi perfil.'; return; }
+  app.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => go(b.dataset.ir));
+  if ($('#mrp')) $('#mrp').onchange = e => { MR_PER = e.target.value; try { sessionStorage.setItem('cancionero:mrPer', MR_PER); } catch (x) {} miRegistro(); };
+  mrDatos(d => { if (!$('#mrb')) return;
+    const sv = !!d.sinVincular; $('#mrb').hidden = sv;
+    if (!sv) { const [c, r] = app.querySelectorAll('#mrb .rvbtn'); c.textContent = `Canciones (${d.canciones.length})`; r.textContent = `Reuniones (${d.reuniones.length})`; $('#mrsv').innerHTML = ''; return; }
+    $('#mrsv').innerHTML = `<p class="hint">Tu cuenta todavía no está vinculada a ningún director, así que no sabemos qué canciones y reuniones son tuyas.${d.parecidos.length ? '' : ' Pedile al Dueño o a un Administrador que te vinculen en Directores.'}</p>`;
+    if (d.parecidos.length) preguntaSoy(d.parecidos[0], () => { try { localStorage.removeItem('cancionero.v:miRegistro::' + ADMIN.email); } catch (e) {} if ($('#mrb')) miRegistro(); });
+  });
+}
+function mrLista(sub) {
+  const can = sub === 'canciones';
+  app.innerHTML = `${back()}<h2 class="title">${can ? 'Canciones' : 'Reuniones'}</h2><p class="meta" id="mrm">Mi registro</p>
+    ${can ? `<div class="searchbox">${ICON.search}<input type="search" id="mrq" placeholder="Buscar canción" aria-label="Buscar canción" autocomplete="off"></div>` : '<p class="hint">Reuniones desde que se usa la app.</p>'}
+    <nav class="ajidx mrl" id="mrl"></nav><p class="err" id="mre" role="alert"></p>`;
+  if (DEMO || !ADMIN) { $('#mre').textContent = 'Iniciá sesión en Ajustes → Mi perfil.'; return; }
+  let D = null, abierta = '';
+  const pinta = () => { const L = $('#mrl'); if (!L || !D) return;
+    if (D.sinVincular) { L.innerHTML = '<p class="hint">Tu cuenta todavía no está vinculada a ningún director.</p>'; return; }
+    $('#mrm').textContent = 'Mi registro' + (MR_PER ? ' · ' + D.persona : '');
+    if (!can) { L.innerHTML = D.reuniones.length ? D.reuniones.map(r => `<a class="ajrow" href="#/reunion/${esc(r.id)}" data-mr="${esc(r.id)}"><span><b>${esc(r.nombre || fechaLarga(r.fecha))}</b><small>${esc(fechaLarga(r.fecha))}</small></span>${CHEV}</a>`).join('')
+        : '<p class="hint">Todavía no dirigiste ninguna reunión.</p>'; return; }
+    const w = norm($('#mrq').value).split(' ').filter(Boolean), C = D.canciones.filter(c => w.every(x => norm(c.titulo).includes(x)));
+    L.innerHTML = C.length ? C.map((c, i) => { const k = c.id || 't:' + c.titulo, ab = abierta === k, ii = 'mri' + i;
+      const txt = `<span><b>${esc(c.titulo)}</b><small>${mrTono(c.t)} · ${esc(fmt(c.f))}</small></span>`;
+      return `<div class="mrc${c.id ? '' : ' nocarg'}">${c.id ? `<a class="ajrow" href="#/cancion/${esc(c.id)}" data-mc="${esc(c.id)}">${txt}</a>` : `<div class="ajrow">${txt}</div>`}
+        <button type="button" class="mrx" data-k="${esc(k)}" aria-expanded="${ab}" aria-controls="${ii}" aria-label="Más info de ${esc(c.titulo)}">⋯</button>
+        ${ab ? `<div class="mrinfo" id="${ii}"><p class="mrit">Más info</p><ul>${c.tonos.map(t => `<li><b class="kc">${mrTono(t.t)}</b><span>${t.veces} ${t.veces > 1 ? 'veces' : 'vez'} · la última el ${esc(fmt(t.f))}</span></li>`).join('')}</ul></div>` : ''}</div>`; }).join('')
+      : `<p class="hint">${D.canciones.length ? 'No hay canciones con ese nombre.' : 'Todavía no hay canciones a tu nombre en el Registro.'}</p>`;
+  };
+  const L = $('#mrl');
+  L.onclick = e => { const x = e.target.closest('.mrx'); if (x) { abierta = abierta === x.dataset.k ? '' : x.dataset.k; pinta(); const y = L.querySelector(`.mrx[data-k="${CSS.escape(x.dataset.k)}"]`); if (y && !e.detail) y.focus({ preventScroll: true }); return; }   // con el teclado, el foco sigue en ⋯
+    const a = e.target.closest('[data-mc],[data-mr]'); if (!a) return; e.preventDefault();
+    if (a.dataset.mc) { desdeRev(''); desdeInicio(''); desdeMr('c:' + a.dataset.mc); go('#/cancion/' + a.dataset.mc); }
+    else { desdeRev(''); desdeInicio(''); desdeMr('r:' + a.dataset.mr); go('#/reunion/' + a.dataset.mr); } };
+  // No cargada: solo texto (sin selección ni menú de copiar, ver CSS .nocarg).
+  L.oncontextmenu = e => { if (e.target.closest('.nocarg .ajrow')) e.preventDefault(); };
+  if (can) $('#mrq').oninput = pinta;
+  mrDatos(d => { D = d; pinta(); });
 }
 /** Mi perfil → Mis canciones cargadas (v277): las cargas de la cuenta y, del Usuario, los pedidos sobre sus links. */
 function misCargadas() {
@@ -3318,7 +3377,7 @@ const soyCorrigeHTML = p => (p.noSoy || []).map(n => (p.pidio || []).some(x => x
 const apareceTxt = a => a.dirigio ? 'Dirigió la reunión' : 'Dirigió ' + a.canciones.join(', ');
 function preguntaSoy(x, pintar) {
   const z = $('#pfsoy'); if (!z) return;
-  const fin = r => { CTA.perfil = r; guardarCta(); if ($('#pf')) pintar(r); };
+  const fin = r => { CTA.perfil = r; guardarCta(); if ($('#pfsoy')) pintar(r); };   // v278: también desde Mi registro
   const enviar = async (si, btn) => { z.querySelectorAll('button').forEach(b => b.disabled = true);
     try { const r = await ds.contestarParecido(ADMIN.token, x.n, si);
       if (si) { toast('Listo: ' + x.n + ' ahora es tu cuenta.'); traer(true).then(d => aplicar(...d)).catch(() => {}); }

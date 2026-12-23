@@ -148,9 +148,9 @@ try {
   for (const x of ['Modo', 'Tema']) ok(tPa.includes(x), `Pantalla: falta "${x}"`);
   const tAd = await textos('admin'), orden = ['Importar canciones de Drive', 'Revisiones pendientes', 'Usuarios', 'Sesiones', 'Directores', 'Medidor (temporal)'];
   ok(orden.every((x, i) => tAd.includes(x) && (!i || tAd.indexOf(orden[i - 1]) < tAd.indexOf(x))), `Administración: orden ${JSON.stringify(orden.map(x => tAd.indexOf(x)))}`);
-  // Mi registro → "Próximamente".
+  // Mi registro (v278): sus dos botones.
   await abrir('#/ajustes/perfil'); await pausa(400); await ev(`[...document.querySelectorAll('main button, main a')].find(b => b.textContent.trim() === 'Mi registro').click(), true`); await pausa(500);
-  ok((await ev('location.hash')) === '#/ajustes/registro' && (await ev(`document.querySelector('main').innerText`)).includes('Próximamente'), 'Mi registro no lleva a "Próximamente"');
+  ok((await ev('location.hash')) === '#/ajustes/registro' && await ev(`!!document.querySelector('[data-ir="#/ajustes/registro/canciones"]')`), 'Mi registro no abre con Canciones y Reuniones');
   // Pantalla: el modo se cambia desde su apartado y el resumen del índice lo dice.
   await abrir('#/ajustes/pantalla'); await pausa(400); await ev(`document.querySelector('[data-tema="dark"]').click(), true`); await pausa(200);
   ok(await ev(`document.documentElement.dataset.tema || getComputedStyle(document.body).colorScheme || ''`) !== null && await ev(`JSON.parse(localStorage.getItem('cancionero:prefs') || '{}').tema`) === 'dark', 'Pantalla: Oscuro no quedó guardado');

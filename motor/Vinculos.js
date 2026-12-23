@@ -142,3 +142,38 @@ function perfilVista_(ig, email, google) {
   }
   return v;
 }
+
+// ---------- Mi registro (v278, SPEC §0) ----------
+// Lo propio junto: las canciones del Registro a nombre de la persona (una por canción: la última vez y cada tono distinto)
+// y las reuniones que dirigió como director principal (pestaña Reuniones: solo las hechas con la app).
+// La persona sale de la cuenta (Personas, columna C); `persona` (otra) solo para el Dueño. Sin vincular: sinVincular y
+// los parecidos (la pregunta "¿Sos Flor?" de v269). Comodidad, no privacidad: el historial ya trae el Registro entero.
+// Renombradas: la app no guarda títulos anteriores; el id de la canción es el slug de su primer nombre y registro_
+// también busca por id, así que las filas con el primer nombre la encuentran. Nombres intermedios quedan como texto.
+function miRegistro_(ig, email, rol, persona, nombre) {
+  let n;
+  if (persona != null && String(persona).trim() !== '') {
+    if (rol !== 'duenio') throw apiError_('Solo el Dueño puede ver el registro de otra persona.', 'permiso');
+    n = String(persona).trim();
+  } else {
+    const f = personasFilas_(ig).find(p => p.cuenta === String(email || '').toLowerCase() && !p.borrada);
+    if (!f) return { sinVincular: true, parecidos: parecidos_(ig, email, nombre).map(p => ({ n: p.n, aparece: p.aparece })) };
+    n = f.n;
+  }
+  const k = clavePer_(n), tit = {};
+  try { cancionero_(ig).forEach(s => { tit[s.id] = s.titulo; }); } catch (e) {}
+  const por = {};
+  registro_(ig).forEach(r => {
+    if (clavePer_(r.q) !== k) return;
+    const c = por[r.id] || (por[r.id] = { id: tit[r.id] ? r.id : null, titulo: tit[r.id] || r.id, f: '', t: '', tonos: {} });
+    const tono = String(r.t || '').trim(), x = c.tonos[tono] || (c.tonos[tono] = { t: tono, f: '', veces: 0 });
+    x.veces++; if (String(r.f) >= x.f) x.f = String(r.f || '');
+    if (String(r.f) >= c.f) { c.f = String(r.f || ''); c.t = tono; }
+  });
+  const canciones = Object.keys(por).map(i => { const c = por[i];
+    c.tonos = Object.keys(c.tonos).map(t => c.tonos[t]).sort((a, b) => b.f.localeCompare(a.f)); return c; })
+    .sort((a, b) => b.f.localeCompare(a.f) || a.titulo.localeCompare(b.titulo));
+  const reuniones = reunionesTodas_(ig).filter(r => !r.borrada && clavePer_(r.director) === k)
+    .map(r => ({ id: r.id, nombre: r.nombre || '', fecha: r.fecha || '' })).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+  return { persona: n, canciones, reuniones };
+}
