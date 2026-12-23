@@ -66,9 +66,9 @@ const GRABAR = `window.__q = []; window.__lt = []; (function f() { const c = doc
 const titulo = `(() => { const t = document.body.dataset.screen === 'inicio' ? document.querySelector('.top h1') : document.querySelector('#app .title'); const p = document.querySelector('.swpane'); const q = p && p.querySelector('.top h1, main .title');
   return { t: t && Math.round(t.getBoundingClientRect().left), p: q && Math.round(q.getBoundingClientRect().left), top: document.querySelector('.top').style.transform, swy: p && p.querySelector('.swin').scrollTop }; })()`;
 const ANG = 0;
-async function deslizar(n, x0, x1, { dy = 0, pasos = 10, soltar = true, cada = 30 } = {}) {
-  await ev("window.__fase = 'gesto'; true"); await toque('touchStart', x0, 400);
-  for (let i = 1; i <= pasos; i++) { await toque('touchMove', x0 + (x1 - x0) * i / pasos, 400 + dy * i / pasos); await pausa(cada); }
+async function deslizar(n, x0, x1, { dy = 0, pasos = 10, soltar = true, cada = 30, y = 400 } = {}) {
+  await ev("window.__fase = 'gesto'; true"); await toque('touchStart', x0, y);
+  for (let i = 1; i <= pasos; i++) { await toque('touchMove', x0 + (x1 - x0) * i / pasos, y + dy * i / pasos); await pausa(cada); }
   const medio = await ev(titulo); if (soltar) { await toque('touchEnd'); await ev("window.__fase = 'soltado'; true"); } return medio;
 }
 const REST = {};
@@ -155,7 +155,7 @@ try {
     // Extremos: Inicio hacia la derecha y Ajustes hacia la izquierda: resistencia y vuelve.
     for (const [tab, a, b] of [['inicio', 60, 260], ['ajustes', W - 60, W - 260]]) {
       await ev(`document.querySelector('[data-tab="${tab}"]').click(); true`); await pausa(900);
-      const e0 = await ev(titulo), me = await deslizar(n, a, b, { soltar: false }), mov = Math.abs(me.t - e0.t);
+      const e0 = await ev(titulo), me = await deslizar(n, a, b, { soltar: false, y: 120 }), mov = Math.abs(me.t - e0.t);   // v270: a y=400 en Ajustes está un interruptor (un gesto sobre un control no desliza)
       if (me.p != null || mov < 10 || mov > 60) fallas.push(`${n} ${tab}: sin resistencia (${mov} px de 200)`);
       await toque('touchEnd'); await pausa(600);
       if (await ev(`document.body.dataset.screen !== ${JSON.stringify(tab)} || !!document.querySelector('.swpane') || !!document.querySelector('#app').firstElementChild.style.transform`)) fallas.push(`${n} ${tab}: no volvió`);

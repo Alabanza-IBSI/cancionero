@@ -2960,7 +2960,8 @@ async function pushApagar(a = ADMIN, callado) {
 }
 function notifUI() {
   const box = $('#nt'); if (!box) return;
-  const h = t => { box.innerHTML = `<h3>Notificaciones</h3><p class="hint">${t}</p>`; };   // v260: con interruptor, el título es el del interruptor
+  // v270: sin interruptor, igual que una fila (título + ayuda), dentro de "Avisos y disponibilidad".
+  const h = t => { box.innerHTML = `<div class="fila-aj"><span><b>Notificaciones</b><small>${t}</small></span></div>`; };
   if (DEMO || !ds.push || !CONFIG.firebase) return h('En modo demo no hay notificaciones.');
   if (!pushSoporta()) return h(esIOS() ? 'En iPhone hacen falta iOS 16.4 o más y la app agregada a la pantalla de inicio (abrila desde ese ícono).' : 'Este navegador no puede recibir notificaciones. En Android, usá la app instalada desde Chrome.');
   if (!ADMIN) return h('Entrá con tu cuenta (más abajo) para recibirlas.');
@@ -3006,8 +3007,7 @@ function settings() {
   app.innerHTML = `<h2 class="title">Ajustes</h2>
     <p class="meta">${esc(INFO.nombre || (DEMO ? 'Modo demo' : ''))}${INFO.actualizado ? ' · canciones importadas el ' + esc(fmt(INFO.actualizado.slice(0, 10))) : ''}</p>
     <section class="adm" id="pfs" hidden><h3>Mi perfil</h3><div id="pf"></div></section>
-    ${seccionInstalar()}
-    <section class="adm" id="nts"><div id="nt"></div></section>
+    <section class="adm" id="nts"><h3 id="ntst">Avisos</h3><div id="dsp" hidden></div><div id="nt"></div></section>
     <section class="adm"><h3>Pantalla</h3><p class="hint">Solo en este dispositivo.</p>
       ${'wakeLock' in navigator ? `<label class="fila-aj"><input type="checkbox" role="switch" id="encendida" aria-labelledby="encendida-t" aria-describedby="encendida-d"${P.encendida ? ' checked' : ''}><span><b id="encendida-t">Pantalla siempre encendida</b><small id="encendida-d">Mientras la app esté abierta, el teléfono no se apaga solo.</small></span></label>` : ''}
       <p class="aj-t" id="modot">Modo</p><div class="seg" role="radiogroup" aria-labelledby="modot">${[['', 'Automático'], ['light', 'Claro'], ['dark', 'Oscuro']].map(([v, t]) =>
@@ -3015,6 +3015,7 @@ function settings() {
       ${Object.keys(TEMAS).length ? `<p class="aj-t" id="temat">Tema</p><p class="hint">Al tocar otro, se ve antes de aplicarlo.</p>
       <div class="seg" role="radiogroup" aria-labelledby="temat">${[['', 'Zafiro'], ...Object.entries(TEMAS).map(([v, x]) => [v, x.nombre])].map(([v, t]) =>
         `<button type="button" role="radio" data-estilo="${v}" aria-checked="${(TEMAS[P.estilo] ? P.estilo : '') === v}">${esc(t)}</button>`).join('')}</div>` : ''}</section>
+    ${seccionInstalar()}
     <section class="adm" id="mcsec" hidden><h3>Mis canciones</h3><div id="mcbox"></div></section>
     <section class="adm"><h3 id="admt">${esAdmin() ? 'Administración' : 'Cuenta'}</h3><div id="adm"></div></section>
     ${!DEMO && ADMIN && ADMIN.rol === 'duenio' ? medidorHTML() : ''}
@@ -3091,8 +3092,10 @@ function perfilUI() {
       <p class="hint">Así te ven los demás.</p>${soyCorrigeHTML(p)}
       <div class="inst"><p class="instt" id="insth">Instrumentos</p><div class="instl" id="instl" aria-labelledby="insth"></div><div class="iopc" id="iopc" hidden></div></div>
       <button type="button" class="primary" id="pfg" hidden>Guardar</button><p class="err" id="pfe" role="alert"></p>
-      <div id="pfsoy" class="askwrap"></div>
-      <label class="fila-aj pfdisp"><input type="checkbox" role="switch" id="pfd" aria-labelledby="pfd-t" aria-describedby="pfd-d"${p.disponible !== false ? ' checked' : ''}><span><b id="pfd-t">Disponible para bandas</b><small id="pfd-d">Si lo apagás, no aparecés para elegir en bandas nuevas.</small></span></label>`;
+      <div id="pfsoy" class="askwrap"></div>`;
+    // v270: "Disponible para reuniones" va en la sección "Avisos y disponibilidad", con Notificaciones.
+    const dsp = $('#dsp'); if (dsp) { dsp.hidden = false; $('#ntst').textContent = 'Avisos y disponibilidad';
+      dsp.innerHTML = `<label class="fila-aj pfdisp"><input type="checkbox" role="switch" id="pfd" aria-labelledby="pfd-t" aria-describedby="pfd-d"${p.disponible !== false ? ' checked' : ''}><span><b id="pfd-t">Disponible para reuniones</b><small id="pfd-d">Si lo apagás, no te pueden sumar a la banda de una reunión nueva.</small></span></label>`; }
     const L = $('#instl'), O = $('#iopc');
     // Guardar aparece solo si algo cambió respecto de lo guardado.
     const cambio = () => { const n = $('#pfn').value.replace(/\s+/g, ' ').trim();

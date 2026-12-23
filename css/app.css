@@ -932,8 +932,7 @@ body[data-screen="inicio"] [data-tab="inicio"], body[data-screen="c"] [data-tab=
    Toda la fila es un <label> (tocarla cambia el switch); entre filas seguidas de una misma sección, una línea finita. Uso:
    <label class="fila-aj"><input type="checkbox" role="switch" aria-labelledby="X-t" aria-describedby="X-d"><span><b id="X-t">Título</b><small id="X-d">Descripción</small></span></label> */
 .adm > :has(> .fila-aj), .fila-aj { justify-self: stretch; }   /* .adm alinea al inicio: la fila ocupa todo el ancho */
-.fila-aj { display: flex; align-items: center; gap: var(--s-4); width: 100%; box-sizing: border-box; min-height: 52px; padding: var(--s-3) 0; margin: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.fila-aj + .fila-aj { border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent); }
+.fila-aj { display: flex; align-items: center; gap: var(--s-4); width: 100%; box-sizing: border-box; padding: 0; margin: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .fila-aj > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .fila-aj b { display: block; font-weight: var(--w-fila); font-size: var(--t-fila); }
 .fila-aj input { order: 2; appearance: none; -webkit-appearance: none; flex: none; width: 46px; height: 28px; margin: 0; border-radius: 14px; background: var(--line); position: relative; cursor: pointer; transition: background .2s; }
@@ -943,7 +942,7 @@ body[data-screen="inicio"] [data-tab="inicio"], body[data-screen="c"] [data-tab=
 .fila-aj input:checked { background: var(--acc); }
 .fila-aj input:checked::before { transform: translateX(18px); }
 .fila-aj input:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
-.fila-aj small { display: block; margin-top: var(--s-05); font-weight: 400; color: var(--mute); font-size: 13px; }
+.fila-aj small { display: block; margin-top: var(--s-1); font-weight: 400; color: var(--mute); font-size: 13px; }
 /* La barra no se mueve con la pantalla al cambiar de pestaña (v159). */
 .tabbar { view-transition-name: tabbar; }
 ::view-transition-group(tabbar), ::view-transition-old(tabbar), ::view-transition-new(tabbar) { animation: none; }
@@ -1230,8 +1229,6 @@ body[data-screen="ajustes"] #app > section, .swpane[data-s="ajustes"] main > sec
 /* Avisos vacíos (role=status): fuera del ritmo hasta que dicen algo, sin dejar de existir para el lector de pantalla. */
 :is(.adm, .form) > .hint:empty { position: absolute; }
 .adm .hint:empty { margin: 0; }
-/* Fila con interruptor como primera cosa de la sección: su relleno de toque no suma aire arriba del título. */
-:is(.adm, #nt) > .fila-aj:first-child { margin-top: calc(-1 * var(--s-3)); }
 /* Cargar canción: el texto de bienvenida, separado del formulario como un grupo. */
 .cgintro { margin: var(--s-1) 0 var(--r-grupo); }
 /* Partes: "Modulante" y su ayuda son un grupo; "Tono de inicio" es el siguiente. */
@@ -1252,7 +1249,11 @@ body[data-screen="ajustes"] #app > section, .swpane[data-s="ajustes"] main > sec
 /* v267: título de un ajuste con selector (Ajustes → Pantalla: "Modo", "Tema"): nivel fila, pegado a su selector. */
 .aj-t { font-size: var(--t-fila); font-weight: var(--w-fila); line-height: 1.3; }
 .adm > .aj-t + .seg { margin-top: calc(var(--r-etiqueta) - var(--r-grupo)); }
-.adm > .aj-t + .hint + .seg { margin-top: calc(var(--s-3) - var(--r-grupo)); }
+.adm > .aj-t + .hint + .seg { margin-top: calc(var(--r-ayuda) - var(--r-grupo)); }
+/* v270 (SPEC §0 "Ritmo de Ajustes"): toda fila de ajuste mide lo que su texto (sin relleno ni alto mínimo: el interruptor
+   va centrado), así arriba y abajo de cada línea queda el mismo aire; título → su ayuda, siempre 4 px (h3, .aj-t, fila). */
+#app .adm > .aj-t + .hint { margin-top: calc(var(--s-1) - var(--r-grupo)); }   /* gana a :is(.adm, #pf, .form) > :not(h3) + .hint */
+.adm > #dsp, .adm > #nt { justify-self: stretch; }
 /* v269: director ↔ cuenta (Mi perfil) y disponibilidad en bandas. El rojo es --danger (tiene su tono en claro y en oscuro). */
 #pfsoy:empty { display: none; }
 .soyq { display: block; margin: var(--s-4) 0 0; padding: var(--s-4); }

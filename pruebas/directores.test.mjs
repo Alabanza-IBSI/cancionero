@@ -104,7 +104,7 @@ try {
   // Borrar Test: confirma, sin casilla del Registro (no tiene filas); "No" no manda nada.
   let n0 = PEDIDOS.length; await boton('Test', 'bor');
   ok(/¿Borrar a Test de la lista\?/.test(await texto('[data-ask] .cq')), 'confirmación de borrar');
-  ok(!(await ev(`!!document.querySelector('#drr')`)), 'Test no tiene filas del Registro: sin casilla');
+  ok(!(await ev(`!!${fila('Test')}.querySelector('#drr')`)), 'Test no tiene filas del Registro: sin casilla');   // v270: en su fila (la confirmación de Test2 puede estar saliendo)
   await clic('[data-ask] #n'); await pausa(300); ok(PEDIDOS.length === n0, '"No" no manda nada');
   await boton('Test', 'bor'); await clic('[data-ask] #y'); await hasta(`!${fila('Test')}`);
   ok(ultimo().a === 'borrarDirector' && ultimo().nombre === 'Test' && ultimo().registro === false, 'borrar Test: pedido ' + JSON.stringify(ultimo()));
