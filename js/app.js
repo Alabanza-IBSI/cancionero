@@ -12,7 +12,7 @@ import { VISTA_CANCIONES, VISTA_REUNION } from './vista-tema.js';
 import { leerAcorde, notasDe, guitarra, svgPiano, svgBajo, svgGuitarra, instrumentoDe } from './acordes.js';
 import { partirCancion } from './pegar.js';
 import { limpiarSitio } from './limpiar.js';
-import { medidorIniciar, medidorHTML, medidorActivar, medidorPos } from './medidor.js';   // medidor TEMPORAL (v253)
+import { medidorIniciar, medidorHTML, medidorActivar, medidorPos, medidorMarca } from './medidor.js';   // medidor TEMPORAL (v253)
 
 // Motor real si hay iglesia (?c= o config) y no se pidió ?demo=1; si no, modo demo local.
 const qs = new URLSearchParams(location.search);
@@ -73,6 +73,7 @@ const $ = s => app.querySelector(s), $$ = s => [...app.querySelectorAll(s)];
 // Canciones fijas de la vista previa de temas (id "vista-…", nunca están en la lista).
 const VISTA_SONGS = prepare(VISTA_CANCIONES.map(x => ({ ...x })));
 const FILAS_H = new Map();   // v257: HTML de cada fila de Canciones (ver songList)
+let ALTO_FILA = 0;   // v273: alto real de una fila de Canciones (todas miden lo mismo), medido al verla
 const claveFila = x => x.s.id + '|' + (x.ver || '') + '|' + (x.who || '') + '|' + (x.snip || '');
 // v258: las filas de la lista completa se arman de antemano en los ratos libres (la primera vez que se abría Canciones
 // tardaba más de 1 s armándolas); de a pocas, sin trabar nada. Se vuelve a empezar si cambian los datos.
@@ -1032,10 +1033,23 @@ function songList() {
     const fila = x => { const h = aHtml(x); let li = viejas.get(h); if (li) { viejas.delete(h); return li; } t.innerHTML = h; li = t.content.firstElementChild; li._h = h; return li; };
     // v239: primero las filas que entran en pantalla (y hasta donde se vuelve, si se vuelve de una canción); el resto en el
     // cuadro siguiente. Las filas miden más de 48 px, así que n alcanza de sobra.
-    const n = Math.ceil(((SCROLLS[location.hash] || 0) + innerHeight * 1.5) / 48), yo = ++tanda;
-    res.replaceChildren(...H.slice(0, n).map(x => { const li = fila(x); li.classList.remove('cv'); return li; }));
+    // v273: volviendo a Canciones bajada, las filas de arriba de la vista (hasta una pantalla antes) no se arman en el primer
+    // cuadro: un hueco de su alto exacto (todas miden ALTO_FILA) y se ponen en su lugar después, de a 60, sin mover la lista.
+    // Antes se armaban y maquetaban todas (hasta 1,7 s en el teléfono, 600 ms con CPU 6×).
+    const tA = performance.now(), y = SCROLLS[location.hash] || 0, n = Math.ceil((y + innerHeight * 1.5) / 48), yo = ++tanda;
+    const arriba = ALTO_FILA && !q.value ? Math.min(n, Math.max(0, Math.floor((y - innerHeight) / ALTO_FILA))) : 0;
+    if (ALTO_FILA) res.style.setProperty('--alto-fila', ALTO_FILA + 'px');
+    const hueco = arriba ? Object.assign(document.createElement('li'), { className: 'hueco' }) : null;
+    if (hueco) { hueco.setAttribute('aria-hidden', 'true'); hueco.style.height = arriba * ALTO_FILA + 'px'; }
+    res.replaceChildren(...(hueco ? [hueco] : []), ...H.slice(arriba, n).map(x => { const li = fila(x); li.classList.remove('cv'); return li; }));
+    medidorMarca(`lista: ${res.children.length} filas al principio${arriba ? ` (hueco de ${arriba})` : ''} en`, performance.now() - tA);   // medidor TEMPORAL (v273)
+    requestAnimationFrame(() => { const li = res.querySelector(':scope > li:not(.cv):not(.hueco) > .row'); if (li) ALTO_FILA = Math.round(li.parentElement.getBoundingClientRect().height * 100) / 100; });
+    const llenar = i => { if (yo !== tanda || !hueco.isConnected) return; const k = Math.min(arriba, i + 60);
+      hueco.before(...H.slice(i, k).map(x => { const li = fila(x); li.classList.add('cv'); return li; }));
+      if (k >= arriba) hueco.remove(); else { hueco.style.height = (arriba - k) * ALTO_FILA + 'px'; setTimeout(() => llenar(k)); } };
+    if (hueco) requestAnimationFrame(() => setTimeout(() => llenar(0)));
     // El resto, de a 60 filas por tarea (sin tareas largas que traben el dedo). v258: con .cv, sin maquetar ni pintar hasta que se acercan.
-    const mas = i => { if (yo !== tanda || !res.isConnected || i >= H.length) return; res.append(...H.slice(i, i + 60).map(x => { const li = fila(x); li.classList.add('cv'); return li; })); setTimeout(() => mas(i + 60)); };
+    const mas = i => { if (yo !== tanda || !res.isConnected) return; if (i >= H.length) return medidorMarca(`lista completa (${H.length}) a los`, performance.now() - tA); res.append(...H.slice(i, i + 60).map(x => { const li = fila(x); li.classList.add('cv'); return li; })); setTimeout(() => mas(i + 60)); };
     if (H.length > n) requestAnimationFrame(() => setTimeout(() => mas(n)));
   };
   // v226: filtra cuando pasan 150 ms desde la última letra.
@@ -2823,7 +2837,7 @@ const guardarAdmin = () => { try { localStorage.setItem(ADM_KEY, JSON.stringify(
 // es admin"); la llave solo se pierde con 'sesion-cerrada' o "Cerrar sesión" (forzar = true).
 const setAdmin = (tok, forzar) => {
   if (!tok) { if (ADMIN && ADMIN.llave && !forzar) return;
-    ADMIN = null; try { localStorage.removeItem(ADM_KEY); localStorage.removeItem('cancionero.cuentas'); localStorage.removeItem('cancionero.mias'); localStorage.removeItem(CTA_K); Object.keys(localStorage).filter(k => k.startsWith('cancionero.v:')).forEach(k => localStorage.removeItem(k)); } catch (e) {} CTA = {}; CTA_P = null;
+    ADMIN = null; try { localStorage.removeItem(ADM_KEY); localStorage.removeItem('cancionero.cuentas'); localStorage.removeItem('cancionero.cuentasVincular'); localStorage.removeItem('cancionero.mias'); localStorage.removeItem(CTA_K); Object.keys(localStorage).filter(k => k.startsWith('cancionero.v:')).forEach(k => localStorage.removeItem(k)); } catch (e) {} CTA = {}; CTA_P = null;
     NOTAS_M = null; NOTAS_T = 0; if (!DEMO) SES.forEach(r => { r.canciones = (r.canciones || []).filter(x => !x.priv); });
     try { MIAS = []; MIAS_PEDIDAS = false; } catch (e) {} MI_H = ''; return; }   // las cargas propias se vuelven a pedir al ingresar
   const j = jwtDe(tok); ADMIN = { token: tok, email: j.email || '', exp: j.exp || 0 };
@@ -2999,7 +3013,8 @@ function versionApp() {
 }
 
 function settings() {
-  FILAS_H.clear(); setTimeout(calentarFilas, 3000);   // v257: lo que se cambie acá (tema, notación) puede cambiar cómo se ve cada fila de Canciones
+  // v273: ya no se vacían las filas de Canciones al abrir Ajustes: dependen solo de los datos (se vacían en aplicar), no de
+  // ningún ajuste (el tema es CSS). Vaciarlas acá hacía que Ajustes → Canciones armara de cero cientos de filas (1,7 s).
   setTabs(null); document.body.dataset.screen = 'ajustes';
   const st = ds.status();
   app.innerHTML = `<h2 class="title">Ajustes</h2>
@@ -3577,10 +3592,17 @@ function directoresUI() {
       const a = abrir(b.dataset.mas, confirmHTML(`¿Desvincular a <b>${esc(x.n)}</b> de la cuenta de <b>${esc(x.cuenta)}</b>? Los nombres en reuniones y Registro quedan como están.`, 'Sí, desvincular'));
       a.querySelector('#n').onclick = () => cerrarAviso(a);
       a.querySelector('#y').onclick = () => enviar(a, () => ds.desvincularDirector(ADMIN.token, x.n), false, 'Desvinculado: ' + x.n); };
-    ACC.vin = async b => { const x = L[+b.dataset.mas]; b.disabled = true;
-      let C; try { C = await ds.cuentasVincular(ADMIN.token); } catch (e) { b.disabled = false; return error(e); } b.disabled = false;
-      const a = abrir(b.dataset.mas, `<form class="askf" id="dvf" aria-labelledby="dvt"><div><p class="dlgt" id="dvt">Vincular a ${esc(x.n)}</p><p class="dlga">Elegí la cuenta de Google de esta persona.</p></div><label class="acn">Cuenta<select id="dvc"><option value="">Elegí una cuenta</option>${C.map(c => `<option value="${esc(c.c)}">${esc(c.nombre)}</option>`).join('')}</select></label><div class="cbtn"><button type="button" class="neutro" id="dvx">Cancelar</button><button type="submit" class="primary">Vincular</button></div></form>`);
-      a.querySelector('#dvc').focus(); a.querySelector('#dvx').onclick = () => cerrarAviso(a);
+    // v273: abre al instante con la última lista de cuentas guardada en este teléfono y la pide de nuevo por detrás (antes
+    // esperaba al motor, varios segundos, sin mostrar nada). Sin lista guardada: "Cargando cuentas…" y Vincular apagado.
+    ACC.vin = b => { const x = L[+b.dataset.mas], KC = 'cancionero.cuentasVincular';
+      let C = null; try { C = JSON.parse(localStorage.getItem(KC)); } catch (e) {} if (!Array.isArray(C)) C = null;
+      const a = abrir(b.dataset.mas, `<form class="askf" id="dvf" aria-labelledby="dvt"><div><p class="dlgt" id="dvt">Vincular a ${esc(x.n)}</p><p class="dlga">Elegí la cuenta de Google de esta persona.</p></div><label class="acn">Cuenta<select id="dvc"></select></label><p class="err" id="dve" role="alert"></p><div class="cbtn"><button type="button" class="neutro" id="dvx">Cancelar</button><button type="submit" class="primary" id="dvy">Vincular</button></div></form>`);
+      const sel = a.querySelector('#dvc'), si = a.querySelector('#dvy');
+      const opciones = () => { const v = sel.value; sel.innerHTML = C ? `<option value="">Elegí una cuenta</option>${C.map(c => `<option value="${esc(c.c)}">${esc(c.nombre)}</option>`).join('')}` : '<option value="">Cargando cuentas…</option>';
+        if (C && C.some(c => c.c === v)) sel.value = v; sel.disabled = si.disabled = !C; };
+      opciones(); sel.focus(); a.querySelector('#dvx').onclick = () => cerrarAviso(a);
+      ds.cuentasVincular(ADMIN.token).then(N => { try { localStorage.setItem(KC, JSON.stringify(N)); } catch (e) {} if (!sel.isConnected) return; C = N; opciones(); })
+        .catch(e => { const m = a.querySelector('#dve'); if (m && sel.isConnected) m.textContent = (C ? 'No se pudo actualizar la lista de cuentas: ' : 'No se pudo traer la lista de cuentas: ') + (e.message || 'probá de nuevo.'); });
       a.querySelector('#dvf').onsubmit = ev => { ev.preventDefault(); const c = C.find(o => o.c === a.querySelector('#dvc').value); if (!c) return;
         const usos = x.reuniones || x.registro ? ` Cambia en ${usosDir(x).replace(' · ', ' y ')}.` : '';
         a.innerHTML = confirmHTML(`¿Vincular a <b>${esc(x.n)}</b> con la cuenta de <b>${esc(c.nombre)}</b>? ${c.nombre.trim().toLowerCase() !== x.n.toLowerCase() ? `El nombre pasa a ser <b>${esc(c.nombre)}</b>.${usos}` : ''}`, 'Sí, vincular');

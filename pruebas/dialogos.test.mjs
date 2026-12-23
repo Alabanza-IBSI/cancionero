@@ -54,7 +54,7 @@ const motor = (a, b) => {
   if (/^(sesiones|cuentas|avisos|pedidos|misPedidosLink|misNotas|misBorradores)$/.test(a)) return [];
   if (a === 'miRol') return { email: 'd@x.com', rol: ROL };
   if (a === 'directores') return DIRS;
-  if (a === 'cuentasVincular') return [{ c: 'cf', nombre: 'Florencia' }, { c: 'cl', nombre: 'Camilo López' }];
+  if (a === 'cuentasVincular') return CTAS_FALLA ? { err: 'Sin conexión con el motor.' } : CTAS;
   if (a === 'agregarDirector') { if (DIRS.some(x => k(x.n) === k(b.nombre))) return { err: 'Ya está en la lista.', code: 'existe' }; DIRS = [...DIRS, { n: b.nombre.trim(), reuniones: 0, registro: 0 }]; return DIRS; }
   if (a === 'borrarDirector') { DIRS = DIRS.filter(x => x.n !== b.nombre); return DIRS; }
   if (a === 'renombrarDirector') { const x = DIRS.find(o => o.n === b.nombre), o = DIRS.find(y => y !== x && k(y.n) === k(b.nuevo));
@@ -65,6 +65,7 @@ const motor = (a, b) => {
 await cdp('Fetch.enable', { patterns: [{ urlPattern: '*script.google.com*' }] }, S);
 ws.addEventListener('message', async e => { const m = JSON.parse(e.data); if (m.method !== 'Fetch.requestPaused') return;
   const q = m.params.request, u = new URL(q.url); let b = {}; try { b = q.postData ? JSON.parse(q.postData) : {}; } catch {}
+  if ((b.a || u.searchParams.get('a')) === 'cuentasVincular' && DEMORA) await pausa(DEMORA);   // v273: motor lento
   const d = motor(b.a || u.searchParams.get('a'), b), r = d && d.err ? { ok: false, error: d.err, code: d.code } : { ok: true, data: d };
   cdp('Fetch.fulfillRequest', { requestId: m.params.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'application/json' }, { name: 'Access-Control-Allow-Origin', value: '*' }],
     body: Buffer.from(JSON.stringify(r)).toString('base64') }, S); });
@@ -85,6 +86,8 @@ const fallas = [], ok = (c, m) => { if (!c) fallas.push(m); };
 const ultimo = () => PEDIDOS[PEDIDOS.length - 1] || {};
 const CAPT = process.env.CAPTURAS || '';
 
+// v273: lista de cuentas que devuelve el motor, cuánto tarda en contestarla y si falla.
+let CTAS = [{ c: 'cf', nombre: 'Florencia' }, { c: 'cl', nombre: 'Camilo López' }], DEMORA = 0, CTAS_FALLA = false;
 const MEDIR = `(() => { const a = document.querySelector('[data-ask] .askf'), r = e => e.getBoundingClientRect();
   const lab = a.querySelector('.acn'), sel = a.querySelector('select, input'), t = document.querySelector('#drn'), cs = getComputedStyle(sel), ct = getComputedStyle(t);
   const B = [...a.querySelectorAll('.cbtn button')], pr = B.find(b => b.matches('.primary, .danger')), se = B.find(b => b !== pr), ca = getComputedStyle(a);
@@ -125,8 +128,30 @@ try {
     await foto(`borrar-${tag}`); await cerrar();
   }
   ok(pads.size === 1, 'relleno distinto entre diálogos: ' + [...pads]);
+  // v273: con el motor lento (3 s), Vincular abre al instante: sin lista guardada, "Cargando cuentas…" y Vincular apagado
+  // hasta que llega; con lista guardada, la muestra enseguida y la cambia por la nueva sin perder la elegida. Error, adentro.
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 375, height: 820, deviceScaleFactor: 2, mobile: true }, S);
+  const abreEn = async () => { const t0 = Date.now(); await ev(`${fila('Carla')}.querySelector('[data-mas]').click(), true`); await pausa(100);
+    await ev(`document.querySelector('.pop.menu [data-a="vin"]').click(), true`); await hasta(`!!document.querySelector('#dvc')`, 5000); return Date.now() - t0 - 100; };
+  const estado = () => ev(`({ ops: [...document.querySelectorAll('#dvc option')].map(o => o.textContent), sel: document.querySelector('#dvc').disabled, si: document.querySelector('#dvy').disabled, err: document.querySelector('#dve').textContent })`);
+  await ev(`localStorage.removeItem('cancionero.cuentasVincular'), true`); DEMORA = 3000;
+  let ms = await abreEn(), e1 = await estado();
+  ok(ms < 600, `Vincular sin lista guardada tardó ${ms} ms en abrir`);
+  ok(JSON.stringify(e1.ops) === '["Cargando cuentas…"]' && e1.sel && e1.si, 'sin lista: ' + JSON.stringify(e1));
+  await hasta(`document.querySelectorAll('#dvc option').length === 3`, 6000); const e2 = await estado();
+  ok(!e2.sel && !e2.si && e2.ops[1] === 'Florencia', 'al llegar la lista: ' + JSON.stringify(e2)); await cerrar();
+  CTAS = [...CTAS, { c: 'cn', nombre: 'Nueva Persona' }];
+  ms = await abreEn(); const e3 = await estado();
+  ok(ms < 600 && JSON.stringify(e3.ops) === '["Elegí una cuenta","Florencia","Camilo López"]' && !e3.si, `con lista guardada (${ms} ms): ` + JSON.stringify(e3));
+  await ev(`(() => { const s = document.querySelector('#dvc'); s.value = 'cl'; return true; })()`);
+  await hasta(`document.querySelectorAll('#dvc option').length === 4`, 6000);
+  ok(await ev(`document.querySelector('#dvc').value`) === 'cl', 'la lista nueva borró la cuenta elegida'); await cerrar();
+  await ev(`localStorage.removeItem('cancionero.cuentasVincular'), true`); DEMORA = 0; CTAS_FALLA = true;
+  await abreEn(); await hasta(`!!document.querySelector('#dve').textContent`, 5000);
+  ok(/No se pudo traer la lista de cuentas: Sin conexión con el motor\./.test((await estado()).err), 'error: ' + JSON.stringify(await estado())); await cerrar();
+  CTAS_FALLA = false;
   // Lo que hace sigue igual: vincular (con su confirmación) manda el pedido.
-  await menu('Carla', 'vin'); await hasta(`!!document.querySelector('#dvc')`);
+  await menu('Carla', 'vin'); await hasta(`document.querySelectorAll('#dvc option').length > 1`);
   await ev(`(() => { const s = document.querySelector('#dvc'); s.value = 'cf'; return true; })()`); await ev(`document.querySelector('#dvf').requestSubmit(), true`); await pausa(200);
   ok(/¿Vincular a Carla con la cuenta de Florencia\?/.test(await texto('[data-ask] .cq')), 'confirmación de vincular: ' + await texto('[data-ask] .cq'));
 } finally { ch.kill(); srv.close(); await pausa(300); await rm(perfil, { recursive: true, force: true }).catch(() => {}); }

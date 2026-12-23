@@ -46,12 +46,15 @@ const motor = (a) => {
   if (a === 'misBorradores') return [{ id: 'n-b1', titulo: 'B', interprete: '', fecha: '2026-12-20T00:00:00Z' }];
   if (/^(sesiones|cuentas|avisos|pedidos|misPedidosLink|misNotas)$/.test(a)) return [];
   if (a === 'miRol') return { email: 'd@x.com', rol: 'duenio' };
+  if (a === 'directores') return [{ n: 'Carla', reuniones: 1, registro: 0 }];
+  if (a === 'cuentasVincular') return [{ c: 'cf', nombre: 'Florencia' }];
   return null;
 };
 await cdp('Fetch.enable', { patterns: [{ urlPattern: '*script.google.com*' }] }, S);
 ws.addEventListener('message', async e => { const m = JSON.parse(e.data); if (m.method !== 'Fetch.requestPaused') return;
   const q = m.params.request, u = new URL(q.url); let b = {}; try { b = q.postData ? JSON.parse(q.postData) : {}; } catch {}
   cdp('Fetch.fulfillRequest', { requestId: m.params.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'application/json' }, { name: 'Access-Control-Allow-Origin', value: '*' }],
+    ...(await (async () => { if ((b.a || u.searchParams.get('a')) === 'cuentasVincular') await pausa(700); return {}; })()),
     body: Buffer.from(JSON.stringify({ ok: true, data: motor(b.a || u.searchParams.get('a')) })).toString('base64') }, S); });
 
 const URL0 = `http://localhost:${PUERTO}/`;
@@ -97,6 +100,23 @@ try {
     document.querySelector('[data-tab="inicio"]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); location.hash = '#/inicio'; await new Promise(ok => setTimeout(ok, 6000)); const L = JSON.parse(localStorage.getItem('cancionero.medidor.log')); return [L.length, L[0].i]; })()`);
   if (n[0] !== 300) fallas.push(`guarda ${n[0]} registros (tenían que ser 300)`);
   console.log('ej:', txt.split('\n').filter(l => l.includes('POSICI')).slice(0, 2).join(' || '));
+  // 6. v273: cambio de pantalla con el armado de la lista, la barra de arriba, animaciones y tareas largas del primer segundo.
+  await ev(`localStorage.setItem('cancionero.medidor.log', '[]'), true`);
+  await tocar('c'); await pausa(2500); await tocar('inicio'); await pausa(2500); await tocar('c'); await pausa(3000);
+  const R = await ev(`JSON.parse(localStorage.getItem('cancionero.medidor.log')).filter(r => !r.tipo)`), aC = R.find(r => r.a === '#/canciones'), aI = R.find(r => r.a === '#/inicio');
+  if (!aC || !aC.marcas.some(x => /^lista: \d+ filas al principio/.test(x)) || !aC.marcas.some(x => /^lista completa \(300\) a los \d+ ms$/.test(x))) fallas.push('armado de la lista: ' + JSON.stringify(aC && aC.marcas));
+  if (!aI || aI.barra == null) fallas.push('barra de arriba: ' + JSON.stringify(R.map(r => [r.de, r.a, r.barra])));
+  if (!aC || !Array.isArray(aC.anims) || !Array.isArray(aC.largas1)) fallas.push('animaciones o tareas largas: ' + JSON.stringify(aC));
+  // 7. Acción de menú con diálogo y pedido: Directores → ⋯ → Vincular (el motor tarda 700 ms en la lista de cuentas).
+  await ev(`localStorage.setItem('cancionero.admin', JSON.stringify({ token: 's1.x', llave: true, sid: 'a', email: 'd@x.com', nombre: 'L', rol: 'duenio', exp: 9999999999 })); true`);
+  await abrir('#/ajustes/directores'); await hasta(`!!document.querySelector('.dirs [data-mas]')`, 15000); await pausa(800);
+  await ev(`localStorage.setItem('cancionero.medidor.log', '[]'), true`);
+  await ev(`document.querySelector('.dirs [data-mas]').click(), true`); await pausa(200); await ev(`document.querySelector('.pop.menu [data-a="vin"]').click(), true`); await pausa(4500);
+  const A = await ev(`JSON.parse(localStorage.getItem('cancionero.medidor.log')).filter(r => r.tipo === 'acc')`), va = A.find(r => r.que === 'Vincular a una cuenta');
+  if (!va || va.dialogo == null || va.dialogo > 300 || !va.pedidos.some(p => /^cuentasVincular a los \d+, tardó \d+ ms$/.test(p))) fallas.push('acción Vincular: ' + JSON.stringify(A));
+  const t2 = await ev(`import('./js/medidor.js').then(m => m.medidorTexto())`);
+  if (!/ACCIÓN "Vincular a una cuenta" en #\/ajustes\/directores · diálogo a los \d+ ms · .*pedidos: cuentasVincular a los \d+, tardó \d+ ms/.test(t2)) fallas.push('texto de la acción: ' + t2);
+  console.log('ej:', t2.split('\n').find(l => l.includes('ACCI')), '||', txt.split('\n').length);
 } finally { ch.kill(); srv.close(); await pausa(300); await rm(perfil, { recursive: true, force: true }).catch(() => {}); }
 if (fallas.length) { console.log('medidor: FALLA', fallas); process.exit(1); }
 console.log('medidor: ok (posición en cada cambio de pestaña deslizando y tocando: al empezar, velocidad, guardada, copia, real y cambios con quién; últimos 300)');

@@ -1184,7 +1184,7 @@ body[data-screen="cargar"] #app > .title { padding-right: var(--w-undo); }
    position: sticky; bottom: 0;   /* el espacio de la barra de abajo ya lo deja el padding de .swin */ z-index: 19; background: var(--bg); padding-bottom: var(--s-3); box-shadow: 0 50svh 0 50svh var(--bg); clip-path: inset(-1px -50vw -100svh -50vw); }
 /* v258: filas de Canciones que se agregan debajo de lo que se ve (js/app.js songList, "mas"): el navegador no las maqueta
    ni las pinta hasta que se acercan; la altura estimada se reemplaza por la real al verlas (auto). */
-#res > li.cv { content-visibility: auto; contain-intrinsic-size: auto 58px; }
+#res > li.cv { content-visibility: auto; contain-intrinsic-size: auto var(--alto-fila, 58px); }   /* v273: el alto real de una fila (js/app.js ALTO_FILA) */
 
 /* v264: Directores (Ajustes, Dueño y Administradores). */
 body[data-screen="directores"] #dirs { margin-top: var(--s-4); display: grid; gap: var(--s-3); }
