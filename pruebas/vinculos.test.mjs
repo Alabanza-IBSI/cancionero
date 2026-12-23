@@ -187,13 +187,15 @@ try {
   ok(JSON.stringify(pedidos('resolverPedidoSoy').map(p => [p.pid, p.acepta])) === '[["v1",true]]', 'aprobar: ' + JSON.stringify(pedidos('resolverPedidoSoy')));
 
   await abrir('#/ajustes/directores'); await hasta(`document.querySelectorAll('.dirs li').length === 2`, 15000);
-  ok(/Cuenta: Camilo López/.test(await texto('.dirs li')), 'Directores: muestra la cuenta');
-  await ev(`[...document.querySelectorAll('.dirs li')][1].querySelector('[data-vin]').click(), true`); await hasta(`!!document.querySelector('#dvc')`);
+  // v271: "· vinculado" en el renglón (la cuenta, en el title y en el menú ⋯); las acciones, en el menú.
+  ok(/· vinculado$/.test(await texto('.dirs li span')) && await ev(`document.querySelector('.dirs li span').title`) === 'Cuenta: Camilo López', 'Directores: muestra la cuenta');
+  await ev(`[...document.querySelectorAll('.dirs li')][1].querySelector('[data-mas]').click(), true`); await pausa(150); await clic('.pop.menu [data-a="vin"]'); await hasta(`!!document.querySelector('#dvc')`);
   await ev(`(() => { const s = document.querySelector('#dvc'); s.value = 'cf'; return true; })()`); await ev(`document.querySelector('#dvf').requestSubmit(), true`); await pausa(200);
   ok(/¿Vincular a Flor con la cuenta de Florencia\? El nombre pasa a ser Florencia\./.test(await texto('[data-ask] .cq')), 'confirmación de vincular: ' + await texto('[data-ask] .cq'));
-  await clic('[data-ask] #y'); await hasta(`/Cuenta: Florencia/.test(document.querySelector('.dirs').textContent)`);
+  await clic('[data-ask] #y'); await hasta(`[...document.querySelectorAll('.dirs li span')].some(s => s.title === 'Cuenta: Florencia')`);
   ok(JSON.stringify(pedidos('vincularDirector').map(p => [p.n, p.c])) === '[["Flor","cf"]]', 'vincular: pedido');
-  await ev(`document.querySelector('.dirs li [data-dsv]').click(), true`); await pausa(200); await clic('[data-ask] #y'); await pausa(500);
+  await ev(`document.querySelector('.dirs li [data-mas]').click(), true`); await pausa(150);
+  ok(await texto('.pop.menu [data-a="dsv"]') === 'Desvincular de Camilo López', 'menú: desvincular con la cuenta'); await clic('.pop.menu [data-a="dsv"]'); await pausa(200); await clic('[data-ask] #y'); await pausa(500);
   ok(JSON.stringify(pedidos('desvincularDirector').map(p => p.n)) === '["Camilo"]', 'desvincular: pedido');
   await captura('soy-directores-375-claro');
 

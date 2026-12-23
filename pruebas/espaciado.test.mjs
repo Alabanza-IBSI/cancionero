@@ -104,8 +104,8 @@ try {
     await abrir('#/reunion/r1'); await ev(`document.querySelector('#ed').click(), true`); await hasta(`!!document.querySelector('li.ed .edn')`, 10000); await ev(`document.querySelector('li.ed .edn').click(), true`); await hasta(`!!document.querySelector('.pc .k')`, 10000); await pausa(400); await captura(`partes-${tag}`);
     await ev(`document.querySelector('.pc .m').click(), true`); await pausa(600); await captura(`dialogo-menu-parte-${tag}`);
     // Diálogos: el menú ⋯ de una parte y la confirmación de borrar en Directores.
-    await abrir('#/ajustes/directores'); await hasta(`!!document.querySelector('.dirs [data-bor]')`, 10000);
-    await ev(`document.querySelector('.dirs [data-bor]').click(), true`); await pausa(400); await captura(`dialogo-directores-${tag}`);
+    await abrir('#/ajustes/directores'); await hasta(`!!document.querySelector('.dirs [data-mas]')`, 10000);
+    await ev(`document.querySelector('.dirs [data-mas]').click(), true`); await pausa(150); await ev(`document.querySelector('.pop.menu [data-a="bor"]').click(), true`); await pausa(400); await captura(`dialogo-directores-${tag}`);
   }
   if (HOJA) {
     if (!existsSync(HOJA)) { await writeFile(HOJA, JSON.stringify(hojas)); console.log('hoja guardada en', HOJA); }

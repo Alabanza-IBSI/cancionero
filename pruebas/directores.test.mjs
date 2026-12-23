@@ -73,7 +73,9 @@ const sesion = rol => ev(`localStorage.clear(); localStorage.setItem('cancionero
 const clic = sel => ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) throw new Error('no está: ' + ${JSON.stringify(sel)}); e.click(); return true; })()`);
 const texto = sel => ev(`(document.querySelector(${JSON.stringify(sel)}) || {}).textContent || ''`);
 const fila = n => `[...document.querySelectorAll('.dirs li')].find(li => li.querySelector('b').textContent === ${JSON.stringify(n)})`;
-const boton = async (n, que) => { await ev(`${fila(n)}.querySelector('[data-${que}]').click(), true`); await pausa(250); };
+// v271: las acciones están en el menú ⋯ de la fila.
+const boton = async (n, que) => { await ev(`${fila(n)}.querySelector('[data-mas]').click(), true`); await pausa(150);
+  await ev(`document.querySelector('.pop.menu [data-a="${que}"]').click(), true`); await pausa(250); };
 const nombres = () => ev(`[...document.querySelectorAll('.dirs li b')].map(b => b.textContent)`);
 const escribir = async (sel, v) => { await ev(`(() => { const i = document.querySelector(${JSON.stringify(sel)}); i.value = ${JSON.stringify(v)}; return true; })()`); };
 const enviarForm = sel => ev(`document.querySelector(${JSON.stringify(sel)}).requestSubmit(), true`);
@@ -86,15 +88,39 @@ try {
   // El botón está en Ajustes para un Administrador y lleva a la pantalla.
   await clic('#drb'); await hasta(`document.body.dataset.screen === 'directores' && document.querySelectorAll('.dirs li').length === 6`, 15000);
   ok(JSON.stringify(await nombres()) === JSON.stringify(['Camilo', 'Carla', 'Test', 'Test2', 'Prueba', 'Virgi']), 'lista inicial');
-  ok((await ev(`${fila('Camilo')}.querySelector('span').textContent`)) === '3 reuniones · 12 filas del Registro', 'usos de Camilo');
-  ok((await ev(`${fila('Test')}.querySelector('span').textContent`)) === 'Sin reuniones ni Registro', 'usos de Test');
+  ok((await ev(`${fila('Camilo')}.querySelector('span').textContent`)) === '3 reuniones · 12 en el Registro', 'usos de Camilo');
+  ok((await ev(`${fila('Test')}.querySelector('span').textContent`)) === '0 reuniones · 0 en el Registro', 'usos de Test');
 
+  // v271: a 360, 375 y 412 px, claro y oscuro: filas del mismo alto, nombre y usos en un renglón cada uno (un nombre largo se corta
+  // con "…"), ⋯ de 44 px como mínimo, que abre Renombrar, Vincular y Borrar (rojo, último, separado).
+  for (const [w, osc] of [[360, false], [360, true], [375, false], [375, true], [412, false], [412, true]]) {
+    const tag = `${w} ${osc ? 'oscuro' : 'claro'}`;
+    await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: 820, deviceScaleFactor: 2, mobile: true }, S);
+    await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: osc ? 'dark' : 'light' }] }, S); await pausa(200);
+    const m = await ev(`(() => { const L = [...document.querySelectorAll('.dirs li')];
+      const lb = L[0].querySelector('b'), viejo = lb.textContent; lb.textContent = 'María de los Ángeles Fernández Rodríguez de la Santísima Trinidad';
+      const r = L.map(li => { const s = li.querySelector('.ctan span'), b = li.querySelector('b'), k = li.querySelector('[data-mas]').getBoundingClientRect();
+        return { alto: Math.round(li.getBoundingClientRect().height), sp: Math.round(s.getBoundingClientRect().height / parseFloat(getComputedStyle(s).lineHeight)),
+          bn: Math.round(b.getBoundingClientRect().height / parseFloat(getComputedStyle(b).lineHeight)), bder: b.getBoundingClientRect().right, kw: k.width, kh: k.height, kizq: k.left }; });
+      const corta = lb.scrollWidth > lb.clientWidth && getComputedStyle(lb).textOverflow === 'ellipsis'; lb.textContent = viejo; return { r, corta, ancho: document.documentElement.scrollWidth <= innerWidth }; })()`);
+    ok(m.r.every(f => f.alto === m.r[0].alto), `${tag}: filas de distinto alto ${m.r.map(f => f.alto)}`);
+    ok(m.r.every(f => f.sp === 1 && f.bn === 1), `${tag}: texto en más de un renglón ${JSON.stringify(m.r.map(f => [f.bn, f.sp]))}`);
+    ok(m.r.every(f => f.kw >= 44 && f.kh >= 44 && f.bder <= f.kizq), `${tag}: ⋯ chico o tapado`);
+    ok(m.corta && m.ancho, `${tag}: el nombre largo no se corta con "…" o la página se ensancha`);
+    await ev(`${fila('Camilo')}.querySelector('[data-mas]').click(), true`); await pausa(200);
+    const mn = await ev(`(() => { const p = document.querySelector('.pop.menu'); return p ? { t: [...p.querySelectorAll('button')].map(b => b.textContent), del: p.lastElementChild.classList.contains('del'), sep: !!p.querySelector('.sep + .del'), color: getComputedStyle(p.lastElementChild).color === getComputedStyle(document.documentElement).getPropertyValue('--danger').trim() || getComputedStyle(p.lastElementChild).color } : null; })()`);
+    ok(mn && JSON.stringify(mn.t) === '["Renombrar","Vincular a una cuenta","Borrar"]' && mn.del && mn.sep, `${tag}: menú ⋯ ${JSON.stringify(mn)}`);
+    if (CAPT) { const c = await cdp('Page.captureScreenshot', { format: 'png' }, S); await writeFile(join(CAPT, `directores-menu-${w}-${osc ? 'oscuro' : 'claro'}.png`), Buffer.from(c.result.data, 'base64')); }
+    await ev(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })), true`); await pausa(200);
+    ok(!(await ev(`!!document.querySelector('.pop')`)), `${tag}: Escape no cierra el menú`);
+    if (CAPT) { const c = await cdp('Page.captureScreenshot', { format: 'png' }, S); await writeFile(join(CAPT, `directores-lista-${w}-${osc ? 'oscuro' : 'claro'}.png`), Buffer.from(c.result.data, 'base64')); }
+  }
   // Capturas a 375 y 412 px, claro y oscuro (con una confirmación abierta).
   for (const [w, osc] of [[375, false], [375, true], [412, false], [412, true]]) {
     await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: 820, deviceScaleFactor: 2, mobile: true }, S);
     await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: osc ? 'dark' : 'light' }] }, S);
     await boton('Test2', 'bor'); await pausa(300);
-    const r = await ev(`({ ancho: document.documentElement.scrollWidth <= innerWidth, btn: [...document.querySelectorAll('.dirb')].every(d => d.getBoundingClientRect().right <= innerWidth) })`);
+    const r = await ev(`({ ancho: document.documentElement.scrollWidth <= innerWidth, btn: [...document.querySelectorAll('.dirs [data-mas]')].every(d => d.getBoundingClientRect().right <= innerWidth) })`);
     ok(r.ancho && r.btn, `${w} ${osc ? 'oscuro' : 'claro'}: la página se ensancha o los botones se salen`);
     if (CAPT) { const c = await cdp('Page.captureScreenshot', { format: 'png' }, S); await writeFile(join(CAPT, `directores-${w}-${osc ? 'oscuro' : 'claro'}.png`), Buffer.from(c.result.data, 'base64')); }
     await ev(`document.querySelector('[data-ask] #n').click(), true`); await pausa(300);
@@ -126,7 +152,7 @@ try {
   ok(/Camilo R\. ya está en la lista\. ¿Unir a Carla con Camilo R\.\?/.test(await texto('[data-ask] .cq')), 'ofrece unir: ' + await texto('[data-ask] .cq'));
   await clic('[data-ask] #y'); await hasta(`!${fila('Carla')}`);
   ok(ultimo().a === 'renombrarDirector' && ultimo().nuevo === 'Camilo R.' && ultimo().unir === true, 'unir: pedido ' + JSON.stringify(ultimo()));
-  ok((await ev(`${fila('Camilo R.')}.querySelector('span').textContent`)) === '4 reuniones · 12 filas del Registro', 'unir: usos juntos');
+  ok((await ev(`${fila('Camilo R.')}.querySelector('span').textContent`)) === '4 reuniones · 12 en el Registro', 'unir: usos juntos');
 
   // Agregar; repetido muestra el error del motor.
   await escribir('#drn', 'Magui'); await enviarForm('#dra'); await hasta(`!!${fila('Magui')}`);

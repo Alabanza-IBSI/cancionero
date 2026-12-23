@@ -3543,6 +3543,8 @@ function cuentasDuenio() {
 // las reuniones pasadas quedan). Cada cambio pide confirmación y dice a cuántas reuniones y filas del Registro toca.
 const usosDir = x => [x.reuniones ? x.reuniones + (x.reuniones === 1 ? ' reunión' : ' reuniones') : '', x.registro ? x.registro + (x.registro === 1 ? ' fila' : ' filas') + ' del Registro' : '']
   .filter(Boolean).join(' · ') || 'Sin reuniones ni Registro';
+// v271: el renglón de la fila, siempre igual: "1 reunión · 0 en el Registro" (· vinculado). usosDir queda para las confirmaciones.
+const lineaDir = x => `${x.reuniones || 0} ${x.reuniones === 1 ? 'reunión' : 'reuniones'} · ${x.registro || 0} en el Registro${x.cuenta ? ' · vinculado' : ''}`;
 function directoresUI() {
   setTabs(null); document.body.dataset.screen = 'directores';
   app.innerHTML = `${back()}<h2 class="title">Directores</h2><p class="meta">Los nombres para elegir quién dirige.</p><div id="dirs"><p class="hint">Cargando…</p></div>`;
@@ -3557,42 +3559,47 @@ function directoresUI() {
     if (!$('#dirs')) return;
     box.innerHTML = `<form class="dira" id="dra"><input id="drn" maxlength="40" autocomplete="off" placeholder="Nombre" aria-label="Nombre nuevo"><button type="submit" class="primary">Agregar</button></form>
       <p class="err" id="dre" role="alert"></p>
-      <ul class="ctas dirs">${L.map((x, i) => `<li><div class="ctan"><b>${esc(x.n)}</b><span>${usosDir(x)}</span>${x.cuenta ? `<span class="dircta">Cuenta: ${esc(x.cuenta)}</span>` : ''}</div>
-        <div class="dirb"><button type="button" class="neutro" data-ren="${i}">Renombrar</button>${x.cuenta ? `<button type="button" class="neutro" data-dsv="${i}">Desvincular</button>` : `<button type="button" class="neutro" data-vin="${i}">Vincular</button>`}<button type="button" class="neutro" data-bor="${i}">Borrar</button></div>
+      <ul class="ctas dirs">${L.map((x, i) => `<li><div class="ctan"><b>${esc(x.n)}</b><span${x.cuenta ? ` title="Cuenta: ${esc(x.cuenta)}"` : ''}>${lineaDir(x)}</span></div>
+        <button type="button" class="mas" data-mas="${i}" aria-haspopup="menu" aria-expanded="false" aria-label="Más opciones de ${esc(x.n)}">⋯</button>
         <div class="askwrap" data-ask="${i}"></div></li>`).join('')}</ul>`;
     $('#dra').onsubmit = async ev => { ev.preventDefault(); const n = $('#drn').value.trim(); if (!n) return; const b = ev.target.querySelector('button'); b.disabled = true;
       try { listo(await ds.agregarDirector(ADMIN.token, n)); toast('Agregado: ' + n); } catch (x) { b.disabled = false; error(x); } };
     const abrir = (i, html) => { $$('[data-ask]').forEach(a => { if (a.dataset.ask !== String(i)) cerrarAviso(a); }); const a = $(`[data-ask="${i}"]`); a.innerHTML = html; abrirAviso(a); return a; };
     const enviar = async (a, fn, rehacer, aviso) => { const y = a.querySelector('#y'); y.disabled = true; $('#dre').textContent = '';
       try { listo(await fn(), rehacer); toast(aviso); } catch (x) { y.disabled = false; error(x); } };
-    $$('[data-bor]').forEach(b => b.onclick = () => { const x = L[+b.dataset.bor];
-      const a = abrir(b.dataset.bor, confirmHTML(`¿Borrar a <b>${esc(x.n)}</b> de la lista? Deja de aparecer para elegir; las reuniones pasadas quedan como están.`
+    // v271: Renombrar, Vincular/Desvincular y Borrar van en el menú ⋯ de cada fila (el mismo de la reunión).
+    const ACC = {};
+    ACC.bor = b => { const x = L[+b.dataset.mas];
+      const a = abrir(b.dataset.mas, confirmHTML(`¿Borrar a <b>${esc(x.n)}</b> de la lista? Deja de aparecer para elegir; las reuniones pasadas quedan como están.`
         + (x.registro ? `<label class="dirr"><input type="checkbox" id="drr"> Borrar también ${x.registro === 1 ? 'su fila' : 'sus ' + x.registro + ' filas'} del Registro</label>` : ''), 'Sí, borrar', true));
       a.querySelector('#n').onclick = () => cerrarAviso(a);
-      a.querySelector('#y').onclick = () => { const r = a.querySelector('#drr'), reg = !!(r && r.checked); enviar(a, () => ds.borrarDirector(ADMIN.token, x.n, reg), reg, 'Borrado: ' + x.n); }; });
+      a.querySelector('#y').onclick = () => { const r = a.querySelector('#drr'), reg = !!(r && r.checked); enviar(a, () => ds.borrarDirector(ADMIN.token, x.n, reg), reg, 'Borrado: ' + x.n); }; };
     // v269: vincular a una cuenta (el nombre pasa a ser el de la cuenta en reuniones y Registro) o desvincular.
-    $$('[data-dsv]').forEach(b => b.onclick = () => { const x = L[+b.dataset.dsv];
-      const a = abrir(b.dataset.dsv, confirmHTML(`¿Desvincular a <b>${esc(x.n)}</b> de la cuenta de <b>${esc(x.cuenta)}</b>? Los nombres en reuniones y Registro quedan como están.`, 'Sí, desvincular'));
+    ACC.dsv = b => { const x = L[+b.dataset.mas];
+      const a = abrir(b.dataset.mas, confirmHTML(`¿Desvincular a <b>${esc(x.n)}</b> de la cuenta de <b>${esc(x.cuenta)}</b>? Los nombres en reuniones y Registro quedan como están.`, 'Sí, desvincular'));
       a.querySelector('#n').onclick = () => cerrarAviso(a);
-      a.querySelector('#y').onclick = () => enviar(a, () => ds.desvincularDirector(ADMIN.token, x.n), false, 'Desvinculado: ' + x.n); });
-    $$('[data-vin]').forEach(b => b.onclick = async () => { const x = L[+b.dataset.vin]; b.disabled = true;
+      a.querySelector('#y').onclick = () => enviar(a, () => ds.desvincularDirector(ADMIN.token, x.n), false, 'Desvinculado: ' + x.n); };
+    ACC.vin = async b => { const x = L[+b.dataset.mas]; b.disabled = true;
       let C; try { C = await ds.cuentasVincular(ADMIN.token); } catch (e) { b.disabled = false; return error(e); } b.disabled = false;
-      const a = abrir(b.dataset.vin, `<form class="askf" id="dvf"><label class="acn">Cuenta de ${esc(x.n)}<select id="dvc"><option value="">Elegí una cuenta</option>${C.map(c => `<option value="${esc(c.c)}">${esc(c.nombre)}</option>`).join('')}</select></label><button type="submit" class="primary">Seguir</button><button type="button" class="neutro" id="dvx">Cancelar</button></form>`);
+      const a = abrir(b.dataset.mas, `<form class="askf" id="dvf"><label class="acn">Cuenta de ${esc(x.n)}<select id="dvc"><option value="">Elegí una cuenta</option>${C.map(c => `<option value="${esc(c.c)}">${esc(c.nombre)}</option>`).join('')}</select></label><button type="submit" class="primary">Seguir</button><button type="button" class="neutro" id="dvx">Cancelar</button></form>`);
       a.querySelector('#dvc').focus(); a.querySelector('#dvx').onclick = () => cerrarAviso(a);
       a.querySelector('#dvf').onsubmit = ev => { ev.preventDefault(); const c = C.find(o => o.c === a.querySelector('#dvc').value); if (!c) return;
         const usos = x.reuniones || x.registro ? ` Cambia en ${usosDir(x).replace(' · ', ' y ')}.` : '';
         a.innerHTML = confirmHTML(`¿Vincular a <b>${esc(x.n)}</b> con la cuenta de <b>${esc(c.nombre)}</b>? ${c.nombre.trim().toLowerCase() !== x.n.toLowerCase() ? `El nombre pasa a ser <b>${esc(c.nombre)}</b>.${usos}` : ''}`, 'Sí, vincular');
         a.querySelector('#n').onclick = () => cerrarAviso(a);
-        a.querySelector('#y').onclick = () => enviar(a, () => ds.vincularDirector(ADMIN.token, x.n, c.c), true, 'Vinculado: ' + c.nombre); }; });
-    $$('[data-ren]').forEach(b => b.onclick = () => { const x = L[+b.dataset.ren];
-      const a = abrir(b.dataset.ren, `<form class="askf" id="drf"><input id="drv" maxlength="40" autocomplete="off" value="${esc(x.n)}" aria-label="Nombre nuevo"><button type="submit" class="primary">Seguir</button><button type="button" class="neutro" id="drc">Cancelar</button></form>`);
+        a.querySelector('#y').onclick = () => enviar(a, () => ds.vincularDirector(ADMIN.token, x.n, c.c), true, 'Vinculado: ' + c.nombre); }; };
+    ACC.ren = b => { const x = L[+b.dataset.mas];
+      const a = abrir(b.dataset.mas, `<form class="askf" id="drf"><input id="drv" maxlength="40" autocomplete="off" value="${esc(x.n)}" aria-label="Nombre nuevo"><button type="submit" class="primary">Seguir</button><button type="button" class="neutro" id="drc">Cancelar</button></form>`);
       const v = a.querySelector('#drv'); v.focus(); v.select(); a.querySelector('#drc').onclick = () => cerrarAviso(a);
       a.querySelector('#drf').onsubmit = ev => { ev.preventDefault(); const nuevo = v.value.trim(); if (!nuevo || nuevo === x.n) return cerrarAviso(a);
         const otro = L.find(o => o !== x && o.n.trim().toLowerCase() === nuevo.toLowerCase()), usos = x.reuniones || x.registro ? ` También cambia en ${usosDir(x).replace(' · ', ' y ')}.` : '';
         a.innerHTML = otro ? confirmHTML(`<b>${esc(otro.n)}</b> ya está en la lista. ¿Unir a <b>${esc(x.n)}</b> con <b>${esc(otro.n)}</b>? Queda uno solo, <b>${esc(otro.n)}</b>.${usos}`, 'Sí, unir')
           : confirmHTML(`¿Cambiar <b>${esc(x.n)}</b> por <b>${esc(nuevo)}</b>?${usos}`, 'Sí, cambiar');
         a.querySelector('#n').onclick = () => cerrarAviso(a);
-        a.querySelector('#y').onclick = () => enviar(a, () => ds.renombrarDirector(ADMIN.token, x.n, otro ? otro.n : nuevo, !!otro), !!(x.reuniones || x.registro), otro ? 'Unidos en ' + otro.n : 'Ahora es ' + nuevo); }; });
+        a.querySelector('#y').onclick = () => enviar(a, () => ds.renombrarDirector(ADMIN.token, x.n, otro ? otro.n : nuevo, !!otro), !!(x.reuniones || x.registro), otro ? 'Unidos en ' + otro.n : 'Ahora es ' + nuevo); }; };
+    $$('[data-mas]').forEach(b => b.onclick = () => { const x = L[+b.dataset.mas];
+      pop(b, 'menu', `<button type="button" data-a="ren">Renombrar</button>${x.cuenta ? `<button type="button" data-a="dsv">Desvincular de ${esc(x.cuenta)}</button>` : '<button type="button" data-a="vin">Vincular a una cuenta</button>'}<div class="sep"></div><button type="button" class="del" data-a="bor">Borrar</button>`,
+        (m, cerrar) => m.querySelectorAll('[data-a]').forEach(o => o.onclick = () => { cerrar(); ACC[o.dataset.a](b); })); });
   };
   if (Array.isArray(L)) pintar();
   ds.directores(ADMIN.token).then(N => { if (JSON.stringify(N) !== JSON.stringify(L)) listo(N); })
