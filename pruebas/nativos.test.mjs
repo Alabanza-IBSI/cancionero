@@ -130,14 +130,16 @@ try {
     const tag = `${w}-${osc ? 'oscuro' : 'claro'}`;
     await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: w === 1920 ? 917 : 800, deviceScaleFactor: 1, mobile: false }, S);
     await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: osc ? 'dark' : 'light' }] }, S);
-    for (const r of ['#/inicio', '#/canciones', '#/reuniones', '#/reuniones/nueva', '#/ajustes', '#/ajustes/directores', '#/ajustes/usuarios', '#/historial']) {
-      await abrir(r); await pausa(900);
-      if (r === '#/reuniones/nueva' || r === '#/ajustes') await foto(`pc-${r.split('/').pop()}-${tag}`);
+    for (const r of ['#/inicio', '#/canciones', '#/reuniones', '#/reuniones/nueva', '#/ajustes', '#/ajustes/directores', '#/ajustes/usuarios', '#/historial', '#/canciones/cargar', '#/canciones/corregir']) {
+      // Corregir no tiene ruta propia: se abre con ✎ desde la canción (modo Músico).
+      if (r === '#/canciones/corregir') { await abrir('#/cancion/c0/m'); await hasta(`!!document.querySelector('#edm')`, 15000); await ev(`document.querySelector('#edm').click(), true`);
+        await hasta(`location.hash === '#/canciones/corregir' && !!document.querySelector('#cgf, .cgdat')`, 15000); await pausa(900); } else { await abrir(r); await pausa(900); }
+      if (/nueva|cargar|corregir/.test(r) || r === '#/ajustes') await foto(`pc-${r.split('/').pop()}-${tag}`);
       if (SOLO) continue;
-      // Columna: lo que ocupa el contenido de main (campos, botones, filas y tarjetas; sin la vuelta atrás ni lo fijo), contra el
+      // Columna: lo que ocupa el contenido de main (campos, botones, filas y tarjetas; sin la vuelta atrás ni lo fijo o puesto aparte, como deshacer/rehacer de Cargar), contra el
       // centro de la ventana sin la barra reservada (el ancho de <body>). Si no hay nada de eso, el ancho de main.
       const m = await ev(`(() => { const M = document.querySelector('main'), cs = getComputedStyle(M), c = M.getBoundingClientRect();
-        const L = [...M.querySelectorAll('input, button, textarea, li, .card, .sheet')].filter(e => e.checkVisibility() && !e.closest('.back') && getComputedStyle(e).position !== 'fixed' && e.getBoundingClientRect().width > 0).map(e => e.getBoundingClientRect());
+        const L = [...M.querySelectorAll('input, button, textarea, li, .card, .sheet')].filter(e => e.checkVisibility() && !e.closest('.back') && !(() => { for (let x = e; x && x !== M; x = x.parentElement) if (/fixed|absolute/.test(getComputedStyle(x).position)) return true; return false; })() && e.getBoundingClientRect().width > 0).map(e => e.getBoundingClientRect());
         const izq = L.length ? Math.min(...L.map(r => r.left)) : c.left + parseFloat(cs.paddingLeft), der = L.length ? Math.max(...L.map(r => r.right)) : c.right - parseFloat(cs.paddingRight);
         return { izq: Math.round(izq), der: Math.round(der), centro: (izq + der) / 2, ventana: document.body.getBoundingClientRect().width / 2 }; })()`);
       ok(Math.abs(m.centro - m.ventana) <= 2, `${tag} ${r}: columna ${m.izq}–${m.der}, centro ${m.centro}, ventana ${m.ventana}`);

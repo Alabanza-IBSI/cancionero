@@ -231,7 +231,16 @@ input[type=search]::placeholder { color: var(--mute); }
 .hist { display: grid; gap: var(--s-2); padding: var(--s-3) var(--s-4); background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); font-size: 15px; }
 .hist.empty { color: var(--mute); font-size: 14px; }
 .hist-row > span:first-child, .hist label > span { color: var(--mute); font-size: 13px; margin-right: var(--s-2); }
-.hist .pp { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; padding-top: var(--s-2); border-top: 1px solid var(--line); }
+/* v276: tonos por persona, lista que se abre y cierra; la línea de arriba solo si hay "Última vez" encima (sin líneas sueltas). */
+.hist .pp { display: grid; }
+.hist .hist-row + .pp { padding-top: var(--s-1); border-top: 1px solid var(--line); }
+.hist .pplk { justify-self: start; min-height: 44px; padding: 0 var(--s-2); margin-left: calc(-1 * var(--s-2)); border: 0; background: none; color: var(--acc); font: inherit; font-weight: 600; }
+.hist .ppl { list-style: none; margin: var(--s-1) 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: var(--s-2); row-gap: var(--s-2); align-items: baseline; }
+.hist .ppl li { display: contents; }
+.hist .ppn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hist .ppl .kc { text-align: right; }
+.hist .ppf { color: var(--mute); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hist.empty .hint { margin: 0; }
 .hist :is(select, .elegir) { padding: var(--s-2); border: 1px solid var(--line); border-radius: var(--r-btn); background: var(--bg); min-height: 40px; }
 .kc { color: var(--ch); font-family: var(--f-key); }
 .sub { color: var(--mute); font-size: 13px; }

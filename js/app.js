@@ -1133,10 +1133,15 @@ function songList() {
 function pickMode(s) {
   setTabs(null);
   const { last, per } = summary(versiones(s.id), REG, SES, songBy), names = Object.keys(per);
-  const hist = !last && !names.length ? '<div class="hist empty">Sin registros todavía.</div>'
+  // v276: "Ver tonos por persona" abre la lista (la más reciente primero: tono y fecha de la última vez); arranca cerrada.
+  const ddmm = f => f ? f.slice(0, 10).split('-').reverse().join('-') : 'sin fecha';
+  names.sort((a, b) => (per[b].f || '').localeCompare(per[a].f || ''));
+  const hist = !last && !names.length ? '<div class="hist empty"><p class="hint">Todavía no se hizo en ninguna reunión.</p></div>'
     : `<div class="hist">${last ? `<div class="hist-row"><span>Última vez</span><b>${esc(fechaLarga(last.f))}</b> · ${last.q ? esc(last.q) : '<i>sin registrar quién</i>'}</div>
        <div class="hist-row"><span>Tono última vez</span><b class="kc">${esc(last.t)}</b></div>` : ''}
-       ${names.length ? `<div class="hist-row pp"><label><span>Tono por persona</span> <select id="pp"><option value="">Elegir…</option>${names.map(p => `<option>${esc(p)}</option>`).join('')}</select></label><span id="ppo" aria-live="polite"></span></div>` : ''}</div>`;
+       ${names.length ? `<div class="pp"><button type="button" class="pplk" id="ppb" aria-expanded="false" aria-controls="ppl">Ver tonos por persona</button>
+         <div id="ppl" hidden><ul class="ppl">${names.map(p => `<li><span class="ppn">${esc(p)}</span><b class="kc">${esc(per[p].t)}</b><span class="ppf">· ${esc(ddmm(per[p].f))}</span></li>`).join('')}</ul>
+         <button type="button" class="pplk" id="ppc">Cerrar</button></div><div class="ppesp"></div></div>` : ''}</div>`;
   app.innerHTML = `${back()}
   <header class="songhead"><div><h2 class="title">${esc(s.titulo)}</h2><p class="meta">${renglonMeta(s, '')}</p>${lineaEscuchar(s)}${s.estado === 'nueva' ? `<p class="meta nueva-m"><span class="nueva">Nueva · sin revisar</span>${s.sinAcordes ? ' Sin acordes todavía.' : ''}</p>` : ''}</div>${stamp(escrito(s, shOrig(s) ? keyAt(s, shOrig(s)) : s.tono), shOrig(s) ? (s.tonoOriginal ? 'Tono original' : 'Tono habitual') : !REP[s.id] ? (s.tonoOriginal && s.tono === String(s.tonoOriginal).split(/\s*[-→]\s*/)[0] ? 'Tono original' : 'Tono') : REP[s.id].regla === 1 ? 'Tono original' : REP[s.id].regla === 2 ? 'Tono más usado' : 'Tono original no registrado')}</header>
   <p class="ask">¿Cómo la vas a usar?</p>${modeChooser()}${hist}${fichaDatos(s)}${zonaBorrar(s)}`;
@@ -1147,11 +1152,17 @@ function pickMode(s) {
     if (!sesionG()) { toast('Para cargar o cambiar un link, iniciá sesión con Google en Ajustes.'); return; }
     puedeLink(s, c) ? editarDato(s, c) : pedirCambioLink(s, c); });
   $('[data-nombre]')?.addEventListener('click', () => renombrar(s));
-  const pp = $('#pp');
-  if (pp) pp.onchange = () => {
-    const x = per[pp.value];
-    $('#ppo').innerHTML = x ? `<b class="kc">${esc(x.t)}</b> <span class="sub">${x.f ? '· ' + esc(fechaLarga(x.f)) : '· sin fecha'}${x.n > 1 ? ' · ' + x.n + ' veces' : ''}</span>` : '';
-  };
+  const ppb = $('#ppb'), ppl = $('#ppl'), esp = $('.ppesp');
+  if (ppb) {
+    ppb.onclick = () => { esp.style.height = ''; ppb.hidden = true; ppl.hidden = false; ppb.setAttribute('aria-expanded', 'true'); $('#ppc').focus({ preventScroll: true }); };
+    // Al cerrar, "Ver tonos por persona" aparece donde empezaba la lista; si la página queda más corta que eso, un hueco
+    // abajo (que se va al volver a abrir o al salir) evita que el navegador la suba de golpe.
+    $('#ppc').onclick = () => { const y0 = ppl.getBoundingClientRect().top, s0 = scrollY, alto = document.documentElement.scrollHeight;
+      ppl.hidden = true; ppb.hidden = false; ppb.setAttribute('aria-expanded', 'false');
+      esp.style.height = Math.max(0, alto - document.documentElement.scrollHeight) + 'px'; scrollTo({ top: s0, behavior: 'instant' });   // la página no se acorta: el navegador no la sube
+      const d = ppb.getBoundingClientRect().top - y0; if (d) scrollBy({ top: d, behavior: 'instant' });
+      ppb.focus({ preventScroll: true }); };
+  }
 }
 
 // ---------- Datos de la canción (intérprete, tono original, BPM), globales: si está vacío lo completa cualquiera
