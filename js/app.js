@@ -752,7 +752,7 @@ function hojaTexto(titulo, valor, max, ayuda, guardar, priv) {
   w.innerHTML = `<div class="veil"></div><div class="tsheet" role="dialog" aria-modal="true" aria-labelledby="ht-t"><div class="bar"></div>
     <h3 id="ht-t">${esc(titulo)}</h3><form class="form" id="htf"><textarea id="htx" rows="3" maxlength="${max}" aria-label="${esc(titulo)}">${esc(valor)}</textarea>
     ${sel}<p class="hint">${esc(ayuda)}</p>
-    <div class="edr"><button class="primary">Guardar</button><button type="button" id="htc">Cancelar</button>${valor ? '<button type="button" id="htb" class="del">Quitar</button>' : ''}</div></form></div>`;
+    ${valor ? '<button type="button" id="htb" class="del dlgq">Quitar la nota</button>' : ''}<div class="cbtn"><button type="button" class="neutro" id="htc">Cancelar</button><button class="primary">Guardar</button></div></form></div>`;
   app.append(w); abrirHoja(w);
   const tecla = ev => { if (ev.key === 'Escape') cerrar(); };
   const cerrar = () => { cerrarHoja(w); document.removeEventListener('keydown', tecla); if (foco && foco.isConnected) foco.focus({ preventScroll: true }); };
@@ -1109,8 +1109,7 @@ function editarDato(s, c) {
     <p>${ES_LINK(c) ? (antes ? (esMioLink(s, c) ? 'Lo cargaste vos: lo podés cambiar o borrar.' : 'Lo cambiás como admin.') : 'Lo cargás para todos y queda a tu nombre: después solo vos (o un admin) lo cambia.') : antes ? (esAdmin() ? 'Lo cambiás como admin.' : 'Lo cargaste vos y sigue en revisión: lo podés corregir.') : 'Lo completás para todos.'} Queda en el historial con la fecha y la hora.${c === 'tonoOriginal' ? ' Es el tono del intérprete; si modula, separalo con guiones (E-F).' : c === 'link' ? ' Pegá el link del video (youtube.com o youtu.be).' : c === 'spotify' ? ' Pegá el link de la canción (open.spotify.com).' : ''}</p>
     <label class="acn">${n}<input id="dd-v" value="${esc(antes)}" ${c === 'bpm' ? 'inputmode="numeric" maxlength="3"' : ES_LINK(c) ? 'type="url" inputmode="url" maxlength="300"' : 'maxlength="80"'} autocomplete="off"></label>
     <p class="err" id="dd-err" hidden></p><p id="dd-c" hidden></p>
-    <button type="button" class="ok primary" id="dd-ok">Guardar</button>
-    <button type="button" class="ok" id="dd-x">Cancelar</button></div>`;
+    <div class="cbtn"><button type="button" class="neutro" id="dd-x">Cancelar</button><button type="button" class="primary" id="dd-ok">Guardar</button></div></div>`;
   app.append(w);
   const q = x => w.querySelector(x), err = q('#dd-err'), v = q('#dd-v'), ok = q('#dd-ok'), conf = q('#dd-c');
   const fallo = m => { err.textContent = m; err.hidden = false; };
@@ -1158,8 +1157,7 @@ function renombrar(s) {
     <p>Cambia el nombre del Word en "Letra y Acordes"${resto ? ` (${esc(resto)} queda igual)` : ''}. La canción sigue en sus reuniones y su historial.${ADMIN.rol === 'admin' ? ' El dueño recibe un aviso.' : ''}${cw.length ? ' Ojo, el Word cambia además en: ' + esc(cw.join(' ')) : ''}</p>
     <label class="acn">Nombre<input id="rn-v" value="${esc(antes)}" maxlength="120" autocomplete="off"></label>
     <p class="err" id="rn-err" role="alert" hidden></p>
-    <button type="button" class="ok primary" id="rn-ok">Guardar</button>
-    <button type="button" class="ok" id="rn-x">Cancelar</button></div>`;
+    <div class="cbtn"><button type="button" class="neutro" id="rn-x">Cancelar</button><button type="button" class="primary" id="rn-ok">Guardar</button></div></div>`;
   app.append(w);
   const q = x => w.querySelector(x), v = q('#rn-v'), ok = q('#rn-ok'), err = q('#rn-err');
   const fallo = m => { err.textContent = m; err.hidden = false; };
@@ -1191,8 +1189,7 @@ function pedirCambioLink(s, c) {
     <label class="acn">Link nuevo (vacío = que lo quiten)<input id="pc-v" type="url" inputmode="url" maxlength="300" autocomplete="off"></label>
     <label class="acn">¿Por qué? (opcional)<textarea id="pc-m" rows="2" maxlength="300" placeholder="Por ejemplo: es otra versión"></textarea></label>
     <p class="err" id="pc-err" hidden></p>
-    <button type="button" class="ok primary" id="pc-ok">Enviar pedido</button>
-    <button type="button" class="ok" id="pc-x">Cancelar</button></div>`;
+    <div class="cbtn"><button type="button" class="neutro" id="pc-x">Cancelar</button><button type="button" class="primary" id="pc-ok">Enviar pedido</button></div></div>`;
   app.append(w);
   const q = x => w.querySelector(x), err = q('#pc-err'), v = q('#pc-v'), ok = q('#pc-ok');
   const fallo = m => { err.textContent = m; err.hidden = false; };
@@ -1786,8 +1783,8 @@ function editarConCarga(s) {
 function guardarEdicion(s) {
   const z = $('#edz'), adm = esAdmin(), n = Object.keys(view.edW).length, cw = cambiosAlGuardar(lineasConCambios(s, view.edW));
   z.innerHTML = adm ? confirmHTML(`Todavía no se guardó nada. ¿Guardar ${n === 1 ? 'el cambio' : `los ${n} cambios`} en el Word?${ADMIN.rol === 'admin' ? ' El dueño recibe un aviso.' : ''}${cw.length ? ' Ojo, el Word cambia además en: ' + cw.join(' ') : ''}`, 'Sí, guardar')
-    : `<div class="askf confirm" role="alertdialog" aria-label="Sugerir cambio"><p class="cq">Un administrador revisa tu sugerencia antes de cambiar la canción. ¿Querés agregar un comentario? (opcional)</p>
-      <textarea id="sgn" rows="2" maxlength="300" placeholder="Por ejemplo: en el coro el acorde es Em"></textarea>
+    : `<div class="askf confirm" role="alertdialog" aria-label="Sugerir cambio"><p class="cq">Un administrador revisa tu sugerencia antes de cambiar la canción. </p>
+      <label class="acn">Comentario (opcional)<textarea id="sgn" rows="2" maxlength="300" placeholder="Por ejemplo: en el coro el acorde es Em"></textarea></label>
       <div class="cbtn"><button type="button" class="neutro" id="n">Cancelar</button><button type="button" class="primary" id="y">Sugerir cambio</button></div></div>`;
   abrirAviso(z);
   const err = m => { let e = z.querySelector('.err'); if (!e) { e = document.createElement('p'); e.className = 'err'; e.setAttribute('role', 'alert'); z.querySelector('.askf').append(e); } e.textContent = m; };
@@ -2062,8 +2059,9 @@ function openSes(r) {
     // Admin con sesión de Google: edita cualquier reunión sin la clave (queda en el historial de la reunión).
     if (sinClave) { unlocked[r.id] = { idToken: ADMIN.token }; return run(unlocked[r.id]); }
     const a = $('#ask');
-    a.innerHTML = `<form class="askf" id="af"><input id="kk" type="password" inputmode="numeric" maxlength="4" placeholder="Clave" aria-label="Clave del director" autocomplete="off">
-      <button class="primary">${what}</button><button type="button" id="cx">Cancelar</button><span id="er" class="err" role="alert"></span></form>`;
+    a.innerHTML = `<form class="askf" id="af" aria-labelledby="aft"><div><p class="dlgt" id="aft">Clave del director</p><p class="dlga">Los 4 números de esta reunión.</p></div>
+      <label class="acn">Clave<input id="kk" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label><span id="er" class="err" role="alert"></span>
+      <div class="cbtn"><button type="button" class="neutro" id="cx">Cancelar</button><button class="primary">${what}</button></div></form>`;
     abrirAviso(a);
     const kk = $('#kk'); kk.focus(); kk.oninput = () => { kk.value = kk.value.replace(/\D/g, '').slice(0, 4); };
     $('#cx').onclick = () => cerrarAviso(a);
@@ -2349,7 +2347,7 @@ function hojaDatos(r) {
       <label>Dirige${personSelect('id="drp"', r.director)}</label>
       ${adm ? `<label class="adk">Clave nueva<input id="adk" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="Solo si cambia (4 números)"></label>` : ''}
       <p class="err" id="dre" role="alert"></p>
-      <div class="edr"><button class="primary">Guardar</button><button type="button" id="drc">Cancelar</button></div></form>
+      <div class="cbtn"><button type="button" class="neutro" id="drc">Cancelar</button><button class="primary">Guardar</button></div></form>
     ${adm ? '<details class="adh"><summary>Historial del admin</summary><ul id="adh"><li>Cargando…</li></ul></details>' : ''}</div>`;
   app.append(w);
   const cerrar = () => { cerrarHoja(w); document.removeEventListener('keydown', tecla); const b = $('#cfg'); if (b) b.focus({ preventScroll: true, focusVisible: false }); };
@@ -3253,8 +3251,8 @@ function activarBorrar(s) {
     };
   };
   if (p) p.onclick = () => {
-    a.innerHTML = `<div class="askf confirm" role="dialog" aria-label="Pedir que la borren"><p class="cq">Se lo pedimos a los administradores. ¿Por qué habría que borrarla? (opcional)</p>
-      <textarea id="bzm" rows="2" maxlength="300" placeholder="Por ejemplo: está repetida"></textarea>
+    a.innerHTML = `<div class="askf confirm" role="dialog" aria-label="Pedir que la borren"><p class="cq">Se lo pedimos a los administradores.</p>
+      <label class="acn">¿Por qué habría que borrarla? (opcional)<textarea id="bzm" rows="2" maxlength="300" placeholder="Por ejemplo: está repetida"></textarea></label>
       <div class="cbtn"><button type="button" class="neutro" id="n">Cancelar</button><button type="button" class="primary" id="y">Enviar pedido</button></div></div>`;
     abrirAviso(a); $('#bzm').focus();
     a.querySelector('#n').onclick = () => cerrarAviso(a);
@@ -3358,8 +3356,8 @@ function revisiones() {
     });
     $$('[data-rec]').forEach(b => b.onclick = () => {
       const c = carga(b.dataset.rec), a = zona(c.id);
-      a.innerHTML = `<div class="askf confirm peligro" role="dialog" aria-label="Rechazar"><p class="cq">¿Rechazar “${esc(c.titulo)}”? Deja de verse en la app. ¿Por qué? (opcional; lo ve quien la cargó)</p>
-        <textarea id="rvm" rows="2" maxlength="300" placeholder="Por ejemplo: ya estaba cargada"></textarea>
+      a.innerHTML = `<div class="askf confirm peligro" role="dialog" aria-label="Rechazar"><p class="cq">¿Rechazar “${esc(c.titulo)}”? Deja de verse en la app.</p>
+        <label class="acn">¿Por qué? (opcional; lo ve quien la cargó)<textarea id="rvm" rows="2" maxlength="300" placeholder="Por ejemplo: ya estaba cargada"></textarea></label>
         <div class="cbtn"><button type="button" class="neutro" id="n">Cancelar</button><button type="button" class="danger" id="y">Rechazar</button></div></div>`;
       abrirAviso(a); $('#rvm').focus();
       a.querySelector('#n').onclick = () => cerrarAviso(a);
@@ -3581,7 +3579,7 @@ function directoresUI() {
       a.querySelector('#y').onclick = () => enviar(a, () => ds.desvincularDirector(ADMIN.token, x.n), false, 'Desvinculado: ' + x.n); };
     ACC.vin = async b => { const x = L[+b.dataset.mas]; b.disabled = true;
       let C; try { C = await ds.cuentasVincular(ADMIN.token); } catch (e) { b.disabled = false; return error(e); } b.disabled = false;
-      const a = abrir(b.dataset.mas, `<form class="askf" id="dvf"><label class="acn">Cuenta de ${esc(x.n)}<select id="dvc"><option value="">Elegí una cuenta</option>${C.map(c => `<option value="${esc(c.c)}">${esc(c.nombre)}</option>`).join('')}</select></label><button type="submit" class="primary">Seguir</button><button type="button" class="neutro" id="dvx">Cancelar</button></form>`);
+      const a = abrir(b.dataset.mas, `<form class="askf" id="dvf" aria-labelledby="dvt"><div><p class="dlgt" id="dvt">Vincular a ${esc(x.n)}</p><p class="dlga">Elegí la cuenta de Google de esta persona.</p></div><label class="acn">Cuenta<select id="dvc"><option value="">Elegí una cuenta</option>${C.map(c => `<option value="${esc(c.c)}">${esc(c.nombre)}</option>`).join('')}</select></label><div class="cbtn"><button type="button" class="neutro" id="dvx">Cancelar</button><button type="submit" class="primary">Vincular</button></div></form>`);
       a.querySelector('#dvc').focus(); a.querySelector('#dvx').onclick = () => cerrarAviso(a);
       a.querySelector('#dvf').onsubmit = ev => { ev.preventDefault(); const c = C.find(o => o.c === a.querySelector('#dvc').value); if (!c) return;
         const usos = x.reuniones || x.registro ? ` Cambia en ${usosDir(x).replace(' · ', ' y ')}.` : '';
@@ -3589,7 +3587,7 @@ function directoresUI() {
         a.querySelector('#n').onclick = () => cerrarAviso(a);
         a.querySelector('#y').onclick = () => enviar(a, () => ds.vincularDirector(ADMIN.token, x.n, c.c), true, 'Vinculado: ' + c.nombre); }; };
     ACC.ren = b => { const x = L[+b.dataset.mas];
-      const a = abrir(b.dataset.mas, `<form class="askf" id="drf"><input id="drv" maxlength="40" autocomplete="off" value="${esc(x.n)}" aria-label="Nombre nuevo"><button type="submit" class="primary">Seguir</button><button type="button" class="neutro" id="drc">Cancelar</button></form>`);
+      const a = abrir(b.dataset.mas, `<form class="askf" id="drf" aria-labelledby="drt"><p class="dlgt" id="drt">Renombrar a ${esc(x.n)}</p><label class="acn">Nombre nuevo<input id="drv" maxlength="40" autocomplete="off" value="${esc(x.n)}"></label><div class="cbtn"><button type="button" class="neutro" id="drc">Cancelar</button><button type="submit" class="primary">Renombrar</button></div></form>`);
       const v = a.querySelector('#drv'); v.focus(); v.select(); a.querySelector('#drc').onclick = () => cerrarAviso(a);
       a.querySelector('#drf').onsubmit = ev => { ev.preventDefault(); const nuevo = v.value.trim(); if (!nuevo || nuevo === x.n) return cerrarAviso(a);
         const otro = L.find(o => o !== x && o.n.trim().toLowerCase() === nuevo.toLowerCase()), usos = x.reuniones || x.registro ? ` También cambia en ${usosDir(x).replace(' · ', ' y ')}.` : '';
@@ -3782,8 +3780,8 @@ function guardarEditada(C, b, out) {
   const s = songBy(C.edita), adm = esAdmin(), lineas = armarCancion(C).song.lineas, cw = cambiosAlGuardar(lineas);
   if (!s) { out.innerHTML = '<p class="err">Esa canción ya no está en la lista.</p>'; return; }
   out.innerHTML = adm ? confirmHTML(`Todavía no se guardó nada. ¿Guardar los cambios en el Word?${ADMIN.rol === 'admin' ? ' El dueño recibe un aviso.' : ''}${cw.length ? ' Ojo, el Word cambia además en: ' + cw.join(' ') : ''}`, 'Sí, guardar')
-    : `<div class="askf confirm" role="alertdialog" aria-label="Sugerir cambio"><p class="cq">Un administrador revisa tu sugerencia antes de cambiar la canción. ¿Querés agregar un comentario? (opcional)</p>
-      <textarea id="sgn" rows="2" maxlength="300" placeholder="Por ejemplo: la intro es /Bsus2/"></textarea>
+    : `<div class="askf confirm" role="alertdialog" aria-label="Sugerir cambio"><p class="cq">Un administrador revisa tu sugerencia antes de cambiar la canción. </p>
+      <label class="acn">Comentario (opcional)<textarea id="sgn" rows="2" maxlength="300" placeholder="Por ejemplo: la intro es /Bsus2/"></textarea></label>
       <div class="cbtn"><button type="button" class="neutro" id="n">Cancelar</button><button type="button" class="primary" id="y">Sugerir cambio</button></div></div>`;
   abrirAviso(out); out.firstElementChild?.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });   // v248: a la vista
   out.querySelector('#n').onclick = () => cerrarAviso(out);

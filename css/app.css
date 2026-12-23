@@ -1275,3 +1275,30 @@ p.soyr:not(.soyt) { margin: 0 0 var(--s-4); line-height: 1.4; }
 .soyp { margin-left: var(--s-1); min-height: 32px; padding: 0 var(--s-3); font: 600 13px var(--f-ui); border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--card); color: var(--ink); }
 .ctas2 { display: flex; flex-direction: column; align-items: flex-start; flex: none; }
 .bndav { margin: var(--s-1) 0 0; color: var(--danger); font-size: var(--t-ayuda); }
+
+/* v272: molde de diálogos y formularios cortos (SPEC §0 "Diálogos"): título (nivel sección) y ayuda opcional a 4 px;
+   etiqueta arriba del campo a 8 px; 24 px entre grupos; campos y selectores como los de la app; botones al final en un
+   renglón (secundario a la izquierda, principal a la derecha) o, si no entran, apilados a lo ancho con el principal arriba
+   (wrap-reverse). Mismo relleno (16 px) en todos los recuadros. */
+.askf, .askf.confirm { display: grid; gap: var(--r-grupo); align-items: stretch; padding: var(--s-4); }
+.askf > *, .askf.confirm .cq { margin: 0; }
+.askf .err:empty { display: none; }
+.dlgt { margin: 0; font-size: var(--t-seccion); font-weight: var(--w-seccion); line-height: 1.25; color: var(--ink); }
+.dlga { margin: var(--s-1) 0 0; font-size: var(--t-ayuda); line-height: 1.4; color: var(--mute); }
+.askf .acn { display: grid; gap: var(--r-etiqueta); margin: 0; font-size: var(--t-ayuda); color: var(--mute); }
+.askf :is(input:not([type=checkbox], [type=radio]), select, textarea) { width: 100%; box-sizing: border-box; margin: 0; min-height: 44px; font-size: 16px; letter-spacing: normal; padding-inline: var(--pad-campo);
+  border: 1px solid var(--line); border-radius: var(--r-btn); background-color: var(--card); color: var(--ink); }
+.askf textarea { padding-block: var(--s-2); }
+.askf #kk { letter-spacing: .3em; }
+.cbtn { display: flex; flex-wrap: wrap-reverse; gap: var(--s-2); }
+.cbtn > button, .askf .cbtn > button { flex: 1 1 auto; margin: 0; min-height: 44px; }
+.cbtn > .neutro, .cbtn > button:not(.primary):not(.danger) { font-weight: 600; font-size: 14px; padding: 0 var(--pad-btn-c); border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+.cbtn.cgtq { flex-wrap: wrap; }   /* tres botones, el principal ya va primero */
+.tsheet .cbtn, .tsheet .form .cbtn { margin-top: var(--r-grupo); }
+.tsheet .dlgq { display: block; margin: var(--s-4) 0 0; padding: 0; border: 0; background: none; color: var(--danger); font-weight: 600; font-size: 14px; min-height: 44px; }
+/* Selectores: sin el nativo del sistema, con la flecha de la app (en claro y oscuro sigue a --mute). El :not(#_) le gana a
+   cada regla de fondo/relleno de los selectores de la app sin tocarlas. */
+select:not([multiple]):not(#_) { -webkit-appearance: none; appearance: none; padding-right: calc(var(--s-6) + var(--s-3));
+  background-image: linear-gradient(45deg, transparent 50%, var(--mute) 50%), linear-gradient(135deg, var(--mute) 50%, transparent 50%);
+  background-position: right 19px center, right 14px center; background-size: 5px 5px; background-repeat: no-repeat; }
+.askf .soyt + p.soyr { margin-top: calc(var(--s-1) - var(--r-grupo)); }   /* "¿Estás seguro?": título → su texto, 4 px como en el molde */
