@@ -72,12 +72,14 @@ try {
     await ev(`localStorage.clear(); localStorage.setItem('cancionero.admin', JSON.stringify({ token: 's1.x', llave: true, sid: 'a', email: 'd@x.com', nombre: 'L', rol: 'duenio', exp: 9999999999 })); true`);
     if (await ev('innerWidth') !== W) fallas.push(n + ': ancho ' + await ev('innerWidth'));
     // Ajustes al final → Revisiones, Sesiones, Usuarios, Borradores → volver: sigue al final.
-    await abrir('#/ajustes'); await hasta(`!!document.querySelector('#rvb') && !!document.querySelector('#bob')`, 20000);
-    for (const b of ['#rvb', '#seb', '#usb', '#bob']) {
-      await al(99999); const y0 = await y(); if (y0 < 200) fallas.push(n + ': Ajustes no baja');
-      await tocar(b); await al(150); await volver(); await hasta(`document.body.dataset.screen === 'ajustes'`); await pausa(1200);
-      if (!await ev('scrollY + innerHeight >= document.documentElement.scrollHeight - 2')) fallas.push(`${n} Ajustes ← ${b}: no quedó al final (${await y()}, antes ${y0})`);
-    }
+    // v277: desde Administración (Revisiones, Sesiones, Usuarios) y Mi perfil (Borradores): vuelven a su apartado, al final.
+    for (const [ap, bs] of [['admin', ['#rvb', '#seb', '#usb']], ['perfil', ['#bob']]]) {
+      await abrir('#/ajustes/' + ap); await hasta(`!!document.querySelector('${bs[0]}')`, 20000);
+      for (const b of bs) {
+        await al(99999); const y0 = await y(); if (y0 < 1 && await ev('document.documentElement.scrollHeight - innerHeight') > 0) fallas.push(`${n}: ${ap} no baja (${await ev('document.documentElement.scrollHeight')})`);
+        await tocar(b); await al(150); await volver(); await hasta(`location.hash === '#/ajustes/${ap}'`).catch(async e => { throw new Error(`${b}: volvió a ${await ev('location.hash')}`); }); await pausa(1200);
+        if (!await ev('scrollY + innerHeight >= document.documentElement.scrollHeight - 2')) fallas.push(`${n} ${ap} ← ${b}: no quedó al final (${await y()}, antes ${y0})`);
+      } }
     // Ir a una pantalla nueva desde el menú: empieza arriba (Ajustes → Canciones → una canción: arriba).
     await abrir('#/canciones'); await hasta(`!!document.querySelector('[data-id]')`, 20000);
     await al(1200); const yc = await y(); await tocar('[data-id="c30"]'); if (await y() !== 0) fallas.push(n + ': canción nueva no empieza arriba');
@@ -94,7 +96,7 @@ try {
     await al(900); const yr = await y(); const o = await ev(`[...document.querySelectorAll('[data-o]')].find(b => b.getBoundingClientRect().top > 100).dataset.o`);
     await tocar(`[data-o="${o}"]`); await al(400); await volver(); await hasta(`document.querySelectorAll('[data-o]').length > 20`); cerca(n + ' Reunión ← canción', await y(), yr);
     // Desde el menú de abajo a otra pantalla principal nueva (Reuniones nunca abierta en esta carga): arriba.
-    await abrir('#/ajustes'); await hasta(`!!document.querySelector('#rvb')`, 20000); await al(99999);
+    await abrir('#/ajustes'); await hasta(`!!document.querySelector('.ajidx')`, 20000); await al(99999);
     await ev(`document.querySelector('[data-tab="r"]').click(); true`); await pausa(900); if (await y() !== 0) fallas.push(n + ': Reuniones desde el menú no empieza arriba');
   }
 } catch (e) { fallas.push(String(e.message || e)); try { console.log(await ev(`location.hash + ' | ' + document.querySelector('#app').innerText.slice(0, 400)`)); } catch {} }

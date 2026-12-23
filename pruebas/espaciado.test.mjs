@@ -56,7 +56,7 @@ ws.addEventListener('message', async e => { const m = JSON.parse(e.data); if (m.
 const abrir = async h => { await ev(`history.replaceState(null, '', location.pathname + ${JSON.stringify(h)}); true`); await cdp('Page.reload', {}, S); await pausa(300); await hasta(`!!document.querySelector('#app') && !document.querySelector('.esq')`, 15000); await pausa(500); };
 const PANT = [['inicio', '#/inicio'], ['canciones', '#/canciones'], ['cancion', '#/cancion/c0'], ['hoja', '#/cancion/c0/m'], ['reuniones', '#/reuniones'],
   ['reunion', '#/reunion/r1'], ['editar-reunion', '#/reunion/r1/editar'], ['nueva-reunion', '#/reuniones/nueva'], ['cargar', '#/canciones/cargar'],
-  ['ajustes', '#/ajustes'], ['borradores', '#/ajustes/borradores'], ['revisiones', '#/ajustes/revisiones'], ['directores', '#/ajustes/directores'],
+  ['ajustes', '#/ajustes/perfil'], ['ajustes-indice', '#/ajustes'], ['borradores', '#/ajustes/borradores'], ['revisiones', '#/ajustes/revisiones'], ['directores', '#/ajustes/directores'],
   ['usuarios', '#/ajustes/usuarios'], ['sesiones', '#/ajustes/sesiones'], ['historial', '#/historial']];
 const fallas = [], ok = (c, m) => { if (!c) fallas.push(m); };
 const CAPT = process.env.CAPTURAS || '', HOJA = process.env.HOJA || '';

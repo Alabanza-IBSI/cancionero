@@ -113,7 +113,7 @@ try {
 
   // ---- Florencia: la pregunta aparece solo después de guardar el nombre ----
   reiniciar('usuario', 'flo@x.com', 'Florencia Gómez', 'Florencia Gómez');
-  await sesion('usuario', 'flo@x.com', 'Florencia Gómez'); await abrir('#/ajustes'); await hasta(`!!document.querySelector('#pfn')`, 15000); await pausa(800);
+  await sesion('usuario', 'flo@x.com', 'Florencia Gómez'); await abrir('#/ajustes/perfil'); await hasta(`!!document.querySelector('#pfn')`, 15000); await pausa(800);
   ok(!(await hay('#pfsoy .soyq')), 'al entrar no pregunta');
   await escribir('#pfn')('Flor Gómez'); await clic('#pfg'); await hasta(`!!document.querySelector('#pfsoy .soyq')`);
   ok(pedidos('guardarPerfil').length === 1, 'guardar: un pedido');
@@ -149,14 +149,14 @@ try {
 
   // Cerrar sin elegir (salir de la pantalla con la confirmación abierta): no se guarda y vuelve a preguntar.
   await clic('#soyno'); await hasta(`!!document.querySelector('#soyct')`);
-  await abrir('#/inicio'); await abrir('#/ajustes'); await hasta(`!!document.querySelector('#pfsoy .soyq')`, 15000);
+  await abrir('#/inicio'); await abrir('#/ajustes/perfil'); await hasta(`!!document.querySelector('#pfsoy .soyq')`, 15000);
   ok(pedidos('contestarParecido').length === 0 && await texto('#soyt') === '¿Sos Flor?', 'cerrar sin elegir: no guarda y vuelve a preguntar');
 
   // "Sí, no soy Flor": guarda y no vuelve a preguntar; aparece la línea para corregir.
   await clic('#soyno'); await hasta(`!!document.querySelector('#soyok')`); await clic('#soyok');
   await hasta(`!document.querySelector('#pfsoy .soyq')`);
   ok(JSON.stringify(pedidos('contestarParecido').map(p => [p.n, p.si])) === '[["Flor",false]]', 'No confirmado: pedido ' + JSON.stringify(pedidos('contestarParecido')));
-  await abrir('#/ajustes'); await hasta(`!!document.querySelector('#pfn')`, 15000); await pausa(800);
+  await abrir('#/ajustes/perfil'); await hasta(`!!document.querySelector('#pfn')`, 15000); await pausa(800);
   ok(!(await hay('#pfsoy .soyq')), 'después del No: no vuelve a preguntar');
   ok(/^Dijiste que no eras Flor\. ¿Era un error\? Soy Flor$/.test(await texto('.soyc')), 'línea en Mi perfil: ' + await texto('.soyc'));
   await captura('soy-linea-375-claro');
@@ -164,12 +164,13 @@ try {
   ok(JSON.stringify(pedidos('pedirSoy').map(p => p.n)) === '["Flor"]', '"Soy Flor": pedido a Revisiones');
 
   // Disponible para bandas: se guarda al tocar.
+  await abrir('#/ajustes/avisos'); await hasta(`!!document.querySelector('#pfd')`, 15000);   // v277: en Avisos y disponibilidad
   await clic('#pfd'); await pausa(600);
   ok(pedidos('guardarPerfil').some(p => p.disponible === false), 'disponible apagado: pedido');
 
   // Usuario sin la línea: Magdalena no dijo "No".
   reiniciar('usuario', 'mag@x.com', 'Magdalena', 'Magdalena');
-  await sesion('usuario', 'mag@x.com', 'Magdalena'); await abrir('#/ajustes'); await hasta(`!!document.querySelector('#pfn')`, 15000); await pausa(800);
+  await sesion('usuario', 'mag@x.com', 'Magdalena'); await abrir('#/ajustes/perfil'); await hasta(`!!document.querySelector('#pfn')`, 15000); await pausa(800);
   ok(!(await hay('.soyc')), 'quien no dijo "No" no ve la línea');
   // Magui ↔ Magdalena (cambio de instrumento: no pregunta; cambio de nombre: sí): la lista trae la canción que dirigió.
   await escribir('#pfn')('Magda'); await clic('#pfg'); await hasta(`!!document.querySelector('#pfsoy .soyq')`);
@@ -200,8 +201,8 @@ try {
   await captura('soy-directores-375-claro');
 
   // Un Administrador no ve "Usuarios" ni puede ocultar.
-  await abrir('#/ajustes'); await pausa(800);
-  ok(!(await hay('#usb')), 'Admin: sin botón Usuarios');
+  await abrir('#/ajustes/admin'); await pausa(800);
+  ok(await hay('#rvb') && !(await hay('#usb')), 'Admin: sin botón Usuarios');
   await abrir('#/ajustes/usuarios'); await pausa(800);
   ok(!(await hay('[data-oc]')) && pedidos('cuentas').length === 0, 'Admin: sin "Ocultar" en Usuarios');
 

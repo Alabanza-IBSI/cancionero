@@ -425,7 +425,8 @@ const padre = h => {
   if (p.length === 1) return p[0] === 'historial' ? '#/reuniones' : INICIO;      // canciones, reuniones, ajustes
   if (p[0] === 'cancion') return DESDE_REV && DESDE_REV === p[1] ? '#/ajustes/revisiones' : '#/canciones';                                  // la canción y su vista: mismo nivel
   if (p[0] === 'canciones') return '#/canciones';                                // cargar canción
-  if (p[0] === 'ajustes') return p.length === 2 ? '#/ajustes' : '#/ajustes/revisiones';   // revisiones y corregir
+  // v277: las pantallas de Administración vuelven a Administración; las de Mi perfil, a Mi perfil; los apartados, a Ajustes.
+  if (p[0] === 'ajustes') return p.length === 2 ? (/^(revisiones|usuarios|directores|sesiones)$/.test(p[1]) ? '#/ajustes/admin' : /^(dispositivos|registro|cargadas|borradores)$/.test(p[1]) ? '#/ajustes/perfil' : '#/ajustes') : '#/ajustes/revisiones';
   if (p[0] === 'reuniones') return '#/reuniones';                                // nueva reunión
   if (p[0] === 'reunion' && p.length === 2) return DESDE_INICIO === p[1] ? INICIO : esPasada(sesBy(p[1])) ? '#/historial' : '#/reuniones';
   if (p[0] === 'reunion') return '#/' + p.slice(0, -1).join('/');
@@ -439,7 +440,7 @@ const nombreDe = h => {
   if (p[0] === 'canciones') return 'Canciones';
   if (p[0] === 'reuniones') return 'Reuniones';
   if (p[0] === 'historial') return 'Historial';
-  if (p[0] === 'ajustes') return p.length === 1 ? 'Ajustes' : 'Revisiones';
+  if (p[0] === 'ajustes') return p.length === 1 ? 'Ajustes' : AJ_SEC[p[1]] || 'Revisiones';
   if (p[0] === 'reunion') { const r = sesBy(p[1]); return p[2] === 'editar' ? 'Editar reunión' : r ? nombreSes(r) : 'Reunión'; }
   return 'Volver';
 };
@@ -952,6 +953,10 @@ function pantalla() {
   {
     if (!p.length || p[0] === 'inicio') return inicio();
     if (p[0] === 'canciones') return p[1] === 'cargar' || (p[1] === 'corregir' && CORRIGE) ? cargar() : p[1] === 'borradores' ? borradoresUI() : songList();
+    if (p[0] === 'ajustes' && AJ_SEC[p[1]] && !p[2]) return ajustesSec(p[1]);   // v277: apartados de Ajustes
+    if (p[0] === 'ajustes' && p[1] === 'registro') return miRegistro();
+    if (p[0] === 'ajustes' && p[1] === 'borradores') return borradoresUI();
+    if (p[0] === 'ajustes' && p[1] === 'cargadas') return misCargadas();
     if (p[0] === 'ajustes' && p[1] === 'usuarios') return usuarios();
     if (p[0] === 'ajustes' && p[1] === 'directores') return directoresUI();
     if (p[0] === 'ajustes' && (p[1] === 'sesiones' || p[1] === 'dispositivos')) return pantallaSesiones(p[1] === 'dispositivos');
@@ -2945,7 +2950,7 @@ const migrarSesion = () => { if (DEMO || !ADMIN || ADMIN.llave || !navigator.onL
 migrarSesion();
 // El motor dice que la llave ya no vale (60 días sin usar, 1 año, o el Dueño la cerró): se sale y se avisa.
 addEventListener('sesion-cerrada', () => { if (!ADMIN || !ADMIN.llave) return; setAdmin(null, true);
-  toast('Tu sesión se cerró. Entrá de nuevo desde Ajustes.'); if (document.body.dataset.screen === 'ajustes') settings(); });
+  toast('Tu sesión se cerró. Entrá de nuevo desde Ajustes.'); if (enAjustes()) pantalla(); });
 // Al abrir con conexión (y al volver la conexión) se revisa la sesión y el rol con el motor, sin esperar.
 // Lo guardado en el teléfono al instante y lo nuevo por detrás (v181): Revisiones, Mis canciones cargadas y pedidos de
 // links. pintar(d) solo se vuelve a llamar si lo nuevo es distinto. Se borra al cerrar sesión (claves "cancionero.v:").
@@ -2985,7 +2990,7 @@ function datosCuenta(fuerza) {
   return p;
 }
 const revisarSesion = () => { if (DEMO || !ADMIN || !ADMIN.llave || !navigator.onLine) return;
-  datosCuenta().then(x => { if (x.rolCambio && document.body.dataset.screen === 'ajustes') settings(); }).catch(() => {}); };
+  datosCuenta().then(x => { if (x.rolCambio && enAjustes()) pantalla(); }).catch(() => {}); };
 addEventListener('online', revisarSesion);
 setTimeout(revisarSesion, 1500);
 // v240: las fuentes que Ajustes usaba recién al entrar (Inter negrita y JetBrains Mono 500) se bajan apenas termina de
@@ -3060,7 +3065,7 @@ function notifUI() {
   const h = t => { box.innerHTML = `<div class="fila-aj"><span><b>Notificaciones</b><small>${t}</small></span></div>`; };
   if (DEMO || !ds.push || !CONFIG.firebase) return h('En modo demo no hay notificaciones.');
   if (!pushSoporta()) return h(esIOS() ? 'En iPhone hacen falta iOS 16.4 o más y la app agregada a la pantalla de inicio (abrila desde ese ícono).' : 'Este navegador no puede recibir notificaciones. En Android, usá la app instalada desde Chrome.');
-  if (!ADMIN) return h('Entrá con tu cuenta (más abajo) para recibirlas.');
+  if (!ADMIN) return h('Entrá con tu cuenta en Ajustes → Mi perfil para recibirlas.');
   const on = !!localStorage.getItem(PUSH_K) && Notification.permission === 'granted';
   box.innerHTML = `<label class="fila-aj"><input type="checkbox" role="switch" id="ntsw" aria-labelledby="ntsw-t" aria-describedby="ntsw-d"${on ? ' checked' : ''}><span><b id="ntsw-t">Notificaciones</b><small id="ntsw-d">${on ? 'Notificaciones activadas' : 'Activar notificaciones'}</small></span></label><p class="hint" id="nth" role="status"></p>`;
   const sw = $('#ntsw'), msg = $('#nth');
@@ -3070,11 +3075,6 @@ function notifUI() {
     catch (e) { sw.checked = !sw.checked; msg.textContent = e.message || 'No se pudo.'; }
     finally { sw.disabled = false; }
   };
-}
-function seccionInstalar() {
-  if (comoApp()) return '';
-  return `<section class="adm"><h3>Instalar la app</h3><p class="hint">Queda en la pantalla de inicio y abre sin internet.</p>
-    <button type="button" class="primary" id="inst">Instalar en este dispositivo</button><p class="hint" id="insth" role="status"></p></section>`;
 }
 function activarInstalar() {
   const b = $('#inst'); if (!b) return;
@@ -3096,92 +3096,169 @@ function versionApp() {
     m.port1.onmessage = e => { clearTimeout(t); ok(corta(e.data)); }; c.postMessage('version', [m.port2]); });
 }
 
+// ---------- Ajustes en apartados (v277, SPEC §0) ----------
+// Ajustes es un índice (Instalar la app si no está instalada, Mi perfil, Avisos y disponibilidad, Pantalla, Administración
+// solo Dueño/Admin); cada apartado es una pantalla propia. Abrirlos no pide nada al motor: se dibujan con lo guardado en
+// el teléfono (los datos de la cuenta los trae datosCuenta al abrir la app y en Inicio; acá solo si no hay nada guardado).
+const AJ_SEC = { instalar: 'Instalar la app', perfil: 'Mi perfil', avisos: 'Avisos y disponibilidad', pantalla: 'Pantalla', admin: 'Administración' };
+const MODOS = { '': 'Automático', light: 'Claro', dark: 'Oscuro' };
+const enAjustes = () => /^#\/ajustes(\/(perfil|avisos|admin))?$/.test(location.hash);
+/** Línea de resumen de cada fila del índice. */
+function resumenAj(k) {
+  if (k === 'instalar') return 'Queda en la pantalla de inicio y abre sin internet.';
+  if (k === 'perfil') return ADMIN && ADMIN.rol ? `${ADMIN.nombre || ADMIN.email} · ${ROLES[ADMIN.rol] || ADMIN.rol}` : DEMO ? 'Modo demo' : ADMIN ? ADMIN.email : 'Sin iniciar sesión';
+  if (k === 'avisos') { const r = [ADMIN && pushSoporta() && localStorage.getItem(PUSH_K) && Notification.permission === 'granted' ? 'Notificaciones activadas' : 'Notificaciones desactivadas'];
+    const pf = ctaMia().perfil; if (ADMIN && pf && pf.disponible === false) r.push('No disponible para reuniones');
+    const nv = esAdmin() ? (ctaMia().avisos || []).filter(a => !a.leido && Date.now() - Date.parse(a.fecha) < 7 * 24 * 36e5).length : 0; if (nv) r.push(`${nv} aviso${nv > 1 ? 's' : ''} nuevo${nv > 1 ? 's' : ''}`);
+    return r.join(' · '); }
+  if (k === 'pantalla') return [MODOS[P.tema || ''] || 'Automático', TEMAS[P.estilo] ? TEMAS[P.estilo].nombre : 'Zafiro', P.encendida && 'wakeLock' in navigator ? 'Siempre encendida' : ''].filter(Boolean).join(' · ');
+  if (k === 'admin') return IMP.corre ? 'Importando…' : REV_N ? `${REV_N} revisi${REV_N > 1 ? 'ones' : 'ón'} pendiente${REV_N > 1 ? 's' : ''}` : 'Sin revisiones pendientes';
+  return '';
+}
 function settings() {
   // v273: ya no se vacían las filas de Canciones al abrir Ajustes: dependen solo de los datos (se vacían en aplicar), no de
   // ningún ajuste (el tema es CSS). Vaciarlas acá hacía que Ajustes → Canciones armara de cero cientos de filas (1,7 s).
   setTabs(null); document.body.dataset.screen = 'ajustes';
-  const st = ds.status();
+  if (ADMIN && ADMIN.exp * 1000 < Date.now() + 60000) setAdmin(null);
+  const ks = [...(comoApp() ? [] : ['instalar']), 'perfil', 'avisos', 'pantalla', ...(esAdmin() ? ['admin'] : [])];
   app.innerHTML = `<h2 class="title">Ajustes</h2>
     <p class="meta">${esc(INFO.nombre || (DEMO ? 'Modo demo' : ''))}${INFO.actualizado ? ' · canciones importadas el ' + esc(fmt(INFO.actualizado.slice(0, 10))) : ''}</p>
-    <section class="adm" id="pfs" hidden><h3>Mi perfil</h3><div id="pf"></div></section>
-    <section class="adm" id="nts"><h3 id="ntst">Avisos</h3><div id="dsp" hidden></div><div id="nt"></div></section>
-    <section class="adm"><h3>Pantalla</h3><p class="hint">Solo en este dispositivo.</p>
+    <nav class="ajidx" aria-label="Apartados de Ajustes">${ks.map(k => `<a class="ajrow" href="#/ajustes/${k}"><span><b>${AJ_SEC[k]}</b><small>${esc(resumenAj(k))}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>`).join('')}</nav>
+    <p class="privl"><a href="privacidad.html">Política de privacidad</a></p>`;
+  if (!VER) versionApp().then(v => { VER = [v, CONFIG.versionMotor?.[CONFIG.entorno] && 'motor ' + CONFIG.versionMotor[CONFIG.entorno]].filter(Boolean).join(' · '); paintStatus(); });
+}
+/** Un apartado de Ajustes. */
+function ajustesSec(k) {
+  if ((k === 'admin' && !esAdmin()) || (k === 'instalar' && comoApp())) { go('#/ajustes'); return; }
+  setTabs(null); document.body.dataset.screen = 'ajsec';
+  if (ADMIN && ADMIN.exp * 1000 < Date.now() + 60000) setAdmin(null);
+  const cab = `${back('#/ajustes')}<h2 class="title">${AJ_SEC[k]}</h2>`;
+  if (k === 'instalar') { app.innerHTML = cab + `<section class="adm"><p class="hint">Queda en la pantalla de inicio y abre sin internet.</p>
+    <button type="button" class="primary" id="inst">Instalar en este dispositivo</button><p class="hint" id="insth" role="status"></p></section>`; activarInstalar(); return; }
+  if (k === 'pantalla') {
+    app.innerHTML = cab + `<section class="adm"><p class="hint">Solo en este dispositivo.</p>
       ${'wakeLock' in navigator ? `<label class="fila-aj"><input type="checkbox" role="switch" id="encendida" aria-labelledby="encendida-t" aria-describedby="encendida-d"${P.encendida ? ' checked' : ''}><span><b id="encendida-t">Pantalla siempre encendida</b><small id="encendida-d">Mientras la app esté abierta, el teléfono no se apaga solo.</small></span></label>` : ''}
-      <p class="aj-t" id="modot">Modo</p><div class="seg" role="radiogroup" aria-labelledby="modot">${[['', 'Automático'], ['light', 'Claro'], ['dark', 'Oscuro']].map(([v, t]) =>
+      <p class="aj-t" id="modot">Modo</p><div class="seg" role="radiogroup" aria-labelledby="modot">${Object.entries(MODOS).map(([v, t]) =>
         `<button type="button" role="radio" data-tema="${v}" aria-checked="${(P.tema || '') === v}">${t}</button>`).join('')}</div>
       ${Object.keys(TEMAS).length ? `<p class="aj-t" id="temat">Tema</p><p class="hint">Al tocar otro, se ve antes de aplicarlo.</p>
       <div class="seg" role="radiogroup" aria-labelledby="temat">${[['', 'Zafiro'], ...Object.entries(TEMAS).map(([v, x]) => [v, x.nombre])].map(([v, t]) =>
-        `<button type="button" role="radio" data-estilo="${v}" aria-checked="${(TEMAS[P.estilo] ? P.estilo : '') === v}">${esc(t)}</button>`).join('')}</div>` : ''}</section>
-    ${seccionInstalar()}
-    <section class="adm" id="mcsec" hidden><h3>Mis canciones</h3><div id="mcbox"></div></section>
-    <section class="adm"><h3 id="admt">${esAdmin() ? 'Administración' : 'Cuenta'}</h3><div id="adm"></div></section>
-    ${!DEMO && ADMIN && ADMIN.rol === 'duenio' ? medidorHTML() : ''}
-    <p class="privl"><a href="privacidad.html">Política de privacidad</a></p>
-`;
-  activarInstalar(); notifUI(); medidorActivar();   // medidor TEMPORAL (v253)
-  $('#encendida') && ($('#encendida').onchange = e => { P.encendida = e.target.checked; savePrefs(); mantenerEncendida(); });
-  if (!VER) versionApp().then(v => { VER = [v, CONFIG.versionMotor?.[CONFIG.entorno] && 'motor ' + CONFIG.versionMotor[CONFIG.entorno]].filter(Boolean).join(' · '); paintStatus(); });
-  $$('[data-tema]').forEach(b => b.onclick = () => { P.tema = b.dataset.tema; savePrefs(); aplicarTema();
-    $$('[data-tema]').forEach(x => x.setAttribute('aria-checked', String(x === b))); });
-  // Tema (v82): el que está puesto no hace nada; otro abre la vista previa, y "Aplicar" lo deja guardado en este dispositivo.
-  $$('[data-estilo]').forEach(b => b.onclick = () => {
-    const e = b.dataset.estilo; if (e === (TEMAS[P.estilo] ? P.estilo : '')) return;
-    abrirVista(e, b, () => { P.estilo = e; savePrefs(); aplicarTema();
-      $$('[data-estilo]').forEach(x => x.setAttribute('aria-checked', String(x.dataset.estilo === e))); listo(); });
-  });
+        `<button type="button" role="radio" data-estilo="${v}" aria-checked="${(TEMAS[P.estilo] ? P.estilo : '') === v}">${esc(t)}</button>`).join('')}</div>` : ''}</section>`;
+    $('#encendida') && ($('#encendida').onchange = e => { P.encendida = e.target.checked; savePrefs(); mantenerEncendida(); });
+    $$('[data-tema]').forEach(b => b.onclick = () => { P.tema = b.dataset.tema; savePrefs(); aplicarTema();
+      $$('[data-tema]').forEach(x => x.setAttribute('aria-checked', String(x === b))); });
+    // Tema (v82): el que está puesto no hace nada; otro abre la vista previa, y "Aplicar" lo deja guardado en este dispositivo.
+    $$('[data-estilo]').forEach(b => b.onclick = () => {
+      const e = b.dataset.estilo; if (e === (TEMAS[P.estilo] ? P.estilo : '')) return;
+      abrirVista(e, b, () => { P.estilo = e; savePrefs(); aplicarTema();
+        $$('[data-estilo]').forEach(x => x.setAttribute('aria-checked', String(x.dataset.estilo === e))); listo(); });
+    });
+    return;
+  }
+  if (k === 'avisos') {
+    app.innerHTML = cab + `<section class="adm"><div id="dsp" hidden></div><div id="nt"></div></section>
+      ${esAdmin() ? '<section class="adm"><h3 class="ctah" id="avh">Avisos</h3><div id="avs"><p class="hint">Cargando…</p></div></section>' : ''}`;
+    notifUI(); disponibleUI(); avisosDuenio(); return;
+  }
+  const st = ds.status();
+  app.innerHTML = cab + `<section class="adm"><div id="adm"></div></section>${k === 'admin' && !DEMO && ADMIN && ADMIN.rol === 'duenio' ? medidorHTML() : ''}`;
+  if (k === 'admin') medidorActivar();   // medidor TEMPORAL (v253)
   const box = $('#adm');
-  if (DEMO || !ds.importar) { box.innerHTML = '<p class="hint">En modo demo no hay acciones de administrador.</p>'; return; }
+  if (DEMO || !ds.importar) { box.innerHTML = `<p class="hint">${k === 'admin' ? 'En modo demo no hay acciones de administrador.' : 'En modo demo no hay cuentas.'}</p>`; return; }
   if (!CONFIG.googleClientId) { box.innerHTML = '<p class="hint">El ingreso de administrador todavía no está configurado.</p>'; return; }
-  if (!st.online) { box.innerHTML = '<p class="hint">Hace falta conexión.</p>'; return; }
-  if (ADMIN && ADMIN.exp * 1000 < Date.now() + 60000) setAdmin(null);
+  if (!ADMIN && !st.online) { box.innerHTML = '<p class="hint">Hace falta conexión.</p>'; return; }
   if (!ADMIN) {
     // Botón propio "Iniciar sesión" (estilo de la app, sin el nombre de la cuenta): el botón de Google va encima,
     // invisible, así el toque lo recibe Google (es la única forma de abrir su ingreso sin el cartel emergente).
     box.innerHTML = '<p class="hint">Entrás una sola vez con tu cuenta de Google y quedás adentro, también con la app cerrada.</p>' + GLOG_HTML;
-    botonGoogle(() => settings());
+    botonGoogle(() => { if (location.hash === '#/ajustes/perfil') ajustesSec('perfil'); });
     return;
   }
   // Sin rol todavía (recién ingresó, o sesión guardada de antes de los roles): se lo pide al motor y vuelve a armar.
   if (!ADMIN.rol) { box.innerHTML = '<p class="hint">Revisando tu cuenta…</p><p class="err" id="er" role="alert"></p>';
-    datosCuenta().then(() => { if (document.body.dataset.screen === 'ajustes') settings(); }).catch(e => { const er = $('#er'); if (er) er.textContent = e.message; });
+    datosCuenta().then(() => { if (location.hash === '#/ajustes/' + k) ajustesSec(k); }).catch(e => { const er = $('#er'); if (er) er.textContent = e.message; });
     return; }
-  const sesion = `<div class="sesion"><p class="hint">Ingresaste como <b>${esc(ADMIN.email)}</b> · ${esc(ROLES[ADMIN.rol] || ADMIN.rol)}</p><button type="button" id="out">Cerrar sesión</button>${ADMIN.llave ? `<a class="misdisp" href="#/ajustes/dispositivos">Mis dispositivos${misSes() ? ` (${misSes().length})` : ''}</a>` : ''}</div>`;
-  misCancionesUI();
-  if (!esAdmin()) {
-    box.innerHTML = '<div id="mpl"></div>' + sesion;
-    perfilUI(); misCargasUI(); misPedidosLinkUI();
-    $('#out').onclick = () => { cerrarSesionMia(); settings(); };
+  if (k === 'perfil') {
+    const n = misBorradoresGuardados().length;
+    app.innerHTML = cab + `<section class="adm"><div id="pf"></div></section>
+      <section class="adm"><div id="mcbox"><button type="button" class="rvbtn" data-ir="#/ajustes/registro">Mi registro</button>
+        <button type="button" class="rvbtn" id="bob">Borradores (${n})</button>
+        <button type="button" class="rvbtn" data-ir="#/ajustes/cargadas">Mis canciones cargadas</button></div>
+      <div class="sesion"><p class="hint">Ingresaste como <b>${esc(ADMIN.email)}</b> · ${esc(ROLES[ADMIN.rol] || ADMIN.rol)}</p><button type="button" id="out">Cerrar sesión</button>${ADMIN.llave ? `<a class="misdisp" href="#/ajustes/dispositivos">Mis dispositivos${misSes() ? ` (${misSes().length})` : ''}</a>` : ''}</div></section>`;
+    perfilUI();
+    $$('[data-ir]').forEach(b => b.onclick = () => go(b.dataset.ir));
+    $('#bob').onclick = () => go('#/ajustes/borradores');   // v277: desde Mi perfil, y vuelve a Mi perfil
+    $('#out').onclick = () => { cerrarSesionMia(); ajustesSec('perfil'); };
     return;
   }
-  // v91: primero Importar (lo que se usa); la sesión y "Cerrar sesión" (en rojo) quedan abajo de todo.
+  // Administración: primero Importar (lo que se usa), después las pantallas, una debajo de la otra.
   box.innerHTML = `<button type="button" class="primary" id="imp">Importar canciones de Drive</button>
     <p class="hint">Convierte los Word de “Letra y Acordes”. Solo procesa los nuevos o modificados; si son muchos puede tardar varios minutos.</p>
     <div id="res" role="status"></div>
     <button type="button" class="rvbtn" id="rvb">Revisiones pendientes${REV_N ? ` <span class="rvn">${REV_N}</span>` : ''}</button>
-    <button type="button" class="rvbtn" id="drb">Directores</button>
     ${ADMIN.rol === 'duenio' ? '<button type="button" class="rvbtn" id="usb">Usuarios</button>' : ''}
     ${ADMIN.rol === 'duenio' && ADMIN.llave ? '<button type="button" class="rvbtn" id="seb">Sesiones</button>' : ''}
-    <h3 class="ctah" id="avh">Avisos</h3><div id="avs"><p class="hint">Cargando…</p></div>
-    ${sesion}`;
-  perfilUI();
+    <button type="button" class="rvbtn" id="drb">Directores</button>`;
   $('#rvb').onclick = () => go('#/ajustes/revisiones');
   $('#usb') && ($('#usb').onclick = () => go('#/ajustes/usuarios'));
   $('#drb').onclick = () => go('#/ajustes/directores');
   $('#seb') && ($('#seb').onclick = () => go('#/ajustes/sesiones'));
-  contarRevisiones(true);
-  avisosDuenio();
-  $('#out').onclick = () => { cerrarSesionMia(); settings(); };
   // Importar corre en segundo plano (08-12-2026): se puede seguir usando la app; aviso de progreso arriba y otro al terminar.
   const pintarImp = () => { const b = $('#imp'), res = $('#res'); if (!b) return; b.disabled = !!IMP.corre;
     res.innerHTML = IMP.corre ? `<p class="hint">${esc(IMP.msg)} Podés seguir usando la app.</p>` : IMP.fin || ''; };
   pintarImp(); IMP.pintar = pintarImp;
   $('#imp').onclick = () => importarEnFondo();
 }
+// v277: la primera vez que se dibujan el índice y Mi perfil el navegador arma letras y medidas que todavía no usó (120 a
+// 250 ms con CPU 6×). Se hace antes, sin apuro: una copia invisible (mismas clases, mismo ancho) se maqueta y se saca.
+function calentarAjustes() {
+  if (document.body.dataset.screen === 'ajustes' || document.body.dataset.screen === 'ajsec') return;
+  const c = document.createElement('main'); c.setAttribute('aria-hidden', 'true'); c.inert = true;
+  c.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;view-transition-name:none;z-index:-1';
+  c.innerHTML = `<h2 class="title">Ajustes · Mi perfil</h2><p class="meta">Iglesia · canciones importadas el 01-01-2026</p>
+    <nav class="ajidx">${Object.values(AJ_SEC).map(t => `<a class="ajrow"><span><b>${t}</b><small>Notificaciones activadas · Oscuro · Zafiro · 2 revisiones pendientes</small></span><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></a>`).join('')}</nav>
+    <a class="back"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg><span>Ajustes</span></a>
+    <section class="adm"><div id="_pf"><label class="acn pfn">Nombre en la app<input value="Áéíóú ñ Lautaro"></label><p class="hint">Así te ven los demás.</p>
+      <div class="inst"><p class="instt">Instrumentos</p><div class="instl"><span class="ichip">Guitarra acústica<button type="button" class="ix">×</button></span><button type="button" class="iadd"><span>+</span> Agregar instrumento</button></div></div></div></section>
+    <section class="adm"><div><button type="button" class="rvbtn">Mi registro</button><button type="button" class="rvbtn">Borradores (3)</button></div>
+      <div class="sesion"><p class="hint">Ingresaste como <b>alguien@gmail.com</b> · Dueño</p><button type="button">Cerrar sesión</button><a class="misdisp">Mis dispositivos (2)</a></div></section>
+    <section class="adm"><label class="fila-aj"><input type="checkbox" role="switch" checked><span><b>Notificaciones</b><small>Notificaciones activadas</small></span></label>
+      <p class="aj-t">Modo</p><div class="seg"><button type="button" aria-checked="true">Automático</button><button type="button">Oscuro</button></div></section>
+    <section class="adm"><h3 class="ctah">Avisos (1 nuevo)</h3><ul class="nov avs"><li class="nuevo"><div class="avi"><span><b>Ana cambió el BPM de Hay poder</b><small>«70» → «72»</small></span><time>hace 5 min</time></div></li></ul>
+      <button type="button">Marcar como leídos</button></section>
+    <section class="adm"><div id="_adm"><button type="button" class="primary">Importar canciones de Drive</button><p class="hint">Convierte los Word de “Letra y Acordes”.</p>
+      <button type="button" class="rvbtn">Revisiones pendientes <span class="rvn">2</span></button><button type="button" class="rvbtn">Directores</button></div></section>`;
+  document.body.append(c); void c.offsetHeight; c.getBoundingClientRect();
+  requestAnimationFrame(() => setTimeout(() => c.remove()));
+}
+addEventListener('load', () => setTimeout(() => (window.requestIdleCallback || setTimeout)(calentarAjustes, { timeout: 4000 }), 2500));
+/** Mi perfil → Mi registro (v277): por ahora vacía. */
+function miRegistro() {
+  setTabs(null); document.body.dataset.screen = 'ajsec';
+  app.innerHTML = `${back()}<h2 class="title">Mi registro</h2><p class="hint">Próximamente.</p>`;
+}
+/** Mi perfil → Mis canciones cargadas (v277): las cargas de la cuenta y, del Usuario, los pedidos sobre sus links. */
+function misCargadas() {
+  setTabs(null); document.body.dataset.screen = 'ajsec';
+  app.innerHTML = `${back()}<h2 class="title">Mis canciones cargadas</h2><div id="mcs"><p class="hint">Cargando…</p></div><div id="mpl"></div>`;
+  if (DEMO || !ADMIN) { $('#mcs').innerHTML = '<p class="hint">Iniciá sesión en Ajustes → Mi perfil.</p>'; return; }
+  misCargasUI(); if (!esAdmin()) misPedidosLinkUI();
+}
+/** Avisos y disponibilidad → "Disponible para reuniones" (v277: antes adentro de perfilUI). */
+function disponibleUI() {
+  const dsp = $('#dsp'); if (!dsp || DEMO || !ADMIN || !ADMIN.rol) return;
+  const p0 = ctaMia().perfil;
+  if (!p0) { datosCuenta().then(() => { if (ctaMia().perfil) disponibleUI(); }).catch(() => {}); return; }
+  dsp.hidden = false;
+  dsp.innerHTML = `<label class="fila-aj pfdisp"><input type="checkbox" role="switch" id="pfd" aria-labelledby="pfd-t" aria-describedby="pfd-d"${p0.disponible !== false ? ' checked' : ''}><span><b id="pfd-t">Disponible para reuniones</b><small id="pfd-d">Si lo apagás, no te pueden sumar a la banda de una reunión nueva.</small></span></label><p class="err" id="dspe" role="alert"></p>`;
+  // Se guarda al tocar (solo eso; el nombre y los instrumentos quedan como están guardados).
+  $('#pfd').onchange = e => { const v = e.target.checked, p = Object.assign({}, ctaMia().perfil || p0, { disponible: v }); CTA.perfil = p; guardarCta(); listo();
+    ds.guardarPerfil(ADMIN.token, { nombre: p.nombre === p.google ? '' : p.nombre, instrumentos: p.instrumentos, disponible: v }).then(r => { CTA.perfil = r; guardarCta(); })
+      .catch(x => { e.target.checked = !v; CTA.perfil = Object.assign({}, p, { disponible: !v }); guardarCta(); const m = $('#dspe'); if (m) m.textContent = 'No se guardó: ' + x.message; }); };
+}
 
 // Mi perfil (fase 3, v174): nombre para mostrar e instrumentos; se guarda en el motor, por iglesia.
 function perfilUI() {
   const box = $('#pf'); if (!box) return;
-  $('#pfs').hidden = false;
   // Instrumentos como aptitudes (v177): se ven solo los elegidos; "+" abre la lista de los que faltan.
   const pintar = p0 => {
     let p = p0, sel = p.instrumentos.slice(), abierta = false;
@@ -3190,9 +3267,7 @@ function perfilUI() {
       <div class="inst"><p class="instt" id="insth">Instrumentos</p><div class="instl" id="instl" aria-labelledby="insth"></div><div class="iopc" id="iopc" hidden></div></div>
       <button type="button" class="primary" id="pfg" hidden>Guardar</button><p class="err" id="pfe" role="alert"></p>
       <div id="pfsoy" class="askwrap"></div>`;
-    // v270: "Disponible para reuniones" va en la sección "Avisos y disponibilidad", con Notificaciones.
-    const dsp = $('#dsp'); if (dsp) { dsp.hidden = false; $('#ntst').textContent = 'Avisos y disponibilidad';
-      dsp.innerHTML = `<label class="fila-aj pfdisp"><input type="checkbox" role="switch" id="pfd" aria-labelledby="pfd-t" aria-describedby="pfd-d"${p.disponible !== false ? ' checked' : ''}><span><b id="pfd-t">Disponible para reuniones</b><small id="pfd-d">Si lo apagás, no te pueden sumar a la banda de una reunión nueva.</small></span></label>`; }
+    // v277: "Disponible para reuniones" está en el apartado Avisos y disponibilidad (disponibleUI).
     const L = $('#instl'), O = $('#iopc');
     // Guardar aparece solo si algo cambió respecto de lo guardado.
     const cambio = () => { const n = $('#pfn').value.replace(/\s+/g, ' ').trim();
@@ -3220,10 +3295,6 @@ function perfilUI() {
       ds.guardarPerfil(ADMIN.token, { nombre, instrumentos: sel }).then(r => { CTA.perfil = r; guardarCta(); if ($('#pf') && !enEdicion()) pintar(r); })
         .catch(x => { p = antes; CTA.perfil = antes; guardarCta(); if ($('#pfe')) { $('#pfe').textContent = 'No se guardó: ' + x.message; cambio(); } });
     };
-    // Disponible para bandas: se guarda al tocar (solo eso; el nombre y los instrumentos quedan como están guardados).
-    $('#pfd').onchange = e => { const v = e.target.checked; p = Object.assign({}, p, { disponible: v }); CTA.perfil = p; guardarCta(); listo();
-      ds.guardarPerfil(ADMIN.token, { nombre: p.nombre === p.google ? '' : p.nombre, instrumentos: p.instrumentos, disponible: v }).then(r => { CTA.perfil = r; guardarCta(); })
-        .catch(x => { e.target.checked = !v; p = Object.assign({}, p, { disponible: !v }); CTA.perfil = p; guardarCta(); $('#pfe').textContent = 'No se guardó: ' + x.message; }); };
     // "Dijiste que no eras Flor. ¿Era un error?" → pedido a Revisiones.
     box.querySelectorAll('[data-soy]').forEach(b => b.onclick = () => { b.disabled = true;
       ds.pedirSoy(ADMIN.token, b.dataset.soy).then(r => { CTA.perfil = r; guardarCta(); toast('Pedido enviado. Lo revisa el Dueño o un Administrador.'); if ($('#pf') && !enEdicion()) pintar(r); })
@@ -3233,6 +3304,7 @@ function perfilUI() {
   const enEdicion = () => $('#pfg') && !$('#pfg').hidden;
   const mio = ctaMia().perfil;
   pintar(mio || { nombre: ADMIN.nombre || '', instrumentos: [], opciones: INSTRUMENTOS, google: ADMIN.nombre || '' });
+  if (mio) return;   // v277: con el perfil guardado, Mi perfil no pide nada al motor (datosCuenta lo trae al abrir la app y en Inicio)
   datosCuenta().then(x => { if ($('#pf') && !enEdicion() && JSON.stringify(x.perfil) !== JSON.stringify(mio)) pintar(x.perfil); })
     .catch(x => { if ($('#pf') && !mio) box.insertAdjacentHTML('beforeend', `<p class="err">${esc(x.message)}</p>`); });
 }
@@ -3578,7 +3650,7 @@ function avisosDuenio() {
   const box = $('#avs'); if (!box) return;
   const pintar = T => {
     const L = T.filter(a => Date.now() - Date.parse(a.fecha) < (a.leido ? 48 : 7 * 24) * 36e5), nuevos = L.filter(a => !a.leido).length;
-    $('#avh').hidden = box.hidden = !L.length;
+    $('#avh').parentElement.hidden = $('#avh').hidden = box.hidden = !L.length;
     $('#avh').textContent = nuevos ? `Avisos (${nuevos} nuevo${nuevos > 1 ? 's' : ''})` : 'Avisos';
     box.innerHTML = `<ul class="nov avs">${L.map(a => `<li class="${a.leido ? '' : 'nuevo'}"><div class="avi"><span>
       ${a.que === 'letra' ? `<b>${esc(a.quien)} cambió la letra y los acordes de ${esc(a.titulo || a.cancion)}</b>
@@ -3591,9 +3663,9 @@ function avisosDuenio() {
     if (b) b.onclick = async () => { b.disabled = true;
       try { const L = await ds.avisosLeidos(ADMIN.token); CTA.avisos = L; guardarCta(); pintar(L); } catch (x) { b.disabled = false; $('#ave').textContent = x.message; } };
   };
-  const mio = ctaMia().avisos; if (mio) pintar(mio);
+  const mio = ctaMia().avisos; if (mio) return pintar(mio);   // v277: con los guardados no pide nada al motor
   datosCuenta().then(x => { if ($('#avs') && x.avisos && JSON.stringify(x.avisos) !== JSON.stringify(mio)) pintar(x.avisos); })
-    .catch(x => { if (!mio && $('#avs')) { $('#avh').hidden = box.hidden = false; box.innerHTML = `<p class="err">${esc(x.message)}</p>`; } });
+    .catch(x => { if (!mio && $('#avs')) { $('#avh').parentElement.hidden = $('#avh').hidden = box.hidden = false; box.innerHTML = `<p class="err">${esc(x.message)}</p>`; } });
 }
 
 // ---------- Cuentas (solo Dueño, SPEC §13.5, fase 2) ----------
@@ -3803,14 +3875,8 @@ function ponerBorradores(L) {
 }
 /** Ajustes → "Mis canciones" (v244): el botón Borradores (N) si hay alguno; el Usuario, además, "Mis canciones cargadas".
  *  Dueño y Admin: la sección solo se ve con al menos un borrador. */
-function misCancionesUI() {
-  const sec = $('#mcsec'), box = $('#mcbox'); if (!sec || !box || DEMO || !ADMIN || !ADMIN.rol) return;
-  const n = misBorradoresGuardados().length, usuario = !esAdmin();
-  const bot = n ? `<button type="button" class="rvbtn" id="bob">Borradores (${n})</button>` : '';
-  if (usuario && $('#mcs')) { const b = $('#bob'); if (b) { if (n) b.textContent = `Borradores (${n})`; else b.remove(); } else if (n) box.insertAdjacentHTML('afterbegin', bot); }
-  else box.innerHTML = bot + (usuario ? '<h3 class="ctah">Mis canciones cargadas</h3><div id="mcs"><p class="hint">Cargando…</p></div>' : '');
-  sec.hidden = !usuario && !n;
-  if ($('#bob')) $('#bob').onclick = () => go('#/canciones/borradores');
+function misCancionesUI() {   // v277: Mi perfil → "Borradores (N)" al día
+  const b = $('#bob'); if (b) b.textContent = `Borradores (${misBorradoresGuardados().length})`;
 }
 /** Fila "Borradores (N)": solo con sesión y si hay alguno. */
 const filaBorradores = () => { const n = DEMO || !ADMIN ? 0 : misBorradoresGuardados().length;
@@ -3825,7 +3891,7 @@ function cargaParaMotor(C) {
 function borradoresUI() {
   setTabs(null); document.body.dataset.screen = 'borradores';
   if (DEMO || !ADMIN) { go('#/canciones'); return; }
-  app.innerHTML = `${back('#/canciones')}<h2 class="title">Borradores</h2><p class="hint">Solo los ves vos, desde cualquier dispositivo con tu cuenta. Nadie más los ve hasta que los publiques.</p>
+  app.innerHTML = `${back(padre(location.hash))}<h2 class="title">Borradores</h2><p class="hint">Solo los ves vos, desde cualquier dispositivo con tu cuenta. Nadie más los ve hasta que los publiques.</p>
     <ul class="list ctas" id="bl"></ul><div id="blc"></div><p class="err" id="ble" role="alert"></p>`;
   const pintar = L => { const ul = $('#bl'); if (!ul) return;
     ul.innerHTML = L.length ? L.map(x => `<li><button type="button" class="borrb" data-b="${esc(x.id)}"><b>${esc(x.titulo)}</b><small>${x.interprete ? esc(x.interprete) + ' · ' : ''}guardado ${esc(fechaHora(x.fecha))}</small></button></li>`).join('')

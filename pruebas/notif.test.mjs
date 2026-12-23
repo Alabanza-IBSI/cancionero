@@ -65,7 +65,7 @@ await cdp('Browser.grantPermissions', { origin: URL0.slice(0, -1), permissions: 
 try {
   await cdp('Page.navigate', { url: URL0 }, S); await hasta('!!document.body');
   await ev(`localStorage.clear(); localStorage.setItem('cancionero.admin', JSON.stringify({ token: 's1.x', llave: true, sid: 'a', email: 'd@x.com', nombre: 'L', rol: 'duenio', exp: 9999999999 })); true`);
-  await abrir('#/ajustes'); await hasta(`document.body.dataset.screen === 'ajustes'`, 20000);
+  await abrir('#/ajustes/avisos'); await hasta(`!!document.querySelector('#nt')`, 20000);   // v277: en Avisos y disponibilidad
   await hasta('navigator.serviceWorker.ready.then(r => !!r.active)', 20000);
   for (let i = 0; i < 50 && !REG; i++) await pausa(100);
   if (!REG) fallas.push('no se registró el service worker');

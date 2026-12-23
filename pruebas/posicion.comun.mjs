@@ -90,6 +90,8 @@ try {
       for (let k = 0; k < (dedo ? 3 : 1); k++) {
         // v267: con el dedo, 4 deslizamientos: la lista todavía se mueve cuando se toca la pestaña (Chrome no manda el click).
         // Se compara con donde quedó al tocar (el toque la frena), y tiene que haber cambiado de pantalla.
+        // v277: Ajustes es un índice corto: si la pantalla no tiene para bajar, no hay posición que guardar.
+        if (await ev('document.documentElement.scrollHeight - innerHeight') < 300) break;
         if (dedo) { await pausa(700); await fling(450, 4); } else { await ev('scrollTo(0, 1200); true'); await pausa(300); } let y1 = await y();
         if (y1 < 300) { fallas.push(`${n} ${p}: no bajó (${y1})`); break; }
         await ev(`window.__ysal = null; window.__ys || (window.__ys = addEventListener('pointerup', e => { if (e.target.closest('#tabbar')) window.__ysal ??= Math.round(scrollY); }, true) || 1); true`);
@@ -130,10 +132,10 @@ try {
       await tab(p); await pausa(1200);
       const k = await ev('window.__k'); if (k) fallas.push(`${n} tocar ${p} activa abajo: redibujó (${k} elementos)`);
     }
-    // 3. Ajustes: el campo del nombre con el mismo ancho en todos los cuadros (tocando y deslizando desde Reuniones).
+    // 3. Ajustes: la primera fila del índice (antes el campo del nombre) con el mismo ancho en todos los cuadros (tocando y deslizando desde Reuniones).
     for (const como of ['tocar', 'deslizar']) {
       await tab('r'); await ev('scrollTo(0, 0); true'); await pausa(300);
-      await ev(`window.__w = []; (function f() { const i = document.querySelector('.swpane .pfn input') || (document.body.dataset.screen === 'ajustes' && document.querySelector('#app #pfn'));
+      await ev(`window.__w = []; (function f() { const i = document.querySelector('.swpane .ajrow') || (document.body.dataset.screen === 'ajustes' && document.querySelector('#app .ajrow'));   // v277: la primera fila del índice
         if (i) window.__w.push(Math.round(i.getBoundingClientRect().width)); if (window.__w.length < 120 && performance.now() < 1e12) requestAnimationFrame(f); })(); true`);
       await ir('ajustes', como); await pausa(800);
       const ws = [...new Set(await ev('window.__w'))];

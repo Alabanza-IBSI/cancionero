@@ -84,7 +84,7 @@ const ultimo = () => PEDIDOS[PEDIDOS.length - 1] || {};
 const CAPT = process.env.CAPTURAS || '';
 try {
   await cdp('Page.navigate', { url: URL0 }, S); await hasta('!!document.body');
-  await sesion('admin'); await abrir('#/ajustes'); await hasta(`!!document.querySelector('#drb')`, 20000);
+  await sesion('admin'); await abrir('#/ajustes/admin'); await hasta(`!!document.querySelector('#drb')`, 20000);   // v277: en Administración
   // El botón está en Ajustes para un Administrador y lleva a la pantalla.
   await clic('#drb'); await hasta(`document.body.dataset.screen === 'directores' && document.querySelectorAll('.dirs li').length === 6`, 15000);
   ok(JSON.stringify(await nombres()) === JSON.stringify(['Camilo', 'Carla', 'Test', 'Test2', 'Prueba', 'Virgi']), 'lista inicial');

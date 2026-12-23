@@ -72,8 +72,9 @@ const MEDIR = `(() => {
       centro: i ? Math.round(Math.abs((i.getBoundingClientRect().top + i.getBoundingClientRect().bottom) / 2 - (r.top + r.bottom) / 2)) : 0,
       texto: Math.round(r.height - (sm.getBoundingClientRect().bottom - b.getBoundingClientRect().top)) }; });
   const tit = [...document.querySelectorAll('#app :is(h3, .aj-t) + .hint')].filter(vis).map(h => ({ t: h.previousElementSibling.textContent, d: Math.round(h.getBoundingClientRect().top - h.previousElementSibling.getBoundingClientRect().bottom) }));
-  const nts = document.querySelector('#nts'), grupos = [...nts.querySelectorAll(':scope > div')].filter(vis).map(d => d.getBoundingClientRect());
-  return { lineas, filas, tit, ntsTitulo: nts.querySelector('h3').textContent, notifEsFila: !!document.querySelector('#nt .fila-aj b'),
+  // v277: Notificaciones y Disponible están en el apartado "Avisos y disponibilidad" (el título de la pantalla).
+  const nts = document.querySelector('#nt')?.parentElement, grupos = nts ? [...nts.querySelectorAll(':scope > div')].filter(vis).map(d => d.getBoundingClientRect()) : [];
+  return { lineas, filas, tit, ntsTitulo: nts ? document.querySelector('.title').textContent : null, notifEsFila: !!document.querySelector('#nt .fila-aj b'),
     entreGrupos: grupos.length > 1 ? Math.round(grupos[1].top - grupos[0].bottom) : 24, h3s: [...document.querySelectorAll('#app h3')].map(h => h.textContent) };
 })()`;
 const CAPT = process.env.CAPTURAS || '';
@@ -86,8 +87,12 @@ try {
     const tag = `${w} ${osc ? 'oscuro' : 'claro'}`;
     await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: 820, deviceScaleFactor: 1, mobile: true }, S);
     await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: osc ? 'dark' : 'light' }] }, S);
-    await abrir('#/ajustes'); await hasta(`!!document.querySelector('#pfd') && !!document.querySelector('#nt *')`, 15000); await pausa(400);
+    // v277: Ajustes en apartados: se mide Avisos y disponibilidad y Pantalla, y las filas y títulos de los dos juntos.
+    await abrir('#/ajustes/avisos'); await hasta(`!!document.querySelector('#pfd') && !!document.querySelector('#nt *')`, 15000); await pausa(400);
     const m = await ev(MEDIR);
+    if (CAPT) { const r = await cdp('Page.captureScreenshot', { format: 'png' }, S); await writeFile(join(CAPT, `avisos-${w}-${osc ? 'oscuro' : 'claro'}.png`), Buffer.from(r.result.data, 'base64')); }
+    await abrir('#/ajustes/pantalla'); await hasta(`!!document.querySelector('[data-tema]')`, 15000); await pausa(400);
+    const m2 = await ev(MEDIR); m.lineas.push(...m2.lineas); m.filas.push(...m2.filas); m.tit.push(...m2.tit);
     if (w === 375 && !osc) console.log(JSON.stringify(m));
     m.lineas.forEach(l => ok(Math.abs(l.arriba - l.abajo) <= 1, `${tag}: línea antes de "${l.s}": ${l.arriba} arriba, ${l.abajo} abajo`));
     // Filas con la misma cantidad de renglones de ayuda: el mismo alto (a 375 px algunas ayudas ocupan dos).

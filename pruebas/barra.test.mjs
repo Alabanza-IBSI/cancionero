@@ -73,7 +73,7 @@ try {
     await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: oscuro ? 'dark' : 'light' }] }, S);
     await cdp('Page.navigate', { url: URL0 }, S); await hasta('!!document.body');
     await ev(`localStorage.clear(); localStorage.setItem('cancionero.admin', JSON.stringify({ token: 's1.x', llave: true, sid: 'a', email: 'd@x.com', nombre: 'L', rol: 'duenio', exp: 9999999999 })); true`);
-    await abrir('#/ajustes'); await hasta(`!!document.querySelector('#rvb')`, 20000); await ev('scrollTo(0, 99999); true'); await pausa(300);
+    await abrir('#/ajustes'); await hasta(`!!document.querySelector('.ajidx')`, 20000);   // v277: Ajustes es el índice await ev('scrollTo(0, 99999); true'); await pausa(300);
     // Ajustes → Reuniones (hacia la derecha) a medio gesto, al soltar y durante el cambio; después vuelta a Ajustes.
     for (const [x0, x1, dest] of [[60, W - 40, 'r'], [W - 60, 40, 'ajustes']]) {
       await toque('touchStart', x0, 400);

@@ -1002,6 +1002,18 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
 
 /* Ajustes (v175): cada sección separada por una línea, como las filas del buscador; títulos con aire. */
 body[data-screen="ajustes"] #app > section { border-top: 1px solid var(--line); padding-top: var(--s-6); margin-top: var(--s-6); }
+/* v277: índice de Ajustes: filas tocables a lo ancho, con flecha y una línea de resumen, separadas por línea. */
+.ajidx { display: grid; margin-top: var(--s-4); border-top: 1px solid var(--line); }
+.ajrow { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 64px; padding: var(--s-3) 0; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.ajrow > span { display: grid; gap: var(--s-05); min-width: 0; }
+.ajrow b { font-weight: 600; font-size: 16px; }
+.ajrow small { color: var(--mute); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ajrow svg { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--mute); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* Apartados: mismo ritmo que las secciones de Ajustes. */
+body[data-screen="ajsec"] #app > section + section { border-top: 1px solid var(--line); margin-top: var(--r-seccion); padding-top: var(--r-seccion); }
+body[data-screen="ajsec"] #app > section .sesion:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+#mcbox > .rvbtn + .rvbtn { margin-top: var(--s-3); }
+#mcbox > .rvbtn:first-child { margin-top: 0; }
 .adm h3 + .hint { margin-top: calc(-1 * var(--s-2)); }
 .adm .ctah { width: 100%; margin-top: var(--s-4); padding-top: var(--s-4); border-top: 1px solid var(--line); }
 .adm .ctah + .hint, .adm .ctah + div > .hint:first-child { margin-top: var(--s-1); }
