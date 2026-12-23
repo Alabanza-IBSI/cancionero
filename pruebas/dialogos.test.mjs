@@ -154,6 +154,28 @@ try {
   await menu('Carla', 'vin'); await hasta(`document.querySelectorAll('#dvc option').length > 1`);
   await ev(`(() => { const s = document.querySelector('#dvc'); s.value = 'cf'; return true; })()`); await ev(`document.querySelector('#dvf').requestSubmit(), true`); await pausa(200);
   ok(/¿Vincular a Carla con la cuenta de Florencia\?/.test(await texto('[data-ask] .cq')), 'confirmación de vincular: ' + await texto('[data-ask] .cq'));
+  // v274: "+ Agregar otro nombre…" del selector Dirige (Nueva reunión): también con el molde (título, etiqueta arriba,
+  // Cancelar | Agregar en un renglón o apilados con Agregar arriba), a 360, 375 y 412 px, claro y oscuro.
+  await abrir('#/reuniones/nueva'); await hasta(`!!document.querySelector('#fp')`, 15000);
+  for (const [w, osc] of [[360, false], [360, true], [375, false], [375, true], [412, false], [412, true]]) {
+    const tag = `${w}-${osc ? 'oscuro' : 'claro'}`;
+    await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: 820, deviceScaleFactor: 2, mobile: true }, S);
+    await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: osc ? 'dark' : 'light' }] }, S); await pausa(200);
+    await ev(`(() => { const s = document.querySelector('#fp'); s.value = '__new'; s.dispatchEvent(new Event('change')); return true; })()`); await pausa(300);
+    await ev(`(document.querySelector('.newp') || document.body).scrollIntoView({ block: 'center' }), true`); await pausa(200); await foto(`agregar-nombre-${tag}`);
+    if (!process.env.SOLOFOTOS) {
+      const m = await ev(`(() => { const a = document.querySelector('.newp'), r = e => e.getBoundingClientRect(), lab = a.querySelector('.acn'), i = a.querySelector('input'), t = document.querySelector('#fn');
+        const B = [...a.querySelectorAll('.cbtn button')], pr = a.querySelector('.cbtn .primary'), se = B.find(b => b !== pr);
+        return { t: a.querySelector('.dlgt')?.textContent, etq: Math.round(r(i).top - r(lab).top - parseFloat(getComputedStyle(lab).lineHeight)), alto: [Math.round(r(i).height), Math.round(r(t).height)],
+          bt: [pr.textContent, se.textContent], fila: Math.abs(r(pr).top - r(se).top) < 1, izq: r(se).left < r(pr).left, arribaP: r(pr).bottom <= r(se).top, pad: getComputedStyle(a).padding, sale: document.documentElement.scrollWidth > innerWidth }; })()`);
+      ok(m.t === 'Agregar un nombre' && m.etq === 8 && m.alto[0] === m.alto[1] && m.bt[0] === 'Agregar' && m.bt[1] === 'Cancelar' && (m.fila ? m.izq : m.arribaP) && m.pad === '16px' && !m.sale, `${tag}: Agregar un nombre ${JSON.stringify(m)}`);
+    }
+    await ev(`[...document.querySelectorAll('.newp button')].find(b => /Cancelar|✕/.test(b.textContent + b.getAttribute('aria-label'))).click(), true`); await pausa(200);
+  }
+  // Agregar sigue igual: queda elegido en el selector.
+  await ev(`(() => { const s = document.querySelector('#fp'); s.value = '__new'; s.dispatchEvent(new Event('change')); return true; })()`); await pausa(200);
+  await ev(`(() => { const i = document.querySelector('.newp input'); i.value = 'Magui'; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return true; })()`); await pausa(800);
+  if (!process.env.SOLOFOTOS) ok(await ev(`document.querySelector('#fp') && document.querySelector('#fp').value`) === 'Magui', 'Agregar un nombre con Enter: ' + await ev(`document.querySelector('#fp')?.value`));
 } finally { ch.kill(); srv.close(); await pausa(300); await rm(perfil, { recursive: true, force: true }).catch(() => {}); }
 if (fallas.length) { console.log('dialogos: FALLA', fallas); process.exit(1); }
 console.log('dialogos: ok (Vincular: etiqueta arriba, selector como un campo, botones en un renglón o apilados; Renombrar; mismo relleno; 360/375/412 claro/oscuro)');

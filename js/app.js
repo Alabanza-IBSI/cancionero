@@ -944,9 +944,11 @@ function wirePerson(sel, onSet) {
   let prev = sel.value;
   sel.addEventListener('change', () => {
     if (sel.value !== '__new') { prev = sel.value; onSet(sel.value); return; }
-    const box = document.createElement('span'); box.className = 'newp';
-    box.innerHTML = '<input placeholder="Nombre" autocomplete="off" aria-label="Nombre nuevo"><button type="button">OK</button><button type="button" aria-label="Cancelar">✕</button>';
-    sel.replaceWith(box); const [inp, ok, cx] = box.children; inp.focus();
+    // v274: con el molde de diálogos (SPEC §0 "Diálogos"): título, etiqueta arriba del campo, Cancelar | Agregar.
+    const box = document.createElement('div'); box.className = 'askf newp'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Agregar un nombre');
+    box.innerHTML = '<p class="dlgt">Agregar un nombre</p><span class="acn">Nombre<input autocomplete="off" aria-label="Nombre nuevo"></span><div class="cbtn"><button type="button" class="neutro">Cancelar</button><button type="button" class="primary">Agregar</button></div>';
+    sel.replaceWith(box); const inp = box.querySelector('input'), [cx, ok] = box.querySelectorAll('.cbtn button'); inp.focus();
+    inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ok.click(); } else if (e.key === 'Escape') { e.preventDefault(); cx.click(); } };
     const done = v => {
       if (v) {
         if (!PERS.includes(v)) PERS.push(v);

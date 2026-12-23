@@ -333,9 +333,9 @@ main:has(> .snav) > :not(.sheet, .snav) { align-self: flex-start; }
 .form label { display: grid; gap: var(--s-1); font-size: 14px; color: var(--mute); }
 .form input, .form select, .edr select { font-size: 16px; padding: var(--s-3); min-height: 44px; border: 1px solid var(--line); border-radius: var(--r-btn); background: var(--card); color: var(--ink); }
 .form > button:not(.primary) { font-weight: 600; font-size: 14px; min-height: 44px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--card); }
-.newp { display: flex; gap: var(--s-1); align-items: center; }
-.newp input { font-size: 16px; padding: var(--s-2); min-height: 44px; border: 1px solid var(--line); border-radius: var(--r-btn); background: var(--card); width: 160px; }
-.newp button { font-weight: 600; font-size: 13px; height: 44px; min-width: 44px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--card); }
+.newp { margin: 0; }   /* v274: "Agregar un nombre" (Dirige) con el molde de diálogos; adentro de la etiqueta, sin heredar su letra chica */
+.newp .dlgt, .newp .cbtn { font-size: var(--t-seccion); }
+.newp .cbtn { font-size: inherit; }
 
 .askf { display: flex; gap: var(--s-2); flex-wrap: wrap; align-items: center; margin: var(--s-1) 0 var(--s-3); padding: var(--s-3) var(--s-3); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card); }
 .askf input { font-size: 16px; padding: var(--s-2) var(--s-3); min-height: 40px; border: 1px solid var(--line); border-radius: var(--r-btn); background: var(--bg); width: 130px; letter-spacing: .3em; }
@@ -1288,6 +1288,9 @@ p.soyr:not(.soyt) { margin: 0 0 var(--s-4); line-height: 1.4; }
 .askf .acn { display: grid; gap: var(--r-etiqueta); margin: 0; font-size: var(--t-ayuda); color: var(--mute); }
 .askf :is(input:not([type=checkbox], [type=radio]), select, textarea) { width: 100%; box-sizing: border-box; margin: 0; min-height: 44px; font-size: 16px; letter-spacing: normal; padding-inline: var(--pad-campo);
   border: 1px solid var(--line); border-radius: var(--r-btn); background-color: var(--card); color: var(--ink); }
+/* v274: un solo alto para los campos de una línea y los selectores (formularios, diálogos, Directores): 46 px, el de .form. */
+:root { --alto-campo: 46px; }
+:is(.form, .askf, .dira) :is(input:not([type=checkbox], [type=radio], [type=range]), select) { box-sizing: border-box; height: var(--alto-campo); min-height: 0; padding-block: 0; }
 .askf textarea { padding-block: var(--s-2); }
 .askf #kk { letter-spacing: .3em; }
 .cbtn { display: flex; flex-wrap: wrap-reverse; gap: var(--s-2); }
