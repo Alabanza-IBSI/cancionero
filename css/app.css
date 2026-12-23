@@ -232,7 +232,7 @@ input[type=search]::placeholder { color: var(--mute); }
 .hist.empty { color: var(--mute); font-size: 14px; }
 .hist-row > span:first-child, .hist label > span { color: var(--mute); font-size: 13px; margin-right: var(--s-2); }
 .hist .pp { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; padding-top: var(--s-2); border-top: 1px solid var(--line); }
-.hist select { padding: var(--s-2); border: 1px solid var(--line); border-radius: var(--r-btn); background: var(--bg); min-height: 40px; }
+.hist :is(select, .elegir) { padding: var(--s-2); border: 1px solid var(--line); border-radius: var(--r-btn); background: var(--bg); min-height: 40px; }
 .kc { color: var(--ch); font-family: var(--f-key); }
 .sub { color: var(--mute); font-size: 13px; }
 
@@ -331,7 +331,7 @@ main:has(> .snav) > :not(.sheet, .snav) { align-self: flex-start; }
 
 .form { display: grid; gap: var(--s-3); max-width: 480px; margin: var(--s-4) 0; }
 .form label { display: grid; gap: var(--s-1); font-size: 14px; color: var(--mute); }
-.form input, .form select, .edr select { font-size: 16px; padding: var(--s-3); min-height: 44px; border: 1px solid var(--line); border-radius: var(--r-btn); background: var(--card); color: var(--ink); }
+.form input, .form :is(select, .elegir), .edr :is(select, .elegir) { font-size: 16px; padding: var(--s-3); min-height: 44px; border: 1px solid var(--line); border-radius: var(--r-btn); background: var(--card); color: var(--ink); }
 .form > button:not(.primary) { font-weight: 600; font-size: 14px; min-height: 44px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--card); }
 .newp { margin: 0; }   /* v274: "Agregar un nombre" (Dirige) con el molde de diálogos; adentro de la etiqueta, sin heredar su letra chica */
 .newp .dlgt, .newp .cbtn { font-size: var(--t-seccion); }
@@ -377,7 +377,7 @@ button.stamp.volver .stamp-l { opacity: 1; white-space: nowrap; }
 .edr > button { align-self: end; }
 .edr.una { flex-wrap: nowrap; }
 .edr.una label:nth-child(2) { flex: 1 1 0; }
-.edr.una label:nth-child(2) select { width: 100%; }
+.edr.una label:nth-child(2) :is(select, .elegir) { width: 100%; }
 .edr.una > button { flex: none; }
 .sugg { margin: calc(-1 * var(--s-2)) 0 0; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card); padding: 0 var(--s-3); }
 .sugg:empty { display: none; }
@@ -1211,7 +1211,7 @@ body[data-screen="directores"] #dirs { margin-top: var(--s-4); display: grid; ga
    primero; las secciones de Ajustes, línea con --r-seccion arriba y abajo (48 px en total). */
 .hint, .note, .sub, .instt { line-height: 1.4; }
 .form label, .edr label, .acn, .pfn { gap: var(--r-etiqueta); line-height: 1.3; }   /* el texto de la etiqueta sin aire de más abajo */
-:is(.form label, .edr label, .acn, .pfn) > :is(input, select) { line-height: normal; }
+:is(.form label, .edr label, .acn, .pfn) > :is(input, :is(select, .elegir)) { line-height: normal; }
 .form { gap: var(--r-grupo); }
 .instt { margin: 0 0 var(--r-etiqueta); }
 .adm, #pf { display: grid; gap: var(--r-grupo); justify-items: start; }
@@ -1242,7 +1242,7 @@ body[data-screen="ajustes"] #app > section, .swpane[data-s="ajustes"] main > sec
 .banda-ed > h3 + .hint { margin-top: calc(var(--s-1) - var(--s-3)); }
 .banda-ed > .hint + * { margin-top: var(--s-1); }
 /* Texto adentro de los campos: el mismo relleno a los costados en toda la app (el buscador deja lugar a su lupa). */
-:is(.form input, .form select, .edr select, .dira input, .askf input, .askf textarea, .newp input, .cgnom, .borrarc textarea, .tsheet textarea, .acsheet .actx, .hist select, input[type=search]):not(.searchbox input) { padding-inline: var(--pad-campo); }
+:is(.form input, .form :is(select, .elegir), .edr :is(select, .elegir), .dira input, .askf input, .askf textarea, .newp input, .cgnom, .borrarc textarea, .tsheet textarea, .acsheet .actx, .hist :is(select, .elegir), input[type=search]):not(.searchbox input) { padding-inline: var(--pad-campo); }
 /* v266: jerarquía de texto (tokens --t-*, arriba). Sección: los h3 de la app (fuera de la hoja y la impresión) y los
    encabezados de grupo; fila: el título de cada fila o ajuste; ayuda: ayudas y etiquetas de los campos. */
 :where(h3:not(.lines *, #print *)), .cgh { font-size: var(--t-seccion); font-weight: var(--w-seccion); line-height: 1.25; }
@@ -1286,11 +1286,11 @@ p.soyr:not(.soyt) { margin: 0 0 var(--s-4); line-height: 1.4; }
 .dlgt { margin: 0; font-size: var(--t-seccion); font-weight: var(--w-seccion); line-height: 1.25; color: var(--ink); }
 .dlga { margin: var(--s-1) 0 0; font-size: var(--t-ayuda); line-height: 1.4; color: var(--mute); }
 .askf .acn { display: grid; gap: var(--r-etiqueta); margin: 0; font-size: var(--t-ayuda); color: var(--mute); }
-.askf :is(input:not([type=checkbox], [type=radio]), select, textarea) { width: 100%; box-sizing: border-box; margin: 0; min-height: 44px; font-size: 16px; letter-spacing: normal; padding-inline: var(--pad-campo);
+.askf :is(input:not([type=checkbox], [type=radio]), :is(select, .elegir), textarea) { width: 100%; box-sizing: border-box; margin: 0; min-height: 44px; font-size: 16px; letter-spacing: normal; padding-inline: var(--pad-campo);
   border: 1px solid var(--line); border-radius: var(--r-btn); background-color: var(--card); color: var(--ink); }
 /* v274: un solo alto para los campos de una línea y los selectores (formularios, diálogos, Directores): 46 px, el de .form. */
 :root { --alto-campo: 46px; }
-:is(.form, .askf, .dira) :is(input:not([type=checkbox], [type=radio], [type=range]), select) { box-sizing: border-box; height: var(--alto-campo); min-height: 0; padding-block: 0; }
+:is(.form, .askf, .dira) :is(input:not([type=checkbox], [type=radio], [type=range]), :is(select, .elegir)) { box-sizing: border-box; height: var(--alto-campo); min-height: 0; padding-block: 0; }
 .askf textarea { padding-block: var(--s-2); }
 .askf #kk { letter-spacing: .3em; }
 .cbtn { display: flex; flex-wrap: wrap-reverse; gap: var(--s-2); }
@@ -1301,7 +1301,29 @@ p.soyr:not(.soyt) { margin: 0 0 var(--s-4); line-height: 1.4; }
 .tsheet .dlgq { display: block; margin: var(--s-4) 0 0; padding: 0; border: 0; background: none; color: var(--danger); font-weight: 600; font-size: 14px; min-height: 44px; }
 /* Selectores: sin el nativo del sistema, con la flecha de la app (en claro y oscuro sigue a --mute). El :not(#_) le gana a
    cada regla de fondo/relleno de los selectores de la app sin tocarlas. */
-select:not([multiple]):not(#_) { -webkit-appearance: none; appearance: none; padding-right: calc(var(--s-6) + var(--s-3));
+:is(select:not([multiple]), .elegir):not(#_) { -webkit-appearance: none; appearance: none; padding-right: calc(var(--s-6) + var(--s-3));
   background-image: linear-gradient(45deg, transparent 50%, var(--mute) 50%), linear-gradient(135deg, var(--mute) 50%, transparent 50%);
   background-position: right 19px center, right 14px center; background-size: 5px 5px; background-repeat: no-repeat; }
+/* v275: campo de elegir de la app (en lugar del <select> y del <input type=date>, que quedan ocultos como dato). */
+select[hidden], input[hidden] { display: none !important; }
+/* v275: pantalla que es solo un formulario (Nueva reunión): la columna entera (vuelta, título y campos) mide lo que el formulario
+   y queda centrada; antes main medía 900 y el formulario de 480 quedaba contra su borde izquierdo. */
+main:has(> .form.solo) { max-width: calc(480px + 2 * var(--gut)); }
+.elegir { display: block; width: 100%; min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; font: inherit; font-size: 16px; }
+:is(.askf, .tsheet, .form, .edr) .elegir:not(#_) { background-color: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-btn); }   /* gana a los fondos de los botones de los diálogos */
+.hist .elegir { width: auto; font-size: inherit; }
+.elegir:disabled { opacity: .6; cursor: default; }
+.elegir.fecha:not(#_) { background-image: none; padding-right: var(--pad-campo); }
+.tsheet.elegirh { max-height: 85svh; overflow-y: auto; }
+.elegirh .elegirl { margin-top: var(--s-3); }
+.elegirl button { min-height: 48px; align-content: center; font-weight: 600; }
+.elegirl button[data-op="__new"] { border-style: dashed; }
+.calm { display: flex; align-items: center; justify-content: space-between; margin: var(--s-3) 0 var(--s-2); }
+.calm button { width: 44px; height: 44px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-size: 22px; line-height: 1; }
+.calt { margin: 0 !important; font-weight: 600; font-size: 16px !important; color: var(--ink) !important; }
+.calg { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--s-1); }
+.cald { text-align: center; font-size: 12px; color: var(--mute); padding: var(--s-1) 0; }
+.calg button { height: 44px; border-radius: var(--r-btn); border: 1px solid transparent; background: none; color: var(--ink); font-size: 15px; font-variant-numeric: tabular-nums; }
+.calg button[aria-current="date"] { border-color: var(--acc); font-weight: 700; }
+.calg button[aria-selected="true"] { background: var(--sel); border-color: var(--sel); color: var(--on-sel); font-weight: 700; }
 .askf .soyt + p.soyr { margin-top: calc(var(--s-1) - var(--r-grupo)); }   /* "¿Estás seguro?": título → su texto, 4 px como en el molde */

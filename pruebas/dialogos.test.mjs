@@ -89,12 +89,12 @@ const CAPT = process.env.CAPTURAS || '';
 // v273: lista de cuentas que devuelve el motor, cuánto tarda en contestarla y si falla.
 let CTAS = [{ c: 'cf', nombre: 'Florencia' }, { c: 'cl', nombre: 'Camilo López' }], DEMORA = 0, CTAS_FALLA = false;
 const MEDIR = `(() => { const a = document.querySelector('[data-ask] .askf'), r = e => e.getBoundingClientRect();
-  const lab = a.querySelector('.acn'), sel = a.querySelector('select, input'), t = document.querySelector('#drn'), cs = getComputedStyle(sel), ct = getComputedStyle(t);
+  const lab = a.querySelector('.acn'), sel = a.querySelector('.elegir, input:not([hidden])'), t = document.querySelector('#drn'), cs = getComputedStyle(sel), ct = getComputedStyle(t);
   const B = [...a.querySelectorAll('.cbtn button')], pr = B.find(b => b.matches('.primary, .danger')), se = B.find(b => b !== pr), ca = getComputedStyle(a);
   const txt = lab ? (() => { const g = document.createRange(); g.selectNodeContents(lab.firstChild); return g.getBoundingClientRect(); })() : null;
   return { titulo: a.querySelector('.dlgt')?.textContent || '', arriba: txt ? txt.bottom <= r(sel).top : null, etq: lab ? Math.round(r(sel).top - r(lab).top - parseFloat(getComputedStyle(lab).lineHeight)) : null,   // desde el renglón de la etiqueta (no el dibujo de las letras)
     alto: [Math.round(r(sel).height), Math.round(r(t).height)], radio: [cs.borderTopLeftRadius, ct.borderTopLeftRadius], fondo: [cs.backgroundColor, ct.backgroundColor],
-    borde: [cs.borderTopColor, ct.borderTopColor], nativo: cs.appearance, flecha: cs.backgroundImage !== 'none' || sel.tagName !== 'SELECT',
+    borde: [cs.borderTopColor, ct.borderTopColor], nativo: a.querySelector('select')?.checkVisibility() ? 'select visible' : cs.appearance, flecha: cs.backgroundImage !== 'none',   // v275: el campo de elegir de la app (el select queda oculto)
     bt: [pr.textContent, se.textContent], fila: Math.abs(r(pr).top - r(se).top) < 1, izq: r(se).left < r(pr).left, arribaP: r(pr).bottom <= r(se).top,
     ancho: Math.round(r(pr).width) === Math.round(r(se).width) && Math.round(r(pr).width) === Math.round(a.clientWidth - parseFloat(ca.paddingLeft) - parseFloat(ca.paddingRight)),
     pad: ca.padding, sale: document.documentElement.scrollWidth > innerWidth }; })()`;

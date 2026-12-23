@@ -766,6 +766,76 @@ function hojaTexto(titulo, valor, max, ayuda, guardar, priv) {
   w.querySelector('#htf').onsubmit = ev => { ev.preventDefault(); fin(w.querySelector('#htx').value.trim().slice(0, max)); };
   w.querySelector('#htx').focus({ preventScroll: true });
 }
+// ===== Sin controles nativos (v275, SPEC §0) =====
+// Cada <select> y cada <input type=date> queda oculto como dato (el código lo sigue leyendo y escribiendo igual) y al lado
+// va un botón con el estilo de los campos, que abre la hoja de elegir o el calendario de la app (nunca los de Android).
+const NATIVO = 'select:not([multiple]), input[type=date]';
+const MESES_L = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+function etiquetaDe(m) {
+  if (m.getAttribute('aria-label')) return m.getAttribute('aria-label');
+  const l = m.labels && m.labels[0]; if (!l) return ''; const c = l.cloneNode(true);
+  c.querySelectorAll('select, input, button, .newp, .err, .hint').forEach(x => x.remove()); return c.textContent.trim();
+}
+function mejorarNativo(m) {
+  if (m._elegir) return;
+  const sel = m.tagName === 'SELECT', b = document.createElement('button'); b.type = 'button'; b.className = 'elegir' + (sel ? '' : ' fecha');
+  b.setAttribute('aria-haspopup', 'dialog'); m._elegir = b; m.hidden = true; m.tabIndex = -1; m.after(b);
+  const pinta = () => { const t = sel ? (m.selectedOptions[0] ? m.selectedOptions[0].textContent : '') : m.value ? m.value.split('-').reverse().join('-') : 'Elegir fecha';
+    b.textContent = t; b.disabled = m.disabled; b.setAttribute('aria-label', `${etiquetaDe(m)}: ${t}`); };
+  // Lo que el código escribe (sel.value = …) también se ve en el campo.
+  for (const k of sel ? ['value', 'selectedIndex'] : ['value']) { const d = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(m), k);
+    Object.defineProperty(m, k, { configurable: true, get() { return d.get.call(m); }, set(v) { d.set.call(m, v); pinta(); } }); }
+  m.focus = o => b.focus(o);
+  new MutationObserver(pinta).observe(m, { childList: true, subtree: true, attributes: true, characterData: true });
+  m.addEventListener('change', pinta); m.addEventListener('input', pinta);
+  b.onclick = () => (sel ? hojaElegir : hojaCalendario)(m);
+  pinta();
+}
+new MutationObserver(R => { for (const r of R) for (const n of r.addedNodes) if (n.nodeType === 1) {
+  if (n.matches(NATIVO)) mejorarNativo(n); else if (n.firstElementChild && n.getElementsByTagName('select').length + n.getElementsByTagName('input').length) n.querySelectorAll(NATIVO).forEach(mejorarNativo); }
+}).observe(document.body, { childList: true, subtree: true });
+const elegirValor = (m, v) => { m.value = v; m.dispatchEvent(new Event('input', { bubbles: true })); m.dispatchEvent(new Event('change', { bubbles: true })); };
+/** Hoja de elegir / calendario: armado común (título, Cancelar, velo, Escape solo para esta hoja, foco de vuelta al campo). */
+function hojaCampo(m, cuerpo, clase) {
+  const b = m._elegir, w = document.createElement('div'); w.className = 'tsheetw';
+  w.innerHTML = `<div class="veil"></div><div class="tsheet ${clase}" role="dialog" aria-modal="true" aria-labelledby="el-t"><div class="bar"></div><h3 id="el-t">${esc(etiquetaDe(m))}</h3>${cuerpo}<button type="button" class="ok">Cancelar</button></div>`;
+  app.append(w);
+  const cerrar = () => { cerrarHoja(w); document.removeEventListener('keydown', tecla, true); if (b.isConnected) b.focus({ preventScroll: true }); };
+  const tecla = ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); cerrar(); } };
+  document.addEventListener('keydown', tecla, true);
+  w.querySelector('.veil').onclick = cerrar; w.querySelector('.ok').onclick = cerrar;
+  abrirHoja(w); return { w, cerrar };
+}
+function hojaElegir(m) {
+  const ops = [...m.options].filter(o => o.value !== '' && !o.hidden);
+  const { w, cerrar } = hojaCampo(m, `<div class="vars elegirl">${ops.map(o => `<button type="button" data-op="${esc(o.value)}" aria-pressed="${o.selected}"${o.disabled ? ' disabled' : ''}>${esc(o.textContent)}</button>`).join('')}</div>`, 'elegirh');
+  const B = [...w.querySelectorAll('[data-op]')];
+  B.forEach((x, i) => { x.onclick = () => { cerrar(); if (x.dataset.op !== m.value || x.dataset.op === '__new') elegirValor(m, x.dataset.op); };
+    x.onkeydown = ev => { const j = ev.key === 'ArrowDown' ? i + 1 : ev.key === 'ArrowUp' ? i - 1 : -1; if (B[j]) { ev.preventDefault(); B[j].focus(); } }; });
+  const e = w.querySelector('[aria-pressed="true"]') || B[0] || w.querySelector('.ok'); e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'nearest' });
+}
+function hojaCalendario(m) {
+  const hoy = isoOf(new Date()), dos = n => String(n).padStart(2, '0'); let [y, mo] = (m.value || hoy).split('-').map(Number);
+  const { w, cerrar } = hojaCampo(m, `<div class="calm"><button type="button" data-mes="-1" aria-label="Mes anterior">‹</button><p class="calt" aria-live="polite"></p><button type="button" data-mes="1" aria-label="Mes siguiente">›</button></div>
+    <div class="calg"></div>`, 'calh');
+  const g = w.querySelector('.calg');
+  const pinta = foco => { const n = new Date(y, mo, 0).getDate(), pre = (new Date(y, mo - 1, 1).getDay() + 6) % 7;
+    w.querySelector('.calt').textContent = `${MESES_L[mo - 1][0].toUpperCase() + MESES_L[mo - 1].slice(1)} ${y}`;
+    g.innerHTML = ['lu', 'ma', 'mi', 'ju', 'vi', 'sá', 'do'].map(d => `<span class="cald" aria-hidden="true">${d}</span>`).join('') + '<span></span>'.repeat(pre)
+      + Array.from({ length: n }, (_, i) => { const iso = `${y}-${dos(mo)}-${dos(i + 1)}`;
+        return `<button type="button" data-dia="${iso}" aria-label="${i + 1} de ${MESES_L[mo - 1]} de ${y}" aria-selected="${iso === m.value}"${iso === hoy ? ' aria-current="date"' : ''} tabindex="-1">${i + 1}</button>`; }).join('');
+    const f = g.querySelector(`[data-dia="${foco}"]`) || g.querySelector('[aria-selected="true"]') || g.querySelector('[aria-current]') || g.querySelector('[data-dia]');
+    f.tabIndex = 0; return f; };
+  const ir = (iso, enfocar) => { [y, mo] = iso.split('-').map(Number); const f = pinta(iso); if (enfocar) f.focus({ preventScroll: true }); };
+  const mover = (iso, dias) => { const d = new Date(iso + 'T12:00'); d.setDate(d.getDate() + dias); return isoOf(d); };
+  w.querySelectorAll('[data-mes]').forEach(x => x.onclick = () => { const d = new Date(y, mo - 1 + +x.dataset.mes, 1); y = d.getFullYear(); mo = d.getMonth() + 1; pinta(); });
+  g.onclick = ev => { const x = ev.target.closest('[data-dia]'); if (!x) return; cerrar(); if (x.dataset.dia !== m.value) elegirValor(m, x.dataset.dia); };
+  g.onkeydown = ev => { const x = ev.target.closest('[data-dia]'); if (!x) return;
+    const k = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[ev.key];
+    if (k) { ev.preventDefault(); ir(mover(x.dataset.dia, k), true); }
+    else if (ev.key === 'PageUp' || ev.key === 'PageDown') { ev.preventDefault(); const d = new Date(x.dataset.dia + 'T12:00'); d.setMonth(d.getMonth() + (ev.key === 'PageUp' ? -1 : 1)); ir(isoOf(d), true); } };
+  pinta().focus({ preventScroll: true });
+}
 function abrirHoja(w, sinAnim) {
   if (reduced() || sinAnim) return;
   w.querySelector('.tsheet').animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: T.hoja, easing: EASE });
@@ -947,6 +1017,7 @@ function wirePerson(sel, onSet) {
     // v274: con el molde de diálogos (SPEC §0 "Diálogos"): título, etiqueta arriba del campo, Cancelar | Agregar.
     const box = document.createElement('div'); box.className = 'askf newp'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Agregar un nombre');
     box.innerHTML = '<p class="dlgt">Agregar un nombre</p><span class="acn">Nombre<input autocomplete="off" aria-label="Nombre nuevo"></span><div class="cbtn"><button type="button" class="neutro">Cancelar</button><button type="button" class="primary">Agregar</button></div>';
+    if (sel._elegir) sel._elegir.hidden = true;
     sel.replaceWith(box); const inp = box.querySelector('input'), [cx, ok] = box.querySelectorAll('.cbtn button'); inp.focus();
     inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ok.click(); } else if (e.key === 'Escape') { e.preventDefault(); cx.click(); } };
     const done = v => {
@@ -955,7 +1026,7 @@ function wirePerson(sel, onSet) {
         if (![...sel.options].some(o => o.value === v)) { const o = document.createElement('option'); o.textContent = v; sel.insertBefore(o, sel.lastElementChild); }
         sel.value = v; prev = v; onSet(v);
       } else sel.value = prev;
-      box.replaceWith(sel);
+      box.replaceWith(sel); if (sel._elegir) { sel._elegir.hidden = false; sel._elegir.focus(); }
     };
     ok.onclick = async () => done(await ds.addPersona(inp.value)); cx.onclick = () => done('');
     inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ok.click(); } if (e.key === 'Escape') cx.click(); };
@@ -1967,7 +2038,7 @@ function historial() {
 function newSes() {
   setTabs(null);
   app.innerHTML = `${back()}<h2 class="title">Nueva reunión</h2>
-  <form id="f" class="form" novalidate>
+  <form id="f" class="form solo" novalidate>
     <label>Fecha<input name="d" id="fd" type="date" required></label>
     <label>Nombre<input name="n" id="fn" required autocomplete="off"></label>
     <label>Dirige${personSelect('name="p" id="fp"', '')}</label>
@@ -3744,7 +3815,7 @@ function borradoresUI() {
   setTabs(null); document.body.dataset.screen = 'borradores';
   if (DEMO || !ADMIN) { go('#/canciones'); return; }
   app.innerHTML = `${back('#/canciones')}<h2 class="title">Borradores</h2><p class="hint">Solo los ves vos, desde cualquier dispositivo con tu cuenta. Nadie más los ve hasta que los publiques.</p>
-    <ul class="list ctas" id="bl"></ul><p class="err" id="ble" role="alert"></p>`;
+    <ul class="list ctas" id="bl"></ul><div id="blc"></div><p class="err" id="ble" role="alert"></p>`;
   const pintar = L => { const ul = $('#bl'); if (!ul) return;
     ul.innerHTML = L.length ? L.map(x => `<li><button type="button" class="borrb" data-b="${esc(x.id)}"><b>${esc(x.titulo)}</b><small>${x.interprete ? esc(x.interprete) + ' · ' : ''}guardado ${esc(fechaHora(x.fecha))}</small></button></li>`).join('')
       : '<li class="hint">No tenés borradores.</li>';
@@ -3754,7 +3825,11 @@ function borradoresUI() {
 async function abrirBorrador(id, b) {
   const L = CARGA_LOCAL || leerCarga(), e = $('#ble');
   const sinGuardar = !L.borrador && (L.partes.length || String(L.pegado || '').trim());
-  if (sinGuardar && !confirm('Tenés una carga a medio escribir en este teléfono. ¿Reemplazarla por el borrador?')) return;
+  if (sinGuardar && !b._si) {   // v275: con el molde de la app, no el cartel del sistema
+    const a = $('#blc'); a.innerHTML = confirmHTML('Tenés una carga a medio escribir en este teléfono. ¿Reemplazarla por el borrador?', 'Sí, reemplazar'); abrirAviso(a);
+    a.querySelector('#n').onclick = () => cerrarAviso(a); a.querySelector('#y').onclick = () => { cerrarAviso(a); b._si = true; abrirBorrador(id, b); };
+    a.querySelector('#y').focus(); return; }
+  b._si = false;
   b.disabled = true;
   try {
     const x = await ds.misBorradores(ADMIN.token, id);
