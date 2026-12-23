@@ -1146,12 +1146,13 @@ function pickMode(s) {
   // v276: "Ver tonos por persona" abre la lista (la más reciente primero: tono y fecha de la última vez); arranca cerrada.
   const ddmm = f => f ? f.slice(0, 10).split('-').reverse().join('-') : 'sin fecha';
   names.sort((a, b) => (per[b].f || '').localeCompare(per[a].f || ''));
-  const hist = !last && !names.length ? '<div class="hist empty"><p class="hint">Todavía no se hizo en ninguna reunión.</p></div>'
-    : `<div class="hist">${last ? `<div class="hist-row"><span>Última vez</span><b>${esc(fechaLarga(last.f))}</b> · ${last.q ? esc(last.q) : '<i>sin registrar quién</i>'}</div>
+  // v279: sin Registro no hay recuadro; una fila sin persona muestra solo la fecha (cuenta para el tono, no se nombra).
+  const hist = !last && !names.length ? ''
+    : `<div class="hist">${last ? `<div class="hist-row"><span>Última vez</span><b>${esc(fechaLarga(last.f))}</b>${last.q ? ' · ' + esc(last.q) : ''}</div>
        <div class="hist-row"><span>Tono última vez</span><b class="kc">${esc(last.t)}</b></div>` : ''}
        ${names.length ? `<div class="pp"><button type="button" class="pplk" id="ppb" aria-expanded="false" aria-controls="ppl">Ver tonos por persona</button>
          <div id="ppl" hidden><ul class="ppl">${names.map(p => `<li><span class="ppn">${esc(p)}</span><b class="kc">${esc(per[p].t)}</b><span class="ppf">· ${esc(ddmm(per[p].f))}</span></li>`).join('')}</ul>
-         <button type="button" class="pplk" id="ppc">Cerrar</button></div><div class="ppesp"></div></div>` : ''}</div>`;
+         <button type="button" class="pplk" id="ppc">Cerrar</button></div></div>` : ''}</div>`;
   app.innerHTML = `${back()}
   <header class="songhead"><div><h2 class="title">${esc(s.titulo)}</h2><p class="meta">${renglonMeta(s, '')}</p>${lineaEscuchar(s)}${s.estado === 'nueva' ? `<p class="meta nueva-m"><span class="nueva">Nueva · sin revisar</span>${s.sinAcordes ? ' Sin acordes todavía.' : ''}</p>` : ''}</div>${stamp(escrito(s, shOrig(s) ? keyAt(s, shOrig(s)) : s.tono), shOrig(s) ? (s.tonoOriginal ? 'Tono original' : 'Tono habitual') : !REP[s.id] ? (s.tonoOriginal && s.tono === String(s.tonoOriginal).split(/\s*[-→]\s*/)[0] ? 'Tono original' : 'Tono') : REP[s.id].regla === 1 ? 'Tono original' : REP[s.id].regla === 2 ? 'Tono más usado' : 'Tono original no registrado')}</header>
   <p class="ask">¿Cómo la vas a usar?</p>${modeChooser()}${hist}${fichaDatos(s)}${zonaBorrar(s)}`;
@@ -1162,16 +1163,25 @@ function pickMode(s) {
     if (!sesionG()) { toast('Para cargar o cambiar un link, iniciá sesión con Google en Ajustes.'); return; }
     puedeLink(s, c) ? editarDato(s, c) : pedirCambioLink(s, c); });
   $('[data-nombre]')?.addEventListener('click', () => renombrar(s));
-  const ppb = $('#ppb'), ppl = $('#ppl'), esp = $('.ppesp');
+  const ppb = $('#ppb'), ppl = $('#ppl');
   if (ppb) {
-    ppb.onclick = () => { esp.style.height = ''; ppb.hidden = true; ppl.hidden = false; ppb.setAttribute('aria-expanded', 'true'); $('#ppc').focus({ preventScroll: true }); };
+    // v279: el hueco anti-salto va al final de la página (invisible), nunca dentro del recuadro; al desplazar se achica a
+    // lo que todavía hace falta y se va en 0; al salir se va con la pantalla.
+    let esp = null, alEsp = null;
+    const sacarEsp = () => { esp?.remove(); esp = null; removeEventListener('scroll', alEsp); };
+    alEsp = () => { if (!esp?.isConnected) return sacarEsp(); const h = esp.offsetHeight, falta = Math.max(0, Math.ceil(scrollY + innerHeight - (document.documentElement.scrollHeight - h)));
+      if (!falta) sacarEsp(); else if (falta < h) esp.style.height = falta + 'px'; };
+    ppb.onclick = () => { sacarEsp(); ppb.hidden = true; ppl.hidden = false; ppb.setAttribute('aria-expanded', 'true'); $('#ppc').focus({ preventScroll: true }); };
     // Al cerrar, "Ver tonos por persona" aparece donde empezaba la lista; si la página queda más corta que eso, un hueco
     // abajo (que se va al volver a abrir o al salir) evita que el navegador la suba de golpe.
     $('#ppc').onclick = () => { const y0 = ppl.getBoundingClientRect().top, s0 = scrollY, alto = document.documentElement.scrollHeight;
       ppl.hidden = true; ppb.hidden = false; ppb.setAttribute('aria-expanded', 'false');
-      esp.style.height = Math.max(0, alto - document.documentElement.scrollHeight) + 'px'; scrollTo({ top: s0, behavior: 'instant' });   // la página no se acorta: el navegador no la sube
+      const falta = alto - document.documentElement.scrollHeight;
+      if (falta > 0) { esp = Object.assign(document.createElement('div'), { className: 'ppesp' }); esp.setAttribute('aria-hidden', 'true'); esp.style.height = falta + 'px'; app.append(esp); }
+      scrollTo({ top: s0, behavior: 'instant' });   // la página no se acorta: el navegador no la sube
       const d = ppb.getBoundingClientRect().top - y0; if (d) scrollBy({ top: d, behavior: 'instant' });
-      ppb.focus({ preventScroll: true }); };
+      ppb.focus({ preventScroll: true });
+      if (esp) requestAnimationFrame(() => requestAnimationFrame(() => { if (esp) { addEventListener('scroll', alEsp, { passive: true }); alEsp(); } })); };
   }
 }
 

@@ -1,7 +1,8 @@
 // v276: ficha de la canción, recuadro "Última vez / Tono por persona". Cerrado: solo "Ver tonos por persona" (ninguna persona
 // a la vista). Abierto: la lista (la más reciente primero) con nombre, tono y fecha en columnas alineadas, un renglón cada una,
 // y "Cerrar" al final; al cerrar, "Ver tonos por persona" queda en el mismo lugar de la pantalla (±1 px). Canción sin
-// registro: solo la ayuda. Sin líneas sueltas. A 360, 375 y 412 px, claro y oscuro, con toques reales. CAPTURAS=<carpeta>; SOLOFOTOS=1.
+// registro: sin recuadro (v279). Registro sin personas: fecha y tono, sin nombre. El recuadro cerrado mide lo mismo antes de
+// abrir y después de cerrar (el hueco anti-salto va al final de la página). Ningún "sin registrar quién" ni "Todavía no se hizo". Sin líneas sueltas. A 360, 375 y 412 px, claro y oscuro, con toques reales. CAPTURAS=<carpeta>; SOLOFOTOS=1.
 // Correr: node pruebas/ficha-tonos.test.mjs
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdtemp, rm } from 'node:fs/promises';
@@ -35,12 +36,13 @@ const hasta = async (expr, ms = 8000) => { for (const t0 = Date.now(); Date.now(
 const ev = async expr => { const r = await cdp('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }, S); if (r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || expr); return r.result.result.value; };
 
 const base = Object.values(JSON.parse(await readFile(join(RAIZ, 'pruebas/canciones-prueba.json'), 'utf8')));
-const SONGS = base.slice(0, 20).map((s, i) => ({ ...s, id: 'c' + i }));
+const SONGS = base.slice(0, 20).map((s, i) => ({ ...s, id: 'c' + i })).concat({ ...base[0], id: 'c3', titulo: 'Amor sin condición', grupo: undefined });
 // c0: 8 personas (una con nombre largo, y Flor en dos tonos: va el de la última vez); c1: 2; c2: nunca se hizo.
 const LARGO = 'María de los Ángeles Fernández Etcheverry';
 const HIST = [['2026-01-11', 'Flor', 'G'], ['2026-12-13', 'Flor', 'Bb'], ['2026-11-02', 'Raquel', 'A'], ['2026-10-05', 'Camilo', 'C'], ['2026-09-07', 'Carla', 'D'],
   ['2026-08-03', 'Enoc', 'E'], ['2026-07-06', 'Virgi', 'F#'], ['2026-06-01', 'Kelly', 'Eb'], ['2026-05-04', LARGO, 'Ab']].map(([f, q, t]) => ({ f, id: 'c0', t, q }))
-  .concat([{ f: '2026-12-06', id: 'c1', t: 'D', q: 'Carla' }, { f: '2026-04-05', id: 'c1', t: 'E', q: 'Enoc' }]);
+  .concat([{ f: '2026-12-06', id: 'c1', t: 'D', q: 'Carla' }, { f: '2026-04-05', id: 'c1', t: 'E', q: 'Enoc' }])
+  .concat([{ f: '2026-04-12', id: 'c3', t: 'F', q: '' }, { f: '2026-02-01', id: 'c3', t: 'G', q: '' }]);   // c3: Registro sin personas
 const ORDEN0 = ['Flor', 'Raquel', 'Camilo', 'Carla', 'Enoc', 'Virgi', 'Kelly', LARGO];
 const motor = a => {
   if (a === 'todo') return { info: {}, canciones: SONGS, historial: HIST, reuniones: [], personas: ['Flor', 'Raquel', 'Camilo', 'Carla', 'Enoc', 'Virgi', 'Kelly', LARGO] };
@@ -64,6 +66,8 @@ const tocar = async sel => { const p = await ev(`(() => { const e = document.que
   if (!p) throw new Error('no está: ' + sel);
   await cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: p.x, y: p.y }] }, S); await pausa(60);
   await cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }, S); await pausa(400); };
+const ALTO = `Math.round(document.querySelector('.hist').getBoundingClientRect().height * 10) / 10`;
+const PROHIBIDOS = /sin registrar qui|todav[ií]a no se hizo/i;
 const top = sel => ev(`Math.round(document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect().top * 10) / 10`);
 // Personas visibles en el recuadro y líneas divisorias dentro de él.
 const VISTAS = `[...document.querySelectorAll('.hist .ppn')].filter(e => e.checkVisibility()).length`;
@@ -90,7 +94,7 @@ try {
     ok(await ev(`document.querySelector('#ppb')?.textContent.trim()`) === 'Ver tonos por persona', `${tag}: falta "Ver tonos por persona"`);
     ok(await ev(LINEAS) <= 1, `${tag}: líneas en el recuadro cerrado: ${await ev(LINEAS)}`);
     await ev(`document.querySelector('#ppb').scrollIntoView({ block: 'center' }), true`); await pausa(200);
-    const y0 = await top('#ppb'); await tocar('#ppb');
+    const h0 = await ev(ALTO); await tocar('#ppb');
     const L = await ev(LISTA);
     ok(JSON.stringify(L.nombres) === JSON.stringify(ORDEN0), `${tag}: orden ${JSON.stringify(L.nombres)}`);
     ok(L.tonos[0] === 'Bb' && L.fechas[0] === '· 13-12-2026', `${tag}: Flor debe ir con el tono de la última vez: ${L.tonos[0]} ${L.fechas[0]}`);
@@ -103,6 +107,7 @@ try {
     const yL = await top('#ppl'); await tocar('#ppc'); const y1 = await top('#ppb');
     ok(Math.abs(y1 - yL) <= 1, `${tag}: al cerrar saltó: lista en ${yL}, "Ver tonos" en ${y1}`);
     ok(await ev(VISTAS) === 0, `${tag}: después de cerrar se ven personas`);
+    ok(Math.abs(await ev(ALTO) - h0) <= 1, `${tag}: recuadro cerrado midió ${h0} antes y ${await ev(ALTO)} después`);
     // Abrir y cerrar sin moverse: mismo lugar que antes de abrir.
     await ev(`document.querySelector('#ppb').scrollIntoView({ block: 'center' }), true`); await pausa(150);
     const y2 = await top('#ppb'); await tocar('#ppb'); await tocar('#ppc'); const y3 = await top('#ppb');
@@ -111,19 +116,33 @@ try {
     await tocar('#ppb'); await ev(`scrollTo(0, document.documentElement.scrollHeight), true`); await pausa(200);
     const yL2 = await top('#ppl'); await tocar('#ppc'); const y4 = await top('#ppb');
     ok(Math.abs(y4 - yL2) <= 1, `${tag}: al cerrar desde abajo saltó: lista en ${yL2}, "Ver tonos" en ${y4}`);
+    ok(Math.abs(await ev(ALTO) - h0) <= 1, `${tag}: desde abajo, recuadro cerrado midió ${h0} antes y ${await ev(ALTO)} después`);
+    ok(await ev(`!document.querySelector('.hist .ppesp')`), `${tag}: hueco dentro del recuadro`);
+    // Al desplazar hacia arriba el hueco se va (deja de hacer falta).
+    await ev(`scrollTo(0, 0), true`); await pausa(300);
+    ok(await ev(`!document.querySelector('.ppesp')`), `${tag}: el hueco quedó después de desplazar`);
     // Siempre arranca cerrado.
     await tocar('#ppb'); await abrir('#/cancion/c0'); await hasta(`!!document.querySelector('.hist')`, 15000);
     ok(await ev(VISTAS) === 0, `${tag}: al volver a entrar no arranca cerrado`);
     // c1: 2 personas.
     await abrir('#/cancion/c1'); await hasta(`!!document.querySelector('#ppb')`, 15000); await ev(`document.querySelector('#ppb').scrollIntoView({ block: 'center' }), true`); await pausa(150); await tocar('#ppb');
     const L1 = await ev(LISTA); ok(JSON.stringify(L1.nombres) === '["Carla","Enoc"]' && L1.unRenglon && L1.tonoDer === 1 && L1.fechaIzq === 1 && L1.noPisa, `${tag}: 2 personas ${JSON.stringify(L1)}`);
-    // c2: nunca se hizo → solo la ayuda.
-    await abrir('#/cancion/c2'); await hasta(`!!document.querySelector('.hist')`, 15000); await foto(`c2-sin-registro-${tag}`);
-    const h = await ev(`(() => { const h = document.querySelector('.hist'); return { t: h.textContent.trim(), ppb: !!h.querySelector('#ppb, select, .elegir'), lineas: ${LINEAS} }; })()`);
-    ok(h.t === 'Todavía no se hizo en ninguna reunión.' && !h.ppb && h.lineas === 0, `${tag}: sin registro ${JSON.stringify(h)}`);
+    ok(!PROHIBIDOS.test(await ev('document.body.innerText')), `${tag}: c1 con texto prohibido`);
+    // c2: nunca se hizo → no hay recuadro.
+    await abrir('#/cancion/c2'); await hasta(`!!document.querySelector('.songhead')`, 15000); await pausa(200); await foto(`c2-sin-registro-${tag}`);
+    ok(await ev(`!document.querySelector('.hist')`), `${tag}: sin registro hay recuadro`);
+    ok(!PROHIBIDOS.test(await ev('document.body.innerText')), `${tag}: c2 con texto prohibido`);
+    // c3: Registro sin personas → "Última vez" con fecha y tono, sin nombre ni link; sin "Ver tonos por persona".
+    await abrir('#/cancion/c3'); await hasta(`!!document.querySelector('.hist')`, 15000); await foto(`c3-sin-personas-${tag}`);
+    const h3 = await ev(`(() => { const h = document.querySelector('.hist'), r = h.querySelectorAll('.hist-row'); return { u: r[0]?.innerText.replace(/\\s+/g, ' ').trim(), t: r[1]?.querySelector('b')?.textContent, a: !!h.querySelector('a'), ppb: !!h.querySelector('#ppb'), todo: document.body.innerText }; })()`);
+    ok(/^Última vez ?Domingo 12-04-2026$/i.test(h3.u) && h3.t === 'F' && !h3.a && !h3.ppb && !PROHIBIDOS.test(h3.todo), `${tag}: sin personas ${JSON.stringify({ ...h3, todo: undefined })}`);
   }
 } catch (e) { fallas.push(String(e.stack || e)); }
-finally { ch.kill(); srv.close(); await pausa(300); await rm(perfil, { recursive: true, force: true }).catch(() => {}); }
+finally { ch.kill();
+  // En ningún lado de la app (ficha, reunión, historial, Mi registro, PDF/impresión): el código no tiene esos textos.
+  const { readdir } = await import('node:fs/promises');
+  for (const f of ['index.html', ...(await readdir(join(RAIZ, 'js'))).filter(x => x.endsWith('.js')).map(x => 'js/' + x)])
+    if (PROHIBIDOS.test(await readFile(join(RAIZ, f), 'utf8'))) fallas.push('texto prohibido en ' + f); srv.close(); await pausa(300); await rm(perfil, { recursive: true, force: true }).catch(() => {}); }
 if (fallas.length) { console.log('ficha-tonos: FALLA', fallas); process.exit(1); }
-console.log('ficha-tonos: ok (cerrado sin personas, abierto en columnas, cerrar sin saltar, sin registro solo la ayuda; 360/375/412 claro/oscuro)');
+console.log('ficha-tonos: ok (cerrado sin personas, abierto en columnas, cerrar sin saltar ni cambiar el alto, sin registro sin recuadro, sin personas solo fecha; 360/375/412 claro/oscuro)');
 process.exit(0);
