@@ -12,16 +12,17 @@ function cuentaId_(ig, email) {
     .map(x => ((x + 256) % 256).toString(16).padStart(2, '0')).join('').slice(0, 12);
 }
 
-/** Cuentas para elegir en la banda: [{ c, nombre, instrumentos }] (sin emails). Las que entraron, más Dueño y Admins. */
+/** Cuentas para elegir en la banda: [{ c, nombre, instrumentos, fuera? }] (sin emails). Las que entraron, más Dueño y Admins.
+ *  v269: fuera = no disponible (lo apagó en Mi perfil) u oculta (Dueño): no se puede elegir; la app avisa si ya estaba. */
 function opcionesBanda_(ig) {
-  return cuentasBanda_(ig).map(x => ({ c: x.c, nombre: x.nombre, instrumentos: x.instrumentos }))
+  return cuentasBanda_(ig).map(x => Object.assign({ c: x.c, nombre: x.nombre, instrumentos: x.instrumentos }, x.fuera ? { fuera: 1 } : {}))
     .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
 }
 function cuentasBanda_(ig) {
   const vistos = {}, out = [];
   const sumar = (email, nombre) => { email = String(email || '').trim().toLowerCase(); if (!email || vistos[email]) return; vistos[email] = 1;
-    const p = perfilDe_(ig, email, nombre || email.split('@')[0]);
-    out.push({ c: cuentaId_(ig, email), e: email, nombre: p.nombre, instrumentos: p.instrumentos }); };
+    const p = perfilDe_(ig, email, nombre || email.split('@')[0]), oc = !!(perfiles_(ig)[email] || {}).oculto;
+    out.push(Object.assign({ c: cuentaId_(ig, email), e: email, nombre: p.nombre, instrumentos: p.instrumentos }, !p.disponible || oc ? { fuera: 1 } : {})); };
   filasCuentas_(ig).forEach(x => sumar(x.email, x.nombre));
   [duenioDe_(ig)].concat(ig.admins || []).forEach(a => sumar(a, ''));
   return out;
@@ -41,6 +42,7 @@ function limpiarBanda_(ig, lista, prev) {
     if (c) {
       const cta = antes[c] || porId(c);
       if (!cta) throw apiError_('Esa cuenta no existe.', 'formato');
+      if (!antes[c] && cta.fuera) throw apiError_((cta.nombre || 'Esa persona') + ' no está disponible para bandas.', 'formato');   // v269: sigue donde ya estaba
       if (usados[c]) return null; usados[c] = 1;
       const n = String(x.n || '').replace(/\s+/g, ' ').trim().slice(0, 40) || cta.n || cta.nombre;
       return { n, c, e: cta.e, i };

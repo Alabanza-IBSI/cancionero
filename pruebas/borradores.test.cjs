@@ -26,7 +26,7 @@ vm.runInContext(`
   function sugerenciasPendientes_() { return []; } function planillaParaRevisar_() { return []; }
   function cancionero_(ig) { return leerJson_(datos_(ig), 'cancionero.json', []).concat(cancionesCargadas_(ig)); }
   function cancioneroConDatos_(ig) { return cancionero_(ig); }
-  function anotarCuenta_() {} function perfilDe_() { return {}; } const INSTRUMENTOS_ = []; function esLlave_() { return false; }
+  function anotarCuenta_() {} function perfilDe_() { return {}; } function perfilVista_() { return {}; } const INSTRUMENTOS_ = []; function esLlave_() { return false; }
   function sesionesLista_() { return []; } function misNotas_() { return []; }
   function avisosPara_(ig) { return leerJson_(datos_(ig), 'avisos.json', []); }
   function agregarAviso_(ig, a) { const L = leerJson_(datos_(ig), 'avisos.json', []); L.unshift(a); escribirJson_(datos_(ig), 'avisos.json', L); }

@@ -30,7 +30,11 @@
 //   a=cuentas        { idToken } → [{ email, nombre, rol, primera, ultima, cargadas }]  (solo Dueño; nombre del perfil si lo tiene)
 //   a=cuenta         { idToken, que: ['revisiones','avisos','sesiones'] } → { email, rol, sid?, perfil, revisiones?, avisos?, sesiones? }  (un solo pedido para Ajustes y al abrir)
 //   a=perfil         { idToken } → { nombre, instrumentos, opciones, google }  (Perfiles.js)
-//   a=guardarPerfil  { idToken, nombre, instrumentos } → igual que a=perfil
+//   a=guardarPerfil  { idToken, nombre, instrumentos, disponible? } → igual que a=perfil
+//   v269 (Vinculos.js): el perfil trae disponible, noSoy, pidio y, mientras falte contestar, parecidos [{ n, aparece }].
+//   a=contestarParecido { idToken, n, si } · a=pedirSoy { idToken, n } → perfil · a=resolverPedidoSoy { idToken, pid, acepta } (Dueño/Admin)
+//   a=cuentasVincular { idToken } → [{ c, nombre }] · a=vincularDirector { idToken, n, c } · a=desvincularDirector { idToken, n } → directores (Dueño/Admin)
+//   a=ocultarCuenta  { idToken, email, oculto } → cuentas (solo Dueño)
 //   a=directores { idToken } · a=agregarDirector { idToken, nombre } · a=renombrarDirector { idToken, nombre, nuevo, unir? }
 //   a=borrarDirector { idToken, nombre, registro? } → [{ n, reuniones, registro }]  (Dueño/Admin; Directores.js)
 //   a=nombrarAdmin   { idToken, email, admin: bool } → cuentas  (solo Dueño; el Dueño no se puede quitar)
@@ -196,7 +200,7 @@ function doPost(e) {
       case 'cuenta': { const t = verificarCuenta_(b.idToken), g = cuentaSinPerfil_(b.idToken), rol = rolDe_(ig, t.email);
         conLock_(() => anotarCuenta_(ig, t.email, t.nombre));
         const que = Array.isArray(b.que) ? b.que : [], adm = rol === 'duenio' || rol === 'admin';
-        const r = { email: t.email, rol, perfil: Object.assign({ opciones: INSTRUMENTOS_, google: g.nombre || '' }, perfilDe_(ig, t.email, g.nombre)) };
+        const r = { email: t.email, rol, perfil: conLock_(() => perfilVista_(ig, t.email, g.nombre)) };
         if (esLlave_(b.idToken)) r.sid = hashLlave_(b.idToken).slice(0, 12);
         if (adm && que.includes('revisiones')) r.revisiones = { cargas: conNombres_(ig, revisiones_(ig)), pedidos: conNombres_(ig, pedidos_(ig).filter(p => !p.resuelto), 'quien'), sugerencias: conNombres_(ig, sugerenciasPendientes_(ig)) };
         if (adm && que.includes('avisos')) r.avisos = conNombres_(ig, avisosPara_(ig, t.email), 'quien');
@@ -239,9 +243,21 @@ function doPost(e) {
       // Perfil (fase 3): nombre para mostrar e instrumentos. Cualquier cuenta, solo el suyo.
       // Fase 5: el token de avisos de este celular (Push.js). quitar: lo saca.
       case 'push': { const t = verificarCuenta_(b.idToken); return conLock_(() => guardarTokenPush_(ig, t.email, b.token, !!b.quitar)); }
-      case 'perfil': { const t = verificarCuenta_(b.idToken), g = cuentaSinPerfil_(b.idToken); return Object.assign({ opciones: INSTRUMENTOS_, google: g.nombre || '' }, perfilDe_(ig, t.email, g.nombre)); }
+      case 'perfil': { const t = verificarCuenta_(b.idToken), g = cuentaSinPerfil_(b.idToken); return conLock_(() => perfilVista_(ig, t.email, g.nombre)); }
       case 'guardarPerfil': { const t = verificarCuenta_(b.idToken), g = cuentaSinPerfil_(b.idToken);
-        return conLock_(() => Object.assign({ opciones: INSTRUMENTOS_, google: g.nombre || '' }, guardarPerfil_(ig, t.email, g.nombre, b))); }
+        return conLock_(() => { guardarPerfil_(ig, t.email, g.nombre, b); return perfilVista_(ig, t.email, g.nombre); }); }
+      // v269: director ↔ cuenta (Vinculos.js). La pregunta la contesta la cuenta; Directores: Dueño y Administradores.
+      case 'contestarParecido': { const t = verificarCuenta_(b.idToken), g = cuentaSinPerfil_(b.idToken);
+        return conLock_(() => { contestarParecido_(ig, t.email, perfilDe_(ig, t.email, g.nombre).nombre, String(b.n || ''), !!b.si); return perfilVista_(ig, t.email, g.nombre); }); }
+      case 'pedirSoy': { const t = verificarCuenta_(b.idToken), g = cuentaSinPerfil_(b.idToken);
+        return conLock_(() => { pedirSoy_(ig, t.email, perfilDe_(ig, t.email, g.nombre).nombre, String(b.n || '')); return perfilVista_(ig, t.email, g.nombre); }); }
+      case 'resolverPedidoSoy': { const e = verificarAdmin_(ig, b.idToken); return conLock_(() => resolverPedidoSoy_(ig, String(b.pid || ''), e, !!b.acepta)); }
+      case 'cuentasVincular': verificarAdmin_(ig, b.idToken); return cuentasBanda_(ig).map(x => ({ c: x.c, nombre: x.nombre })).sort((a, b2) => a.nombre.localeCompare(b2.nombre, 'es'));
+      case 'vincularDirector': { verificarAdmin_(ig, b.idToken); const x = cuentasBanda_(ig).find(y => y.c === String(b.c || ''));
+        if (!x) throw apiError_('Esa cuenta no existe.', 'no-existe');
+        return conLock_(() => { vincular_(ig, x.e, String(b.n || '')); return directores_(ig); }); }
+      case 'desvincularDirector': verificarAdmin_(ig, b.idToken); return conLock_(() => { desvincular_(ig, String(b.n || '')); return directores_(ig); });
+      case 'ocultarCuenta': { verificarDuenio_(ig, b.idToken); return conLock_(() => { ocultarCuenta_(ig, String(b.email || ''), !!b.oculto); return conNombres_(ig, cuentas_(ig)); }); }
       case 'avisos': { const e = verificarAdmin_(ig, b.idToken); return conNombres_(ig, avisosPara_(ig, e), 'quien'); }
       case 'avisosLeidos': { const e = verificarAdmin_(ig, b.idToken); return conLock_(() => avisosLeidos_(ig, e)); }
       // v264: Directores (Directores.js), Dueño y Administradores. Devuelven la lista [{ n, reuniones, registro }].

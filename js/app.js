@@ -2250,12 +2250,14 @@ function bandaEd(r) {
   const orden = L => INSTRUMENTOS.filter(x => L.includes(x));
   const faltan = p => INSTRUMENTOS.filter(x => !p.i.includes(x));
   if (!BANDA_OPC || BANDA_OPC.id !== r.id) { BANDA_OPC = { id: r.id, L: null };
-    (ds.bandaOpciones ? ds.bandaOpciones(r.id, unlocked[r.id]) : Promise.resolve([])).then(L => { BANDA_OPC.L = L; if (pk) buscar(); }).catch(() => { BANDA_OPC.L = []; }); }
+    (ds.bandaOpciones ? ds.bandaOpciones(r.id, unlocked[r.id]) : Promise.resolve([])).then(L => { BANDA_OPC.L = L; if (pk) buscar(); else if (r.banda.some(p => fuera(p.c)) && $('#bnd')) dibujar(); }).catch(() => { BANDA_OPC.L = []; }); }
+  // v269: no disponible u oculta: no se puede elegir; si ya estaba, sigue, y en una reunión que no pasó se le avisa al director.
+  const fuera = c => !!c && !!(BANDA_OPC.L || []).find(o => o.c === c && o.fuera), futura = r.fecha >= isoOf(new Date());
   const cambio = () => { persistBanda(r); dibujar(); };
   const buscar = () => {
     const q = $('#bpq'), ul = $('#bps'); if (!q || !ul) return;
     const t = q.value.replace(/\s+/g, ' ').trim(), nt = norm(t), ya = new Set(r.banda.map(p => p.c).filter(Boolean));
-    const L = (BANDA_OPC.L || []).filter(o => !ya.has(o.c) && (!nt || norm(o.nombre).includes(nt))).slice(0, 8);
+    const L = (BANDA_OPC.L || []).filter(o => !o.fuera && !ya.has(o.c) && (!nt || norm(o.nombre).includes(nt))).slice(0, 8);
     const nuevo = pk.k == null && t && !L.some(o => norm(o.nombre) === nt);
     ul.innerHTML = L.map(o => `<li><button type="button" class="row" data-pc="${esc(o.c)}"><span class="row-main"><b>${esc(o.nombre)}</b><small>${esc(o.instrumentos.join(', ') || 'Con cuenta')}</small></span></button></li>`).join('')
       + (nuevo ? `<li><button type="button" class="row" data-pn><span class="row-main"><b>Agregar «${esc(t)}»</b><small>Sin cuenta: solo el nombre</small></span></button></li>` : '')
@@ -2277,6 +2279,7 @@ function bandaEd(r) {
       <ul class="bnd">${B.map((p, k) => `<li><div class="bndh"><b>${esc(p.n)}</b>${p.c ? '' : '<small>sin cuenta</small>'}<span class="sp"></span>
         ${p.c ? '' : `<button type="button" class="bndv" data-bv="${k}">Elegir su cuenta</button>`}
         <button type="button" class="bndx" data-bq="${k}" aria-label="Quitar a ${esc(p.n)} de la banda">×</button></div>
+        ${futura && fuera(p.c) ? `<p class="bndav">${esc(p.n)} ya no está disponible para bandas.</p>` : ''}
         <div class="instl">${p.i.map(o => `<span class="ichip">${esc(o)}<button type="button" class="ix" data-bk="${k}" data-bo="${esc(o)}" aria-label="Quitar ${esc(o)} a ${esc(p.n)}">×</button></span>`).join('')}
         ${faltan(p).length ? `<button type="button" class="iadd" data-ba="${k}" aria-expanded="${abierta === k}"><span aria-hidden="true">+</span>${p.i.length ? `<span class="sr">Agregar instrumento a ${esc(p.n)}</span>` : ' Voz o instrumento'}</button>` : ''}</div>
         ${abierta === k ? (perf[p.c] ? `<div class="iopc iperf" role="group" aria-label="Instrumentos de ${esc(p.n)} en esta reunión"><p class="hint">De su perfil: marcá lo que toca en esta reunión</p>
@@ -3085,9 +3088,11 @@ function perfilUI() {
   const pintar = p0 => {
     let p = p0, sel = p.instrumentos.slice(), abierta = false;
     box.innerHTML = `<label class="acn pfn">Nombre en la app<input id="pfn" value="${esc(p.nombre)}" maxlength="40" autocomplete="name" placeholder="${esc(p.google)}"></label>
-      <p class="hint">Así te ven los demás.</p>
+      <p class="hint">Así te ven los demás.</p>${soyCorrigeHTML(p)}
       <div class="inst"><p class="instt" id="insth">Instrumentos</p><div class="instl" id="instl" aria-labelledby="insth"></div><div class="iopc" id="iopc" hidden></div></div>
-      <button type="button" class="primary" id="pfg" hidden>Guardar</button><p class="err" id="pfe" role="alert"></p>`;
+      <button type="button" class="primary" id="pfg" hidden>Guardar</button><p class="err" id="pfe" role="alert"></p>
+      <div id="pfsoy" class="askwrap"></div>
+      <label class="fila-aj pfdisp"><input type="checkbox" role="switch" id="pfd" aria-labelledby="pfd-t" aria-describedby="pfd-d"${p.disponible !== false ? ' checked' : ''}><span><b id="pfd-t">Disponible para bandas</b><small id="pfd-d">Si lo apagás, no aparecés para elegir en bandas nuevas.</small></span></label>`;
     const L = $('#instl'), O = $('#iopc');
     // Guardar aparece solo si algo cambió respecto de lo guardado.
     const cambio = () => { const n = $('#pfn').value.replace(/\s+/g, ' ').trim();
@@ -3107,19 +3112,67 @@ function perfilUI() {
     };
     dibujar();
     // Guardar sin esperar al motor (v180): se ve guardado al instante; si el motor falla, vuelve el botón con el error.
+    // v269: la respuesta trae los directores parecidos (si cambió el nombre): recién ahí aparece "¿Sos Flor?".
     $('#pfg').onclick = () => {
       const nombre = $('#pfn').value.replace(/\s+/g, ' ').trim(), nuevo = Object.assign({}, p, { nombre: nombre || p.google, instrumentos: sel.slice() });
       const antes = p; p = nuevo; $('#pfe').textContent = ''; cambio();
       CTA.perfil = nuevo; ADMIN.nombre = nuevo.nombre; guardarCta(); guardarAdmin(); listo(); toast('Perfil guardado.');
-      ds.guardarPerfil(ADMIN.token, { nombre, instrumentos: sel }).then(r => { CTA.perfil = r; guardarCta(); })
+      ds.guardarPerfil(ADMIN.token, { nombre, instrumentos: sel }).then(r => { CTA.perfil = r; guardarCta(); if ($('#pf') && !enEdicion()) pintar(r); })
         .catch(x => { p = antes; CTA.perfil = antes; guardarCta(); if ($('#pfe')) { $('#pfe').textContent = 'No se guardó: ' + x.message; cambio(); } });
     };
+    // Disponible para bandas: se guarda al tocar (solo eso; el nombre y los instrumentos quedan como están guardados).
+    $('#pfd').onchange = e => { const v = e.target.checked; p = Object.assign({}, p, { disponible: v }); CTA.perfil = p; guardarCta(); listo();
+      ds.guardarPerfil(ADMIN.token, { nombre: p.nombre === p.google ? '' : p.nombre, instrumentos: p.instrumentos, disponible: v }).then(r => { CTA.perfil = r; guardarCta(); })
+        .catch(x => { e.target.checked = !v; p = Object.assign({}, p, { disponible: !v }); CTA.perfil = p; guardarCta(); $('#pfe').textContent = 'No se guardó: ' + x.message; }); };
+    // "Dijiste que no eras Flor. ¿Era un error?" → pedido a Revisiones.
+    box.querySelectorAll('[data-soy]').forEach(b => b.onclick = () => { b.disabled = true;
+      ds.pedirSoy(ADMIN.token, b.dataset.soy).then(r => { CTA.perfil = r; guardarCta(); toast('Pedido enviado. Lo revisa el Dueño o un Administrador.'); if ($('#pf') && !enEdicion()) pintar(r); })
+        .catch(x => { b.disabled = false; $('#pfe').textContent = x.message; }); });
+    if (p.parecidos && p.parecidos.length) preguntaSoy(p.parecidos[0], pintar);
   };
   const enEdicion = () => $('#pfg') && !$('#pfg').hidden;
   const mio = ctaMia().perfil;
   pintar(mio || { nombre: ADMIN.nombre || '', instrumentos: [], opciones: INSTRUMENTOS, google: ADMIN.nombre || '' });
   datosCuenta().then(x => { if ($('#pf') && !enEdicion() && JSON.stringify(x.perfil) !== JSON.stringify(mio)) pintar(x.perfil); })
     .catch(x => { if ($('#pf') && !mio) box.insertAdjacentHTML('beforeend', `<p class="err">${esc(x.message)}</p>`); });
+}
+
+// ---------- Director ↔ cuenta (v269, motor/Vinculos.js) ----------
+// Después de guardar el nombre, si hay un director sin cuenta con un nombre parecido: "¿Sos Flor?" con dónde aparece.
+// "No soy yo" pide confirmar ("¿Estás seguro?", en rojo); cerrar sin elegir no guarda nada y vuelve a preguntar.
+const soyCorrigeHTML = p => (p.noSoy || []).map(n => (p.pidio || []).some(x => x.toLowerCase() === n.toLowerCase())
+  ? `<p class="soyc">Pediste que te vinculen con ${esc(n)}. Lo revisa el Dueño o un Administrador.</p>`
+  : `<p class="soyc">Dijiste que no eras ${esc(n)}. ¿Era un error? <button type="button" class="soyp" data-soy="${esc(n)}">Soy ${esc(n)}</button></p>`).join('');
+const apareceTxt = a => a.dirigio ? 'Dirigió la reunión' : 'Dirigió ' + a.canciones.join(', ');
+function preguntaSoy(x, pintar) {
+  const z = $('#pfsoy'); if (!z) return;
+  const fin = r => { CTA.perfil = r; guardarCta(); if ($('#pf')) pintar(r); };
+  const enviar = async (si, btn) => { z.querySelectorAll('button').forEach(b => b.disabled = true);
+    try { const r = await ds.contestarParecido(ADMIN.token, x.n, si);
+      if (si) { toast('Listo: ' + x.n + ' ahora es tu cuenta.'); traer(true).then(d => aplicar(...d)).catch(() => {}); }
+      fin(r); }
+    catch (e) { z.querySelectorAll('button').forEach(b => b.disabled = false); const m = z.querySelector('.err'); if (m) m.textContent = e.message; } };
+  const pregunta = foco => {
+    z.innerHTML = `<div class="askf soyq" role="group" aria-labelledby="soyt"><p class="soyt" id="soyt" tabindex="-1">¿Sos ${esc(x.n)}?</p>
+      <p class="soya">Aparece en:</p>
+      ${x.aparece.length ? `<ul class="soyl">${x.aparece.map(a => `<li><b>${esc(fechaLarga(a.fecha))}${a.nombre && nombreSes(a) === a.nombre ? ' · ' + esc(a.nombre) : ''}</b><span>${esc(apareceTxt(a))}</span></li>`).join('')}</ul>`
+        : '<p class="hint">Todavía no aparece en ninguna reunión.</p>'}
+      <button type="button" class="primary" id="soysi">Sí, soy yo</button>
+      <div class="soyno"><button type="button" class="neutro" id="soyno">No soy yo</button></div><p class="err" role="alert"></p></div>`;
+    abrirAviso(z); if (foco) z.querySelector(foco).focus();
+    z.querySelector('#soysi').onclick = e => enviar(true, e.target);
+    z.querySelector('#soyno').onclick = confirma;
+  };
+  const confirma = () => {
+    z.innerHTML = `<div class="askf confirm peligro soyq" role="alertdialog" aria-labelledby="soyct" aria-describedby="soycd"><p class="soyt soyr" id="soyct" tabindex="-1">¿Estás seguro?</p>
+      <p class="soyr" id="soycd">No te lo vamos a volver a preguntar. Si en realidad eras vos, podés corregirlo después desde Mi perfil.</p>
+      <div class="cbtn"><button type="button" class="neutro" id="soyv">Volver</button><button type="button" class="danger" id="soyok">Sí, no soy ${esc(x.n)}</button></div><p class="err" role="alert"></p></div>`;
+    abrirAviso(z); z.querySelector('#soyct').focus();
+    z.querySelector('#soyv').onclick = () => pregunta('#soyno');
+    z.querySelector('#soyok').onclick = e => enviar(false, e.target);
+  };
+  pregunta('#soyt');
+  z.scrollIntoView({ block: 'nearest' });
 }
 
 /** Importar los Word en segundo plano: tandas de hasta ~4,5 min en el motor; reintenta solo si está ocupado o se corta. */
@@ -3249,7 +3302,8 @@ function revisiones() {
   const pintar = r => {
     const Sg = r.sugerencias || [];
     REV_N = r.cargas.length + r.pedidos.length + Sg.length; REV_AT = Date.now(); pintarNumerito();
-    const C = r.cargas, Pd = r.pedidos.filter(p => p.tipo !== 'link' && p.tipo !== 'dato'), Pl = r.pedidos.filter(p => p.tipo === 'link'), Pdt = r.pedidos.filter(p => p.tipo === 'dato');
+    const C = r.cargas, Pd = r.pedidos.filter(p => !['link', 'dato', 'soy'].includes(p.tipo)), Pl = r.pedidos.filter(p => p.tipo === 'link'), Pdt = r.pedidos.filter(p => p.tipo === 'dato');
+    const Ps = r.pedidos.filter(p => p.tipo === 'soy');   // v269: "Florencia dice que es Flor": aprobar vincula
     box.innerHTML = `<h3 class="ctah">Canciones cargadas${C.length ? ` (${C.length})` : ''}</h3>
       ${C.length ? `<ul class="ctas rvl">${C.map(c => `<li data-c="${esc(c.id)}"><div class="ctan">
         <b>${esc(c.titulo)}${c.datos && c.datos.interprete ? ' · ' + esc(c.datos.interprete) : ''}</b>
@@ -3269,6 +3323,10 @@ function revisiones() {
         <span>«${esc(p.antes ?? '') || '—'}» → «${esc(p.valor ?? '') || '—'}»</span>
         <span>${esc(p.nombre || p.quien || 'Sin cuenta')} · ${esc(fechaHora(p.fecha))} · ya se ve en la app</span>
         <span class="pdb"><button type="button" data-pb="${esc(p.cancion)}">Ver canción</button><button type="button" class="danger-l" data-dr="${esc(p.id)}">Rechazar</button><button type="button" class="primary" data-da="${esc(p.id)}">Aprobar</button></span></div></li>`).join('')}</ul>` : ''}
+      ${Ps.length ? `<h3 class="ctah">Pedidos de vincular (${Ps.length})</h3><ul class="ctas avs">${Ps.map(p => `<li class="nuevo"><div class="ctan">
+        <b>${esc(p.nombre || p.quien)} dice que es ${esc(p.n)}</b>
+        <span>Había contestado que no. ${p.aparece === 1 ? 'Aparece en 1 reunión' : 'Aparece en ' + (p.aparece || 0) + ' reuniones'} · ${esc(fechaHora(p.fecha))}</span>
+        <span class="pdb"><button type="button" class="danger-l" data-sr="${esc(p.id)}">Rechazar</button><button type="button" class="primary" data-sa="${esc(p.id)}">Aprobar</button></span></div></li>`).join('')}</ul>` : ''}
       ${Pl.length ? `<h3 class="ctah">Pedidos de cambio de link (${Pl.length})</h3><ul class="ctas avs">${Pl.map(p => pedidoLinkHTML(p, 'rl')).join('')}</ul>` : ''}
       ${planillaRevHTML(r.planilla)}
       <h3 class="ctah">Cambios sugeridos${Sg.length ? ` (${Sg.length})` : ''}</h3>
@@ -3314,6 +3372,10 @@ function revisiones() {
         if (x && x.cancion) { const s = songBy(x.cancion.id); if (s) { const nuevo = { interprete: x.cancion.interprete, tonoOriginal: x.cancion.tonoOriginal, bpm: x.cancion.bpm, link: x.cancion.link, spotify: x.cancion.spotify, linkDe: x.cancion.linkDe, datosCambios: x.cancion.datosCambios };
           Object.assign(s, nuevo); recordarDatos(s.id, nuevo); armarGrupos(); } }
         toast(acepta ? 'Dato aprobado.' : 'Dato rechazado: se borró de la app.'); recargar(); }
+      catch (x) { b.disabled = false; err(x.message); } });
+    $$('[data-sa],[data-sr]').forEach(b => b.onclick = async () => { const acepta = !!b.dataset.sa; b.disabled = true;
+      try { await ds.resolverPedidoSoy(ADMIN.token, b.dataset.sa || b.dataset.sr, acepta); toast(acepta ? 'Vinculado.' : 'Pedido rechazado.');
+        if (acepta) traer(true).then(d => aplicar(...d)).catch(() => {}); recargar(); }
       catch (x) { b.disabled = false; err(x.message); } });
     $$('[data-pd]').forEach(b => b.onclick = async () => { b.disabled = true;
       try { await ds.descartarPedido(ADMIN.token, b.dataset.pd); recargar(); } catch (x) { b.disabled = false; err(x.message); } });
@@ -3448,8 +3510,14 @@ function cuentasDuenio() {
   let pintar = L => {
     box.innerHTML = `<ul class="ctas">${L.map(c => `<li><div class="ctan"><b>${esc(c.nombre || c.email)}</b>${c.nombre ? `<span>${esc(c.email)}</span>` : ''}
       <span>${c.cargadas === 1 ? '1 canción cargada' : (c.cargadas || 0) + ' canciones cargadas'}</span></div>
-      ${c.rol === 'duenio' ? '<span class="ctar">Dueño</span>' : `<label class="ctar"><input type="checkbox" data-cta="${esc(c.email)}"${c.rol === 'admin' ? ' checked' : ''}> Administrador</label>`}</li>`).join('')}</ul>
+      <span class="ctas2">${c.rol === 'duenio' ? '<span class="ctar">Dueño</span>' : `<label class="ctar"><input type="checkbox" data-cta="${esc(c.email)}"${c.rol === 'admin' ? ' checked' : ''}> Administrador</label>`}
+      <label class="ctar"><input type="checkbox" data-oc="${esc(c.email)}"${c.oculto ? ' checked' : ''}> Ocultar en bandas</label></span></li>`).join('')}</ul>
       <p class="err" id="ctae" role="alert"></p>`;
+    // v269: ocultar de las bandas nuevas (solo el Dueño; el motor rechaza a cualquier otro). Sigue en las bandas donde ya está.
+    $$('[data-oc]').forEach(i => i.onchange = () => { const email = i.dataset.oc, v = i.checked; $('#ctae').textContent = '';
+      const marcar = x => { L.forEach(c => { if (c.email === email) c.oculto = x; }); guardar(L); };
+      marcar(v); listo();
+      ds.ocultarCuenta(ADMIN.token, email, v).catch(x => { marcar(!v); i.checked = !v; const e = $('#ctae'); if (e) e.textContent = x.message; }); });
     // Marcar sin esperar al motor (v180): queda marcado al instante; si el motor falla, se desmarca con el error.
     $$('[data-cta]').forEach(i => i.onchange = () => {
       const email = i.dataset.cta, admin = i.checked; $('#ctae').textContent = '';
@@ -3486,8 +3554,8 @@ function directoresUI() {
     if (!$('#dirs')) return;
     box.innerHTML = `<form class="dira" id="dra"><input id="drn" maxlength="40" autocomplete="off" placeholder="Nombre" aria-label="Nombre nuevo"><button type="submit" class="primary">Agregar</button></form>
       <p class="err" id="dre" role="alert"></p>
-      <ul class="ctas dirs">${L.map((x, i) => `<li><div class="ctan"><b>${esc(x.n)}</b><span>${usosDir(x)}</span></div>
-        <div class="dirb"><button type="button" class="neutro" data-ren="${i}">Renombrar</button><button type="button" class="neutro" data-bor="${i}">Borrar</button></div>
+      <ul class="ctas dirs">${L.map((x, i) => `<li><div class="ctan"><b>${esc(x.n)}</b><span>${usosDir(x)}</span>${x.cuenta ? `<span class="dircta">Cuenta: ${esc(x.cuenta)}</span>` : ''}</div>
+        <div class="dirb"><button type="button" class="neutro" data-ren="${i}">Renombrar</button>${x.cuenta ? `<button type="button" class="neutro" data-dsv="${i}">Desvincular</button>` : `<button type="button" class="neutro" data-vin="${i}">Vincular</button>`}<button type="button" class="neutro" data-bor="${i}">Borrar</button></div>
         <div class="askwrap" data-ask="${i}"></div></li>`).join('')}</ul>`;
     $('#dra').onsubmit = async ev => { ev.preventDefault(); const n = $('#drn').value.trim(); if (!n) return; const b = ev.target.querySelector('button'); b.disabled = true;
       try { listo(await ds.agregarDirector(ADMIN.token, n)); toast('Agregado: ' + n); } catch (x) { b.disabled = false; error(x); } };
@@ -3499,6 +3567,20 @@ function directoresUI() {
         + (x.registro ? `<label class="dirr"><input type="checkbox" id="drr"> Borrar también ${x.registro === 1 ? 'su fila' : 'sus ' + x.registro + ' filas'} del Registro</label>` : ''), 'Sí, borrar', true));
       a.querySelector('#n').onclick = () => cerrarAviso(a);
       a.querySelector('#y').onclick = () => { const r = a.querySelector('#drr'), reg = !!(r && r.checked); enviar(a, () => ds.borrarDirector(ADMIN.token, x.n, reg), reg, 'Borrado: ' + x.n); }; });
+    // v269: vincular a una cuenta (el nombre pasa a ser el de la cuenta en reuniones y Registro) o desvincular.
+    $$('[data-dsv]').forEach(b => b.onclick = () => { const x = L[+b.dataset.dsv];
+      const a = abrir(b.dataset.dsv, confirmHTML(`¿Desvincular a <b>${esc(x.n)}</b> de la cuenta de <b>${esc(x.cuenta)}</b>? Los nombres en reuniones y Registro quedan como están.`, 'Sí, desvincular'));
+      a.querySelector('#n').onclick = () => cerrarAviso(a);
+      a.querySelector('#y').onclick = () => enviar(a, () => ds.desvincularDirector(ADMIN.token, x.n), false, 'Desvinculado: ' + x.n); });
+    $$('[data-vin]').forEach(b => b.onclick = async () => { const x = L[+b.dataset.vin]; b.disabled = true;
+      let C; try { C = await ds.cuentasVincular(ADMIN.token); } catch (e) { b.disabled = false; return error(e); } b.disabled = false;
+      const a = abrir(b.dataset.vin, `<form class="askf" id="dvf"><label class="acn">Cuenta de ${esc(x.n)}<select id="dvc"><option value="">Elegí una cuenta</option>${C.map(c => `<option value="${esc(c.c)}">${esc(c.nombre)}</option>`).join('')}</select></label><button type="submit" class="primary">Seguir</button><button type="button" class="neutro" id="dvx">Cancelar</button></form>`);
+      a.querySelector('#dvc').focus(); a.querySelector('#dvx').onclick = () => cerrarAviso(a);
+      a.querySelector('#dvf').onsubmit = ev => { ev.preventDefault(); const c = C.find(o => o.c === a.querySelector('#dvc').value); if (!c) return;
+        const usos = x.reuniones || x.registro ? ` Cambia en ${usosDir(x).replace(' · ', ' y ')}.` : '';
+        a.innerHTML = confirmHTML(`¿Vincular a <b>${esc(x.n)}</b> con la cuenta de <b>${esc(c.nombre)}</b>? ${c.nombre.trim().toLowerCase() !== x.n.toLowerCase() ? `El nombre pasa a ser <b>${esc(c.nombre)}</b>.${usos}` : ''}`, 'Sí, vincular');
+        a.querySelector('#n').onclick = () => cerrarAviso(a);
+        a.querySelector('#y').onclick = () => enviar(a, () => ds.vincularDirector(ADMIN.token, x.n, c.c), true, 'Vinculado: ' + c.nombre); }; });
     $$('[data-ren]').forEach(b => b.onclick = () => { const x = L[+b.dataset.ren];
       const a = abrir(b.dataset.ren, `<form class="askf" id="drf"><input id="drv" maxlength="40" autocomplete="off" value="${esc(x.n)}" aria-label="Nombre nuevo"><button type="submit" class="primary">Seguir</button><button type="button" class="neutro" id="drc">Cancelar</button></form>`);
       const v = a.querySelector('#drv'); v.focus(); v.select(); a.querySelector('#drc').onclick = () => cerrarAviso(a);

@@ -8,10 +8,12 @@ function perfiles_(ig) {
   const k = ck_(ig, 'perfiles'), c = cacheGet_(k); if (c) return c;
   const P = leerJson_(datos_(ig), 'perfiles.json', {}); cachePut_(k, P); return P;
 }
-/** { nombre, instrumentos } de la cuenta; sin perfil guardado, el nombre de Google y ningún instrumento. */
+/** { nombre, instrumentos, disponible, noSoy, pidio } de la cuenta; sin perfil guardado, el nombre de Google y ningún instrumento.
+ *  v269: disponible (para bandas nuevas), noSoy (nombres a los que dijo "No soy yo") y pidio (los que pidió corregir). */
 function perfilDe_(ig, email, nombreGoogle) {
-  const p = perfiles_(ig)[String(email || '').toLowerCase()];
-  return { nombre: (p && p.nombre) || nombreGoogle || '', instrumentos: (p && p.instrumentos) || [] };
+  const p = perfiles_(ig)[String(email || '').toLowerCase()] || {};
+  return { nombre: p.nombre || nombreGoogle || '', instrumentos: p.instrumentos || [], disponible: p.disponible !== false,
+    noSoy: (p.noSoy || []).slice(), pidio: (p.pidio || []).slice() };
 }
 function guardarPerfil_(ig, email, nombreGoogle, b) {
   email = String(email || '').toLowerCase();
@@ -19,9 +21,17 @@ function guardarPerfil_(ig, email, nombreGoogle, b) {
   if (nombre.length > 40) throw apiError_('El nombre puede tener hasta 40 letras.', 'formato');
   const L = Array.isArray(b.instrumentos) ? b.instrumentos.map(String) : [];
   if (L.some(x => !INSTRUMENTOS_.includes(x))) throw apiError_('Instrumento inválido.', 'formato');
-  const P = Object.assign({}, perfiles_(ig));
-  P[email] = { nombre: nombre && nombre !== nombreGoogle ? nombre : '', instrumentos: INSTRUMENTOS_.filter(x => L.includes(x)), act: new Date().toISOString() };
+  // v269: se mezcla con lo guardado (oculto, noSoy, pidio, preguntar los pone otra acción; guardar no los borra).
+  const P = Object.assign({}, perfiles_(ig)), prev = P[email], antes = (prev && prev.nombre) || nombreGoogle || '';
+  const x = Object.assign({}, prev || {}, { nombre: nombre && nombre !== nombreGoogle ? nombre : '', instrumentos: INSTRUMENTOS_.filter(x => L.includes(x)), act: new Date().toISOString() });
+  if (b.disponible === false) x.disponible = false; else if (b.disponible === true) delete x.disponible;
+  const ahora = x.nombre || nombreGoogle || '', cambio = !prev || ahora.toLowerCase() !== antes.trim().toLowerCase();
+  if (cambio) x.preguntar = 1;   // después de guardar el nombre (primera vez o cambio) se buscan directores parecidos
+  P[email] = x;
   escribirJson_(datos_(ig), 'perfiles.json', P); cacheDel_(ck_(ig, 'perfiles'));
+  // Si la cuenta ya está vinculada a un director, el director sigue su nombre (si ya hay otro con ese nombre, no se toca).
+  if (cambio && prev && ahora) { const f = personasFilas_(ig).find(p => p.cuenta === email && !p.borrada);
+    if (f) try { renombrarDirector_(ig, f.n, ahora, false); } catch (e) { if (e.code !== 'existe') throw e; } }
   return perfilDe_(ig, email, nombreGoogle);
 }
 /** La cuenta verificada con el nombre de su perfil (si lo cambió). */
