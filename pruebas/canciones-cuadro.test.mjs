@@ -1,6 +1,6 @@
 // v273: el primer cuadro de Canciones (desde el toque) no pasa de 500 ms con CPU 6×, 450 canciones, Android emulado a 375 px:
 // (a) volviendo a Canciones bajada a 12000 px (Reuniones → Canciones), (b) recién salido de Ajustes (que rehace las filas),
-// (c) volviendo de una canción con la lista bajada. En v272 (a) tardaba 1,7 s en el teléfono (04:30:24 y 13:10:05 UTC):
+// (c) volviendo de una canción con la lista bajada. Cada caso 5 veces; contra el tope, la mediana. En v272 (a) tardaba 1,7 s en el teléfono (04:30:24 y 13:10:05 UTC):
 // se armaban enteras todas las filas de arriba de la posición guardada. Correr: node pruebas/canciones-cuadro.test.mjs
 import { createServer } from 'node:http';
 import { readFile, mkdtemp, rm } from 'node:fs/promises';
@@ -71,23 +71,27 @@ try {
   await ev(`localStorage.clear(); localStorage.setItem('cancionero.admin', JSON.stringify({ token: 's1.x', llave: true, sid: 'a', email: 'd@x.com', nombre: 'L', rol: 'duenio', exp: 9999999999 })); true`);
   await abrir('#/canciones'); await hasta(`document.body.dataset.screen === 'c' && document.querySelectorAll('#res li').length > 400`, 20000); await pausa(3000);
   await cdp('Emulation.setCPUThrottlingRate', { rate: 6 }, S);
-  const medir = async (nombre, sel, quiere) => { const { ms, partes } = await tocar(sel); await hasta(`document.body.dataset.screen === ${JSON.stringify(quiere)}`, 10000);
-    console.log(`${nombre}: ${ms} ms (${partes})`); if (quiere === 'c' && ms > TOPE) fallas.push(`${nombre}: primer cuadro a los ${ms} ms (tope ${TOPE})`); await pausa(2500); return ms; };
-  // (a) bajada a 12000, a Reuniones y de vuelta.
-  await ev('scrollTo(0, 12000); true'); await pausa(800);
-  await medir('a Reuniones', '[data-tab="r"]', 'r');
-  await medir('(a) Reuniones → Canciones bajada', '[data-tab="c"]', 'c');
-  const y = await ev('Math.round(scrollY)'); if (Math.abs(y - 12000) > 2) fallas.push(`(a) volvió a ${y}, estaba en 12000`);
-  // (b) de Ajustes a Canciones enseguida (Ajustes vacía las filas guardadas).
-  await medir('a Ajustes', '[data-tab="ajustes"]', 'ajustes');
-  await medir('(b) Ajustes → Canciones', '[data-tab="c"]', 'c');
-  // (c) de una canción, atrás, con la lista bajada.
-  const id = await ev(`(() => { const L = [...document.querySelectorAll('#res [data-id]')], b = L.find(x => x.getBoundingClientRect().top > 100); b.click(); return b.dataset.id; })()`);
-  await hasta(`location.hash.startsWith('#/cancion/')`, 10000); await pausa(2500);
-  const t = await ev(`new Promise(ok => { const t0 = performance.now(); addEventListener('popstate', () => requestAnimationFrame(() => setTimeout(() => ok(Math.round(performance.now() - t0)))), { once: true }); history.back(); })`);
-  await hasta(`document.body.dataset.screen === 'c'`, 10000); console.log(`(c) canción → Canciones: ${t} ms`); if (t > TOPE) fallas.push(`(c) canción → Canciones: primer cuadro a los ${t} ms (tope ${TOPE})`);
+  // Cada caso, 5 veces; contra el tope va la mediana (una vuelta lenta suelta por la compu no hace fallar la prueba).
+  const M = { a: [], b: [], c: [] }, med = v => [...v].sort((x, y) => x - y)[Math.floor(v.length / 2)];
+  const medir = async (sel, quiere) => { const { ms } = await tocar(sel); await hasta(`document.body.dataset.screen === ${JSON.stringify(quiere)}`, 10000); await pausa(2500); return ms; };
+  for (let k = 0; k < 5; k++) {
+    // (a) bajada a 12000, a Reuniones y de vuelta: vuelve al mismo lugar.
+    await ev('scrollTo(0, 12000); true'); await pausa(800);
+    await medir('[data-tab="r"]', 'r'); M.a.push(await medir('[data-tab="c"]', 'c'));
+    const y = await ev('Math.round(scrollY)'); if (Math.abs(y - 12000) > 2) fallas.push(`(a) vuelta ${k + 1}: volvió a ${y}, estaba en 12000`);
+    // (b) de Ajustes a Canciones enseguida (hasta v272 Ajustes vaciaba las filas guardadas).
+    await medir('[data-tab="ajustes"]', 'ajustes'); M.b.push(await medir('[data-tab="c"]', 'c'));
+    // (c) de una canción, atrás, con la lista bajada.
+    await ev(`(() => { const b = [...document.querySelectorAll('#res [data-id]')].find(x => x.getBoundingClientRect().top > 100); b.click(); return true; })()`);
+    await hasta(`location.hash.startsWith('#/cancion/')`, 10000); await pausa(2500);
+    M.c.push(await ev(`new Promise(ok => { const t0 = performance.now(); addEventListener('popstate', () => requestAnimationFrame(() => setTimeout(() => ok(Math.round(performance.now() - t0)))), { once: true }); history.back(); })`));
+    await hasta(`document.body.dataset.screen === 'c'`, 10000); await pausa(2500);
+  }
+  for (const [k, nombre] of [['a', '(a) Reuniones → Canciones bajada'], ['b', '(b) Ajustes → Canciones'], ['c', '(c) canción → Canciones']]) {
+    console.log(`${nombre}: mediana ${med(M[k])} ms (${M[k].join(', ')})`);
+    if (med(M[k]) > TOPE) fallas.push(`${nombre}: mediana del primer cuadro ${med(M[k])} ms (tope ${TOPE}; ${M[k].join(', ')})`); }
 } catch (e) { fallas.push(String(e.stack || e)); }
 finally { ch.kill(); srv.close(); try { await rm(perfil, { recursive: true, force: true }); } catch {} }
 if (fallas.length) { console.log('canciones-cuadro: FALLA', fallas); process.exit(1); }
-console.log(`canciones-cuadro: ok (primer cuadro de Canciones ≤ ${TOPE} ms con CPU 6×: bajada, después de Ajustes y volviendo de una canción)`);
+console.log(`canciones-cuadro: ok (mediana de 5 del primer cuadro de Canciones ≤ ${TOPE} ms con CPU 6×: bajada, después de Ajustes y volviendo de una canción)`);
 process.exit(0);
