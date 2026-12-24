@@ -10,7 +10,7 @@ const CLAVE_CODES = ['clave', 'bloqueo', 'formato', 'no-existe'];
 // datos nuevos que llegan por detrás no se descartan (antes, a=cuenta al abrir con sesión hacía descartarlos siempre).
 const SIN_CAMBIO = new Set(['cuenta', 'miRol', 'perfil', 'guardarPerfil', 'sesiones', 'cerrarSesion', 'entrar', 'salir', 'verificarClave',
   'revisiones', 'misCargas', 'cuentas', 'nombrarAdmin', 'directores', 'avisos', 'avisosLeidos', 'pedidos', 'misPedidosLink', 'bandaOpciones', 'push', 'misNotas', 'pdfImprimir', 'guardarBorrador', 'misBorradores', 'borrarBorrador', 'pedirSoy', 'cuentasVincular', 'ocultarCuenta', 'miRegistro',
-  'crearInvitacion', 'verInvitacion', 'usarInvitacion', 'invitaciones', 'anularInvitacion']);   // v281
+  'crearInvitacion', 'verInvitacion', 'usarInvitacion', 'invitaciones', 'anularInvitacion', 'borrarInvitacion']);   // v281
 const auth = c => c && typeof c === 'object' ? { idToken: c.idToken } : { clave: c };
 
 export class ApiDataSource {
@@ -154,6 +154,7 @@ export class ApiDataSource {
   usarInvitacion(idToken, token) { return this._post('usarInvitacion', { idToken, token }); }
   invitaciones(idToken) { return this._post('invitaciones', { idToken }); }
   anularInvitacion(idToken, id) { return this._post('anularInvitacion', { idToken, id }); }
+  borrarInvitacion(idToken, id) { return this._post('borrarInvitacion', { idToken, id }); }
   salir(llave) { return this._post('salir', { idToken: llave }); }
   /** Solo Dueño: sesiones abiertas → [{ sid, email, nombre, creada, uso, disp }]; cerrar una por su sid. */
   sesiones(idToken) { return this._post('sesiones', { idToken }); }

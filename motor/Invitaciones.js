@@ -123,10 +123,11 @@ function avisar_(ig, M) {
 }
 
 /** Solo el Dueño: todas, con quién la creó, la reunión, el vencimiento y quién entró (con el nombre de su perfil). */
+// v289: vigentes primero (más nuevas arriba), después anuladas y vencidas. La anulada lleva su fecha (anulada).
 function invitacionesLista_(ig) {
   const nom = e => nombreInv_(ig, e), ahora = Date.now();
-  return invitaciones_(ig).slice().sort((a, b) => b.creada.localeCompare(a.creada)).map(x => ({ id: x.id, de: nom(x.de), reunion: x.rnombre || '',
-    creada: x.creada, vence: x.vence, estado: x.anulada ? 'anulada' : invViva_(x, ahora) ? 'activa' : 'vencida',
+  return invitaciones_(ig).slice().sort((a, b) => invViva_(b, ahora) - invViva_(a, ahora) || b.creada.localeCompare(a.creada)).map(x => ({ id: x.id, de: nom(x.de), reunion: x.rnombre || '',
+    creada: x.creada, vence: x.vence, estado: x.anulada ? 'anulada' : invViva_(x, ahora) ? 'activa' : 'vencida', ...(x.anulada ? { anulada: x.anulada } : {}),
     usos: (x.usos || []).map(u => ({ nombre: nom(u.email), cuando: u.cuando })) }));
 }
 /** Anular: quien la creó o el Dueño. */
@@ -136,6 +137,22 @@ function anularInvitacion_(ig, email, rol, id) {
   if (rol !== 'duenio' && x.de !== String(email).toLowerCase()) throw apiError_('Solo quien la creó o el Dueño pueden anularla.', 'permiso');
   x.anulada = new Date().toISOString(); guardarInvitaciones_(ig, L);
   return true;
+}
+
+/** v289: sacar del registro (solo el Dueño) una anulada o vencida (id), o todas las anuladas y vencidas (id = '*').
+ *  Una vigente no se borra: primero se anula. */
+function borrarInvitacion_(ig, id) {
+  const ahora = Date.now(), L = invitaciones_(ig);
+  if (id === '*') { guardarInvitaciones_(ig, L.filter(x => invViva_(x, ahora))); return; }
+  const x = L.find(y => y.id === String(id || ''));
+  if (!x) throw apiError_('Esa invitación ya no está.', 'no-existe');
+  if (invViva_(x, ahora)) throw apiError_('Esa invitación sigue vigente: primero anulala.', 'vigente');
+  guardarInvitaciones_(ig, L.filter(y => y !== x));
+}
+/** v289: las vencidas hace más de 30 días se borran solas (al ver la lista, crear, anular o borrar). */
+function limpiarInvitaciones_(ig) {
+  const L = invitaciones_(ig), lim = Date.now() - INV_GUARDA_DIAS_ * 864e5, M = L.filter(x => Date.parse(x.vence) > lim);
+  if (M.length !== L.length) guardarInvitaciones_(ig, M);
 }
 
 // ---------- Mi perfil completo (v281) ----------

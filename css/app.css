@@ -1413,3 +1413,13 @@ button.ajrow:disabled { opacity: .6; }
 .ctas li:has(> .rowc) { flex-wrap: wrap; }
 .ctas li > .rowc { flex-basis: 100%; }
 .ctas li > .rowc .askf { margin: 0; }
+
+/* v289: Invitaciones: Borrar (rojo) en anuladas y vencidas, y arriba "Borrar anuladas y vencidas (N)". */
+.invh .invst + .invbo { margin-left: auto; }
+.invh:has(.invbo) > span { flex: 1 1 auto; }
+.invbo { color: var(--danger); }
+.invtop { margin: var(--s-4) 0 0; display: grid; justify-items: start; gap: var(--s-2); }
+.invtop[hidden] { display: none; }
+
+/* v289: la clave de 4 números se ve con puntos sin ser un campo de contraseña (así Chrome no ofrece llaves ni guardarla). */
+input.pin { -webkit-text-security: disc; text-security: disc; }

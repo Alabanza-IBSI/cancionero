@@ -768,7 +768,7 @@ function hojaTexto(titulo, valor, max, ayuda, guardar, priv) {
   let pv = !!priv && cta;
   const sel = !conPriv ? '' : `<div class="seg pvsel" role="radiogroup" aria-label="Quién la ve"><button type="button" role="radio" data-pv="0" aria-checked="${!pv}">Para todos</button><button type="button" role="radio" data-pv="1" aria-checked="${pv}"${cta ? '' : ' disabled'}>${CANDADO} Solo para mí</button></div>${cta ? '' : '<p class="hint">“Solo para mí” necesita entrar con tu cuenta (con la clave sola, la nota es para todos).</p>'}`;
   w.innerHTML = `<div class="veil"></div><div class="tsheet" role="dialog" aria-modal="true" aria-labelledby="ht-t"><div class="bar"></div>
-    <h3 id="ht-t">${esc(titulo)}</h3><form class="form" id="htf"><textarea id="htx" rows="3" maxlength="${max}" aria-label="${esc(titulo)}">${esc(valor)}</textarea>
+    <h3 id="ht-t">${esc(titulo)}</h3><form class="form" id="htf"><textarea autocomplete="off" id="htx" rows="3" maxlength="${max}" aria-label="${esc(titulo)}">${esc(valor)}</textarea>
     ${sel}<p class="hint">${esc(ayuda)}</p>
     ${valor ? '<button type="button" id="htb" class="del dlgq">Quitar la nota</button>' : ''}<div class="cbtn"><button type="button" class="neutro" id="htc">Cancelar</button><button class="primary">Guardar</button></div></form></div>`;
   app.append(w); abrirHoja(w);
@@ -784,7 +784,7 @@ function hojaTexto(titulo, valor, max, ayuda, guardar, priv) {
   w.querySelector('#htx').focus({ preventScroll: true });
 }
 // ===== Sin controles nativos (v275, SPEC §0) =====
-// Cada <select> y cada <input type=date> queda oculto como dato (el código lo sigue leyendo y escribiendo igual) y al lado
+// Cada <select> y cada <input autocomplete="off" type=date> queda oculto como dato (el código lo sigue leyendo y escribiendo igual) y al lado
 // va un botón con el estilo de los campos, que abre la hoja de elegir o el calendario de la app (nunca los de Android).
 const NATIVO = 'select:not([multiple]), input[type=date]';
 const MESES_L = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -1325,7 +1325,7 @@ function pedirCambioLink(s, c) {
     <h3 id="pc-t">Pedir cambio del link de ${n}</h3>
     <p>${de ? `Lo cargó ${esc(de)}: le llega tu pedido a esa persona y a los administradores.` : 'Le llega a los administradores.'} El link no cambia hasta que lo acepten.</p>
     <label class="acn">Link nuevo (vacío = que lo quiten)<input id="pc-v" type="url" inputmode="url" maxlength="300" autocomplete="off"></label>
-    <label class="acn">¿Por qué? (opcional)<textarea id="pc-m" rows="2" maxlength="300" placeholder="Por ejemplo: es otra versión"></textarea></label>
+    <label class="acn">¿Por qué? (opcional)<textarea autocomplete="off" id="pc-m" rows="2" maxlength="300" placeholder="Por ejemplo: es otra versión"></textarea></label>
     <p class="err" id="pc-err" hidden></p>
     <div class="cbtn"><button type="button" class="neutro" id="pc-x">Cancelar</button><button type="button" class="primary" id="pc-ok">Enviar pedido</button></div></div>`;
   app.append(w);
@@ -1922,7 +1922,7 @@ function guardarEdicion(s) {
   const z = $('#edz'), adm = esAdmin(), n = Object.keys(view.edW).length, cw = cambiosAlGuardar(lineasConCambios(s, view.edW));
   z.innerHTML = adm ? confirmHTML(`Todavía no se guardó nada. ¿Guardar ${n === 1 ? 'el cambio' : `los ${n} cambios`} en el Word?${ADMIN.rol === 'admin' ? ' El dueño recibe un aviso.' : ''}${cw.length ? ' Ojo, el Word cambia además en: ' + cw.join(' ') : ''}`, 'Sí, guardar')
     : `<div class="askf confirm" role="alertdialog" aria-label="Sugerir cambio"><p class="cq">Un administrador revisa tu sugerencia antes de cambiar la canción. </p>
-      <label class="acn">Comentario (opcional)<textarea id="sgn" rows="2" maxlength="300" placeholder="Por ejemplo: en el coro el acorde es Em"></textarea></label>
+      <label class="acn">Comentario (opcional)<textarea autocomplete="off" id="sgn" rows="2" maxlength="300" placeholder="Por ejemplo: en el coro el acorde es Em"></textarea></label>
       <div class="cbtn"><button type="button" class="neutro" id="n">Cancelar</button><button type="button" class="primary" id="y">Sugerir cambio</button></div></div>`;
   abrirAviso(z);
   const err = m => { let e = z.querySelector('.err'); if (!e) { e = document.createElement('p'); e.className = 'err'; e.setAttribute('role', 'alert'); z.querySelector('.askf').append(e); } e.textContent = m; };
@@ -2091,10 +2091,10 @@ function newSes() {
   setTabs(null);
   app.innerHTML = `${back()}<h2 class="title">Nueva reunión</h2>
   <form id="f" class="form solo" novalidate>
-    <label>Fecha<input name="d" id="fd" type="date" required></label>
+    <label>Fecha<input autocomplete="off" name="d" id="fd" type="date" required></label>
     <label>Nombre<input name="n" id="fn" required autocomplete="off"></label>
     <label>Dirige${personSelect('name="p" id="fp"', '')}</label>
-    <label>Clave del director<input name="k" id="fk" type="password" required inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password" placeholder="4 números"></label>
+    <label>Clave del director<input name="k" id="fk" type="text" class="pin" required inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="4 números"></label>
     <p class="hint">Se pide para editar o borrar la reunión y no se puede recuperar.</p>
     <p class="err" id="er" role="alert"></p>
     <button class="primary">Crear reunión</button></form>`;
@@ -2201,7 +2201,7 @@ function openSes(r) {
     if (sinClave) { unlocked[r.id] = { idToken: ADMIN.token }; return run(unlocked[r.id]); }
     const a = $('#ask');
     a.innerHTML = `<form class="askf" id="af" aria-labelledby="aft"><div><p class="dlgt" id="aft">Clave del director</p><p class="dlga">Los 4 números de esta reunión.</p></div>
-      <label class="acn">Clave<input id="kk" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label><span id="er" class="err" role="alert"></span>
+      <label class="acn">Clave<input id="kk" type="text" class="pin" inputmode="numeric" maxlength="4" autocomplete="off" autocorrect="off" spellcheck="false"></label><span id="er" class="err" role="alert"></span>
       <div class="cbtn"><button type="button" class="neutro" id="cx">Cancelar</button><button class="primary">${what}</button></div></form>`;
     abrirAviso(a);
     const kk = $('#kk'); kk.focus(); kk.oninput = () => { kk.value = kk.value.replace(/\D/g, '').slice(0, 4); };
@@ -2546,11 +2546,11 @@ function hojaDatos(r) {
   w.innerHTML = `<div class="veil"></div><div class="tsheet" role="dialog" aria-modal="true" aria-labelledby="dh-t"><div class="bar"></div>
     <h3 id="dh-t">Datos de la reunión</h3>
     <form id="dr" class="form" novalidate>
-      <label>Fecha<input id="drd" type="date" value="${esc(r.fecha)}" required${r.registrada ? ' disabled' : ''}></label>
+      <label>Fecha<input autocomplete="off" id="drd" type="date" value="${esc(r.fecha)}" required${r.registrada ? ' disabled' : ''}></label>
       ${r.registrada ? '<p class="hint">Ya está anotada en el Registro: la fecha no se puede cambiar.</p>' : ''}
       <label>Nombre<input id="drn" value="${esc(r.nombre)}" autocomplete="off" required></label>
       <label>Dirige${personSelect('id="drp"', r.director)}</label>
-      ${adm ? `<label class="adk">Clave nueva<input id="adk" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="Solo si cambia (4 números)"></label>` : ''}
+      ${adm ? `<label class="adk">Clave nueva<input id="adk" type="text" class="pin" inputmode="numeric" maxlength="4" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Solo si cambia (4 números)"></label>` : ''}
       <p class="err" id="dre" role="alert"></p>
       <div class="cbtn"><button type="button" class="neutro" id="drc">Cancelar</button><button class="primary">Guardar</button></div></form>
     ${adm ? '<details class="adh"><summary>Historial del admin</summary><ul id="adh"><li>Cargando…</li></ul></details>' : ''}</div>`;
@@ -3336,7 +3336,7 @@ function calentarAjustes() {
   c.innerHTML = `<h2 class="title">Ajustes · Mi perfil</h2><p class="meta">Iglesia · canciones importadas el 01-01-2026</p>
     <nav class="ajidx">${Object.values(AJ_SEC).map(t => `<a class="ajrow"><span><b>${t}</b><small>Notificaciones activadas · Oscuro · Zafiro · 2 revisiones pendientes</small></span><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></a>`).join('')}</nav>
     <a class="back"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg><span>Ajustes</span></a>
-    <section class="adm"><div id="_pf"><label class="acn pfn">Nombre en la app<input value="Áéíóú ñ Lautaro"></label><p class="hint">Así te ven los demás.</p>
+    <section class="adm"><div id="_pf"><label class="acn pfn">Nombre en la app<input autocomplete="off" value="Áéíóú ñ Lautaro"></label><p class="hint">Así te ven los demás.</p>
       <div class="inst"><p class="instt">Instrumentos</p><div class="instl"><span class="ichip">Guitarra acústica<button type="button" class="ix">×</button></span><button type="button" class="iadd"><span>+</span> Agregar instrumento</button></div></div></div></section>
     <section class="adm"><div><button type="button" class="rvbtn">Mi registro</button><button type="button" class="rvbtn">Borradores (3)</button></div>
       <div class="sesion"><p class="hint">Ingresaste como <b>alguien@gmail.com</b> · Dueño</p><button type="button">Cerrar sesión</button><a class="misdisp">Mis dispositivos (2)</a></div></section>
@@ -3346,7 +3346,7 @@ function calentarAjustes() {
       <button type="button">Marcar como leídos</button></section>
     <section class="adm"><div id="_adm"><button type="button" class="primary">Importar canciones de Drive</button><p class="hint">Convierte los Word de “Letra y Acordes”.</p>
       <button type="button" class="rvbtn">Revisiones pendientes <span class="rvn">2</span></button><button type="button" class="rvbtn">Directores</button></div></section>
-    <div class="searchbox">${ICON.search}<input type="search" placeholder="Buscar canción"></div>
+    <div class="searchbox">${ICON.search}<input autocomplete="off" type="search" placeholder="Buscar canción"></div>
     <nav class="ajidx mrl"><div class="mrc"><a class="ajrow"><span><b>Cordero de Dios (en vivo)</b><small>G→Ab→A · 01-07-2025</small></span></a><button type="button" class="mrx">⋯</button>
       <div class="mrinfo"><p class="mrit">Más info</p><ul><li><b class="kc">B</b><span>2 veces · la última el 01-06-2025</span></li></ul></div></div></nav>`;
   document.body.append(c); void c.offsetHeight; c.getBoundingClientRect();
@@ -3435,7 +3435,7 @@ function perfilUI(completar) {
   // Instrumentos como aptitudes (v177): se ven solo los elegidos; "+" abre la lista de los que faltan.
   const pintar = p0 => {
     let p = p0, sel = p.instrumentos.slice(), abierta = false;
-    box.innerHTML = `<label class="acn pfn">Nombre en la app<input id="pfn" value="${esc(p.nombre)}" maxlength="40" autocomplete="name" placeholder="${esc(p.google)}"></label>
+    box.innerHTML = `<label class="acn pfn">Nombre en la app<input id="pfn" value="${esc(p.nombre)}" maxlength="40" autocomplete="off" placeholder="${esc(p.google)}"></label>
       <p class="hint">Así te ven los demás.</p>${soyCorrigeHTML(p)}
       <div class="inst"><p class="instt" id="insth">Instrumentos</p><div class="instl" id="instl" aria-labelledby="insth"></div><div class="iopc" id="iopc" hidden></div></div>
       <button type="button" class="primary" id="pfg" hidden>${completar ? 'Listo' : 'Guardar'}</button><p class="err" id="pfe" role="alert"></p>
@@ -3573,21 +3573,54 @@ function invitacionesUI() {
   setTabs(null); document.body.dataset.screen = 'directores';
   app.innerHTML = `${back()}<h2 class="title">Invitaciones</h2><p class="meta">Links para entrar a la app. Duran 7 días y sirven hasta 20 veces.</p><div id="invs"><p class="hint">Cargando…</p></div>`;
   if (DEMO || !ADMIN || ADMIN.rol !== 'duenio') { $('#invs').innerHTML = '<p class="hint">Solo el dueño ve las invitaciones. Iniciá sesión en Ajustes.</p>'; return; }
-  const box = $('#invs');
-  const pintar = L => { if (!$('#invs')) return;
-    box.innerHTML = L.length ? `<ul class="invl">${L.map(x => `<li data-iv="${esc(x.id)}"><div class="invh"><span><b>${esc(x.de)}</b><small>${esc(x.reunion || 'Sin reunión')}</small></span>
-      ${x.estado === 'activa' ? `<button type="button" class="neutro invan" data-anu="${esc(x.id)}">Anular</button>` : `<span class="invst">${x.estado === 'anulada' ? 'Anulada' : 'Vencida'}</span>`}</div>
-      <p class="invm">${x.estado === 'activa' ? 'Vence' : 'Venció'} el ${fechaCorta(x.vence)} · ${x.usos.length ? x.usos.length + (x.usos.length === 1 ? ' entró' : ' entraron') : 'Nadie entró todavía'}</p>
-      ${x.usos.length ? `<ul class="invu">${x.usos.map(u => `<li>${esc(u.nombre)} · ${fechaCorta(u.cuando)}</li>`).join('')}</ul>` : ''}<div class="askwrap" data-ivq="${esc(x.id)}"></div></li>`).join('')}</ul>`
-      : '<p class="hint">Todavía nadie creó invitaciones.</p>';
-    box.querySelectorAll('[data-anu]').forEach(b => b.onclick = () => { const a = box.querySelector(`[data-ivq="${CSS.escape(b.dataset.anu)}"]`);
-      a.innerHTML = confirmHTML('¿Anular esta invitación? El link deja de servir.', 'Sí, anular', true); abrirAviso(a); a.querySelector('#y').focus();
-      a.querySelector('#n').onclick = () => { cerrarAviso(a); b.focus(); };
-      a.querySelector('#y').onclick = async e => { e.target.disabled = true;
-        try { const L2 = await ds.anularInvitacion(ADMIN.token, b.dataset.anu); listo(); pintar(L2); }
-        catch (x) { a.innerHTML = `<p class="err">${esc(x.message)}</p>`; } }; });
+  // v289: anular y borrar se ven AL INSTANTE (el pedido va por detrás; si falla, vuelve atrás y avisa). Lo que llega del
+  // motor de un pedido hecho antes del último cambio no se pinta: así una fila nunca vuelve de "Anulada" a "Anular".
+  const box = $('#invs'), K = 'invitaciones'; let L = null, gen = 0;
+  const viva = x => x.estado === 'activa';
+  const orden = M => M.slice().sort((a, b) => viva(b) - viva(a) || String(b.creada).localeCompare(a.creada));
+  const linea = x => (x.estado === 'anulada' ? `Anulada el ${fechaCorta(x.anulada || x.vence)}` : `${viva(x) ? 'Vence' : 'Venció'} el ${fechaCorta(x.vence)}`)
+    + ` · ${x.usos.length ? x.usos.length + (x.usos.length === 1 ? ' entró' : ' entraron') : 'Nadie entró todavía'}`;
+  const fila = x => `<li data-iv="${esc(x.id)}"><div class="invh"><span><b>${esc(x.de)}</b><small>${esc(x.reunion || 'Sin reunión')}</small></span>
+      ${viva(x) ? `<button type="button" class="neutro invan" data-anu="${esc(x.id)}">Anular</button>` : `<span class="invst">${x.estado === 'anulada' ? 'Anulada' : 'Vencida'}</span><button type="button" class="neutro invan invbo" data-bor="${esc(x.id)}">Borrar</button>`}</div>
+      <p class="invm">${linea(x)}</p>
+      ${x.usos.length ? `<ul class="invu">${x.usos.map(u => `<li>${esc(u.nombre)} · ${fechaCorta(u.cuando)}</li>`).join('')}</ul>` : ''}<div class="askwrap" data-ivq="${esc(x.id)}"></div></li>`;
+  // Solo cambia lo que cambió: cada fila se reemplaza si su HTML es otro; las que siguen igual quedan como están (y una
+  // confirmación abierta en ellas, también).
+  const pintar = M => { if (!$('#invs')) return; L = orden(M);
+    const n = L.filter(x => !viva(x)).length;
+    if (!L.length) { box.innerHTML = '<p class="hint">Todavía nadie creó invitaciones.</p>'; return; }
+    if (!box.querySelector('.invl')) box.innerHTML = '<div class="invtop"><button type="button" class="neutro invan invbo" id="invbt"></button><div class="askwrap" id="invbq"></div></div><ul class="invl"></ul>';
+    const bt = $('#invbt'); bt.closest('.invtop').hidden = !n; bt.textContent = `Borrar anuladas y vencidas (${n})`;
+    const ul = box.querySelector('.invl'), viejas = new Map([...ul.children].map(li => [li.dataset.iv, li]));
+    L.forEach((x, k) => { const h = fila(x); let li = viejas.get(x.id); viejas.delete(x.id);
+      if (!li || li._h !== h) { const t = document.createElement('template'); t.innerHTML = h; const nu = t.content.firstElementChild; nu._h = h;
+        if (li) { const q = li.querySelector('[data-ivq]'); if (q && q.firstElementChild && li.querySelector('[data-anu], [data-bor]')?.outerHTML === nu.querySelector('[data-anu], [data-bor]')?.outerHTML) nu.querySelector('[data-ivq]').replaceWith(q); li.replaceWith(nu); }
+        li = nu; }
+      if (ul.children[k] !== li) ul.insertBefore(li, ul.children[k] || null); });
+    viejas.forEach(li => li.remove());
+    activar(); };
+  const guardar = () => { try { localStorage.setItem('cancionero.v:' + K + ':' + ADMIN.email, JSON.stringify(L)); } catch (e) {} };
+  // Cambio al instante + pedido por detrás.
+  const hacer = async (nuevo, pedir, msg) => { const antes = L; gen++; const g = gen; pintar(nuevo);
+    try { const M = await pedir(); if (g === gen) { pintar(M); guardar(); } listo(); toast(msg); }
+    catch (x) { if (g === gen) pintar(antes); if (x.code === 'admin') setAdmin(null); toastError(x.message || 'No se pudo.'); } };
+  const confirmar = (a, b, html, si) => { box.querySelectorAll('[data-ivq], #invbq').forEach(z => { if (z !== a) z.innerHTML = ''; });
+    a.innerHTML = html; abrirAviso(a); a.scrollIntoView({ block: 'nearest' });
+    a.querySelector('#n').onclick = () => { cerrarAviso(a); b.focus(); };
+    a.querySelector('#y').onclick = () => { a.innerHTML = ''; si(); }; };
+  const activar = () => {
+    box.querySelectorAll('[data-anu]').forEach(b => b.onclick = () => { const id = b.dataset.anu;
+      confirmar(box.querySelector(`[data-ivq="${CSS.escape(id)}"]`), b, confirmHTML('¿Anular esta invitación? El link deja de servir.', 'Sí, anular', true), () =>
+        hacer(L.map(x => x.id === id ? { ...x, estado: 'anulada', anulada: new Date().toISOString() } : x), () => ds.anularInvitacion(ADMIN.token, id), 'Invitación anulada.')); });
+    box.querySelectorAll('[data-bor]').forEach(b => b.onclick = () => { const id = b.dataset.bor;
+      confirmar(box.querySelector(`[data-ivq="${CSS.escape(id)}"]`), b, confirmHTML('¿Borrar esta invitación del registro? No se puede deshacer.', 'Sí, borrar', true), () =>
+        hacer(L.filter(x => x.id !== id), () => ds.borrarInvitacion(ADMIN.token, id), 'Invitación borrada.')); });
+    const bt = $('#invbt'); if (bt) bt.onclick = () => { const n = L.filter(x => !viva(x)).length;
+      confirmar($('#invbq'), bt, confirmHTML(`¿Borrar del registro ${n === 1 ? 'la invitación anulada o vencida' : `las ${n} invitaciones anuladas y vencidas`}? Las vigentes quedan. No se puede deshacer.`, 'Sí, borrar', true), () =>
+        hacer(L.filter(viva), () => ds.borrarInvitacion(ADMIN.token, '*'), n === 1 ? 'Invitación borrada.' : 'Invitaciones borradas.')); };
   };
-  alInstante('invitaciones', () => ds.invitaciones(ADMIN.token), pintar, x => { if ($('#invs')) box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
+  const g0 = gen;
+  alInstante(K, () => ds.invitaciones(ADMIN.token), M => { if (gen === g0) pintar(M); }, x => { if ($('#invs') && !L) box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
 }
 
 // ---------- Director ↔ cuenta (v269, motor/Vinculos.js) ----------
@@ -3704,7 +3737,7 @@ function activarBorrar(s) {
   };
   if (p) p.onclick = () => {
     a.innerHTML = `<div class="askf confirm" role="dialog" aria-label="Pedir que la borren"><p class="cq">Se lo pedimos a los administradores.</p>
-      <label class="acn">¿Por qué habría que borrarla? (opcional)<textarea id="bzm" rows="2" maxlength="300" placeholder="Por ejemplo: está repetida"></textarea></label>
+      <label class="acn">¿Por qué habría que borrarla? (opcional)<textarea autocomplete="off" id="bzm" rows="2" maxlength="300" placeholder="Por ejemplo: está repetida"></textarea></label>
       <div class="cbtn"><button type="button" class="neutro" id="n">Cancelar</button><button type="button" class="primary" id="y">Enviar pedido</button></div></div>`;
     abrirAviso(a); $('#y').focus({ preventScroll: true });   // v285: el motivo es opcional; el teclado, solo si se toca
     a.querySelector('#n').onclick = () => cerrarAviso(a);
@@ -3809,7 +3842,7 @@ function revisiones() {
     $$('[data-rec]').forEach(b => b.onclick = () => {
       const c = carga(b.dataset.rec), a = zona(c.id);
       a.innerHTML = `<div class="askf confirm peligro" role="dialog" aria-label="Rechazar"><p class="cq">¿Rechazar “${esc(c.titulo)}”? Deja de verse en la app.</p>
-        <label class="acn">¿Por qué? (opcional; lo ve quien la cargó)<textarea id="rvm" rows="2" maxlength="300" placeholder="Por ejemplo: ya estaba cargada"></textarea></label>
+        <label class="acn">¿Por qué? (opcional; lo ve quien la cargó)<textarea autocomplete="off" id="rvm" rows="2" maxlength="300" placeholder="Por ejemplo: ya estaba cargada"></textarea></label>
         <div class="cbtn"><button type="button" class="neutro" id="n">Cancelar</button><button type="button" class="danger" id="y">Rechazar</button></div></div>`;
       abrirAviso(a); a.querySelector('#y').focus({ preventScroll: true });   // v285: motivo opcional
       a.querySelector('#n').onclick = () => cerrarAviso(a);
@@ -4237,7 +4270,7 @@ function guardarEditada(C, b, out) {
   if (!s) { out.innerHTML = '<p class="err">Esa canción ya no está en la lista.</p>'; return; }
   out.innerHTML = adm ? confirmHTML(`Todavía no se guardó nada. ¿Guardar los cambios en el Word?${ADMIN.rol === 'admin' ? ' El dueño recibe un aviso.' : ''}${cw.length ? ' Ojo, el Word cambia además en: ' + cw.join(' ') : ''}`, 'Sí, guardar')
     : `<div class="askf confirm" role="alertdialog" aria-label="Sugerir cambio"><p class="cq">Un administrador revisa tu sugerencia antes de cambiar la canción. </p>
-      <label class="acn">Comentario (opcional)<textarea id="sgn" rows="2" maxlength="300" placeholder="Por ejemplo: la intro es /Bsus2/"></textarea></label>
+      <label class="acn">Comentario (opcional)<textarea autocomplete="off" id="sgn" rows="2" maxlength="300" placeholder="Por ejemplo: la intro es /Bsus2/"></textarea></label>
       <div class="cbtn"><button type="button" class="neutro" id="n">Cancelar</button><button type="button" class="primary" id="y">Sugerir cambio</button></div></div>`;
   abrirAviso(out); out.firstElementChild?.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });   // v248: a la vista
   out.querySelector('#n').onclick = () => cerrarAviso(out);
@@ -4352,13 +4385,13 @@ function cargar() {
     ${edita ? `<p class="hint">Cambiá lo que haga falta: partes, nombres, orden, letra y acordes. Tocá “${PUB}” al final; no cambia nada hasta entonces.</p>`
       : rev ? '<p class="hint">Corregí lo que haga falta y tocá “Guardar y aprobar”. No cambia nada hasta entonces.</p>' : '<p class="cgintro">Cargala con ganas y sin apuro: revisá que la letra, los acordes y las partes queden bien antes de publicar. Una canción bien cargada le ahorra trabajo a todo el equipo y es parte del crecimiento del ministerio.</p>'}
     <form class="form cgdat" id="cgf" novalidate autocomplete="off"${edita ? ' hidden' : ''}>
-      <label>Nombre<input id="cg-titulo" value="${esc(d.titulo)}" maxlength="120"></label>
+      <label>Nombre<input autocomplete="off" id="cg-titulo" value="${esc(d.titulo)}" maxlength="120"></label>
       <p class="hint cgver" id="cg-ver" role="status" hidden></p>
-      <label>Intérprete<input id="cg-interprete" value="${esc(d.interprete)}" maxlength="80"></label>
-      <div class="cgfila"><label>Tono<input id="cg-tono" value="${esc(d.tono)}" maxlength="12" autocapitalize="sentences" autocorrect="off" spellcheck="false"></label>
-        <label>BPM<input id="cg-bpm" value="${esc(d.bpm)}" inputmode="numeric" maxlength="3"></label></div>
+      <label>Intérprete<input autocomplete="off" id="cg-interprete" value="${esc(d.interprete)}" maxlength="80"></label>
+      <div class="cgfila"><label>Tono<input autocomplete="off" id="cg-tono" value="${esc(d.tono)}" maxlength="12" autocapitalize="sentences" autocorrect="off" spellcheck="false"></label>
+        <label>BPM<input autocomplete="off" id="cg-bpm" value="${esc(d.bpm)}" inputmode="numeric" maxlength="3"></label></div>
       <p class="hint" id="cg-sug"></p>
-      <label>Link (YouTube o Spotify)<input id="cg-link" value="${esc(d.link)}" type="url" inputmode="url"></label>
+      <label>Link (YouTube o Spotify)<input autocomplete="off" id="cg-link" value="${esc(d.link)}" type="url" inputmode="url"></label>
       <p class="hint">Todo opcional.</p>
     </form>
     <div class="seg cgforma" role="radiogroup" aria-label="Cómo cargarla">${[['pegar', 'Pegar todo'], ['armar', 'Armar por partes']].map(([v, t]) => `<button type="button" role="radio" data-forma="${v}" aria-checked="${(C.forma || 'pegar') === v}">${t}</button>`).join('')}</div>
@@ -4437,8 +4470,8 @@ function cargar() {
     const nom = nombresPartes(C.partes), ol = $('#cg-partes');
     ol.innerHTML = C.partes.map((p, k) => `<li class="cgparte" data-k="${k}">
       <div class="cgph"><span class="cgasa" tabindex="0" role="button" aria-label="Mover ${esc(nom[p.id])} (flechas o arrastrar)" title="Arrastrar para mover">⋮⋮</span>
-        ${p.tipo === 'Otro' && !p.de ? `<input class="cgnom" data-nom="${k}" value="${esc(p.nombre || '')}" placeholder="Nombre de la parte" aria-label="Nombre de la parte" maxlength="40">` : `<b>${esc(nom[p.id])}</b>${p.de ? '<span class="cgrep">repetida</span>' : ''}`}
-        <label class="cgx" title="Veces seguidas">x<input data-rep="${k}" value="${p.rep || 1}" inputmode="numeric" maxlength="2" aria-label="Veces seguidas"></label>
+        ${p.tipo === 'Otro' && !p.de ? `<input autocomplete="off" class="cgnom" data-nom="${k}" value="${esc(p.nombre || '')}" placeholder="Nombre de la parte" aria-label="Nombre de la parte" maxlength="40">` : `<b>${esc(nom[p.id])}</b>${p.de ? '<span class="cgrep">repetida</span>' : ''}`}
+        <label class="cgx" title="Veces seguidas">x<input autocomplete="off" data-rep="${k}" value="${p.rep || 1}" inputmode="numeric" maxlength="2" aria-label="Veces seguidas"></label>
         <button type="button" class="cgdel" data-del="${k}" aria-label="Quitar ${esc(nom[p.id])}">✕</button></div>
       ${p.de ? `<p class="hint">Repite “${esc(nom[p.de])}” sin volver a pegarla.</p>` : `<textarea class="actx" data-tx="${k}" rows="${Math.min(14, Math.max(4, (p.texto || '').split('\n').length + 1))}" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="Pegá la parte: acordes arriba de la letra, como en el Word" aria-label="Letra y acordes de ${esc(nom[p.id])}">${esc(p.texto || '')}</textarea>`}</li>`).join('');
     $$('[data-tx]').forEach(t => t.oninput = e => { C.partes[+t.dataset.tx].texto = t.value; t.rows = Math.min(14, Math.max(4, t.value.split('\n').length + 1)); cambio(e); });

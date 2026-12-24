@@ -37,7 +37,7 @@
 //   a=cuentasVincular { idToken } → [{ c, nombre }] · a=vincularDirector { idToken, n, c } · a=desvincularDirector { idToken, n } → directores (Dueño/Admin)
 //   a=ocultarCuenta  { idToken, email, oculto } → cuentas (solo Dueño)
 //   v281 (Invitaciones.js): a=crearInvitacion { idToken, reunion? } → { token, vence, reunion } · a=verInvitacion { token } → { de, reunion }
-//   a=usarInvitacion { idToken, token } → { inv: 'pendiente' | 'ya', reunion? } · a=invitaciones { idToken } (Dueño) · a=anularInvitacion { idToken, id }
+//   a=usarInvitacion { idToken, token } → { inv: 'pendiente' | 'ya', reunion? } · a=invitaciones { idToken } (Dueño) · a=anularInvitacion { idToken, id } · a=borrarInvitacion { idToken, id | '*' } (Dueño, v289: anuladas y vencidas)
 //   v282: a=elegirBanda { idToken, instrumentos } → { reunion } (con varios instrumentos, qué toca en la reunión de la invitación; el perfil trae elegir)
 //   a=entrar acepta inv (token) y devuelve perfilOk e inv; a=guardarPerfil exige un instrumento y devuelve union al unirse.
 //   a=directores { idToken } · a=agregarDirector { idToken, nombre } · a=renombrarDirector { idToken, nombre, nuevo, unir? }
@@ -262,7 +262,8 @@ function doPost(e) {
       case 'verInvitacion': return verInvitacion_(ig, b.token);
       case 'elegirBanda': { const t = verificarCuenta_(b.idToken); return conLock_(() => elegirBanda_(ig, t.email, b.instrumentos)); }   // v282
       case 'usarInvitacion': { const t = verificarCuenta_(b.idToken); return conLock_(() => usarInvitacion_(ig, t.email, b.token)); }
-      case 'invitaciones': verificarDuenio_(ig, b.idToken); return invitacionesLista_(ig);
+      case 'invitaciones': verificarDuenio_(ig, b.idToken); return conLock_(() => { limpiarInvitaciones_(ig); return invitacionesLista_(ig); });
+      case 'borrarInvitacion': verificarDuenio_(ig, b.idToken); return conLock_(() => { borrarInvitacion_(ig, String(b.id || '')); limpiarInvitaciones_(ig); return invitacionesLista_(ig); });
       case 'anularInvitacion': { const t = verificarCuenta_(b.idToken), rol = rolDe_(ig, t.email); return conLock_(() => { anularInvitacion_(ig, t.email, rol, b.id); return rol === 'duenio' ? invitacionesLista_(ig) : true; }); }
       // v269: director ↔ cuenta (Vinculos.js). La pregunta la contesta la cuenta; Directores: Dueño y Administradores.
       case 'miRegistro': { const t = verificarCuenta_(b.idToken), g = cuentaSinPerfil_(b.idToken), rol = rolDe_(ig, t.email);   // v278
