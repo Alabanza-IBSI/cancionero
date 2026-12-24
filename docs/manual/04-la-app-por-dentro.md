@@ -46,7 +46,8 @@ La navegación es por **hash** (`#/…`), en `pantalla()` y `padre()` (`js/app.j
 | `#/reunion/<id>/editar/canciones/<n>` | Partes de un ítem | `parts()` | 5 |
 | `#/ajustes` | Ajustes | `settings()` | 1 |
 | `#/ajustes/revisiones[/corregir]` | Revisiones pendientes | `revisiones()`, `cargar()` | 2–3 |
-| `#/ajustes/usuarios` | Usuarios (solo Dueño) | `usuarios()` | 2 |
+| `#/ajustes/usuarios` | Usuarios (Dueño y Admin) | `usuarios()` | 2 |
+| `#/ajustes/usuarios/<id>` | Detalle de una cuenta (v295) | `usuario(id)` | 3 |
 
 - **Niveles** (v75): la flecha y el atrás del sistema suben siempre un nivel (`padre`, `nivel`, `irA`, `go`, `atras`). Excepción: a la próxima reunión abierta desde el Inicio se vuelve al Inicio (`DESDE_INICIO`); una canción abierta desde Revisiones vuelve a Revisiones (`DESDE_REV`).
 - **El atrás cierra primero lo de encima** (v84): hojas (`.tsheetw`), confirmaciones (`.askf`), menús (`.pop`) y la vista previa (`.vista`). Funciones `capas`, `sacarGuarda`, `revisarCapas` (sección "Ventanas encima de la pantalla y el atrás").
@@ -160,6 +161,7 @@ Cada método de `ApiDataSource` y la acción del motor que usa. Lecturas con `_g
 | `push` | `push` | POST |
 | `perfil` / `guardarPerfil` | `perfil` / `guardarPerfil` | POST |
 | `cuentas` / `nombrarAdmin` | `cuentas` / `nombrarAdmin` | POST |
+| `cuentaDetalle` / `quitarInstrumento` / `eliminarCuenta` (v295) | las mismas | POST |
 | `avisos` / `avisosLeidos` | `avisos` / `avisosLeidos` | POST |
 | `misCargas` / `misCargasDetalle` | `misCargas` (con `detalle: true`) | POST |
 | `borrarCancion` / `pedirBorrar` | `borrarCancion` / `pedirBorrar` | POST |
@@ -215,7 +217,7 @@ Generado de los comentarios de sección (`// ---------- … ----------`) y de ca
 | Borrar canción (01-12-2026, SPEC §13.1) | `MIAS_KEY`, `MIAS`, `guardarMias`, `esMia`, `zonaBorrar`, `quitarCancion`, `activarBorrar` |
 | Revisiones pendientes (fase 7, SPEC §13.4) | `REV_N`, `ESTADO_CARGA`, `pintarNumerito`, `contarRevisiones`, `revisiones`, `difSugerencia`, `actualizarCancion`, `ESTADO_MIA`, `pedidoLinkHTML`, `activarPedidosLink`, `misPedidosLinkUI`, `misCargasUI` |
 | Avisos (solo Dueño, SPEC §13.5, fase 3) | `CAMPO_AVISO`, `avisosDuenio` |
-| Cuentas (solo Dueño, SPEC §13.5, fase 2) | `usuarios`, `cuentasDuenio`, `sesionesDuenio` |
+| Cuentas (SPEC §13.5, fase 2) | `usuarios`, `usuario`, `sesionesDuenio` |
 | Cargar canción: armador por partes (SPEC §13.2, fase 4) | `CARGA_KEY`, `TIPOS_PARTE`, `QUITADO`, `cargaNueva`, `BORRADOR`, `leerCarga`, `guardarCarga`, `idParte`, `nombresPartes`, `guardarEditada`, `armarCancion`, `textoCanonico`, `transponerTexto`, `mismoTonoOrelativo`, `tonoSugerido`, `CG_TECLAS`, `cargar` |
 | Vista previa de un tema (Ajustes → Tema, v82) | `TARJETAS`, `VISTA_AJUSTE`, `abrirVista` |
 | Inicio | `traer`, `DATOS_KEY`, `DATOS_LOC`, `fechaDatos`, `recordarDatos`, `ponerDatosLocales`, `privDe`, `ponerNotasMias`, `pedirNotas`, `aplicar`, `NOV_DIAS`, `novedades`, `cuandoNov` |

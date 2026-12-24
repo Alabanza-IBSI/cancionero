@@ -13,7 +13,8 @@ const hashInv_ = t => Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,
   .map(x => ((x + 256) % 256).toString(16).padStart(2, '0')).join('');
 const hoyInv_ = () => Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
 /** Nombre para mostrar: el del perfil, o el de Google (pestaña Cuentas), o el principio del email. */
-function nombreInv_(ig, email) { email = String(email || '').toLowerCase(); const p = perfiles_(ig)[email] || {};
+function nombreInv_(ig, email) { if (!String(email || '').includes('@')) return String(email || '');   // v295: cuenta eliminada: ya es el nombre
+  email = String(email).toLowerCase(); const p = perfiles_(ig)[email] || {};
   return p.nombre || ((filasCuentas_(ig).find(x => x.email === email) || {}).nombre) || email.split('@')[0]; }
 const invViva_ = (x, ahora) => !x.anulada && Date.parse(x.vence) > ahora;
 /** La reunión de la invitación, si todavía sirve para sumarse (existe, no se borró, no pasó). */

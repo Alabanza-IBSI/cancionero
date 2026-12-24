@@ -53,8 +53,8 @@ Hay dos formas de tener permisos: la **cuenta de Google** (roles) y la **clave d
 | **Sin cuenta** (miembro, músico, cantante) | Solo el link de la iglesia | Ver canciones y reuniones, transportar, usar sin conexión. Cambios del ensayo en una reunión (acordes y letra de una parte, variante), sin nombre ni clave. Completar datos **vacíos** de una canción (intérprete, tono original, BPM). |
 | **Director con clave** | La clave de 4 números que se elige al crear la reunión | Crear reuniones; editar o borrar **las suyas** (canciones, orden, tonos, dinámicas, notas, banda, playlist). La clave se guarda solo como hash con sal; 5 intentos fallidos bloquean 10 minutos esa reunión. |
 | **Usuario** (cualquier cuenta de Google) | Iniciar sesión en Ajustes | Lo anterior, más: cargar canciones (se publican "Nueva · sin revisar"), sugerir cambios de letra y acordes, cargar links (quedan a su nombre), pedir que borren una canción, perfil, notificaciones, notas "Solo para mí". Sus datos de canción quedan en revisión. |
-| **Administrador** | El Dueño lo marca en Ajustes → Usuarios (`nombrarAdmin`) | Lo del Usuario, más: importar los Word, cambiar datos con valor, editar cualquier reunión sin clave, guardar en el Word, renombrar, borrar canciones, Revisiones pendientes (aprobar, corregir, rechazar). Lo que cambia con valor le avisa al Dueño. |
-| **Dueño** | `duenio` de la iglesia en el registro maestro (si falta, el primero de `admins`); se fija con `nombrarDuenio` desde el editor de Apps Script | Todo, más: Usuarios (nombrar o sacar admins), Avisos, Sesiones abiertas (ver y cerrar), borrar reuniones sin clave. No se puede quitar. |
+| **Administrador** | El Dueño lo marca en Ajustes → Usuarios (`nombrarAdmin`) | Lo del Usuario, más: importar los Word, cambiar datos con valor, editar cualquier reunión sin clave, guardar en el Word, renombrar, borrar canciones, Revisiones pendientes (aprobar, corregir, rechazar), ver Usuarios y su detalle. Lo que cambia con valor le avisa al Dueño. |
+| **Dueño** | `duenio` de la iglesia en el registro maestro (si falta, el primero de `admins`); se fija con `nombrarDuenio` desde el editor de Apps Script | Todo, más: en Usuarios, nombrar o sacar admins, quitar instrumentos y eliminar cuentas, Avisos, Sesiones abiertas (ver y cerrar), borrar reuniones sin clave. No se puede quitar. |
 
 Los roles **no** salen de la planilla: viven en la propiedad `IGLESIAS` del motor (capítulo 5), así nadie se da permisos editando la planilla (`motor/Cuentas.js`, comentario de cabecera).
 
@@ -675,7 +675,8 @@ La navegación es por **hash** (`#/…`), en `pantalla()` y `padre()` (`js/app.j
 | `#/reunion/<id>/editar/canciones/<n>` | Partes de un ítem | `parts()` | 5 |
 | `#/ajustes` | Ajustes | `settings()` | 1 |
 | `#/ajustes/revisiones[/corregir]` | Revisiones pendientes | `revisiones()`, `cargar()` | 2–3 |
-| `#/ajustes/usuarios` | Usuarios (solo Dueño) | `usuarios()` | 2 |
+| `#/ajustes/usuarios` | Usuarios (Dueño y Admin) | `usuarios()` | 2 |
+| `#/ajustes/usuarios/<id>` | Detalle de una cuenta (v295) | `usuario(id)` | 3 |
 
 - **Niveles** (v75): la flecha y el atrás del sistema suben siempre un nivel (`padre`, `nivel`, `irA`, `go`, `atras`). Excepción: a la próxima reunión abierta desde el Inicio se vuelve al Inicio (`DESDE_INICIO`); una canción abierta desde Revisiones vuelve a Revisiones (`DESDE_REV`).
 - **El atrás cierra primero lo de encima** (v84): hojas (`.tsheetw`), confirmaciones (`.askf`), menús (`.pop`) y la vista previa (`.vista`). Funciones `capas`, `sacarGuarda`, `revisarCapas` (sección "Ventanas encima de la pantalla y el atrás").
@@ -789,6 +790,7 @@ Cada método de `ApiDataSource` y la acción del motor que usa. Lecturas con `_g
 | `push` | `push` | POST |
 | `perfil` / `guardarPerfil` | `perfil` / `guardarPerfil` | POST |
 | `cuentas` / `nombrarAdmin` | `cuentas` / `nombrarAdmin` | POST |
+| `cuentaDetalle` / `quitarInstrumento` / `eliminarCuenta` (v295) | las mismas | POST |
 | `avisos` / `avisosLeidos` | `avisos` / `avisosLeidos` | POST |
 | `misCargas` / `misCargasDetalle` | `misCargas` (con `detalle: true`) | POST |
 | `borrarCancion` / `pedirBorrar` | `borrarCancion` / `pedirBorrar` | POST |
@@ -844,7 +846,7 @@ Generado de los comentarios de sección (`// ---------- … ----------`) y de ca
 | Borrar canción (01-12-2026, SPEC §13.1) | `MIAS_KEY`, `MIAS`, `guardarMias`, `esMia`, `zonaBorrar`, `quitarCancion`, `activarBorrar` |
 | Revisiones pendientes (fase 7, SPEC §13.4) | `REV_N`, `ESTADO_CARGA`, `pintarNumerito`, `contarRevisiones`, `revisiones`, `difSugerencia`, `actualizarCancion`, `ESTADO_MIA`, `pedidoLinkHTML`, `activarPedidosLink`, `misPedidosLinkUI`, `misCargasUI` |
 | Avisos (solo Dueño, SPEC §13.5, fase 3) | `CAMPO_AVISO`, `avisosDuenio` |
-| Cuentas (solo Dueño, SPEC §13.5, fase 2) | `usuarios`, `cuentasDuenio`, `sesionesDuenio` |
+| Cuentas (SPEC §13.5, fase 2) | `usuarios`, `usuario`, `sesionesDuenio` |
 | Cargar canción: armador por partes (SPEC §13.2, fase 4) | `CARGA_KEY`, `TIPOS_PARTE`, `QUITADO`, `cargaNueva`, `BORRADOR`, `leerCarga`, `guardarCarga`, `idParte`, `nombresPartes`, `guardarEditada`, `armarCancion`, `textoCanonico`, `transponerTexto`, `mismoTonoOrelativo`, `tonoSugerido`, `CG_TECLAS`, `cargar` |
 | Vista previa de un tema (Ajustes → Tema, v82) | `TARJETAS`, `VISTA_AJUSTE`, `abrirVista` |
 | Inicio | `traer`, `DATOS_KEY`, `DATOS_LOC`, `fechaDatos`, `recordarDatos`, `ponerDatosLocales`, `privDe`, `ponerNotasMias`, `pedirNotas`, `aplicar`, `NOV_DIAS`, `novedades`, `cuandoNov` |
@@ -933,7 +935,10 @@ Todas llevan `iglesia=<id de carpeta raíz>`. "Cualquiera" = sin cuenta ni clave
 | `perfil` | `idToken` | `{ nombre, instrumentos, opciones, google }` | Cuenta |
 | `guardarPerfil` | `idToken`, `nombre`, `instrumentos` | igual que `perfil` | Cuenta (el suyo) |
 | `push` | `idToken`, `token`, `quitar?` | — | Cuenta |
-| `cuentas` | `idToken` | `[{ email, nombre, rol, primera, ultima, cargadas }]` | Dueño |
+| `cuentas` | `idToken` | `[{ c, email, nombre, rol, primera, ultima, cargadas, instrumentos, bandas }]` | Dueño y Admin |
+| `cuentaDetalle` | `idToken, c` | la cuenta más `director, reuniones, cargas, canciones, invitaciones` | Dueño y Admin |
+| `quitarInstrumento` | `idToken, c, instrumento` | el detalle nuevo (las bandas no cambian) | Dueño |
+| `eliminarCuenta` | `idToken, c` | la lista de cuentas; respalda antes en Datos/Respaldos (`motor/Cuentas.js`) | Dueño |
 | `nombrarAdmin` | `idToken`, `email`, `admin` (bool) | cuentas | Dueño (el Dueño no se puede quitar) |
 | `avisos` / `avisosLeidos` | `idToken` | avisos | Dueño |
 | `borrarCancion` | `idToken`, `id` | — | Dueño/Admin, o quien la cargó mientras esté sin revisar |
@@ -966,7 +971,8 @@ Cualquier otro `a` → `Acción desconocida.` (código `accion`).
 | Cambiar dato con valor | | | | ✓ (avisa) | ✓ |
 | Cargar / sugerir / pedir borrar | | | ✓ | ✓ | ✓ |
 | Guardar en el Word, renombrar, borrar canción, revisiones, importar | | | | ✓ | ✓ |
-| Usuarios, avisos, sesiones abiertas | | | | | ✓ |
+| Ver usuarios y su detalle, avisos | | | | ✓ | ✓ |
+| Nombrar admins, quitar instrumento, eliminar cuenta, sesiones abiertas | | | | | ✓ |
 
 ## 5.5 El lock `conLock_` (reentrante)
 
@@ -1357,7 +1363,7 @@ Pantallas `sesList`, `newSes`, `openSes`, `openSesSong`, `editSes`, `parts`, `hi
 - **Iniciar sesión**: botón propio "Iniciar sesión" en Ajustes (`botonGoogle`, `loadGsi`, `GLOG_HTML`) → token de Google → `canjearGoogle` → `a=entrar` → **llave** de 60 días guardada en `cancionero.admin`. `migrarSesion` pasa a llave las sesiones viejas (transición hasta el 24-12-2026). `revisarSesion`, `cerrarSesionMia`, evento `sesion-cerrada`.
 - **Rol**: `pedirRol`, `ROLES`, `esAdmin`; un pedido `a=cuenta` trae rol, perfil, revisiones, avisos y sesiones (`datosCuenta`, `guardarCta`).
 - **Perfil** (Ajustes → Mi perfil): nombre e instrumentos (`perfilUI` → `guardarPerfil_`). Lista de instrumentos: `INSTRUMENTOS_` (Voz, Piano, Teclado, Guitarra acústica, Guitarra eléctrica, Bajo, Batería, Saxo, Trompeta, Otro).
-- **Usuarios** (`#/ajustes/usuarios`, solo Dueño): `usuarios`, `cuentasDuenio` → `cuentas`, `nombrarAdmin`. La persona tiene que haber iniciado sesión una vez.
+- **Usuarios** (`#/ajustes/usuarios`, Dueño y Admin): `usuarios` → `cuentas`; el Dueño además marca Administrador (`nombrarAdmin`) y oculta. Detalle (`usuario`, v295) → `cuentaDetalle`; solo el Dueño quita un instrumento (`quitarInstrumento`) o elimina la cuenta (`eliminarCuenta`: respaldo, la persona queda en las bandas sin cuenta; no la propia, ni la del Dueño, ni la de un Admin sin destildarlo antes). La persona tiene que haber iniciado sesión una vez.
 - **Sesiones abiertas** (solo Dueño): `sesionesDuenio` → `sesiones`, `cerrarSesion`; la de este dispositivo marcada.
 - **Instalar la app**: `seccionInstalar`, `activarInstalar`, `comoApp`.
 

@@ -1427,3 +1427,26 @@ input.pin { -webkit-text-security: disc; text-security: disc; }
 .npush span { min-width: 0; }
 .npush .primary { flex: none; margin: 0; padding: 0 var(--pad-btn-c); }
 .row-main .mail { overflow-wrap: anywhere; }
+
+/* v295: Usuarios: la fila entera abre el detalle; las marcas del Dueño van debajo, así el resumen entra en un renglón a 360 px. */
+.usrs { gap: 0; }
+.usrs li { display: block; padding: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; }
+.usrs .ajrow { border-bottom: 0; }
+.usrs .ajrow b, .usrs .ajrow .usin { white-space: normal; overflow-wrap: anywhere; }
+.usrs .usre { color: var(--ink); font-weight: 500; }
+.usrs .ctas2 { flex-direction: row; flex-wrap: wrap; gap: 0 var(--s-4); padding-bottom: var(--s-2); }
+.usrs .ctar input { margin: 0; }
+.usd { display: grid; gap: var(--s-3); margin-top: var(--r-grupo); padding-top: var(--r-grupo); border-top: 1px solid var(--line); }
+.usd:first-child { margin-top: var(--s-4); }
+.usd h3 { margin: 0; font-size: var(--t-seccion); font-weight: var(--w-seccion); line-height: 1.3; }
+.usd .hint { margin: 0; }
+.usd ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+.usd li { display: grid; gap: var(--s-05); overflow-wrap: anywhere; }
+.usd li b { font-weight: var(--w-fila); }
+.usd li span { font-size: var(--t-ayuda); color: var(--mute); }
+.usd summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--mute); font-weight: 600; font-size: var(--t-ayuda); }
+.usd > div:empty { display: none; }
+.usd .askf { margin: 0; }
+.usd #usx { justify-self: start; min-height: 44px; color: var(--danger); }
+.usxn { margin: calc(var(--s-1) - var(--r-grupo)) 0 0; line-height: 1.4; }
+.ichip.solo { padding: 0 var(--s-4); }

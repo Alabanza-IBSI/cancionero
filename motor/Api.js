@@ -261,7 +261,11 @@ function doPost(e) {
       case 'misBorradores': { const t = verificarCuenta_(b.idToken); return misBorradores_(ig, t.email, b.id ? String(b.id) : ''); }
       case 'borrarBorrador': { const t = verificarCuenta_(b.idToken); return conLock_(() => borrarBorrador_(ig, t.email, b.id)); }
       case 'publicarBorrador': { const t = verificarCuenta_(b.idToken), rol = rolDe_(ig, t.email); return conLock_(() => publicarBorrador_(ig, t.email, t.nombre, rol, b)); }
-      case 'cuentas': verificarDuenio_(ig, b.idToken); return conNombres_(ig, cuentas_(ig));
+      // v295: la lista y el detalle, Dueño y Administradores; quitar un instrumento o eliminar la cuenta, solo el Dueño.
+      case 'cuentas': verificarAdmin_(ig, b.idToken); return conNombres_(ig, cuentas_(ig));
+      case 'cuentaDetalle': verificarAdmin_(ig, b.idToken); return detalleCuenta_(ig, b.c);
+      case 'quitarInstrumento': verificarDuenio_(ig, b.idToken); return conLock_(() => quitarInstrumento_(ig, b.c, String(b.instrumento || '')));
+      case 'eliminarCuenta': { const e = verificarDuenio_(ig, b.idToken); return conLock_(() => eliminarCuenta_(ig, e, b.c)); }
       // Perfil (fase 3): nombre para mostrar e instrumentos. Cualquier cuenta, solo el suyo.
       // Fase 5: el token de avisos de este celular (Push.js). quitar: lo saca.
       case 'push': { const t = verificarCuenta_(b.idToken); return conLock_(() => { const x = guardarTokenPush_(ig, t.email, b.token, !!b.quitar); if (x.activo) entregarPendientes_(ig, t.email); return x; }); }

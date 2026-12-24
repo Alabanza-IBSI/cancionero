@@ -430,7 +430,7 @@ const padre = h => {
   if (p[0] === 'cancion') return DESDE_REV && DESDE_REV === p[1] ? '#/ajustes/revisiones' : '#/canciones';                                  // la canción y su vista: mismo nivel
   if (p[0] === 'canciones') return '#/canciones';                                // cargar canción
   // v277: las pantallas de Administración vuelven a Administración; las de Mi perfil, a Mi perfil; los apartados, a Ajustes.
-  if (p[0] === 'ajustes') return p.length === 2 ? (/^(revisiones|usuarios|directores|sesiones|invitaciones)$/.test(p[1]) ? '#/ajustes/admin' : /^(dispositivos|registro|cargadas|borradores)$/.test(p[1]) ? '#/ajustes/perfil' : '#/ajustes') : p[1] === 'registro' ? '#/ajustes/registro' : '#/ajustes/revisiones';
+  if (p[0] === 'ajustes') return p.length === 2 ? (/^(revisiones|usuarios|directores|sesiones|invitaciones)$/.test(p[1]) ? '#/ajustes/admin' : /^(dispositivos|registro|cargadas|borradores)$/.test(p[1]) ? '#/ajustes/perfil' : '#/ajustes') : p[1] === 'registro' ? '#/ajustes/registro' : p[1] === 'usuarios' ? '#/ajustes/usuarios' : '#/ajustes/revisiones';
   if (p[0] === 'reuniones') return '#/reuniones';                                // nueva reunión
   if (p[0] === 'reunion' && p.length === 2 && DESDE_MR === 'r:' + p[1]) return '#/ajustes/registro/reuniones';
   if (p[0] === 'reunion' && p.length === 2) return DESDE_INICIO === p[1] ? INICIO : esPasada(sesBy(p[1])) ? '#/historial' : '#/reuniones';
@@ -445,7 +445,7 @@ const nombreDe = h => {
   if (p[0] === 'canciones') return 'Canciones';
   if (p[0] === 'reuniones') return 'Reuniones';
   if (p[0] === 'historial') return 'Historial';
-  if (p[0] === 'ajustes') return p.length === 1 ? 'Ajustes' : p[1] === 'registro' ? (p[2] ? (p[2] === 'canciones' ? 'Canciones' : 'Reuniones') : 'Mi registro') : AJ_SEC[p[1]] || 'Revisiones';
+  if (p[0] === 'ajustes') return p.length === 1 ? 'Ajustes' : p[1] === 'registro' ? (p[2] ? (p[2] === 'canciones' ? 'Canciones' : 'Reuniones') : 'Mi registro') : p[1] === 'usuarios' ? 'Usuarios' : AJ_SEC[p[1]] || 'Revisiones';
   if (p[0] === 'reunion') { const r = sesBy(p[1]); return p[2] === 'editar' ? ED_SEC[p[3]] || 'Editar reunión' : r ? nombreSes(r) : 'Reunión'; }
   return 'Volver';
 };
@@ -980,7 +980,7 @@ function pantalla() {
     if (p[0] === 'ajustes' && p[1] === 'registro') return miRegistro(p[2]);
     if (p[0] === 'ajustes' && p[1] === 'borradores') return borradoresUI();
     if (p[0] === 'ajustes' && p[1] === 'cargadas') return misCargadas();
-    if (p[0] === 'ajustes' && p[1] === 'usuarios') return usuarios();
+    if (p[0] === 'ajustes' && p[1] === 'usuarios') return p[2] ? usuario(p[2]) : usuarios();
     if (p[0] === 'ajustes' && p[1] === 'directores') return directoresUI();
     if (p[0] === 'ajustes' && p[1] === 'invitaciones') return invitacionesUI();   // v281
     if (p[0] === 'invitacion') return invitacionUI();
@@ -3506,13 +3506,13 @@ function ajustesSec(k) {
     <p class="hint">Convierte los Word de “Letra y Acordes”. Solo procesa los nuevos o modificados; si son muchos puede tardar varios minutos.</p>
     <div id="res" role="status"></div>
     <button type="button" class="rvbtn" id="rvb">Revisiones pendientes${REV_N ? ` <span class="rvn">${REV_N}</span>` : ''}</button>
-    ${ADMIN.rol === 'duenio' ? '<button type="button" class="rvbtn" id="usb">Usuarios</button>' : ''}
+    <button type="button" class="rvbtn" id="usb">Usuarios</button>
     ${ADMIN.rol === 'duenio' && ADMIN.llave ? '<button type="button" class="rvbtn" id="seb">Sesiones</button>' : ''}
     <button type="button" class="rvbtn" id="drb">Directores</button>
     ${ADMIN.rol === 'duenio' ? '<button type="button" class="rvbtn" id="ivb">Invitaciones</button>' : ''}`;
   $('#ivb') && ($('#ivb').onclick = () => go('#/ajustes/invitaciones'));   // v281
   $('#rvb').onclick = () => go('#/ajustes/revisiones');
-  $('#usb') && ($('#usb').onclick = () => go('#/ajustes/usuarios'));
+  $('#usb').onclick = () => go('#/ajustes/usuarios');
   $('#drb').onclick = () => go('#/ajustes/directores');
   $('#seb') && ($('#seb').onclick = () => go('#/ajustes/sesiones'));
   // Importar corre en segundo plano (08-12-2026): se puede seguir usando la app; aviso de progreso arriba y otro al terminar.
@@ -3988,7 +3988,7 @@ function revisiones() {
       ${C.length ? `<ul class="ctas rvl">${C.map(c => `<li data-c="${esc(c.id)}"><div class="ctan">
         <b>${esc(c.titulo)}${c.datos && c.datos.interprete ? ' · ' + esc(c.datos.interprete) : ''}</b>
         <span>${esc(ESTADO_CARGA[c.estado] || c.estado)}${c.motivo && c.estado !== 'publicada' ? ' · ' + esc(c.motivo) : ''}</span>
-        <span>${esc(c.nombre || c.email)}${c.nombre ? ' (' + esc(c.email) + ')' : ''} · ${esc(fechaHora(c.fecha))}</span>
+        <span>${esc(c.nombre || c.email)}${c.nombre && c.email.includes('@') ? ' (' + esc(c.email) + ')' : ''} · ${esc(fechaHora(c.fecha))}</span>
         <details class="rvorig"><summary>Texto como se pegó</summary><pre>${esc(c.original || c.texto || '')}</pre></details>
         <span class="pdb">${c.estado !== 'guardada' ? `<button type="button" data-ver="${esc(c.id)}">Ver canción</button>` : ''}<button type="button" data-cor="${esc(c.id)}">Corregir</button>
           ${c.estado !== 'guardada' ? `<button type="button" class="primary" data-apr="${esc(c.id)}">Aprobar</button>` : ''}<button type="button" class="danger-l" data-rec="${esc(c.id)}">Rechazar</button></span>
@@ -4176,22 +4176,25 @@ function avisosDuenio() {
     .catch(x => { if (!mio && $('#avs')) { $('#avh').parentElement.hidden = $('#avh').hidden = box.hidden = false; box.innerHTML = `<p class="err">${esc(x.message)}</p>`; } });
 }
 
-// ---------- Cuentas (solo Dueño, SPEC §13.5, fase 2) ----------
-// Cada cuenta que inició sesión: nombre, mail, canciones cargadas y la marca de Administrador (el Dueño no se toca).
-/** Pantalla Usuarios (v178, solo Dueño): las cuentas que entraron, con su rol; antes era una lista dentro de Ajustes. */
+// ---------- Cuentas (SPEC §13.5, fase 2) ----------
+// Cada cuenta que inició sesión: nombre, mail, instrumentos y un resumen de lo que tiene asociado; se toca y abre el detalle.
+// v295: la ven el Dueño y los Administradores. Marcar Administrador, ocultar, quitar un instrumento y eliminar: solo el Dueño.
+/** "En 2 bandas · cargó 1 canción": un renglón a 360 px. */
+const resumenCta = c => { const n = c.cargadas || 0, L = [c.bandas ? (c.bandas === 1 ? 'en 1 banda' : `en ${c.bandas} bandas`) : '', n ? (n === 1 ? 'cargó 1 canción' : `cargó ${n} canciones`) : ''].filter(Boolean).join(' · ');
+  return L ? L[0].toUpperCase() + L.slice(1) : 'Sin bandas ni canciones'; };
+const CTAS_K = 'cancionero.cuentas', guardarCtas = L => { try { localStorage.setItem(CTAS_K, JSON.stringify(L)); } catch (e) {} return L; };
+const ctasGuardadas = () => { try { const L = JSON.parse(localStorage.getItem(CTAS_K)); return Array.isArray(L) && L.every(x => x.c) ? L : null; } catch (e) { return null; } };   // las de antes de v295 no traen c
+/** Pantalla Usuarios (v178): las cuentas que entraron, con su rol; antes era una lista dentro de Ajustes. */
 function usuarios() {
   setTabs(null); document.body.dataset.screen = 'usuarios';
-  app.innerHTML = `${back()}<h2 class="title">Usuarios</h2><p class="meta">Quienes entraron con su cuenta. Marcá quién es administrador.</p><div id="ctas"><p class="hint">Cargando…</p></div>`;
-  if (DEMO || !ADMIN || ADMIN.rol !== 'duenio') { $('#ctas').innerHTML = '<p class="hint">Solo el dueño ve los usuarios. Iniciá sesión en Ajustes.</p>'; return; }
-  cuentasDuenio();
-}
-function cuentasDuenio() {
-  const box = $('#ctas'); if (!box) return;
+  app.innerHTML = `${back()}<h2 class="title">Usuarios</h2><p class="meta">Tocá una cuenta para ver el detalle.</p><div id="ctas"><p class="hint">Cargando…</p></div>`;
+  if (DEMO || !esAdmin()) { $('#ctas').innerHTML = '<p class="hint">Solo el dueño y los administradores ven los usuarios. Iniciá sesión en Ajustes.</p>'; return; }
+  const box = $('#ctas'), duenio = ADMIN.rol === 'duenio';
   let pintar = L => {
-    box.innerHTML = `<ul class="ctas">${L.map(c => `<li><div class="ctan"><b>${esc(c.nombre || c.email)}</b>${c.nombre ? `<span>${esc(c.email)}</span>` : ''}
-      <span>${c.cargadas === 1 ? '1 canción cargada' : (c.cargadas || 0) + ' canciones cargadas'}</span></div>
-      <span class="ctas2">${c.rol === 'duenio' ? '<span class="ctar">Dueño</span>' : `<label class="ctar"><input type="checkbox" data-cta="${esc(c.email)}"${c.rol === 'admin' ? ' checked' : ''}> Administrador</label>`}
-      <label class="ctar"><input type="checkbox" data-oc="${esc(c.email)}"${c.oculto ? ' checked' : ''}> Ocultar en bandas</label></span></li>`).join('')}</ul>
+    box.innerHTML = `<ul class="ctas usrs">${L.map(c => `<li><a class="ajrow" href="#/ajustes/usuarios/${esc(c.c)}"><span><b>${esc(c.nombre || c.email)}</b>${c.nombre ? `<small class="usin">${esc(c.email)}</small>` : ''}
+      <small class="usin">${c.instrumentos.length ? esc(c.instrumentos.join(', ')) : 'Sin instrumentos'}</small><small class="usre">${resumenCta(c)}</small></span>${CHEV}</a>
+      ${!duenio ? (c.rol === 'usuario' ? '' : `<span class="ctas2"><span class="ctar">${esc(ROLES[c.rol])}</span></span>`) : `<span class="ctas2">${c.rol === 'duenio' ? '<span class="ctar">Dueño</span>' : `<label class="ctar"><input type="checkbox" data-cta="${esc(c.email)}"${c.rol === 'admin' ? ' checked' : ''}> Administrador</label>`}
+      <label class="ctar"><input type="checkbox" data-oc="${esc(c.email)}"${c.oculto ? ' checked' : ''}> Ocultar en bandas</label></span>`}</li>`).join('')}</ul>
       <p class="err" id="ctae" role="alert"></p>`;
     // v269: ocultar de las bandas nuevas (solo el Dueño; el motor rechaza a cualquier otro). Sigue en las bandas donde ya está.
     $$('[data-oc]').forEach(i => i.onchange = () => { const email = i.dataset.oc, v = i.checked; $('#ctae').textContent = '';
@@ -4207,12 +4210,55 @@ function cuentasDuenio() {
     });
   };
   // Rapidez: se muestra al instante la última lista guardada en el teléfono y se pide la nueva por detrás.
-  const K = 'cancionero.cuentas', guardar = L => { try { localStorage.setItem(K, JSON.stringify(L)); } catch (e) {} return L; };
-  let viejo = null; try { viejo = JSON.parse(localStorage.getItem(K)); } catch (e) {}
-  if (Array.isArray(viejo)) pintar(viejo);
+  const guardar = guardarCtas, viejo = ctasGuardadas();
+  if (viejo) pintar(viejo);
   const pintar0 = pintar; pintar = L => pintar0(guardar(L));
   ds.cuentas(ADMIN.token).then(L => { if ($('#ctas') && JSON.stringify(L) !== JSON.stringify(viejo)) pintar(L); else guardar(L); })
     .catch(x => { if (!viejo) box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
+}
+/** Detalle de una cuenta (v295, motor a=cuentaDetalle): reuniones, canciones y borradores que cargó, canciones que dirigió e
+ *  invitaciones. El Dueño además quita instrumentos y elimina la cuenta (el motor lo vuelve a revisar). */
+function usuario(id) {
+  setTabs(null); document.body.dataset.screen = 'usuario';
+  const g = (ctasGuardadas() || []).find(x => x.c === id);
+  app.innerHTML = `${back()}<h2 class="title" id="ust">${esc(g ? g.nombre || g.email : 'Usuario')}</h2><p class="meta" id="usm">${g ? esc(g.email) + ' · ' + esc(ROLES[g.rol]) : ''}</p><div id="us"><p class="hint">Cargando…</p></div>`;
+  const box = $('#us'); if (DEMO || !esAdmin()) { box.innerHTML = '<p class="hint">Solo el dueño y los administradores ven los usuarios. Iniciá sesión en Ajustes.</p>'; return; }
+  const duenio = ADMIN.rol === 'duenio';
+  const lista = (t, L, fila, nada) => { const li = x => { const [a, b] = fila(x); return `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`; };
+    return `<section class="usd"><h3>${t}${L.length ? ` (${L.length})` : ''}</h3>${!L.length ? `<p class="hint">${nada}</p>` : `<ul>${L.slice(0, 5).map(li).join('')}</ul>`
+      + (L.length > 5 ? `<details><summary>Ver ${L.length === 6 ? 'una más' : `las otras ${L.length - 5}`}</summary><ul>${L.slice(5).map(li).join('')}</ul></details>` : '')}</section>`; };
+  const pintar = d => { if (!box.isConnected) return;
+    const quien = d.nombre || d.email; $('#ust').textContent = quien; $('#usm').textContent = d.email + ' · ' + ROLES[d.rol];
+    const propia = d.email === (ADMIN.email || '').toLowerCase();
+    box.innerHTML = `<section class="usd"><h3>Instrumentos</h3>${d.instrumentos.length ? `<div class="instl">${d.instrumentos.map(i => duenio
+        ? `<span class="ichip">${esc(i)}<button type="button" class="ix" data-qi="${esc(i)}" aria-label="Quitar ${esc(i)} a ${esc(quien)}">×</button></span>` : `<span class="ichip solo">${esc(i)}</span>`).join('')}</div>` : '<p class="hint">Todavía no eligió ninguno.</p>'}<div id="usi"></div></section>
+      ${lista('Reuniones', d.reuniones, r => [nombreSes(r), [nombreSes(r) === fechaLarga(r.fecha) ? '' : fechaLarga(r.fecha), r.dirigio ? 'Dirige' : '', r.toca ? 'En la banda' + (r.toca.length ? ': ' + r.toca.join(', ') : '') : ''].filter(Boolean).join(' · ')], 'No está en ninguna reunión.')}
+      ${lista('Canciones y borradores que cargó', d.cargas, c => [c.titulo || 'Sin título', ({ borrador: 'Borrador', borrada: 'Borrada' }[c.estado] || ESTADO_MIA[c.estado] || c.estado) + ' · ' + fechaHora(c.fecha)], 'No cargó ninguna.')}
+      ${lista('Canciones que dirigió', d.canciones, c => [c.titulo, [c.t, c.f ? 'la última el ' + fmt(c.f) : ''].filter(Boolean).join(' · ')], d.director ? 'Ninguna en el Registro.' : 'La cuenta no está vinculada a ningún director.')}
+      ${lista('Invitaciones que creó', d.invitaciones, i => [i.reunion || 'A la app, sin reunión', ({ activa: 'Activa', anulada: 'Anulada', vencida: 'Vencida' }[i.estado]) + ' · ' + (i.usos === 1 ? 'entró 1 persona' : i.usos ? `entraron ${i.usos} personas` : 'no entró nadie')], 'No creó ninguna.')}
+      ${!duenio || propia || d.rol === 'duenio' ? '' : `<section class="usd">${d.rol === 'admin' ? '<p class="hint">Es Administrador. Para eliminar la cuenta, primero destildá “Administrador” en Usuarios.</p>'
+        : '<button type="button" class="danger-l" id="usx">Eliminar cuenta</button><div id="usq"></div>'}</section>`}`;
+    const enviar = async (a, y, txt, fn) => { const B = a.querySelectorAll('button'), antes = y.textContent; B.forEach(b => b.disabled = true); y.textContent = txt; a.querySelector('.err').textContent = '';
+      try { await fn(); } catch (x) { B.forEach(b => b.disabled = false); y.textContent = antes; a.querySelector('.err').textContent = x.message || 'No se pudo.'; } };
+    $$('[data-qi]').forEach(b => b.onclick = () => { const i = b.dataset.qi, a = $('#usi');
+      a.innerHTML = confirmHTML(`¿Quitar <b>${esc(i)}</b> del perfil de <b>${esc(quien)}</b>? Las bandas ya armadas no cambian.${d.instrumentos.length === 1 ? ' Es el único: la app le va a pedir que elija otro.' : ''}`, 'Sí, quitar', true).replace(/<\/div>$/, '<p class="err" role="alert"></p></div>');
+      abrirAviso(a); a.querySelector('#n').onclick = () => { cerrarAviso(a); b.focus(); }; a.querySelector('#n').focus();
+      a.querySelector('#y').onclick = e => enviar(a, e.target, 'Quitando…', async () => { const n = await ds.quitarInstrumento(ADMIN.token, d.c, i); guardarV(n); pintar(n); toast(`${i} ya no está en su perfil.`); }); });
+    if ($('#usx')) $('#usx').onclick = () => { const a = $('#usq'), b = d.cargas.filter(c => c.estado === 'borrador').length, inv = d.invitaciones.filter(i => i.estado === 'activa').length, n = d.canciones.length;
+      const T = [d.bandas ? `está en ${d.bandas === 1 ? '1 banda' : d.bandas + ' bandas'}` : '', d.cargadas ? `cargó ${d.cargadas === 1 ? '1 canción' : d.cargadas + ' canciones'}` : '', b ? `tiene ${b === 1 ? '1 borrador' : b + ' borradores'}` : '',
+        n ? `dirigió ${n === 1 ? '1 canción' : n + ' canciones'}` : '', inv ? `tiene ${inv === 1 ? '1 invitación activa' : inv + ' invitaciones activas'}` : ''].filter(Boolean);
+      const s = T.length > 1 ? T.slice(0, -1).join(', ') + ' y ' + T[T.length - 1] : T[0] || 'no tiene bandas ni canciones';
+      a.innerHTML = `<div class="askf confirm peligro soyq" role="alertdialog" aria-labelledby="usxt" aria-describedby="usxd usxn"><p class="soyt soyr" id="usxt" tabindex="-1">¿Estás seguro?</p>
+        <p class="soyr" id="usxd">${esc(s[0].toUpperCase() + s.slice(1))}.</p>
+        <p class="usxn" id="usxn">Se elimina la cuenta de <b>${esc(quien)}</b>. En las reuniones queda con su nombre, sin cuenta, y lo que cargó queda. Se borran su perfil, sus avisos y sus invitaciones activas. Si vuelve a entrar, empieza de cero.</p>
+        <div class="cbtn"><button type="button" class="neutro" id="n">Cancelar</button><button type="button" class="danger" id="y">Sí, eliminar</button></div><p class="err" role="alert"></p></div>`;
+      abrirAviso(a); a.querySelector('#usxt').focus(); a.scrollIntoView({ block: 'nearest' });
+      a.querySelector('#n').onclick = () => { cerrarAviso(a); $('#usx').focus(); };
+      a.querySelector('#y').onclick = e => enviar(a, e.target, 'Eliminando…', async () => { guardarCtas(await ds.eliminarCuenta(ADMIN.token, d.c)); localStorage.removeItem(KV);
+        toast('Cuenta eliminada: ' + quien); if (box.isConnected) go('#/ajustes/usuarios', 'back'); traer(true).then(r => aplicar(...r)).catch(() => {}); }); };
+  };
+  const K = 'usuario:' + id, KV = 'cancionero.v:' + K + ':' + ADMIN.email, guardarV = d => { try { localStorage.setItem(KV, JSON.stringify(d)); } catch (e) {} };   // la misma clave que alInstante
+  alInstante(K, () => ds.cuentaDetalle(ADMIN.token, id), pintar, x => { if (box.isConnected) box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
 }
 
 // ---------- Directores (v264, Dueño y Administradores; motor/Directores.js) ----------

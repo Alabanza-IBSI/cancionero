@@ -79,7 +79,10 @@ Todas llevan `iglesia=<id de carpeta raíz>`. "Cualquiera" = sin cuenta ni clave
 | `perfil` | `idToken` | `{ nombre, instrumentos, opciones, google }` | Cuenta |
 | `guardarPerfil` | `idToken`, `nombre`, `instrumentos` | igual que `perfil` | Cuenta (el suyo) |
 | `push` | `idToken`, `token`, `quitar?` | — | Cuenta |
-| `cuentas` | `idToken` | `[{ email, nombre, rol, primera, ultima, cargadas }]` | Dueño |
+| `cuentas` | `idToken` | `[{ c, email, nombre, rol, primera, ultima, cargadas, instrumentos, bandas }]` | Dueño y Admin |
+| `cuentaDetalle` | `idToken, c` | la cuenta más `director, reuniones, cargas, canciones, invitaciones` | Dueño y Admin |
+| `quitarInstrumento` | `idToken, c, instrumento` | el detalle nuevo (las bandas no cambian) | Dueño |
+| `eliminarCuenta` | `idToken, c` | la lista de cuentas; respalda antes en Datos/Respaldos (`motor/Cuentas.js`) | Dueño |
 | `nombrarAdmin` | `idToken`, `email`, `admin` (bool) | cuentas | Dueño (el Dueño no se puede quitar) |
 | `avisos` / `avisosLeidos` | `idToken` | avisos | Dueño |
 | `borrarCancion` | `idToken`, `id` | — | Dueño/Admin, o quien la cargó mientras esté sin revisar |
@@ -112,7 +115,8 @@ Cualquier otro `a` → `Acción desconocida.` (código `accion`).
 | Cambiar dato con valor | | | | ✓ (avisa) | ✓ |
 | Cargar / sugerir / pedir borrar | | | ✓ | ✓ | ✓ |
 | Guardar en el Word, renombrar, borrar canción, revisiones, importar | | | | ✓ | ✓ |
-| Usuarios, avisos, sesiones abiertas | | | | | ✓ |
+| Ver usuarios y su detalle, avisos | | | | ✓ | ✓ |
+| Nombrar admins, quitar instrumento, eliminar cuenta, sesiones abiertas | | | | | ✓ |
 
 ## 5.5 El lock `conLock_` (reentrante)
 

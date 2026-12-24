@@ -49,7 +49,7 @@ let ROL, EMAIL, PERF, PEDIDOS, DIRS, CUENTAS;
 const reiniciar = (rol, email, nombre, google) => { ROL = rol; EMAIL = email; PEDIDOS = [];
   PERF = { nombre, google, opciones: ['Voz', 'Bajo'], instrumentos: ['Voz'], disponible: true, noSoy: [], pidio: [], preguntar: false };
   DIRS = [{ n: 'Benito', reuniones: 3, registro: 2, cuenta: 'Benito López' }, { n: 'Feli', reuniones: 1, registro: 1 }];
-  CUENTAS = [{ email: 'due@x.com', nombre: 'Dueño', rol: 'duenio', cargadas: 0 }, { email: 'flo@x.com', nombre: 'Felicitas', rol: 'usuario', cargadas: 0, oculto: false }]; };
+  CUENTAS = [{ email: 'due@x.com', nombre: 'Dueño', rol: 'duenio', cargadas: 0, c: 'cd', instrumentos: ['Voz'], bandas: 0 }, { email: 'flo@x.com', nombre: 'Felicitas', rol: 'usuario', cargadas: 0, c: 'cf', instrumentos: ['Voz'], bandas: 0, oculto: false }]; };
 reiniciar('usuario', 'x@x.com', 'X', 'X');
 const parecidoA = n => Object.keys(APARECE).filter(k => n.toLowerCase().slice(0, 3) === k.toLowerCase().slice(0, 3) && !PERF.noSoy.includes(k));
 const vista = () => { const v = { ...PERF }; delete v.preguntar; const L = PERF.preguntar ? parecidoA(PERF.nombre) : [];
@@ -204,11 +204,11 @@ try {
   ok(JSON.stringify(pedidos('desvincularDirector').map(p => p.n)) === '["Benito"]', 'desvincular: pedido');
   await captura('soy-directores-375-claro');
 
-  // Un Administrador no ve "Usuarios" ni puede ocultar.
+  // Un Administrador ve "Usuarios" (v295) pero no puede ocultar.
   await abrir('#/ajustes/admin'); await hasta(`!!document.querySelector('#rvb')`, 15000); await pausa(300);
-  ok(await hay('#rvb') && !(await hay('#usb')), 'Admin: sin botón Usuarios');
-  await abrir('#/ajustes/usuarios'); await pausa(800);
-  ok(!(await hay('[data-oc]')) && pedidos('cuentas').length === 0, 'Admin: sin "Ocultar" en Usuarios');
+  ok(await hay('#rvb') && await hay('#usb'), 'Admin: con botón Usuarios');
+  await abrir('#/ajustes/usuarios'); await hasta(`document.querySelectorAll('.usrs li').length === 2`, 15000);
+  ok(!(await hay('[data-oc]')) && !(await hay('[data-cta]')), 'Admin: sin "Ocultar" ni "Administrador" en Usuarios');
 
   // Banda de una reunión que no pasó: quien no está disponible sigue, con aviso; no se puede elegir a nadie fuera.
   await abrir('#/reunion/r1'); await ev(`[...document.querySelectorAll('#app button')].find(b => /^Músico/.test(b.textContent.trim()))?.click(), true`); await hasta(`!!document.querySelector('#ed')`, 15000); await clic('#ed'); await hasta(`!!document.querySelector('[data-re="banda"]')`, 15000); await clic('[data-re="banda"]'); await hasta(`!!document.querySelector('.bndav')`, 15000);

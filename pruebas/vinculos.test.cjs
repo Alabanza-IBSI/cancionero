@@ -59,7 +59,7 @@ vm.runInContext(`
   function cacheGet_() { return null; } function cachePut_() {} function cacheDel_() {}
   function datos_() { return __carpeta; } function respaldar_() {} function respaldoAhora_(ig, m) { __respaldos.push(m); }
   function playlistDeTexto_() { return null; } function cancionero_() { return [{ id: 'a', titulo: 'Rey de reyes' }, { id: 'b', titulo: 'Way Maker' }]; }
-  function iglesia_() { return IG; } function conLock_(f) { return f(); } function cargas_() { return []; }
+  function itemAlDia_(x) { return x; } function iglesia_() { return IG; } function conLock_(f) { return f(); } function cargas_() { return []; }
   function tokenInfo_(t) { const e = __TOK[t]; if (!e) throw apiError_('Token inválido.', 'cuenta'); return { email: e, nombre: __NG[e] }; }
   function anotarCuenta_() {} function avisarRevision_(ig, e, linea) { __avisos.push(linea); } function esLlave_() { return false; }
 `, ctx);

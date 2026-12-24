@@ -9,7 +9,7 @@ const CLAVE_CODES = ['clave', 'bloqueo', 'formato', 'no-existe'];
 // Pedidos POST que no cambian canciones, reuniones, historial ni personas (v188): no cuentan como "escritura", así los
 // datos nuevos que llegan por detrás no se descartan (antes, a=cuenta al abrir con sesión hacía descartarlos siempre).
 const SIN_CAMBIO = new Set(['cuenta', 'miRol', 'perfil', 'guardarPerfil', 'sesiones', 'cerrarSesion', 'entrar', 'salir', 'verificarClave',
-  'revisiones', 'misCargas', 'cuentas', 'nombrarAdmin', 'directores', 'avisos', 'avisosLeidos', 'pedidos', 'misPedidosLink', 'bandaOpciones', 'push', 'pushPrueba', 'avisosPreguntado', 'misNotas', 'pdfImprimir', 'guardarBorrador', 'misBorradores', 'borrarBorrador', 'pedirSoy', 'cuentasVincular', 'ocultarCuenta', 'miRegistro',
+  'revisiones', 'misCargas', 'cuentas', 'cuentaDetalle', 'quitarInstrumento', 'nombrarAdmin', 'directores', 'avisos', 'avisosLeidos', 'pedidos', 'misPedidosLink', 'bandaOpciones', 'push', 'pushPrueba', 'avisosPreguntado', 'misNotas', 'pdfImprimir', 'guardarBorrador', 'misBorradores', 'borrarBorrador', 'pedirSoy', 'cuentasVincular', 'ocultarCuenta', 'miRegistro',
   'crearInvitacion', 'verInvitacion', 'usarInvitacion', 'invitaciones', 'anularInvitacion', 'borrarInvitacion']);   // v281
 const auth = c => c && typeof c === 'object' ? { idToken: c.idToken } : { clave: c };
 
@@ -190,7 +190,11 @@ export class ApiDataSource {
   desvincularDirector(idToken, n) { return this._post('desvincularDirector', { idToken, n }); }
   /** Solo Dueño: ocultar una cuenta de las bandas nuevas. */
   ocultarCuenta(idToken, email, oculto) { return this._post('ocultarCuenta', { idToken, email, oculto: !!oculto }); }
-  /** Solo Dueño: cuentas que iniciaron sesión, con su rol. */
+  // v295: detalle de una cuenta (Dueño y Administradores); quitar un instrumento y eliminar la cuenta, solo el Dueño.
+  cuentaDetalle(idToken, c) { return this._post('cuentaDetalle', { idToken, c }); }
+  quitarInstrumento(idToken, c, instrumento) { return this._post('quitarInstrumento', { idToken, c, instrumento }); }
+  eliminarCuenta(idToken, c) { return this._post('eliminarCuenta', { idToken, c }); }
+  /** Dueño y Administradores: cuentas que iniciaron sesión, con su rol, instrumentos y resumen. */
   cuentas(idToken) { return this._post('cuentas', { idToken }); }
   /** Solo Dueño: avisos (por ejemplo, un Administrador cambió un dato con valor). */
   avisos(idToken) { return this._post('avisos', { idToken }); }
