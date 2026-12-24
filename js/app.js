@@ -3435,7 +3435,7 @@ function completarUI() {
       CTA.perfil = r; guardarCta(); ADMIN.nombre = r.nombre; ADMIN.perfilOk = r.ok !== false; guardarAdmin(); invQuitar();
       const u = r.union, el = (u && u.elegir) || r.elegir;
       if (el) { pintar(r); $('#pfg').hidden = true; $('#cpfin').innerHTML = ''; hojaTocar(el, R2 => {
-        if (!$('#cpfin')) return; $('#cpfin').innerHTML = `<section class="adm"><p class="cpmsg">${esc(R2 ? `Listo, quedaste en la banda de ${nombreSes(R2)}.` : 'Listo, ya sos parte. Qué vas a tocar te lo volvemos a preguntar la próxima vez que abras la app.')}</p><button type="button" class="primary" id="cpseg">Seguir</button></section>`;
+        if (!$('#cpfin')) return; $('#cpfin').innerHTML = `<section class="adm"><p class="cpmsg">${esc(R2 ? `${R2.ya ? 'Ya estás' : 'Listo, quedaste'} en la banda de ${nombreSes(R2)}.` : 'Listo, ya sos parte. Qué vas a tocar te lo volvemos a preguntar la próxima vez que abras la app.')}</p><button type="button" class="primary" id="cpseg">Seguir</button></section>`;
         $('#cpseg').onclick = () => go(R2 ? '#/reunion/' + R2.id : INICIO); $('#cpseg').focus(); }); return; }
       const R = u && u.reunion, msg = R ? `Listo, quedaste en la banda de ${nombreSes(R)}.` : u && u.paso ? 'La reunión ya pasó, pero tu cuenta quedó creada.' : u ? 'Listo, ya sos parte.' : 'Perfil guardado.';
       if (R) traer(true).then(d => aplicar(...d)).catch(() => {});
@@ -3469,7 +3469,8 @@ function hojaTocar(el, fin) {
     try { const r = await ds.elegirBanda(ADMIN.token, el.opciones.filter(o => sel.has(o)));
       if (CTA.perfil) { delete CTA.perfil.elegir; guardarCta(); }
       traer(true).then(d => aplicar(...d)).catch(() => {});
-      if (!fin) toast(`Listo, quedaste en la banda de ${nombreSes(r.reunion)}.`); cerrar(r.reunion); }
+      // v284 ya: el director la sumó mientras tenía la hoja abierta
+      if (!fin) toast(`${r.ya ? 'Ya estás' : 'Listo, quedaste'} en la banda de ${nombreSes(r.reunion)}.`); cerrar({ ...r.reunion, ya: r.ya }); }
     catch (x) { e.target.disabled = false; e.target.textContent = 'Listo'; w.querySelector('#tce').textContent = x.message;
       if (x.code === 'invitacion') { if (CTA.perfil) { delete CTA.perfil.elegir; guardarCta(); } setTimeout(() => cerrar(null), 1500); } } };
   w.querySelector('[data-tc]').focus({ preventScroll: true });

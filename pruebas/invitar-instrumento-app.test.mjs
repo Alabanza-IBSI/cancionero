@@ -11,8 +11,8 @@ import { arrancar, RAIZ } from './app-comun.mjs';
 const base = Object.values(JSON.parse(await readFile(join(RAIZ, 'pruebas/canciones-prueba.json'), 'utf8')));
 const SONGS = base.slice(0, 10).map((s, i) => ({ ...s, id: 'c' + i }));
 const TOK = 'c'.repeat(24);
-let REUS, ROL, ELEGIR = null;
-const reiniciar = () => { REUS = [{ id: 'r1', nombre: 'Domingo', fecha: '2027-12-27', director: 'Ana', canciones: [], banda: [{ n: 'Nico', c: 'cn', i: ['Bajo'] }] }]; ELEGIR = null; };
+let REUS, ROL, ELEGIR = null, YA = false;   // YA: el director la sumó mientras tenía la hoja abierta
+const reiniciar = () => { YA = false; REUS = [{ id: 'r1', nombre: 'Domingo', fecha: '2027-12-27', director: 'Ana', canciones: [], banda: [{ n: 'Nico', c: 'cn', i: ['Bajo'] }] }]; ELEGIR = null; };
 const OPS = ['Voz', 'Piano', 'Bajo'];
 const motor = (a, b) => {
   if (a === 'todo') return { info: { nombre: 'Iglesia' }, canciones: SONGS, historial: [], reuniones: REUS, personas: ['Ana'] };
@@ -22,6 +22,7 @@ const motor = (a, b) => {
     if (b.instrumentos.length > 1) { ELEGIR = { reunion: { id: 'r1', nombre: 'Domingo', fecha: '2027-12-27' }, opciones: b.instrumentos }; return { ...p, elegir: ELEGIR, union: { elegir: ELEGIR } }; }
     return { ...p, union: { reunion: { id: 'r1', nombre: 'Domingo' } } }; }
   if (a === 'cuenta') return { email: 'mia@x.com', rol: ROL, sid: 'n', perfil: { nombre: 'Mia', instrumentos: ['Voz', 'Piano'], opciones: OPS, google: 'Mia', ok: true, ...(ELEGIR ? { elegir: ELEGIR } : {}) }, revisiones: { cargas: [], pedidos: [], sugerencias: [] }, avisos: [], sesiones: [], borradores: [] };
+  if (a === 'elegirBanda' && YA) { ELEGIR = null; return { reunion: { id: 'r1', nombre: 'Domingo' }, ya: 1 }; }
   if (a === 'elegirBanda') { ELEGIR = null; REUS[0].banda.push({ n: 'Mia', c: 'cm', i: b.instrumentos }); return { reunion: { id: 'r1', nombre: 'Domingo' } }; }
   if (a === 'bandaOpciones') return [];
   if (a === 'editarReunion') { if (b.cambios.banda) REUS[0].banda = b.cambios.banda; return REUS[0]; }
@@ -74,6 +75,19 @@ try {
     await hasta(`/quedaste en la banda de Domingo/.test(document.querySelector('#toast').textContent)`).catch(() => fallas.push(`${n}: sin aviso al elegir desde Inicio`));
     ok(JSON.stringify(pidio('elegirBanda').slice(-1)[0]?.b.instrumentos) === '["Voz","Piano"]', `${n}: elegido desde Inicio`);
     await abrir('#/inicio'); await pausa(2500); ok(!(await ev(`!!document.querySelector('.tocl')`)), `${n}: preguntó otra vez después de contestar`);
+    // 3b. El director la suma mientras tiene la hoja abierta: al tocar Listo, "Ya estás en la banda de Domingo." y se cierra.
+    await entrarPorLink(n); await elegirPerfil(['Voz', 'Piano']); await hasta(`!!document.querySelector('.tocl')`);
+    YA = true; await ev(`document.querySelector('[data-tc="Voz"]').click(); document.querySelector('#tcy').click(); true`);
+    await hasta(`/Ya estás en la banda de Domingo\./.test(document.querySelector('#cpfin')?.textContent)`).catch(async () => fallas.push(`${n}: completar sin "Ya estás" (${await ev(`document.querySelector('#cpfin')?.textContent + ' | ' + (document.querySelector('#tce')?.textContent || '')`)})`));
+    await pausa(500); ok(!(await ev(`!!document.querySelector('.tocl')`)), `${n}: la hoja no se cerró (ya en la banda)`);
+    ok(!/ya no sirve/.test(await ev('document.body.textContent')), `${n}: dice "ya no sirve"`);
+    await foto('ya-en-banda-' + n);
+    ELEGIR = { reunion: { id: 'r1', nombre: 'Domingo', fecha: '2027-12-27' }, opciones: ['Voz', 'Piano'] };
+    await abrir('#/inicio'); await hasta(`!!document.querySelector('.tocl')`, 10000);
+    await ev(`document.querySelector('[data-tc="Piano"]').click(); document.querySelector('#tcy').click(); true`);
+    await hasta(`/^Ya estás en la banda de Domingo\.$/.test(document.querySelector('#toast').textContent.trim())`).catch(async () => fallas.push(`${n}: desde Inicio sin "Ya estás" (${await ev(`document.querySelector('#toast').textContent`)})`));
+    await pausa(500); ok(!(await ev(`!!document.querySelector('.tocl')`)), `${n}: desde Inicio la hoja no se cerró`);
+    YA = false;
     // 4. Aviso tocado: el Dueño cae en la banda para editar y cambia el instrumento de Mia.
     await limpio(); ROL = 'duenio'; await sesion('duenio', { perfilOk: true }); await ev(`localStorage.setItem('cancionero:prefs', JSON.stringify({ modos: { r1: 'm' } })); true`);
     await abrir('?r=r1&b=1'); await hasta(`location.hash === '#/reunion/r1/editar' && !!document.querySelector('#bnd .bnd')`, 10000).catch(async () => fallas.push(`${n}: el aviso no abrió la banda (${await ev('location.hash')})`));
@@ -95,5 +109,5 @@ try {
 } catch (e) { fallas.push(String(e.stack || e)); try { fallas.push(await ev('location.href')); } catch {} }
 finally { await A.fin(); }
 if (fallas.length) { console.log('invitar-instrumento-app: FALLA', fallas); process.exit(1); }
-console.log('invitar-instrumento-app: ok (inv fuera de la dirección; 1 instrumento directo; varios pregunta; Ahora no vuelve a preguntar; aviso abre la banda; director cambia el instrumento; 375/412 claro/oscuro)');
+console.log('invitar-instrumento-app: ok (inv fuera de la dirección; 1 instrumento directo; varios pregunta; Ahora no vuelve a preguntar; ya en la banda; aviso abre la banda; director cambia el instrumento; 375/412 claro/oscuro)');
 process.exit(0);

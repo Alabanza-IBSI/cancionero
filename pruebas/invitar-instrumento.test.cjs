@@ -77,6 +77,7 @@ eq('seis: el director lo suma', !pedido('', 'editarReunion', { id: 'r1', clave: 
 limpiarEnvios();
 eq('seis: ya no pregunta (perfil)', pedido('seis@x', 'perfil').elegir, undefined);
 eq('seis: ya no pregunta (cuenta)', pedido('seis@x', 'cuenta').perfil.elegir, undefined);
-eq('seis: contestar igual no lo suma otra vez', [pedido('seis@x', 'elegirBanda', { instrumentos: ['Voz'] }).code, banda().filter(b => b[0] === 'Seis')], ['invitacion', [['Seis', ['Bajo']]]]);
+eq('seis: contestar igual: "ya está" y no lo suma otra vez', [pedido('seis@x', 'elegirBanda', { instrumentos: ['Voz'] }), banda().filter(b => b[0] === 'Seis')], [{ reunion: { id: 'r1', nombre: 'Domingo' }, ya: 1 }, [['Seis', ['Bajo']]]]);
+eq('seis: después, otra vez: ya no sirve', pedido('seis@x', 'elegirBanda', { instrumentos: ['Voz'] }).code, 'invitacion');
 eq('seis: no llega la segunda', envios().length, 0);
 fin('invitar-instrumento');

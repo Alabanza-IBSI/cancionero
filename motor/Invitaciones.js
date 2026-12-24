@@ -94,6 +94,8 @@ function elegirPendiente_(ig, email) {
 function elegirBanda_(ig, email, inst) {
   email = String(email).toLowerCase();
   const e = elegirPendiente_(ig, email);
+  if (!e) { const x = invitaciones_(ig).find(y => y.id === (perfiles_(ig)[email] || {}).invElegir), r = x && reunionInv_(ig, x);   // v284: el director ya lo sumó
+    if (r && enBanda_(ig, r, email)) { cambiarPerfil_(ig, email, y => { delete y.invElegir; }); return { reunion: { id: r.id, nombre: r.nombre }, ya: 1 }; } }
   if (!e) { cambiarPerfil_(ig, email, y => { delete y.invElegir; }); throw apiError_('Esta invitación ya no sirve.', 'invitacion'); }
   const L = Array.isArray(inst) ? e.opciones.filter(x => inst.map(String).includes(x)) : [];
   if (!L.length) throw apiError_('Elegí al menos uno.', 'formato');
