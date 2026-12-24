@@ -10,6 +10,7 @@ import { spawn } from 'node:child_process';
 import { join, extname, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { leerSitio } from './fuentes.mjs';
 import { defArr } from '../js/songs.js';
 import assert from 'node:assert/strict';
 
@@ -17,7 +18,7 @@ const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
 const srv = createServer(async (q, r) => {
   const p = join(RAIZ, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
-  try { const b = await readFile(p); r.writeHead(200, { 'content-type': TIPOS[extname(p)] || 'application/octet-stream' }); r.end(b); }
+  try { const b = await leerSitio(p); r.writeHead(200, { 'content-type': TIPOS[extname(p)] || 'application/octet-stream' }); r.end(b); }
   catch { r.writeHead(404); r.end(); }
 }).listen(0);
 const PUERTO = srv.address().port;
@@ -88,7 +89,8 @@ ws.addEventListener('message', async e => { const m = JSON.parse(e.data); if (m.
     body: Buffer.from(JSON.stringify(r)).toString('base64') }, S); });
 
 const URL0 = `http://localhost:${PUERTO}/`;
-const abrir = async h => { await ev(`history.replaceState(null, '', location.pathname + ${JSON.stringify(h)}); true`); await cdp('Page.reload', {}, S); await pausa(300); await hasta(`!!document.querySelector('#app') && !document.querySelector('.esq')`, 15000); await pausa(500); };
+// Se espera a que la app haya arrancado antes de cambiarle la ruta: si no, se abre en Inicio y lo que se busca no llega nunca.
+const abrir = async h => { await hasta("!!sessionStorage.getItem('cancionero:ruta')", 20000); await ev(`history.replaceState(null, '', location.pathname + ${JSON.stringify(h)}); true`); await cdp('Page.reload', {}, S); await pausa(300); await hasta(`!!document.querySelector('#app') && !document.querySelector('.esq')`, 15000); await pausa(500); };
 const sesion = (rol, email, nombre) => ev(`localStorage.clear(); localStorage.setItem('cancionero.admin', JSON.stringify({ token: 's1.x', llave: true, sid: 'a', email: '${email}', nombre: '${nombre}', rol: '${rol}', exp: 9999999999 })); true`);
 const clic = sel => ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) throw new Error('no está: ' + ${JSON.stringify(sel)}); e.click(); return true; })()`);
 const texto = sel => ev(`((document.querySelector(${JSON.stringify(sel)}) || {}).textContent || '').replace(/\\s+/g, ' ').trim()`);
@@ -96,6 +98,7 @@ const hay = sel => ev(`!!document.querySelector(${JSON.stringify(sel)})`);
 const escribir = sel => v => ev(`(() => { const i = document.querySelector(${JSON.stringify(sel)}); i.value = ${JSON.stringify(v)}; i.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
 const fallas = [], ok = (c, m) => { if (!c) fallas.push(m); };
 const pedidos = a => PEDIDOS.filter(p => p.a === a);
+const llegue = async (a, cond = () => true, ms = 8000) => { for (const t0 = Date.now(); Date.now() - t0 < ms && !pedidos(a).some(cond);) await pausa(50); };   // el pedido, no un tiempo fijo
 const CAPT = process.env.CAPTURAS || '';
 const captura = async nombre => { if (!CAPT) return; const c = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true }, S); await writeFile(join(CAPT, nombre + '.png'), Buffer.from(c.result.data, 'base64')); };
 // Contraste del rojo contra el fondo de la tarjeta (WCAG): texto chico, al menos 4,5.
@@ -157,6 +160,7 @@ try {
   await hasta(`!document.querySelector('#pfsoy .soyq')`);
   ok(JSON.stringify(pedidos('contestarParecido').map(p => [p.n, p.si])) === '[["Feli",false]]', 'No confirmado: pedido ' + JSON.stringify(pedidos('contestarParecido')));
   await abrir('#/ajustes/perfil'); await hasta(`!!document.querySelector('#pfn')`, 15000); await pausa(800);
+  await hasta(`!!document.querySelector('.soyc')`);
   ok(!(await hay('#pfsoy .soyq')), 'después del No: no vuelve a preguntar');
   ok(/^Dijiste que no eras Feli\. ¿Era un error\? Soy Feli$/.test(await texto('.soyc')), 'línea en Mi perfil: ' + await texto('.soyc'));
   await captura('soy-linea-375-claro');
@@ -165,7 +169,7 @@ try {
 
   // Disponible para bandas: se guarda al tocar.
   await abrir('#/ajustes/avisos'); await hasta(`!!document.querySelector('#pfd')`, 15000);   // v277: en Avisos y disponibilidad
-  await clic('#pfd'); await pausa(600);
+  await clic('#pfd'); await llegue('guardarPerfil', p => p.disponible === false);
   ok(pedidos('guardarPerfil').some(p => p.disponible === false), 'disponible apagado: pedido');
 
   // Usuario sin la línea: Magdalena no dijo "No".
@@ -184,30 +188,30 @@ try {
   ok(/Felicitas dice que es Feli/.test(await texto('#rvs')), 'Revisiones: pedido de vincular');
   ok(await ev(`[...document.querySelectorAll('h3.ctah')].find(h => /Pedidos de borrar/.test(h.textContent)).textContent.includes('(1)')`), 'el pedido de vincular no va a "Pedidos de borrar"');
   await captura('soy-revisiones-375-claro');
-  await clic("[data-sa]"); await pausa(600);
+  await clic("[data-sa]"); await llegue('resolverPedidoSoy');
   ok(JSON.stringify(pedidos('resolverPedidoSoy').map(p => [p.pid, p.acepta])) === '[["v1",true]]', 'aprobar: ' + JSON.stringify(pedidos('resolverPedidoSoy')));
 
   await abrir('#/ajustes/directores'); await hasta(`document.querySelectorAll('.dirs li').length === 2`, 15000);
   // v271: "· vinculado" en el renglón (la cuenta, en el title y en el menú ⋯); las acciones, en el menú.
   ok(/· vinculado$/.test(await texto('.dirs li span')) && await ev(`document.querySelector('.dirs li span').title`) === 'Cuenta: Benito López', 'Directores: muestra la cuenta');
-  await ev(`[...document.querySelectorAll('.dirs li')][1].querySelector('[data-mas]').click(), true`); await pausa(150); await clic('.pop.menu [data-a="vin"]'); await hasta(`!!document.querySelector('#dvc')`);
-  await ev(`(() => { const s = document.querySelector('#dvc'); s.value = 'cf'; return true; })()`); await ev(`document.querySelector('#dvf').requestSubmit(), true`); await pausa(200);
+  await ev(`[...document.querySelectorAll('.dirs li')][1].querySelector('[data-mas]').click(), true`); await pausa(150); await clic('.pop.menu [data-a="vin"]'); await hasta(`!!document.querySelector('#dvc option[value="cf"]')`);   // el selector aparece antes que las cuentas
+  await ev(`(() => { const s = document.querySelector('#dvc'); s.value = 'cf'; return true; })()`); await ev(`document.querySelector('#dvf').requestSubmit(), true`); await hasta(`!!document.querySelector('[data-ask] #y')`);
   ok(/¿Vincular a Feli con la cuenta de Felicitas\? El nombre pasa a ser Felicitas\./.test(await texto('[data-ask] .cq')), 'confirmación de vincular: ' + await texto('[data-ask] .cq'));
   await clic('[data-ask] #y'); await hasta(`[...document.querySelectorAll('.dirs li span')].some(s => s.title === 'Cuenta: Felicitas')`);
   ok(JSON.stringify(pedidos('vincularDirector').map(p => [p.n, p.c])) === '[["Feli","cf"]]', 'vincular: pedido');
   await ev(`document.querySelector('.dirs li [data-mas]').click(), true`); await pausa(150);
-  ok(await texto('.pop.menu [data-a="dsv"]') === 'Desvincular de Benito López', 'menú: desvincular con la cuenta'); await clic('.pop.menu [data-a="dsv"]'); await pausa(200); await clic('[data-ask] #y'); await pausa(500);
+  ok(await texto('.pop.menu [data-a="dsv"]') === 'Desvincular de Benito López', 'menú: desvincular con la cuenta'); await clic('.pop.menu [data-a="dsv"]'); await hasta(`!!document.querySelector('[data-ask] #y')`); await clic('[data-ask] #y'); await llegue('desvincularDirector');
   ok(JSON.stringify(pedidos('desvincularDirector').map(p => p.n)) === '["Benito"]', 'desvincular: pedido');
   await captura('soy-directores-375-claro');
 
   // Un Administrador no ve "Usuarios" ni puede ocultar.
-  await abrir('#/ajustes/admin'); await pausa(800);
+  await abrir('#/ajustes/admin'); await hasta(`!!document.querySelector('#rvb')`, 15000); await pausa(300);
   ok(await hay('#rvb') && !(await hay('#usb')), 'Admin: sin botón Usuarios');
   await abrir('#/ajustes/usuarios'); await pausa(800);
   ok(!(await hay('[data-oc]')) && pedidos('cuentas').length === 0, 'Admin: sin "Ocultar" en Usuarios');
 
   // Banda de una reunión que no pasó: quien no está disponible sigue, con aviso; no se puede elegir a nadie fuera.
-  await abrir('#/reunion/r1'); await ev(`[...document.querySelectorAll('#app button')].find(b => /^Músico/.test(b.textContent.trim()))?.click(), true`); await hasta(`!!document.querySelector('#ed')`, 15000); await clic('#ed'); await hasta(`!!document.querySelector('.bndav')`, 15000);
+  await abrir('#/reunion/r1'); await ev(`[...document.querySelectorAll('#app button')].find(b => /^Músico/.test(b.textContent.trim()))?.click(), true`); await hasta(`!!document.querySelector('#ed')`, 15000); await clic('#ed'); await hasta(`!!document.querySelector('[data-re="banda"]')`, 15000); await clic('[data-re="banda"]'); await hasta(`!!document.querySelector('.bndav')`, 15000);
   ok(await texto('.bndav') === 'Magdalena ya no está disponible para bandas.', 'aviso en la banda: ' + await texto('.bndav'));
   await clic('#bad'); await hasta(`!!document.querySelector('#bpq')`); await pausa(300);
   const elegibles = await ev(`[...document.querySelectorAll('#bps [data-pc] b')].map(b => b.textContent)`);
@@ -218,7 +222,7 @@ try {
   // ---- Dueño: ocultar en Usuarios ----
   reiniciar('duenio', 'due@x.com', 'Dueño', 'Dueño');
   await sesion('duenio', 'due@x.com', 'Dueño'); await abrir('#/ajustes/usuarios'); await hasta(`!!document.querySelector('[data-oc="flo@x.com"]')`, 15000);
-  await clic('[data-oc="flo@x.com"]'); await pausa(500);
+  await clic('[data-oc="flo@x.com"]'); await llegue('ocultarCuenta');
   ok(JSON.stringify(pedidos('ocultarCuenta').map(p => [p.email, p.oculto])) === '[["flo@x.com",true]]', 'Dueño oculta: pedido');
   for (const [w, osc] of [[375, false], [412, true]]) { await medidas(w, osc); await captura(`soy-usuarios-${w}-${osc ? 'oscuro' : 'claro'}`);
     ok(await ev(`document.documentElement.scrollWidth <= innerWidth`), `Usuarios ${w}: se ensancha`); }

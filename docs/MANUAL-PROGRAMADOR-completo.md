@@ -574,24 +574,6 @@ El motor (`motor/*.js`) es un solo proyecto de Apps Script: todos los archivos c
 | Archivo | Qué hace / de qué depende |
 |---|---|
 | `referencia/archivo/convert.py` | Conversor original en Python; `motor/Convertir.js` es su port. Ya no se usa. |
-| `referencia/archivo/propuestas/1-zafiro-afinado-cancion-claro.png` | Captura de la propuesta 1 (zafiro-afinado), pantalla cancion, claro. |
-| `referencia/archivo/propuestas/1-zafiro-afinado-cancion-oscuro.png` | Captura de la propuesta 1 (zafiro-afinado), pantalla cancion, oscuro. |
-| `referencia/archivo/propuestas/1-zafiro-afinado-lista-claro.png` | Captura de la propuesta 1 (zafiro-afinado), pantalla lista, claro. |
-| `referencia/archivo/propuestas/1-zafiro-afinado-lista-oscuro.png` | Captura de la propuesta 1 (zafiro-afinado), pantalla lista, oscuro. |
-| `referencia/archivo/propuestas/1-zafiro-afinado-reunion-claro.png` | Captura de la propuesta 1 (zafiro-afinado), pantalla reunion, claro. |
-| `referencia/archivo/propuestas/1-zafiro-afinado-reunion-oscuro.png` | Captura de la propuesta 1 (zafiro-afinado), pantalla reunion, oscuro. |
-| `referencia/archivo/propuestas/2-escenario-cancion-claro.png` | Captura de la propuesta 2 (escenario), pantalla cancion, claro. |
-| `referencia/archivo/propuestas/2-escenario-cancion-oscuro.png` | Captura de la propuesta 2 (escenario), pantalla cancion, oscuro. |
-| `referencia/archivo/propuestas/2-escenario-lista-claro.png` | Captura de la propuesta 2 (escenario), pantalla lista, claro. |
-| `referencia/archivo/propuestas/2-escenario-lista-oscuro.png` | Captura de la propuesta 2 (escenario), pantalla lista, oscuro. |
-| `referencia/archivo/propuestas/2-escenario-reunion-claro.png` | Captura de la propuesta 2 (escenario), pantalla reunion, claro. |
-| `referencia/archivo/propuestas/2-escenario-reunion-oscuro.png` | Captura de la propuesta 2 (escenario), pantalla reunion, oscuro. |
-| `referencia/archivo/propuestas/3-cuaderno-cancion-claro.png` | Captura de la propuesta 3 (cuaderno), pantalla cancion, claro. |
-| `referencia/archivo/propuestas/3-cuaderno-cancion-oscuro.png` | Captura de la propuesta 3 (cuaderno), pantalla cancion, oscuro. |
-| `referencia/archivo/propuestas/3-cuaderno-lista-claro.png` | Captura de la propuesta 3 (cuaderno), pantalla lista, claro. |
-| `referencia/archivo/propuestas/3-cuaderno-lista-oscuro.png` | Captura de la propuesta 3 (cuaderno), pantalla lista, oscuro. |
-| `referencia/archivo/propuestas/3-cuaderno-reunion-claro.png` | Captura de la propuesta 3 (cuaderno), pantalla reunion, claro. |
-| `referencia/archivo/propuestas/3-cuaderno-reunion-oscuro.png` | Captura de la propuesta 3 (cuaderno), pantalla reunion, oscuro. |
 | `referencia/archivo/propuestas/README.md` | Explica las tres direcciones visuales propuestas (28-11-2026). |
 | `referencia/archivo/propuestas/maqueta.html` | Maqueta estática de las propuestas visuales (`?d=1\|2\|3&p=lista\|cancion\|reunion`). |
 | `referencia/archivo/prototipo.html` | Prototipo inicial de la app (referencia visual y funcional de SPEC). Ya no se usa. |
@@ -601,51 +583,27 @@ El motor (`motor/*.js`) es un solo proyecto de Apps Script: todos los archivos c
 
 | Archivo | Qué hace / de qué depende |
 |---|---|
-| `referencia/capturas/01-canciones.png` | Captura de pantalla de referencia: 01-canciones. |
-| `referencia/capturas/02-cancion-elegir-modo.png` | Captura de pantalla de referencia: 02-cancion-elegir-modo. |
 | `referencia/capturas/03-cancion-musico.png` | Captura de pantalla de referencia: 03-cancion-musico. |
 | `referencia/capturas/04-cancion-cantante.png` | Captura de pantalla de referencia: 04-cancion-cantante. |
-| `referencia/capturas/05-reuniones.png` | Captura de pantalla de referencia: 05-reuniones. |
-| `referencia/capturas/06-reunion.png` | Captura de pantalla de referencia: 06-reunion. |
-| `referencia/capturas/07-editar-reunion.png` | Captura de pantalla de referencia: 07-editar-reunion. |
 | `referencia/capturas/08-editor-partes.png` | Captura de pantalla de referencia: 08-editor-partes. |
 | `referencia/capturas/09-hoja-tono.png` | Captura de pantalla de referencia: 09-hoja-tono. |
 | `referencia/capturas/10-ajustes.png` | Captura de pantalla de referencia: 10-ajustes. |
-| `referencia/capturas/11-reunion-cancion-musico.png` | Captura de pantalla de referencia: 11-reunion-cancion-musico. |
-| `referencia/capturas/12-confirmacion-borrar.png` | Captura de pantalla de referencia: 12-confirmacion-borrar. |
-| `referencia/capturas/13-canciones-oscuro.png` | Captura de pantalla de referencia: 13-canciones-oscuro. |
 | `referencia/capturas/14-cancion-musico-oscuro.png` | Captura de pantalla de referencia: 14-cancion-musico-oscuro. |
 | `referencia/capturas/que-version/claro-01-oh-tu-fidelidad.png` | Captura de la vieja hoja "¿Qué versión?" (reemplazada en v75): claro-01-oh-tu-fidelidad. |
 | `referencia/capturas/que-version/claro-02-elegida.png` | Captura de la vieja hoja "¿Qué versión?" (reemplazada en v75): claro-02-elegida. |
 | `referencia/capturas/que-version/claro-03-digno.png` | Captura de la vieja hoja "¿Qué versión?" (reemplazada en v75): claro-03-digno. |
 | `referencia/capturas/que-version/oscuro-01-oh-tu-fidelidad.png` | Captura de la vieja hoja "¿Qué versión?" (reemplazada en v75): oscuro-01-oh-tu-fidelidad. |
 | `referencia/capturas/que-version/oscuro-03-digno.png` | Captura de la vieja hoja "¿Qué versión?" (reemplazada en v75): oscuro-03-digno. |
-| `referencia/capturas/tokens/antes/claro-01-canciones.png` | Captura antes de pasar el diseño a tokens (v81): canciones, claro. |
 | `referencia/capturas/tokens/antes/claro-02-ajustes.png` | Captura antes de pasar el diseño a tokens (v81): ajustes, claro. |
-| `referencia/capturas/tokens/antes/claro-03-reunion.png` | Captura antes de pasar el diseño a tokens (v81): reunion, claro. |
-| `referencia/capturas/tokens/antes/claro-04-confirmacion.png` | Captura antes de pasar el diseño a tokens (v81): confirmacion, claro. |
-| `referencia/capturas/tokens/antes/claro-05-cancion-musico.png` | Captura antes de pasar el diseño a tokens (v81): cancion-musico, claro. |
 | `referencia/capturas/tokens/antes/claro-06-hoja-tono.png` | Captura antes de pasar el diseño a tokens (v81): hoja-tono, claro. |
 | `referencia/capturas/tokens/antes/claro-07-chip-sube.png` | Captura antes de pasar el diseño a tokens (v81): chip-sube, claro. |
-| `referencia/capturas/tokens/antes/oscuro-01-canciones.png` | Captura antes de pasar el diseño a tokens (v81): canciones, oscuro. |
 | `referencia/capturas/tokens/antes/oscuro-02-ajustes.png` | Captura antes de pasar el diseño a tokens (v81): ajustes, oscuro. |
-| `referencia/capturas/tokens/antes/oscuro-03-reunion.png` | Captura antes de pasar el diseño a tokens (v81): reunion, oscuro. |
-| `referencia/capturas/tokens/antes/oscuro-04-confirmacion.png` | Captura antes de pasar el diseño a tokens (v81): confirmacion, oscuro. |
-| `referencia/capturas/tokens/antes/oscuro-05-cancion-musico.png` | Captura antes de pasar el diseño a tokens (v81): cancion-musico, oscuro. |
 | `referencia/capturas/tokens/antes/oscuro-06-hoja-tono.png` | Captura antes de pasar el diseño a tokens (v81): hoja-tono, oscuro. |
 | `referencia/capturas/tokens/antes/oscuro-07-chip-sube.png` | Captura antes de pasar el diseño a tokens (v81): chip-sube, oscuro. |
-| `referencia/capturas/tokens/despues/claro-01-canciones.png` | Captura despues de pasar el diseño a tokens (v81): canciones, claro. |
 | `referencia/capturas/tokens/despues/claro-02-ajustes.png` | Captura despues de pasar el diseño a tokens (v81): ajustes, claro. |
-| `referencia/capturas/tokens/despues/claro-03-reunion.png` | Captura despues de pasar el diseño a tokens (v81): reunion, claro. |
-| `referencia/capturas/tokens/despues/claro-04-confirmacion.png` | Captura despues de pasar el diseño a tokens (v81): confirmacion, claro. |
-| `referencia/capturas/tokens/despues/claro-05-cancion-musico.png` | Captura despues de pasar el diseño a tokens (v81): cancion-musico, claro. |
 | `referencia/capturas/tokens/despues/claro-06-hoja-tono.png` | Captura despues de pasar el diseño a tokens (v81): hoja-tono, claro. |
 | `referencia/capturas/tokens/despues/claro-07-chip-sube.png` | Captura despues de pasar el diseño a tokens (v81): chip-sube, claro. |
-| `referencia/capturas/tokens/despues/oscuro-01-canciones.png` | Captura despues de pasar el diseño a tokens (v81): canciones, oscuro. |
 | `referencia/capturas/tokens/despues/oscuro-02-ajustes.png` | Captura despues de pasar el diseño a tokens (v81): ajustes, oscuro. |
-| `referencia/capturas/tokens/despues/oscuro-03-reunion.png` | Captura despues de pasar el diseño a tokens (v81): reunion, oscuro. |
-| `referencia/capturas/tokens/despues/oscuro-04-confirmacion.png` | Captura despues de pasar el diseño a tokens (v81): confirmacion, oscuro. |
-| `referencia/capturas/tokens/despues/oscuro-05-cancion-musico.png` | Captura despues de pasar el diseño a tokens (v81): cancion-musico, oscuro. |
 | `referencia/capturas/tokens/despues/oscuro-06-hoja-tono.png` | Captura despues de pasar el diseño a tokens (v81): hoja-tono, oscuro. |
 | `referencia/capturas/tokens/despues/oscuro-07-chip-sube.png` | Captura despues de pasar el diseño a tokens (v81): chip-sube, oscuro. |
 
@@ -712,7 +670,9 @@ La navegación es por **hash** (`#/…`), en `pantalla()` y `padre()` (`js/app.j
 | `#/historial` | Reuniones pasadas | `historial()` | 2 |
 | `#/reunion/<id>` | Reunión | `openSes()` | 2 |
 | `#/reunion/<id>/<n>` | Canción n de la reunión | `openSesSong()` | 3 |
-| `#/reunion/<id>/editar[/<n>]` | Editar reunión / partes de un ítem | `editSes()`, `parts()` | 3–4 |
+| `#/reunion/<id>/editar` | Editar reunión: índice (v294) | `editSes()` | 3 |
+| `#/reunion/<id>/editar/datos`, `/canciones`, `/banda`, `/playlist` | Sus apartados | `edDatos()`, `edCanciones()`, `edBanda()`, `edPlaylist()` | 4 |
+| `#/reunion/<id>/editar/canciones/<n>` | Partes de un ítem | `parts()` | 5 |
 | `#/ajustes` | Ajustes | `settings()` | 1 |
 | `#/ajustes/revisiones[/corregir]` | Revisiones pendientes | `revisiones()`, `cargar()` | 2–3 |
 | `#/ajustes/usuarios` | Usuarios (solo Dueño) | `usuarios()` | 2 |
@@ -1364,7 +1324,8 @@ Pantalla `#/canciones/cargar`, función `cargar()` (sección "Cargar canción: a
 
 Pantallas `sesList`, `newSes`, `openSes`, `openSesSong`, `editSes`, `parts`, `historial`. Crear con nombre, fecha, director y clave (`createReunion` → `crearReunion`; el botón se desactiva mientras crea para no duplicar, v90).
 
-- **Orden y partes**: `editSes` y `parts` (arrastrar con `arrastrar`/`deslizar`, ▲▼, ✕, duplicar ⧉). Guardado en orden con `colaGuardar`.
+- **Editar en apartados** (v294): `editSes` es el índice (como Ajustes: Datos, Canciones, Banda, Playlist, con `resumenEd` por fila) y `editarSec` abre cada uno. Datos (`edDatos`) se guarda con Guardar y, si se vuelve sin guardar, lo escrito queda en `DATOS_BORR`; lo demás se guarda solo.
+- **Orden y partes**: `edCanciones` y `parts` (arrastrar con `arrastrar`/`deslizar`, ▲▼, ✕, duplicar ⧉). Guardado en orden con `colaGuardar`.
 - **Tonos**: tono de inicio por ítem; Modulante y tono por parte (`tonosDelItem`). En la reunión, el recuadro "X · Reunión" / "Y · ↺ Volver a X".
 - **Tono sugerido por persona** (v124-v125): al agregar una canción, el tono de la última vez que quien dirige la hizo ("Última vez en G (23-08-2026)"): `tonoPersona`, `txtPersona`, `historyOf`.
 - **Como la última vez** y **Variantes**: `hojaComoUltima`, `ultimaVezItem`, `ultimaVezParte`, `hojaVariante` (`elegirVariante_`).
@@ -1373,10 +1334,10 @@ Pantallas `sesList`, `newSes`, `openSes`, `openSesSong`, `editSes`, `parts`, `hi
 - **Notas públicas** (renglones 📝 entre canciones, `{ pid, nota }`): se agregan, mueven y quitan en Editar; ojito 👁 para ocultarlas (`P.verNotas`); `notaPlegada`, `tituloNota`, `esNota`. No se imprimen (v190).
 - **Notas "Solo para mí"** (v209, motor @104): `{ pid, nota, priv: true, de: email }`. Hace falta haber entrado con la cuenta (con la clave sola no se puede elegir). Solo su autor la ve, en cualquier dispositivo: la app las pide con `a=misNotas` (`pedirNotas`, `ponerNotasMias`, `privDe`) y las muestra con candado (`CANDADO`). La lista pública y la caché no las llevan (`conPrivadas_`); al guardar, una privada ajena no cambia ni se pierde (`notasPrivadas_`). No avisan ni se imprimen. Test: `pruebas/notas.test.cjs`.
 - **Banda** (v182, v207): `bandaEd`, `bandaVista`, `persistBanda`, `BANDA_OPC` → `bandaOpciones` y `limpiarBanda_` (`Banda.js`). Cuentas con id opaco (sin emails) o nombres sueltos; instrumentos del perfil para elegir (ninguno marcado; con uno solo, directo).
-- **Playlist** (v189): campo en Editar (YouTube video o playlist; Spotify canción, álbum o playlist) y botón "▶ Playlist": `playlistEd`, `botonPlaylist`, `linksPlaylist` → `limpiarPlaylist_`.
+- **Playlist** (v189): apartado de Editar (YouTube video o playlist; Spotify canción, álbum o playlist) y botón "▶ Playlist": `playlistEd`, `botonPlaylist`, `linksPlaylist` → `limpiarPlaylist_`.
 - **"orden modificado"** (v206): cada canción guarda `ordenPropio` cuando se cambia la estructura a propósito en "Orden de las partes"; "Volver al orden original" lo quita. Sin `ordenPropio`, la reunión sigue al Word de hoy (`arrAlDia_` en `Tonos.js`; `ordenCambiado`, `mismaEstructura` en `songs.js`).
 - **Canción borrada o rechazada** en una reunión: se quita y aparece un aviso cerrable (`avisoFaltan`, `cancionero.faltanX`).
-- **Admin sobre reuniones**: editar sin clave; hoja con "Clave nueva", reasignar director e historial del admin (`adminReunion`).
+- **Admin sobre reuniones**: editar sin clave; en Editar → Datos, "Clave nueva", reasignar director e historial del admin (`adminReunion`).
 - **Borrar**: con la clave o (sin clave) solo el Dueño.
 - **Registro**: al pasar la fecha (disparador diario o primera lectura).
 

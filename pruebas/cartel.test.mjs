@@ -3,18 +3,19 @@
 // elementFromPoint que en el centro del cartel esté el cartel. Sin dependencias: CDP por WebSocket (Node 22+).
 // Correr: node pruebas/cartel.test.mjs   (CHROME=ruta si Chrome no está en el lugar de siempre)
 import { createServer } from 'node:http';
-import { readFile, mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { join, extname, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { leerSitio } from './fuentes.mjs';
 import assert from 'node:assert/strict';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
 const srv = createServer(async (q, r) => {
   const p = join(RAIZ, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
-  try { const b = await readFile(p); r.writeHead(200, { 'content-type': TIPOS[extname(p)] || 'application/octet-stream' }); r.end(b); }
+  try { const b = await leerSitio(p); r.writeHead(200, { 'content-type': TIPOS[extname(p)] || 'application/octet-stream' }); r.end(b); }
   catch { r.writeHead(404); r.end(); }
 }).listen(0);
 const PUERTO = srv.address().port;

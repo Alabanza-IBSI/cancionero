@@ -412,24 +412,6 @@ El motor (`motor/*.js`) es un solo proyecto de Apps Script: todos los archivos c
 | Archivo | Qué hace / de qué depende |
 |---|---|
 | `referencia/archivo/convert.py` | Conversor original en Python; `motor/Convertir.js` es su port. Ya no se usa. |
-| `referencia/archivo/propuestas/1-zafiro-afinado-cancion-claro.png` | Captura de la propuesta 1 (zafiro-afinado), pantalla cancion, claro. |
-| `referencia/archivo/propuestas/1-zafiro-afinado-cancion-oscuro.png` | Captura de la propuesta 1 (zafiro-afinado), pantalla cancion, oscuro. |
-| `referencia/archivo/propuestas/1-zafiro-afinado-lista-claro.png` | Captura de la propuesta 1 (zafiro-afinado), pantalla lista, claro. |
-| `referencia/archivo/propuestas/1-zafiro-afinado-lista-oscuro.png` | Captura de la propuesta 1 (zafiro-afinado), pantalla lista, oscuro. |
-| `referencia/archivo/propuestas/1-zafiro-afinado-reunion-claro.png` | Captura de la propuesta 1 (zafiro-afinado), pantalla reunion, claro. |
-| `referencia/archivo/propuestas/1-zafiro-afinado-reunion-oscuro.png` | Captura de la propuesta 1 (zafiro-afinado), pantalla reunion, oscuro. |
-| `referencia/archivo/propuestas/2-escenario-cancion-claro.png` | Captura de la propuesta 2 (escenario), pantalla cancion, claro. |
-| `referencia/archivo/propuestas/2-escenario-cancion-oscuro.png` | Captura de la propuesta 2 (escenario), pantalla cancion, oscuro. |
-| `referencia/archivo/propuestas/2-escenario-lista-claro.png` | Captura de la propuesta 2 (escenario), pantalla lista, claro. |
-| `referencia/archivo/propuestas/2-escenario-lista-oscuro.png` | Captura de la propuesta 2 (escenario), pantalla lista, oscuro. |
-| `referencia/archivo/propuestas/2-escenario-reunion-claro.png` | Captura de la propuesta 2 (escenario), pantalla reunion, claro. |
-| `referencia/archivo/propuestas/2-escenario-reunion-oscuro.png` | Captura de la propuesta 2 (escenario), pantalla reunion, oscuro. |
-| `referencia/archivo/propuestas/3-cuaderno-cancion-claro.png` | Captura de la propuesta 3 (cuaderno), pantalla cancion, claro. |
-| `referencia/archivo/propuestas/3-cuaderno-cancion-oscuro.png` | Captura de la propuesta 3 (cuaderno), pantalla cancion, oscuro. |
-| `referencia/archivo/propuestas/3-cuaderno-lista-claro.png` | Captura de la propuesta 3 (cuaderno), pantalla lista, claro. |
-| `referencia/archivo/propuestas/3-cuaderno-lista-oscuro.png` | Captura de la propuesta 3 (cuaderno), pantalla lista, oscuro. |
-| `referencia/archivo/propuestas/3-cuaderno-reunion-claro.png` | Captura de la propuesta 3 (cuaderno), pantalla reunion, claro. |
-| `referencia/archivo/propuestas/3-cuaderno-reunion-oscuro.png` | Captura de la propuesta 3 (cuaderno), pantalla reunion, oscuro. |
 | `referencia/archivo/propuestas/README.md` | Explica las tres direcciones visuales propuestas (28-11-2026). |
 | `referencia/archivo/propuestas/maqueta.html` | Maqueta estática de las propuestas visuales (`?d=1\|2\|3&p=lista\|cancion\|reunion`). |
 | `referencia/archivo/prototipo.html` | Prototipo inicial de la app (referencia visual y funcional de SPEC). Ya no se usa. |
@@ -439,51 +421,27 @@ El motor (`motor/*.js`) es un solo proyecto de Apps Script: todos los archivos c
 
 | Archivo | Qué hace / de qué depende |
 |---|---|
-| `referencia/capturas/01-canciones.png` | Captura de pantalla de referencia: 01-canciones. |
-| `referencia/capturas/02-cancion-elegir-modo.png` | Captura de pantalla de referencia: 02-cancion-elegir-modo. |
 | `referencia/capturas/03-cancion-musico.png` | Captura de pantalla de referencia: 03-cancion-musico. |
 | `referencia/capturas/04-cancion-cantante.png` | Captura de pantalla de referencia: 04-cancion-cantante. |
-| `referencia/capturas/05-reuniones.png` | Captura de pantalla de referencia: 05-reuniones. |
-| `referencia/capturas/06-reunion.png` | Captura de pantalla de referencia: 06-reunion. |
-| `referencia/capturas/07-editar-reunion.png` | Captura de pantalla de referencia: 07-editar-reunion. |
 | `referencia/capturas/08-editor-partes.png` | Captura de pantalla de referencia: 08-editor-partes. |
 | `referencia/capturas/09-hoja-tono.png` | Captura de pantalla de referencia: 09-hoja-tono. |
 | `referencia/capturas/10-ajustes.png` | Captura de pantalla de referencia: 10-ajustes. |
-| `referencia/capturas/11-reunion-cancion-musico.png` | Captura de pantalla de referencia: 11-reunion-cancion-musico. |
-| `referencia/capturas/12-confirmacion-borrar.png` | Captura de pantalla de referencia: 12-confirmacion-borrar. |
-| `referencia/capturas/13-canciones-oscuro.png` | Captura de pantalla de referencia: 13-canciones-oscuro. |
 | `referencia/capturas/14-cancion-musico-oscuro.png` | Captura de pantalla de referencia: 14-cancion-musico-oscuro. |
 | `referencia/capturas/que-version/claro-01-oh-tu-fidelidad.png` | Captura de la vieja hoja "¿Qué versión?" (reemplazada en v75): claro-01-oh-tu-fidelidad. |
 | `referencia/capturas/que-version/claro-02-elegida.png` | Captura de la vieja hoja "¿Qué versión?" (reemplazada en v75): claro-02-elegida. |
 | `referencia/capturas/que-version/claro-03-digno.png` | Captura de la vieja hoja "¿Qué versión?" (reemplazada en v75): claro-03-digno. |
 | `referencia/capturas/que-version/oscuro-01-oh-tu-fidelidad.png` | Captura de la vieja hoja "¿Qué versión?" (reemplazada en v75): oscuro-01-oh-tu-fidelidad. |
 | `referencia/capturas/que-version/oscuro-03-digno.png` | Captura de la vieja hoja "¿Qué versión?" (reemplazada en v75): oscuro-03-digno. |
-| `referencia/capturas/tokens/antes/claro-01-canciones.png` | Captura antes de pasar el diseño a tokens (v81): canciones, claro. |
 | `referencia/capturas/tokens/antes/claro-02-ajustes.png` | Captura antes de pasar el diseño a tokens (v81): ajustes, claro. |
-| `referencia/capturas/tokens/antes/claro-03-reunion.png` | Captura antes de pasar el diseño a tokens (v81): reunion, claro. |
-| `referencia/capturas/tokens/antes/claro-04-confirmacion.png` | Captura antes de pasar el diseño a tokens (v81): confirmacion, claro. |
-| `referencia/capturas/tokens/antes/claro-05-cancion-musico.png` | Captura antes de pasar el diseño a tokens (v81): cancion-musico, claro. |
 | `referencia/capturas/tokens/antes/claro-06-hoja-tono.png` | Captura antes de pasar el diseño a tokens (v81): hoja-tono, claro. |
 | `referencia/capturas/tokens/antes/claro-07-chip-sube.png` | Captura antes de pasar el diseño a tokens (v81): chip-sube, claro. |
-| `referencia/capturas/tokens/antes/oscuro-01-canciones.png` | Captura antes de pasar el diseño a tokens (v81): canciones, oscuro. |
 | `referencia/capturas/tokens/antes/oscuro-02-ajustes.png` | Captura antes de pasar el diseño a tokens (v81): ajustes, oscuro. |
-| `referencia/capturas/tokens/antes/oscuro-03-reunion.png` | Captura antes de pasar el diseño a tokens (v81): reunion, oscuro. |
-| `referencia/capturas/tokens/antes/oscuro-04-confirmacion.png` | Captura antes de pasar el diseño a tokens (v81): confirmacion, oscuro. |
-| `referencia/capturas/tokens/antes/oscuro-05-cancion-musico.png` | Captura antes de pasar el diseño a tokens (v81): cancion-musico, oscuro. |
 | `referencia/capturas/tokens/antes/oscuro-06-hoja-tono.png` | Captura antes de pasar el diseño a tokens (v81): hoja-tono, oscuro. |
 | `referencia/capturas/tokens/antes/oscuro-07-chip-sube.png` | Captura antes de pasar el diseño a tokens (v81): chip-sube, oscuro. |
-| `referencia/capturas/tokens/despues/claro-01-canciones.png` | Captura despues de pasar el diseño a tokens (v81): canciones, claro. |
 | `referencia/capturas/tokens/despues/claro-02-ajustes.png` | Captura despues de pasar el diseño a tokens (v81): ajustes, claro. |
-| `referencia/capturas/tokens/despues/claro-03-reunion.png` | Captura despues de pasar el diseño a tokens (v81): reunion, claro. |
-| `referencia/capturas/tokens/despues/claro-04-confirmacion.png` | Captura despues de pasar el diseño a tokens (v81): confirmacion, claro. |
-| `referencia/capturas/tokens/despues/claro-05-cancion-musico.png` | Captura despues de pasar el diseño a tokens (v81): cancion-musico, claro. |
 | `referencia/capturas/tokens/despues/claro-06-hoja-tono.png` | Captura despues de pasar el diseño a tokens (v81): hoja-tono, claro. |
 | `referencia/capturas/tokens/despues/claro-07-chip-sube.png` | Captura despues de pasar el diseño a tokens (v81): chip-sube, claro. |
-| `referencia/capturas/tokens/despues/oscuro-01-canciones.png` | Captura despues de pasar el diseño a tokens (v81): canciones, oscuro. |
 | `referencia/capturas/tokens/despues/oscuro-02-ajustes.png` | Captura despues de pasar el diseño a tokens (v81): ajustes, oscuro. |
-| `referencia/capturas/tokens/despues/oscuro-03-reunion.png` | Captura despues de pasar el diseño a tokens (v81): reunion, oscuro. |
-| `referencia/capturas/tokens/despues/oscuro-04-confirmacion.png` | Captura despues de pasar el diseño a tokens (v81): confirmacion, oscuro. |
-| `referencia/capturas/tokens/despues/oscuro-05-cancion-musico.png` | Captura despues de pasar el diseño a tokens (v81): cancion-musico, oscuro. |
 | `referencia/capturas/tokens/despues/oscuro-06-hoja-tono.png` | Captura despues de pasar el diseño a tokens (v81): hoja-tono, oscuro. |
 | `referencia/capturas/tokens/despues/oscuro-07-chip-sube.png` | Captura despues de pasar el diseño a tokens (v81): chip-sube, oscuro. |
 

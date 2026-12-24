@@ -547,10 +547,10 @@ button.stamp.volver .stamp-l { opacity: 1; white-space: nowrap; }
 .cfg svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .cfg:hover, .cfg:focus-visible { background: var(--acc-soft); color: var(--acc); }
 .tsheet .form { margin: var(--s-2) 0 0; }
-.tsheet .adk { font-size: 13px; color: var(--mute); }
-.tsheet .adh { margin-top: var(--s-3); font-size: 12px; color: var(--mute); }
-.tsheet .adh summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
-.tsheet .adh ul { list-style: none; margin: var(--s-1) 0 0; padding: 0; display: grid; gap: var(--s-05); max-height: 30svh; overflow: auto; }
+.adk { font-size: 13px; color: var(--mute); }
+.adh { margin-top: var(--s-3); font-size: 12px; color: var(--mute); }
+.adh summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
+.adh ul { list-style: none; margin: var(--s-1) 0 0; padding: 0; display: grid; gap: var(--s-05); max-height: 30svh; overflow: auto; }
 /* Aviso de importar en segundo plano (v168): chico, arriba, con los colores del tema; no tapa la pantalla. */
 .impav { position: fixed; top: calc(10px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); padding: var(--s-2) var(--s-4); border-radius: var(--r-pill); background: var(--card); color: var(--ink); border: 1px solid var(--line); box-shadow: var(--sh-chica); font-size: 13px; line-height: 1.3; z-index: 11; pointer-events: none; }
 .toast button { border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; padding: var(--s-2) var(--s-1); min-height: 32px; }
@@ -1050,8 +1050,7 @@ body[data-screen="usuarios"] #ctas { margin-top: var(--s-4); }
 .bandav > p > span { display: grid; gap: var(--s-05); min-width: 0; }
 .bvi { overflow-wrap: anywhere; }
 /* En Editar */
-.banda-ed { display: grid; gap: var(--s-3); margin: var(--s-6) 0 var(--s-4); padding-top: var(--s-4); border-top: 1px solid var(--line); }
-.banda-ed h3 { margin: 0; }
+.banda-ed { display: grid; gap: var(--s-3); max-width: 480px; margin: var(--s-4) 0; }
 .bnd { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
 .bnd > li { display: grid; gap: var(--s-2); padding: var(--s-3) var(--s-2) var(--s-3) var(--s-3); border-radius: var(--r-card); border: 1px solid var(--line); background: var(--card); }
 .bndh { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
@@ -1275,9 +1274,9 @@ body[data-screen="ajustes"] #app > section, .swpane[data-s="ajustes"] main > sec
 /* Partes: "Modulante" y su ayuda son un grupo; "Tono de inicio" es el siguiente. */
 .modbox .edr { margin-top: var(--r-grupo); }
 .modbox .hint { margin-top: calc(-1 * var(--s-1)); }
-/* Editar reunión: Banda y Playlist con el mismo ritmo que una sección de Ajustes. */
+/* Editar reunión, en apartados (v294): el índice es el de Ajustes; Banda y Playlist, el mismo ritmo que un apartado. */
+.edlisto { width: 100%; max-width: 480px; margin: var(--s-6) 0 0; }
 .banda-ed > * { margin: 0; }
-.banda-ed > h3 + .hint { margin-top: calc(var(--s-1) - var(--s-3)); }
 .banda-ed > .hint + * { margin-top: var(--s-1); }
 /* Texto adentro de los campos: el mismo relleno a los costados en toda la app (el buscador deja lugar a su lupa). */
 :is(.form input, .form :is(select, .elegir), .edr :is(select, .elegir), .dira input, .askf input, .askf textarea, .newp input, .cgnom, .borrarc textarea, .tsheet textarea, .acsheet .actx, .hist :is(select, .elegir), input[type=search]):not(.searchbox input) { padding-inline: var(--pad-campo); }

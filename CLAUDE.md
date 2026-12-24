@@ -10,4 +10,5 @@
 - Motor estable, planilla real, IBSI y la rama main: NUNCA sin un pedido explícito del Dueño en ese mismo mensaje. Si hace falta tocarlos, frenar y preguntar.
 - IGLESIAS y FCM_SA: nunca.
 - Nunca nombres, emails ni datos reales de personas en el repo: las pruebas usan datos inventados.
+- No se da por buena una prueba que falla a veces: se busca la causa y se arregla (esperar el elemento o el pedido, no un tiempo fijo; nada de internet durante la prueba). Pasar al repetirla no alcanza.
 - Al terminar una tarea y frenar, la ÚLTIMA línea de la respuesta es exactamente `✅ TERMINADO — vXXX (commit xxxxxxx)`, o si frené sin publicar o necesito respuesta, `⏸️ FRENÉ — esperando tu respuesta`. En ese momento, mandar ese mismo texto por notificación push al celular (PushNotification).

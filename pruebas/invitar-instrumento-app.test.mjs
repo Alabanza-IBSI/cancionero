@@ -90,7 +90,7 @@ try {
     YA = false;
     // 4. Aviso tocado: el Dueño cae en la banda para editar y cambia el instrumento de Mia.
     await limpio(); ROL = 'duenio'; await sesion('duenio', { perfilOk: true }); await ev(`localStorage.setItem('cancionero:prefs', JSON.stringify({ modos: { r1: 'm' } })); true`);
-    await abrir('?r=r1&b=1'); await hasta(`location.hash === '#/reunion/r1/editar' && !!document.querySelector('#bnd .bnd')`, 10000).catch(async () => fallas.push(`${n}: el aviso no abrió la banda (${await ev('location.hash')})`));
+    await abrir('?r=r1&b=1'); await hasta(`location.hash === '#/reunion/r1/editar/banda' && !!document.querySelector('#bnd .bnd')`, 10000).catch(async () => fallas.push(`${n}: el aviso no abrió la banda (${await ev('location.hash')})`));
     ok(!/[?&](r|b)=/.test(await ev('location.search')), `${n}: r o b quedaron en la dirección`);
     await pausa(400); ok(await ev(`(() => { const r = document.querySelector('#bnd').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; })()`), `${n}: la banda no está a la vista`);
     await foto('banda-aviso-' + n);

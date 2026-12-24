@@ -1,6 +1,6 @@
 # Pulido visual v230 (commit 5b0df77)
 
-Capturas en `antes/` y `despues/`: 7 pantallas × 375/412 px × 3 temas × claro/oscuro. Las mediciones crudas están en `metricas.json`.
+Capturas en `antes/` y `despues/`: 5 pantallas × 375/412 px × 3 temas × claro/oscuro (eran 7: las de reunión y editar se borraron en v294 porque mostraban nombres). Las mediciones crudas están en `metricas.json`.
 
 ## Bordes de alineación por pantalla (mín–máx entre temas y anchos)
 

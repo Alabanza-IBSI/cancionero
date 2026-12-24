@@ -38,7 +38,8 @@ Pantalla `#/canciones/cargar`, función `cargar()` (sección "Cargar canción: a
 
 Pantallas `sesList`, `newSes`, `openSes`, `openSesSong`, `editSes`, `parts`, `historial`. Crear con nombre, fecha, director y clave (`createReunion` → `crearReunion`; el botón se desactiva mientras crea para no duplicar, v90).
 
-- **Orden y partes**: `editSes` y `parts` (arrastrar con `arrastrar`/`deslizar`, ▲▼, ✕, duplicar ⧉). Guardado en orden con `colaGuardar`.
+- **Editar en apartados** (v294): `editSes` es el índice (como Ajustes: Datos, Canciones, Banda, Playlist, con `resumenEd` por fila) y `editarSec` abre cada uno. Datos (`edDatos`) se guarda con Guardar y, si se vuelve sin guardar, lo escrito queda en `DATOS_BORR`; lo demás se guarda solo.
+- **Orden y partes**: `edCanciones` y `parts` (arrastrar con `arrastrar`/`deslizar`, ▲▼, ✕, duplicar ⧉). Guardado en orden con `colaGuardar`.
 - **Tonos**: tono de inicio por ítem; Modulante y tono por parte (`tonosDelItem`). En la reunión, el recuadro "X · Reunión" / "Y · ↺ Volver a X".
 - **Tono sugerido por persona** (v124-v125): al agregar una canción, el tono de la última vez que quien dirige la hizo ("Última vez en G (23-08-2026)"): `tonoPersona`, `txtPersona`, `historyOf`.
 - **Como la última vez** y **Variantes**: `hojaComoUltima`, `ultimaVezItem`, `ultimaVezParte`, `hojaVariante` (`elegirVariante_`).
@@ -47,10 +48,10 @@ Pantallas `sesList`, `newSes`, `openSes`, `openSesSong`, `editSes`, `parts`, `hi
 - **Notas públicas** (renglones 📝 entre canciones, `{ pid, nota }`): se agregan, mueven y quitan en Editar; ojito 👁 para ocultarlas (`P.verNotas`); `notaPlegada`, `tituloNota`, `esNota`. No se imprimen (v190).
 - **Notas "Solo para mí"** (v209, motor @104): `{ pid, nota, priv: true, de: email }`. Hace falta haber entrado con la cuenta (con la clave sola no se puede elegir). Solo su autor la ve, en cualquier dispositivo: la app las pide con `a=misNotas` (`pedirNotas`, `ponerNotasMias`, `privDe`) y las muestra con candado (`CANDADO`). La lista pública y la caché no las llevan (`conPrivadas_`); al guardar, una privada ajena no cambia ni se pierde (`notasPrivadas_`). No avisan ni se imprimen. Test: `pruebas/notas.test.cjs`.
 - **Banda** (v182, v207): `bandaEd`, `bandaVista`, `persistBanda`, `BANDA_OPC` → `bandaOpciones` y `limpiarBanda_` (`Banda.js`). Cuentas con id opaco (sin emails) o nombres sueltos; instrumentos del perfil para elegir (ninguno marcado; con uno solo, directo).
-- **Playlist** (v189): campo en Editar (YouTube video o playlist; Spotify canción, álbum o playlist) y botón "▶ Playlist": `playlistEd`, `botonPlaylist`, `linksPlaylist` → `limpiarPlaylist_`.
+- **Playlist** (v189): apartado de Editar (YouTube video o playlist; Spotify canción, álbum o playlist) y botón "▶ Playlist": `playlistEd`, `botonPlaylist`, `linksPlaylist` → `limpiarPlaylist_`.
 - **"orden modificado"** (v206): cada canción guarda `ordenPropio` cuando se cambia la estructura a propósito en "Orden de las partes"; "Volver al orden original" lo quita. Sin `ordenPropio`, la reunión sigue al Word de hoy (`arrAlDia_` en `Tonos.js`; `ordenCambiado`, `mismaEstructura` en `songs.js`).
 - **Canción borrada o rechazada** en una reunión: se quita y aparece un aviso cerrable (`avisoFaltan`, `cancionero.faltanX`).
-- **Admin sobre reuniones**: editar sin clave; hoja con "Clave nueva", reasignar director e historial del admin (`adminReunion`).
+- **Admin sobre reuniones**: editar sin clave; en Editar → Datos, "Clave nueva", reasignar director e historial del admin (`adminReunion`).
 - **Borrar**: con la clave o (sin clave) solo el Dueño.
 - **Registro**: al pasar la fecha (disparador diario o primera lectura).
 

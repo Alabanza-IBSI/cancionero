@@ -41,7 +41,9 @@ La navegación es por **hash** (`#/…`), en `pantalla()` y `padre()` (`js/app.j
 | `#/historial` | Reuniones pasadas | `historial()` | 2 |
 | `#/reunion/<id>` | Reunión | `openSes()` | 2 |
 | `#/reunion/<id>/<n>` | Canción n de la reunión | `openSesSong()` | 3 |
-| `#/reunion/<id>/editar[/<n>]` | Editar reunión / partes de un ítem | `editSes()`, `parts()` | 3–4 |
+| `#/reunion/<id>/editar` | Editar reunión: índice (v294) | `editSes()` | 3 |
+| `#/reunion/<id>/editar/datos`, `/canciones`, `/banda`, `/playlist` | Sus apartados | `edDatos()`, `edCanciones()`, `edBanda()`, `edPlaylist()` | 4 |
+| `#/reunion/<id>/editar/canciones/<n>` | Partes de un ítem | `parts()` | 5 |
 | `#/ajustes` | Ajustes | `settings()` | 1 |
 | `#/ajustes/revisiones[/corregir]` | Revisiones pendientes | `revisiones()`, `cargar()` | 2–3 |
 | `#/ajustes/usuarios` | Usuarios (solo Dueño) | `usuarios()` | 2 |

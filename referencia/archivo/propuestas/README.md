@@ -1,6 +1,6 @@
 # Direcciones visuales (propuestas, 28-11-2026)
 
-Maquetas estáticas, **no la app**. Se ven con el servidor local: `referencia/archivo/propuestas/maqueta?d=1|2|3&p=lista|cancion|reunion` (claro u oscuro según el sistema). Capturas a 375 px en esta carpeta: `<dirección>-<pantalla>-<claro|oscuro>.png`.
+Maquetas estáticas, **no la app**. Se ven con el servidor local: `referencia/archivo/propuestas/maqueta?d=1|2|3&p=lista|cancion|reunion` (claro u oscuro según el sistema). Las capturas se borraron en v294 (mostraban nombres).
 
 Nombre del sistema, provisorio: **"El atril del culto"** (lo elige el Dueño después).
 

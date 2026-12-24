@@ -44,7 +44,7 @@ try {
     // 1. Banda → Agregar persona → Invitar a la app.
     await abrir('#/reunion/r1'); await hasta(`!!document.querySelector('#ed')`, 15000);
     ok(await ev('innerWidth') === w, `${n}: ancho ${await ev('innerWidth')}`);
-    await ev(`document.querySelector('#ed').click(); true`); await hasta(`!!document.querySelector('#bad')`, 8000);
+    await ev(`document.querySelector('#ed').click(); true`); await hasta(`!!document.querySelector('[data-re="banda"]')`, 8000); await ev(`document.querySelector('[data-re="banda"]').click(); true`); await hasta(`!!document.querySelector('#bad')`, 8000);
     await ev(`document.querySelector('#bad').click(); true`); await hasta(`!!document.querySelector('[data-pinv]') && !!document.querySelector('[data-pc]')`);
     ok(await ev(`(() => { const b = document.querySelector('.bpx'); return !!b && b.lastElementChild.matches('[data-pinv]') && !!(document.querySelector('#bps').compareDocumentPosition(b) & 4); })()`), `${n}: "Invitar a la app" no está al final`);   // v285: en la hoja, debajo de la lista
     ok((await txt('[data-pinv]'))[0] === 'Invitar a la app Link por 7 días', `${n}: fila ${await txt('[data-pinv]')}`);

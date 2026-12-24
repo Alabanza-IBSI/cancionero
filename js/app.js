@@ -446,7 +446,7 @@ const nombreDe = h => {
   if (p[0] === 'reuniones') return 'Reuniones';
   if (p[0] === 'historial') return 'Historial';
   if (p[0] === 'ajustes') return p.length === 1 ? 'Ajustes' : p[1] === 'registro' ? (p[2] ? (p[2] === 'canciones' ? 'Canciones' : 'Reuniones') : 'Mi registro') : AJ_SEC[p[1]] || 'Revisiones';
-  if (p[0] === 'reunion') { const r = sesBy(p[1]); return p[2] === 'editar' ? 'Editar reunión' : r ? nombreSes(r) : 'Reunión'; }
+  if (p[0] === 'reunion') { const r = sesBy(p[1]); return p[2] === 'editar' ? ED_SEC[p[3]] || 'Editar reunión' : r ? nombreSes(r) : 'Reunión'; }
   return 'Volver';
 };
 let NIVEL = 0, IGNORAR = 0, DESTINO = null, SALIR = 0, ULTIMO0 = INICIO;
@@ -962,6 +962,7 @@ function cruzarSello(viejo, rv, nuevo, dir) {
 
 
 function render() {
+  if (AL_SALIR) { const f = AL_SALIR; AL_SALIR = null; f(); }   // v294: lo escrito y todavía sin guardar del apartado que se deja
   autoSalir();   // fase 6: otra pantalla (siguiente canción, volver) apaga el desplazamiento
   limpiarImpresion();
   guardarRuta();
@@ -991,7 +992,7 @@ function pantalla() {
     if (p[0] === 'cancion') { const s = songBy(p[1]); if (!s) return songList(); return p[2] ? openSheet(s, p[2], null) : pickMode(s); }
     if (p[0] === 'reunion') {
       const r = sesBy(p[1]); if (!r) return sesList();
-      if (p[2] === 'editar') { if (!unlocked[r.id]) { setTimeout(() => go('#/reunion/' + r.id)); return openSes(r); } return p[3] != null ? parts(r, +p[3]) : editSes(r); }
+      if (p[2] === 'editar') { if (!unlocked[r.id]) { setTimeout(() => go('#/reunion/' + r.id)); return openSes(r); } return editarSec(r, p[3], p[4]); }
       if (p[2] != null) return openSesSong(r, +p[2]);
       return openSes(r);
     }
@@ -2366,10 +2367,11 @@ function playlistEd(r) {
     pendientes++;
     colaGuardar = colaGuardar.then(async () => {
       try { await ds.updateReunion(r.id, { playlist: nueva }, unlocked[r.id]); listo(); }
-      catch (x) { if (!BORRADAS.has(r.id)) fallo(x.message || 'No se pudo guardar.'); }
+      catch (x) { if (!BORRADAS.has(r.id)) (er.isConnected ? fallo : toastError)(x.message || 'No se pudo guardar.'); }
       finally { pendientes--; }
     });
   };
+  AL_SALIR = () => { guardar(); if (!er.hidden) toastError('La playlist no se guardó. ' + er.textContent); };   // con el atrás del celular el campo no avisa que cambió
   [yt, sp].forEach(i => { i.onchange = guardar; i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); i.blur(); } }; });
 }
 // v290: con la banda va la base (la banda sobre la que se hizo el cambio): el motor aplica solo estos cambios y no pisa los de otro.
@@ -2519,7 +2521,7 @@ function bandaEd(r) {
     inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ok.click(); } else if (e.key === 'Escape') { e.preventDefault(); cx.click(); } }; };
   const dibujar = () => {
     const B = r.banda;
-    box.innerHTML = `<h3 id="bndt">Banda</h3>${B.length ? '' : '<p class="hint">Quién toca en esta reunión. Se guarda sola.</p>'}
+    box.innerHTML = `${B.length ? '' : '<p class="hint">Quién toca en esta reunión. Se guarda sola.</p>'}
       <ul class="bnd">${B.map((p, k) => `<li><div class="bndh"><b>${esc(p.n)}</b>${p.c ? '' : '<small>sin cuenta</small>'}<span class="sp"></span>
         ${p.c ? '' : `<button type="button" class="bndv" data-bv="${k}">Elegir su cuenta</button>`}
         <button type="button" class="bndx" data-bq="${k}" aria-label="Quitar a ${esc(p.n)} de la banda">×</button></div>
@@ -2601,64 +2603,110 @@ function avisoDeshacer(msg, deshacer) {
   t.querySelector('.tac').onclick = () => { cerrarToast(); deshacer(); };
 }
 
+// ---------- Editar reunión en apartados (v294, SPEC §0) ----------
+// Mismo patrón que Ajustes: un índice y cada apartado en su pantalla (#/reunion/<id>/editar/<apartado>). El editor de
+// partes cuelga de Canciones (…/editar/canciones/<n>). Qué y cuándo se guarda no cambió.
+const ED_SEC = { datos: 'Datos', canciones: 'Canciones', banda: 'Banda', playlist: 'Playlist' };
+let AL_SALIR = null;      // lo que hay que hacer antes de dejar la pantalla (render)
+let DATOS_BORR = null;    // Datos cambiados sin tocar Guardar: siguen ahí al volver a entrar ({ id, fecha, nombre, director, k })
+const rutaEd = (r, s) => `#/reunion/${r.id}/editar${s != null ? '/' + s : ''}`;
+function editarSec(r, sec, n) {
+  if (sec === 'canciones') return n != null ? parts(r, +n) : edCanciones(r);
+  if (sec === 'datos') return edDatos(r);
+  if (sec === 'banda') return edBanda(r);
+  if (sec === 'playlist') return edPlaylist(r);
+  editSes(r);
+}
+const cabEd = k => { setTabs(null); return `${back()}<h2 class="title">${ED_SEC[k]}</h2>`; };
+/** Línea de resumen de cada fila del índice: entra en un renglón a 360 px. */
+function resumenEd(r, k) {
+  const cant = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+  if (k === 'datos') return DATOS_BORR && DATOS_BORR.id === r.id ? 'Cambios sin guardar' : `${r.fecha ? fmt(r.fecha).slice(0, 5) + ' · ' : ''}Dirige ${r.director}`;
+  if (k === 'canciones') { const N = r.canciones.filter(esNota).length, C = r.canciones.filter(c => !esNota(c) && itemOk(c)).length;
+    return (C ? cant(C, 'canción', 'canciones') : 'Sin canciones') + (N ? ' · ' + cant(N, 'nota', 'notas') : ''); }
+  if (k === 'banda') { const n = (r.banda || []).length; return n ? cant(n, 'integrante', 'integrantes') : 'Sin integrantes'; }
+  const l = r.playlist || {}; return [l.yt && 'YouTube', l.sp && 'Spotify'].filter(Boolean).join(' y ') || 'Sin playlist';
+}
+/** Índice de Editar reunión. */
+function editSes(r) {
+  // Desde el aviso "se unió a la banda": derecho a Banda, con el índice debajo para la flecha y el atrás.
+  if (BANDA_VER === r.id) { BANDA_VER = ''; history.pushState(st(++NIVEL), '', rutaEd(r, 'banda')); guardarRuta(); PREV = location.hash; return edBanda(r); }
+  setTabs(null);
+  app.innerHTML = `${back()}<h2 class="title">Editar reunión</h2><p class="meta">${esc(nombreSes(r))}</p>
+    <nav class="ajidx" aria-label="Apartados de Editar reunión">${Object.keys(ED_SEC).map(k => `<a class="ajrow" href="${esc(rutaEd(r, k))}"><span><b>${ED_SEC[k]}</b><small data-re="${k}">${esc(resumenEd(r, k))}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>`).join('')}</nav>
+    <button type="button" class="primary edlisto" id="ok">Listo</button>`;
+  const nav = $('.ajidx');   // si el motor no aceptó algo que todavía viajaba, el resumen queda como lo guardado
+  colaGuardar.then(() => { if (nav.isConnected) nav.querySelectorAll('[data-re]').forEach(s => { s.textContent = resumenEd(r, s.dataset.re); }); });
+  $('#ok').onclick = async () => { const b = $('#ok'); b.disabled = true; b.textContent = 'Guardando…'; await colaGuardar; go('#/reunion/' + r.id, 'back'); };
+}
+function edBanda(r) {
+  app.innerHTML = `${cabEd('banda')}<section class="banda-ed" id="bnd" aria-label="Banda"></section>`;
+  bandaEd(r);
+}
+function edPlaylist(r) {
+  app.innerHTML = `${cabEd('playlist')}<section class="banda-ed pled" aria-label="Playlist"><p class="hint">Un link de YouTube, uno de Spotify o los dos (playlist, álbum o video). Se guarda sola.</p>
+      <label class="acn pfn">YouTube<input id="plyt" type="url" inputmode="url" maxlength="300" autocomplete="off" placeholder="https://youtube.com/playlist?list=…" value="${esc((r.playlist || {}).yt || '')}"></label>
+      <label class="acn pfn">Spotify<input id="plsp" type="url" inputmode="url" maxlength="300" autocomplete="off" placeholder="https://open.spotify.com/playlist/…" value="${esc((r.playlist || {}).sp || '')}"></label>
+      <p class="err" id="plerr" role="alert" hidden></p></section>`;
+  playlistEd(r);
+}
 /**
- * Hoja de la ruedita de Editar reunión: fecha, nombre y director (con la misma clave), conservando canciones,
- * tonos y arreglos. El id no cambia: links, historial y Registro siguen igual. Si hay sesión de admin, abajo y
- * en chico: clave nueva y el historial de lo que hizo el admin.
+ * Datos: fecha, nombre y director (con la misma clave), conservando canciones, tonos y arreglos. El id no cambia: links,
+ * historial y Registro siguen igual. Si hay sesión de admin, abajo: clave nueva y el historial de lo que hizo el admin.
  */
-function hojaDatos(r) {
-  const adm = esAdmin();
-  const w = document.createElement('div'); w.className = 'tsheetw';
-  w.innerHTML = `<div class="veil"></div><div class="tsheet" role="dialog" aria-modal="true" aria-labelledby="dh-t"><div class="bar"></div>
-    <h3 id="dh-t">Datos de la reunión</h3>
+function edDatos(r) {
+  const adm = esAdmin(), v = DATOS_BORR && DATOS_BORR.id === r.id ? DATOS_BORR : { fecha: r.fecha, nombre: r.nombre, director: r.director, k: '' };
+  app.innerHTML = `${cabEd('datos')}
     <form id="dr" class="form" novalidate>
-      <label>Fecha<input autocomplete="off" id="drd" type="date" value="${esc(r.fecha)}" required${r.registrada ? ' disabled' : ''}></label>
+      <label>Fecha<input autocomplete="off" id="drd" type="date" value="${esc(r.registrada ? r.fecha : v.fecha)}" required${r.registrada ? ' disabled' : ''}></label>
       ${r.registrada ? '<p class="hint">Ya está anotada en el Registro: la fecha no se puede cambiar.</p>' : ''}
-      <label>Nombre<input id="drn" value="${esc(r.nombre)}" autocomplete="off" required></label>
-      <label>Dirige${personSelect('id="drp"', r.director)}</label>
-      ${adm ? `<label class="adk">Clave nueva<input id="adk" type="text" class="pin" inputmode="numeric" maxlength="4" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Solo si cambia (4 números)"></label>` : ''}
+      <label>Nombre<input id="drn" value="${esc(v.nombre)}" autocomplete="off" required></label>
+      <label>Dirige${personSelect('id="drp"', v.director)}</label>
+      ${adm ? `<label class="adk">Clave nueva<input id="adk" type="text" class="pin" inputmode="numeric" maxlength="4" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Solo si cambia (4 números)" value="${esc(v.k)}"></label>` : ''}
       <p class="err" id="dre" role="alert"></p>
       <div class="cbtn"><button type="button" class="neutro" id="drc">Cancelar</button><button class="primary">Guardar</button></div></form>
-    ${adm ? '<details class="adh"><summary>Historial del admin</summary><ul id="adh"><li>Cargando…</li></ul></details>' : ''}</div>`;
-  app.append(w);
-  const cerrar = () => { cerrarHoja(w); document.removeEventListener('keydown', tecla); const b = $('#cfg'); if (b) b.focus({ preventScroll: true, focusVisible: false }); };
-  const tecla = ev => { if (ev.key === 'Escape') cerrar(); };
-  document.addEventListener('keydown', tecla);
-  w.querySelector('.veil').onclick = cerrar; w.querySelector('#drc').onclick = cerrar;
-  const q = x => w.querySelector(x), drd = q('#drd'), drn = q('#drn'); wirePerson(q('#drp'), () => {});
+    ${adm ? '<details class="adh"><summary>Historial del admin</summary><ul id="adh"><li>Cargando…</li></ul></details>' : ''}`;
+  const drd = $('#drd'), drn = $('#drn'), drp = $('#drp'), adk = $('#adk');
+  const anotar = () => { const x = { id: r.id, fecha: drd.value, nombre: drn.value, director: drp.value === '__new' ? r.director : drp.value, k: adk ? adk.value : '' };
+    DATOS_BORR = x.fecha !== (r.fecha || '') || x.nombre.trim() !== r.nombre || x.director !== r.director || x.k ? x : null; };
+  wirePerson(drp, anotar);
   const auto = f => { const [y, m, d] = f.split('-').map(Number); return DIAS[new Date(y, m - 1, d).getDay()] + ' ' + String(d).padStart(2, '0') + '-' + String(m).padStart(2, '0') + '-' + y; };
   // Si el nombre era el automático de la fecha, sigue a la fecha nueva.
-  let sigue = !!r.fecha && drn.value.trim() === auto(r.fecha);
-  drn.oninput = () => { sigue = false; };
-  drd.oninput = () => { if (drd.value && sigue) drn.value = auto(drd.value); };
-  const adk = q('#adk'); if (adk) adk.oninput = () => { adk.value = adk.value.replace(/\D/g, '').slice(0, 4); };
-  if (adm) ds.adminReunion(r.id, ADMIN.token).then(x => { const h = x.historial || [];
-    q('#adh').innerHTML = h.length ? h.map(x => `<li>${esc(new Date(x.fecha).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' }))} · ${esc(x.quien)}: ${esc(x.que)}</li>`).join('') : '<li>Sin cambios del admin.</li>'; })
-    .catch(x => { q('#adh').innerHTML = `<li>${esc(x.message)}</li>`; });
-  q('#dr').onsubmit = async ev => {
-    ev.preventDefault(); const er = q('#dre'); er.textContent = '';
+  let sigue = !!drd.value && drn.value.trim() === auto(drd.value);
+  drn.oninput = () => { sigue = false; anotar(); };
+  drd.oninput = () => { if (drd.value && sigue) drn.value = auto(drd.value); anotar(); };
+  if (adk) adk.oninput = () => { adk.value = adk.value.replace(/\D/g, '').slice(0, 4); anotar(); };
+  $('#drc').onclick = () => { DATOS_BORR = null; go(rutaEd(r), 'back'); };
+  if (adm) { const ul = $('#adh');
+    ds.adminReunion(r.id, ADMIN.token).then(x => { const h = x.historial || [];
+      ul.innerHTML = h.length ? h.map(x => `<li>${esc(new Date(x.fecha).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' }))} · ${esc(x.quien)}: ${esc(x.que)}</li>`).join('') : '<li>Sin cambios del admin.</li>'; })
+      .catch(x => { ul.innerHTML = `<li>${esc(x.message)}</li>`; }); }
+  const f = $('#dr'), er = $('#dre'), si = f.querySelector('.primary');
+  f.onsubmit = async ev => {
+    ev.preventDefault(); er.textContent = '';
     if (!drd.value) return er.textContent = 'Elegí una fecha.';
     if (!drn.value.trim()) return er.textContent = 'Escribí un nombre para la reunión.';
-    const dir = q('#drp') ? q('#drp').value : r.director, k = adk ? adk.value : '';
+    const nombre = drn.value.trim(), fecha = drd.value, dir = drp.isConnected ? drp.value : r.director, k = adk ? adk.value : '';
     if (k && !/^\d{4}$/.test(k)) return er.textContent = 'La clave tiene que ser de 4 números.';
+    si.disabled = true;
     try {
       await colaGuardar;   // primero lo que se esté guardando de las canciones
       // Admin: el director nuevo (y la clave nueva) van por adminReunion, así queda como "reasignó".
       if (adm && (k || dir !== r.director)) { const x = await ds.adminReunion(r.id, ADMIN.token, { clave: k || undefined, director: dir !== r.director ? dir : undefined }); r.director = x.reunion.director; }
-      const saved = await ds.updateReunion(r.id, { nombre: drn.value.trim(), fecha: drd.value, director: dir }, unlocked[r.id]);
-      r.nombre = saved.nombre; r.fecha = saved.fecha; r.director = saved.director;
-      cerrar(); toast(k ? 'Datos y clave guardados.' : 'Datos de la reunión guardados.'); listo(); const y = scrollY; editSes(r); scrollTo(0, y);
-    } catch (x) { er.textContent = x.message || 'No se pudo guardar.'; }
+      const saved = await ds.updateReunion(r.id, { nombre, fecha, director: dir }, unlocked[r.id]);
+      r.nombre = saved.nombre; r.fecha = saved.fecha; r.director = saved.director; if (DATOS_BORR && DATOS_BORR.id === r.id) DATOS_BORR = null;
+      toast(k ? 'Datos y clave guardados.' : 'Datos de la reunión guardados.'); listo();
+      if (f.isConnected) go(rutaEd(r), 'back');
+      else if (location.hash === rutaEd(r)) editSes(r);   // ya había vuelto al índice
+    } catch (x) { si.disabled = false; er.textContent = x.message || 'No se pudo guardar.'; if (!er.isConnected) toastError('Los datos no se guardaron. ' + er.textContent); }
   };
-  w.querySelector('[role="dialog"]').tabIndex = -1; w.querySelector('[role="dialog"]').focus({ preventScroll: true });   // v285: varios campos, el teclado solo si se toca uno
-  abrirHoja(w);
 }
 
 /** Admin con sesión de Google vigente (no en el modo demo). */
 // Dueño o Administrador (SPEC §13.1). El rol lo dice el motor (miRol) al ingresar; un Usuario con cuenta no es admin.
 const esAdmin = () => !DEMO && !!ADMIN && ADMIN.exp * 1000 > Date.now() + 60000 && (ADMIN.rol === 'duenio' || ADMIN.rol === 'admin');
-function editSes(r) {
-  setTabs(null);
+/** Canciones: orden, tono, quién dirige cada una, partes (dinámicas), agregar, medley y notas. */
+function edCanciones(r) {
   // En un medley, la sugerencia es la de su primera canción (la del tono de inicio).
   const sugItem = c => txtPersona(tonoPersona(r, c.tipo === 'medley' ? ((c.canciones || [])[0] || {}).id : c.id, c.quien || r.director));
   // Medley: un renglón por canción ("Digno de adorar  Medley" / "+ Hermoso nombre"); los nombres largos se cortan con "…".
@@ -2676,7 +2724,7 @@ function editSes(r) {
       <button type="button" data-up="${i}" aria-label="Subir"${i ? '' : ' disabled'}>▲</button><button type="button" data-dn="${i}" aria-label="Bajar"${i < r.canciones.length - 1 ? '' : ' disabled'}>▼</button><button type="button" data-rm="${i}" aria-label="Quitar">✕</button></span></div>
       <div class="edr una"><label>Tono<select data-k="${i}">${KEYS.map(k => `<option${k === c.tono ? ' selected' : ''}>${k}</option>`).join('')}</select></label>
       <label>Dirige${personSelect(`data-q="${i}"`, c.quien)}</label></div><p class="sugp" data-sp="${i}">${sugItem(c)}</p></li>`; }).join('');
-  app.innerHTML = `${back()}<div class="edtit"><h2 class="title">Editar reunión</h2><button type="button" class="cfg" id="cfg" aria-haspopup="dialog" aria-label="Fecha, nombre y director" title="Fecha, nombre y director"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div><p class="meta">${esc(nombreSes(r))} · Dirige ${esc(r.director)}</p>${avisoFaltan(r)}
+  app.innerHTML = `${cabEd('canciones')}${avisoFaltan(r)}
   <ol class="list">${rows || '<li class="empty">Agregá la primera canción con el buscador.</li>'}</ol>
   <div class="form"><label>Agregar canción<input id="ad" type="search" autocomplete="off" placeholder="Buscar por nombre, intérprete o frase"></label>
     <ul class="list sugg" id="sg"></ul>
@@ -2688,31 +2736,22 @@ function editSes(r) {
       <ul class="list sugg" id="mbs"></ul>
       <div class="edr"><label>Tono de inicio<select id="mbt"></select></label>
         <button type="button" class="primary" id="mbok" disabled>Crear y ordenar partes</button><button type="button" id="mbc">Cancelar</button></div>
-    </div>
-    <section class="banda-ed" id="bnd" aria-labelledby="bndt"></section>
-    <section class="banda-ed pled" aria-labelledby="plt"><h3 id="plt">Playlist</h3><p class="hint">Un link de YouTube, uno de Spotify o los dos (playlist, álbum o video). Se guarda sola.</p>
-      <label class="acn pfn">YouTube<input id="plyt" type="url" inputmode="url" maxlength="300" autocomplete="off" placeholder="https://youtube.com/playlist?list=…" value="${esc((r.playlist || {}).yt || '')}"></label>
-      <label class="acn pfn">Spotify<input id="plsp" type="url" inputmode="url" maxlength="300" autocomplete="off" placeholder="https://open.spotify.com/playlist/…" value="${esc((r.playlist || {}).sp || '')}"></label>
-      <p class="err" id="plerr" role="alert" hidden></p></section>
-    <button type="button" class="primary" id="ok">Listo</button></div>`;
-  bandaEd(r); playlistEd(r);
-  if (BANDA_VER === r.id) { BANDA_VER = ''; requestAnimationFrame(() => $('#bnd')?.scrollIntoView({ block: 'start' })); }
+    </div></div>`;
   // Al redibujar, cada fila se desliza desde donde estaba (ver moverFilas). filas = las canciones tal como se dibujaron.
   const filas = r.canciones.slice(), idx = li => { const b = li.querySelector('[data-pa],[data-ni]'); return b ? +(b.dataset.pa ?? b.dataset.ni) : -1; };
   const re = () => {
     const A = medirFilas($('ol.list'), li => filas[idx(li)]), fr = $('.form')?.getBoundingClientRect();
-    persist(r); const y = scrollY; editSes(r); scrollTo(0, y);
+    persist(r); const y = scrollY; edCanciones(r); scrollTo(0, y);
     moverFilas(A, $('ol.list'), li => r.canciones[idx(li)], [[$('.form'), fr]]);
   };
   const swap = (a, b) => { [r.canciones[a], r.canciones[b]] = [r.canciones[b], r.canciones[a]]; re(); };
-  $('#cfg').onclick = () => hojaDatos(r);
   $$('[data-up]').forEach(b => b.onclick = () => swap(+b.dataset.up - 1, +b.dataset.up));
   $$('[data-dn]').forEach(b => b.onclick = () => swap(+b.dataset.dn, +b.dataset.dn + 1));
   $$('[data-rm]').forEach(b => b.onclick = () => { r.canciones.splice(+b.dataset.rm, 1); re(); });
   $$('[data-k]').forEach(x => x.onchange = () => { cambiarInicio(r.canciones[+x.dataset.k], x.value); persist(r); });
   $$('[data-q]').forEach(x => wirePerson(x, v => { const c = r.canciones[+x.dataset.q]; c.quien = v; persist(r);
     const p = $(`[data-sp="${x.dataset.q}"]`); if (p) p.innerHTML = sugItem(c); }));
-  $$('[data-pa]').forEach(b => b.onclick = () => go(`#/reunion/${r.id}/editar/${b.dataset.pa}`));
+  $$('[data-pa]').forEach(b => b.onclick = () => go(rutaEd(r, 'canciones/' + b.dataset.pa)));
   // Notas de la reunión: se escriben en una hoja; vacía = se quita. "+ Nota" la agrega al final (se mueve con ▲ ▼).
   $$('[data-ni]').forEach(b => b.onclick = () => { const c = r.canciones[+b.dataset.ni];
     hojaTexto('Nota de la reunión', c.nota, 1000, 'La primera línea es el título; lo demás se ve al tocarla. Vacía, se quita.', (t, pv) => { if (t) { c.nota = t; if (pv) c.priv = true; else delete c.priv; } else r.canciones.splice(+b.dataset.ni, 1); re(); }, !!c.priv); });
@@ -2775,9 +2814,8 @@ function editSes(r) {
     // Un medley es siempre modulante; sus partes son las de todas las canciones, en orden, cada una con su canción.
     r.canciones.push({ tipo: 'medley', tono: mbt.value, quien: r.director, canciones: med.map(s => ({ id: rid(s) })),
       arr: [].concat(...med.map(s => defArr(s).map(e => ({ ...e, cancion: s.id })))) });
-    persist(r); go(`#/reunion/${r.id}/editar/${r.canciones.length - 1}`);
+    persist(r); go(rutaEd(r, 'canciones/' + (r.canciones.length - 1)));
   };
-  $('#ok').onclick = async () => { const b = $('#ok'); b.disabled = true; b.textContent = 'Guardando…'; await colaGuardar; go('#/reunion/' + r.id, 'back'); };
 }
 
 // ---------- Arrastre de grupos ----------
@@ -2855,7 +2893,7 @@ function arrastrar(lista, grupos, handles, onDrop) {
 
 // ---------- Partes ----------
 function parts(r, i, abrirTono) {
-  const c = r.canciones[i]; if (!c || !itemOk(c)) return editSes(r);
+  const c = r.canciones[i]; if (!c || !itemOk(c)) return edCanciones(r);
   setTabs(null);
   // Canción o medley: SG = id → canción. En un medley cada parte dice de qué canción es (e.cancion).
   const medley = c.tipo === 'medley', ids = medley ? (c.canciones || []).map(x => x.id) : [c.id];
@@ -2945,7 +2983,7 @@ function parts(r, i, abrirTono) {
     });
   }
   $('#rs').onclick = () => { c.arr = baseArr(); re(); };
-  $('#ok').onclick = async () => { await colaGuardar; go('#/reunion/' + r.id + '/editar', 'back'); };
+  $('#ok').onclick = async () => { await colaGuardar; go(rutaEd(r, 'canciones'), 'back'); };
   // La copia va sin pid: el motor le da uno nuevo (y la app lo toma al guardar).
   const copia = j => { const x = { ...c.arr[j] }; delete x.pid; delete x.din; delete x.dinAntes; return x; };
   // Dinámicas (prueba-guia): en el título de una parte, o renglón propio; vacía = se quita.

@@ -10,13 +10,14 @@ import { spawn } from 'node:child_process';
 import { join, extname, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { leerSitio } from './fuentes.mjs';
 import { defArr } from '../js/songs.js';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
 const srv = createServer(async (q, r) => {
   const p = join(RAIZ, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
-  try { const b = await readFile(p); r.writeHead(200, { 'content-type': TIPOS[extname(p)] || 'application/octet-stream' }); r.end(b); }
+  try { const b = await leerSitio(p); r.writeHead(200, { 'content-type': TIPOS[extname(p)] || 'application/octet-stream' }); r.end(b); }
   catch { r.writeHead(404); r.end(); }
 }).listen(0);
 const PUERTO = srv.address().port;
@@ -55,7 +56,7 @@ ws.addEventListener('message', async e => { const m = JSON.parse(e.data); if (m.
 
 const abrir = async h => { await ev(`history.replaceState(null, '', location.pathname + ${JSON.stringify(h)}); true`); await cdp('Page.reload', {}, S); await pausa(300); await hasta(`!!document.querySelector('#app') && !document.querySelector('.esq')`, 15000); await pausa(500); };
 const PANT = [['inicio', '#/inicio'], ['canciones', '#/canciones'], ['cancion', '#/cancion/c0'], ['hoja', '#/cancion/c0/m'], ['reuniones', '#/reuniones'],
-  ['reunion', '#/reunion/r1'], ['editar-reunion', '#/reunion/r1/editar'], ['nueva-reunion', '#/reuniones/nueva'], ['cargar', '#/canciones/cargar'],
+  ['reunion', '#/reunion/r1'], ['editar-reunion', '#/reunion/r1/editar'], ['editar-canciones', '#/reunion/r1/editar'], ['nueva-reunion', '#/reuniones/nueva'], ['cargar', '#/canciones/cargar'],
   ['ajustes', '#/ajustes/perfil'], ['ajustes-indice', '#/ajustes'], ['borradores', '#/ajustes/borradores'], ['revisiones', '#/ajustes/revisiones'], ['directores', '#/ajustes/directores'],
   ['usuarios', '#/ajustes/usuarios'], ['sesiones', '#/ajustes/sesiones'], ['historial', '#/historial']];
 const fallas = [], ok = (c, m) => { if (!c) fallas.push(m); };
@@ -77,9 +78,10 @@ try {
     await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: 820, deviceScaleFactor: 1, mobile: true }, S);
     await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: osc ? 'dark' : 'light' }] }, S);
     for (const [n, h] of PANT) {
-      await abrir(n === 'editar-reunion' ? '#/reunion/r1' : h);
-      if (/reunion$/.test(n)) { await ev(`document.querySelector('[data-mode="m"]')?.click(), true`); await pausa(500); }
-      if (n === 'editar-reunion') { await ev(`document.querySelector('#ed').click(), true`); await hasta(`!!document.querySelector('li.ed')`, 10000); await pausa(400); }
+      await abrir(/^editar/.test(n) ? '#/reunion/r1' : h);
+      if (/reunion$|^editar/.test(n)) { await ev(`document.querySelector('[data-mode="m"]')?.click(), true`); await pausa(500); }
+      if (/^editar/.test(n)) { await ev(`document.querySelector('#ed').click(), true`); await hasta(`!!document.querySelector('[data-re="canciones"]')`, 10000); await pausa(400); }
+      if (n === 'editar-canciones') { await ev(`document.querySelector('[data-re="canciones"]').click(), true`); await hasta(`!!document.querySelector('li.ed')`, 10000); await pausa(400); }
       ok(await ev(`document.documentElement.scrollWidth <= innerWidth`), `${tag} ${n}: la página se ensancha`);
       await captura(`${n}-${tag}`);
       if (n === 'reunion') {   // v266: Modo, Imprimir, Editar y Borrar en un solo renglón
@@ -101,7 +103,7 @@ try {
         ok(m.grupos >= 20, `${tag}: entre grupos ${m.grupos} px (menos de 20)`);
       }
     }
-    await abrir('#/reunion/r1'); await ev(`document.querySelector('#ed').click(), true`); await hasta(`!!document.querySelector('li.ed .edn')`, 10000); await ev(`document.querySelector('li.ed .edn').click(), true`); await hasta(`!!document.querySelector('.pc .k')`, 10000); await pausa(400); await captura(`partes-${tag}`);
+    await abrir('#/reunion/r1'); await ev(`document.querySelector('#ed').click(), true`); await hasta(`!!document.querySelector('[data-re="canciones"]')`, 10000); await ev(`document.querySelector('[data-re="canciones"]').click(), true`); await hasta(`!!document.querySelector('li.ed .edn')`, 10000); await ev(`document.querySelector('li.ed .edn').click(), true`); await hasta(`!!document.querySelector('.pc .k')`, 10000); await pausa(400); await captura(`partes-${tag}`);
     await ev(`document.querySelector('.pc .m').click(), true`); await pausa(600); await captura(`dialogo-menu-parte-${tag}`);
     // Diálogos: el menú ⋯ de una parte y la confirmación de borrar en Directores.
     await abrir('#/ajustes/directores'); await hasta(`!!document.querySelector('.dirs [data-mas]')`, 10000);

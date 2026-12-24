@@ -3,11 +3,12 @@
 // son falsos: window.__gcb(cred) hace de "entrar con Google"; navigator.share anota en window.__share (o no existe si
 // localStorage 'test.sinShare'); el portapapeles anota en window.__copia.
 import { createServer } from 'node:http';
-import { readFile, writeFile, mkdtemp, rm } from 'node:fs/promises';
+import { writeFile, mkdtemp, rm } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { join, extname, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { leerSitio } from './fuentes.mjs';
 
 export const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
@@ -20,7 +21,7 @@ export const FALSOS = `(() => {
 export async function arrancar(motor, nombre) {
   const srv = createServer(async (q, r) => {
     const p = join(RAIZ, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
-    try { const b = await readFile(p); r.writeHead(200, { 'content-type': TIPOS[extname(p)] || 'application/octet-stream' }); r.end(b); }
+    try { const b = await leerSitio(p); r.writeHead(200, { 'content-type': TIPOS[extname(p)] || 'application/octet-stream' }); r.end(b); }
     catch { r.writeHead(404); r.end(); }
   }).listen(0);
   const PUERTO = srv.address().port;

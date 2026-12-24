@@ -88,14 +88,15 @@ try {
     ok(PEDIDOS.filter(p => p.a === 'crearInvitacion').slice(-1)[0]?.b.reunion === 'r1', `${n}: invitación sin la reunión`);
     await hasta(`!document.querySelector('.bpkh:not(.cierra *)') || !!document.querySelector('.tsheetw.cierra')`).catch(() => {}); await pausa(600);
     ok(!(await ev(`!!document.querySelector('.bpkh')`)), `${n}: la hoja quedó abierta después de invitar`);
-    // 5. Otros campos que se enfocaban solos: la ruedita y Crear medley, ya no.
-    await tocar('#cfg'); await hasta(`!!document.querySelector('#drn')`); await pausa(400);
-    ok(!(await enInput()), `${n}: la ruedita enfocó un campo`);
-    await ev(`document.querySelector('#drc').click(); true`); await pausa(500);
+    // 5. Otros campos que se enfocaban solos: Datos (antes, la ruedita) y Crear medley, ya no.
+    const apartado = async k => { await tocar('a.back'); await hasta(`!!document.querySelector('[data-re="${k}"]')`); await pausa(400); await tocar(`[data-re="${k}"]`); };
+    await apartado('datos'); await hasta(`!!document.querySelector('#drn')`); await pausa(400);
+    ok(!(await enInput()), `${n}: Datos enfocó un campo`);
+    await apartado('canciones'); await hasta(`!!document.querySelector('#mb')`); await pausa(400);
     await tocar('#mb'); await pausa(300); ok(!(await enInput()), `${n}: Crear medley enfocó el buscador`);
   }
 } catch (e) { fallas.push(String(e.stack || e)); }
 finally { await A.fin(); }
 if (fallas.length) { console.log('banda-persona: FALLA', fallas); process.exit(1); }
-console.log('banda-persona: ok (hoja de Persona sin foco; buscador con foco al tocarlo y filtra; otro nombre e invitar desde la hoja; ruedita y medley sin foco; Android, toques reales, 375/412 claro/oscuro)');
+console.log('banda-persona: ok (hoja de Persona sin foco; buscador con foco al tocarlo y filtra; otro nombre e invitar desde la hoja; Datos y medley sin foco; Android, toques reales, 375/412 claro/oscuro)');
 process.exit(0);
