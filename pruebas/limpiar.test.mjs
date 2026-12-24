@@ -1,5 +1,5 @@
 // Pruebas del limpiador de "Pegar todo" (js/limpiar.js) con copias reales de La Cuerda, Cifra Club y Ultimate Guitar
-// (referencia/ejemplos-cargar/, tal cual las copió Lautaro) y variaciones inventadas (pruebas/ejemplos-inventados/).
+// (referencia/ejemplos-cargar/, tal cual las copió el Dueño) y variaciones inventadas (pruebas/ejemplos-inventados/).
 // Correr:  node pruebas/limpiar.test.mjs
 import fs from 'node:fs';
 import { limpiarSitio } from '../js/limpiar.js';

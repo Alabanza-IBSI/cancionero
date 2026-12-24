@@ -36,13 +36,13 @@ const hasta = async (expr, ms = 8000) => { for (const t0 = Date.now(); Date.now(
 
 const base = Object.values(JSON.parse(await readFile(join(RAIZ, 'pruebas/canciones-prueba.json'), 'utf8')));
 const SONGS = base.slice(0, 20).map((s, i) => ({ ...s, id: 'c' + i }));
-const REU = { id: 'r1', nombre: 'Domingo 27-12-2026', fecha: '2027-12-27', director: 'Camilo',
-  canciones: SONGS.slice(0, 3).map(s => ({ id: s.id, tono: s.tono || s.key || 'G', quien: 'Camilo', arr: defArr(s) })) };
+const REU = { id: 'r1', nombre: 'Domingo 27-12-2026', fecha: '2027-12-27', director: 'Benito',
+  canciones: SONGS.slice(0, 3).map(s => ({ id: s.id, tono: s.tono || s.key || 'G', quien: 'Benito', arr: defArr(s) })) };
 const motor = a => {
-  if (a === 'todo') return { info: { nombre: 'Iglesia de prueba' }, canciones: SONGS, historial: [], reuniones: [REU], personas: ['Camilo', 'Carla'] };
-  if (a === 'cuenta') return { email: 'd@x.com', rol: 'admin', sid: 'a', perfil: { nombre: 'Lautaro Arias', opciones: ['Guitarra', 'Bajo', 'Piano'], instrumentos: ['Guitarra'], google: 'L' }, revisiones: { cargas: [], pedidos: [], sugerencias: [] }, avisos: [], sesiones: [] };
+  if (a === 'todo') return { info: { nombre: 'Iglesia de prueba' }, canciones: SONGS, historial: [], reuniones: [REU], personas: ['Benito', 'Celia'] };
+  if (a === 'cuenta') return { email: 'd@x.com', rol: 'admin', sid: 'a', perfil: { nombre: 'Leandro Arana', opciones: ['Guitarra', 'Bajo', 'Piano'], instrumentos: ['Guitarra'], google: 'L' }, revisiones: { cargas: [], pedidos: [], sugerencias: [] }, avisos: [], sesiones: [] };
   if (a === 'revisiones') return { cargas: [], pedidos: [], sugerencias: [], planilla: [] };
-  if (a === 'directores') return [{ n: 'Camilo', reuniones: 3, registro: 12 }, { n: 'Carla', reuniones: 1, registro: 0 }];
+  if (a === 'directores') return [{ n: 'Benito', reuniones: 3, registro: 12 }, { n: 'Celia', reuniones: 1, registro: 0 }];
   if (/^(sesiones|cuentas|avisos|pedidos|misPedidosLink|misNotas|misBorradores)$/.test(a)) return [];
   if (a === 'miRol') return { email: 'd@x.com', rol: 'admin' };
   return null;

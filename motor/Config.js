@@ -92,7 +92,7 @@ function registrarIBSI() {
   const letras = buscarSubcarpeta_(root, 'Letra y Acordes');
   const ig = registrarIglesia_(IBSI.rootId, {
     nombre: 'IBSI MAS', planillaId: IBSI.planillaId, letrasId: letras && letras.getId(), datosId: datos.getId(),
-    admins: ['adoracion.ibsi@gmail.com', Session.getEffectiveUser().getEmail()], version: '1', prueba: false,
+    admins: [Session.getEffectiveUser().getEmail()], version: '1', prueba: false,
   });
   Logger.log(JSON.stringify(ig, null, 2));
 }

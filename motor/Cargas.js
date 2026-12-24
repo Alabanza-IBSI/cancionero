@@ -122,7 +122,7 @@ function publicarCarga_(ig, email, nombre, b) {
   return { id, estado: carga.estado, motivo: carga.motivo || '', cancion: carga.song || null };
 }
 
-// ---- Revisiones pendientes (fase 7, SPEC §13.4; decisiones de Lautaro del 01-12-2026) ----
+// ---- Revisiones pendientes (fase 7, SPEC §13.4; decisiones del Dueño del 01-12-2026) ----
 // Dueño y Administrador ven las cargas sin revisar (publicadas, solo letra y guardadas) y las aprueban o rechazan.
 //   Aprobar: deja de decir "Nueva · sin revisar" (estado 'aprobada'). Con texto corregido (desde el armador), se vuelve a
 //            convertir; tiene que quedar con letra. Se genera el Word en "Letra y Acordes" (fase 8, Word.js).

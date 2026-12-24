@@ -80,7 +80,7 @@ function juntarBanda_(actual, base, nueva) {
     if (A[k] && JSON.stringify([B[k].n, B[k].i]) !== JSON.stringify([x.n, x.i])) { A[k].n = x.n; A[k].i = (x.i || []).slice(); } });   // cambió
   return out;
 }
-/** "sumó Magali Miranda (Voz); sacó Juan" para el historial. '' si no cambió nada. */
+/** "sumó Marisa Medina (Voz); sacó Juan" para el historial. '' si no cambió nada. */
 function difBanda_(antes, despues) {
   const K = L => { const m = {}; (L || []).forEach(x => { m[claveBanda_(x)] = x; }); return m; }, A = K(antes), D = K(despues), Q = [];
   (despues || []).forEach(x => { const k = claveBanda_(x); if (!A[k]) Q.push('sumó ' + x.n + (x.i.length ? ' (' + x.i.join(', ') + ')' : ''));

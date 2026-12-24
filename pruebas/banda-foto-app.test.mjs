@@ -7,17 +7,17 @@ import { arrancar, RAIZ } from './app-comun.mjs';
 
 const base = Object.values(JSON.parse(await readFile(join(RAIZ, 'pruebas/canciones-prueba.json'), 'utf8')));
 const SONGS = base.slice(0, 10).map((s, i) => ({ ...s, id: 'c' + i }));
-const FOTO = [{ n: 'Flor', c: 'aaa', i: ['Voz'] }, { n: 'Camilo Pérez de la Fuente', c: 'bbb', i: ['Piano', 'Voz', 'Guitarra acústica'] }, { n: 'Magui', c: '', i: ['Bajo'] }];
-const REUS = [{ id: 'r1', nombre: 'Navidad', fecha: '2026-12-20', director: 'Flor', registrada: true, canciones: [{ pid: 'p1', id: 'c0', tono: 'G', quien: 'Flor' }],
+const FOTO = [{ n: 'Feli', c: 'aaa', i: ['Voz'] }, { n: 'Benito Pérez de la Fuente', c: 'bbb', i: ['Piano', 'Voz', 'Guitarra acústica'] }, { n: 'Magui', c: '', i: ['Bajo'] }];
+const REUS = [{ id: 'r1', nombre: 'Navidad', fecha: '2026-12-20', director: 'Feli', registrada: true, canciones: [{ pid: 'p1', id: 'c0', tono: 'G', quien: 'Feli' }],
   banda: [{ n: 'Otro', c: '', i: ['Batería'] }], bandaFoto: FOTO },
-  { id: 'r2', nombre: 'Vieja', fecha: '2026-11-01', director: 'Camilo', registrada: true, canciones: [{ pid: 'p1', id: 'c1', tono: 'A', quien: 'Camilo' }], bandaFoto: [] }];
-const MIO = { persona: 'Flor', canciones: [], reuniones: [
+  { id: 'r2', nombre: 'Vieja', fecha: '2026-11-01', director: 'Benito', registrada: true, canciones: [{ pid: 'p1', id: 'c1', tono: 'A', quien: 'Benito' }], bandaFoto: [] }];
+const MIO = { persona: 'Feli', canciones: [], reuniones: [
   { id: 'r1', nombre: 'Navidad', fecha: '2026-12-20', dirigio: true, toco: ['Voz'] },
   { id: 'r3', nombre: 'Santa Cena', fecha: '2026-12-13', dirigio: true },
   { id: 'r2', nombre: 'Vieja', fecha: '2026-11-01', dirigio: false, toco: ['Piano', 'Voz'] }] };
 const motor = a => {
-  if (a === 'todo') return { info: { nombre: 'Iglesia' }, canciones: SONGS, historial: [], reuniones: REUS, personas: ['Flor', 'Camilo'] };
-  if (a === 'cuenta') return { email: 'flo@x.com', rol: 'usuario', sid: 'a', perfil: { nombre: 'Flor', instrumentos: ['Voz'], opciones: ['Voz'], google: 'Flor', ok: true }, revisiones: { cargas: [], pedidos: [], sugerencias: [] }, avisos: [], sesiones: [], borradores: [] };
+  if (a === 'todo') return { info: { nombre: 'Iglesia' }, canciones: SONGS, historial: [], reuniones: REUS, personas: ['Feli', 'Benito'] };
+  if (a === 'cuenta') return { email: 'flo@x.com', rol: 'usuario', sid: 'a', perfil: { nombre: 'Feli', instrumentos: ['Voz'], opciones: ['Voz'], google: 'Feli', ok: true }, revisiones: { cargas: [], pedidos: [], sugerencias: [] }, avisos: [], sesiones: [], borradores: [] };
   if (a === 'miRegistro') return MIO;
   if (/^(sesiones|misNotas|misBorradores|directores|avisos|pedidos|bandaOpciones)$/.test(a)) return [];
   return null;
@@ -33,7 +33,7 @@ try {
     ok(await ev('innerWidth') === w, `${n}: ancho`);
     ok(await ev(`document.querySelector('.bandaf h3').textContent`) === 'Banda', `${n}: título`);
     const L = await ev(`[...document.querySelectorAll('.bandaf li')].map(li => [li.querySelector('b').textContent, li.querySelector('span').textContent])`);
-    ok(JSON.stringify(L) === JSON.stringify([['Flor', 'Voz'], ['Camilo Pérez de la Fuente', 'Piano, Voz, Guitarra acústica'], ['Magui', 'Bajo']]), `${n}: integrantes ${JSON.stringify(L)}`);
+    ok(JSON.stringify(L) === JSON.stringify([['Feli', 'Voz'], ['Benito Pérez de la Fuente', 'Piano, Voz, Guitarra acústica'], ['Magui', 'Bajo']]), `${n}: integrantes ${JSON.stringify(L)}`);
     ok(!(await ev(`document.body.textContent.includes('Batería')`)), `${n}: muestra la banda de hoy en vez de la foto`);
     ok(await ev(`document.documentElement.scrollWidth <= innerWidth`), `${n}: se ensancha`);
     ok(await ev(`(() => { const b = document.querySelector('.bandaf').getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth; })()`), `${n}: la banda se sale`);

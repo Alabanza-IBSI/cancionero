@@ -18,7 +18,7 @@ let INVS, LENTO_LISTA = 0, LENTO = 0, FALLA = false;
 const reiniciar = () => { INVS = [
   { id: 'iv1', de: 'Ana', reunion: 'Domingo', creada: iso(20), vence: '2027-12-31T10:00:00Z', estado: 'activa', usos: [{ nombre: 'Nico', cuando: iso(21) }] },
   { id: 'iv2', de: 'Bruno', reunion: '', creada: iso(23), vence: '2027-12-30T10:00:00Z', estado: 'activa', usos: [] },
-  { id: 'ia1', de: 'Carla', reunion: '', creada: iso(22), vence: '2027-12-31T10:00:00Z', estado: 'anulada', anulada: iso(22, 15), usos: [] },
+  { id: 'ia1', de: 'Celia', reunion: '', creada: iso(22), vence: '2027-12-31T10:00:00Z', estado: 'anulada', anulada: iso(22, 15), usos: [] },
   { id: 'ie1', de: 'Diego', reunion: 'Jueves', creada: iso(1), vence: iso(8), estado: 'vencida', usos: [] }]; };
 const lista = () => JSON.parse(JSON.stringify(INVS));
 const motor = async (a, b) => {

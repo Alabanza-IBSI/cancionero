@@ -16,7 +16,7 @@ const REUS = [{ id: 'r1', nombre: 'Domingo', fecha: '2027-12-27', director: 'Ana
 const TOK = 'a'.repeat(24), MALO = 'b'.repeat(24);
 let ROL = 'duenio', UNION = { reunion: { id: 'r1', nombre: 'Domingo' } }, INVS = [];
 const nuevaLista = () => [{ id: 'i1', de: 'Ana', reunion: 'Domingo', creada: '2026-12-23T10:00:00Z', vence: '2026-12-30T10:00:00Z', estado: 'activa', usos: [{ nombre: 'Nico', cuando: '2026-12-23T12:00:00Z' }] },
-  { id: 'i2', de: 'Lautaro', reunion: '', creada: '2026-12-01T10:00:00Z', vence: '2026-12-08T10:00:00Z', estado: 'vencida', usos: [] }];
+  { id: 'i2', de: 'Leandro', reunion: '', creada: '2026-12-01T10:00:00Z', vence: '2026-12-08T10:00:00Z', estado: 'vencida', usos: [] }];
 const motor = (a, b) => {
   if (a === 'todo') return { info: { nombre: 'Iglesia' }, canciones: SONGS, historial: [], reuniones: REUS, personas: ['Ana'] };
   if (a === 'cuenta') return { email: 'yo@x.com', rol: ROL, sid: 'a', perfil: { nombre: 'Yo', instrumentos: ['Voz'], opciones: ['Voz'], google: 'Yo', ok: true }, revisiones: { cargas: [], pedidos: [], sugerencias: [] }, avisos: [], sesiones: [], borradores: [] };
@@ -55,7 +55,7 @@ try {
     await ev(`document.querySelector('#binv #y').click(); true`); await hasta(`!!window.__share`);
     const c1 = pidio('crearInvitacion').slice(-1)[0], sh = await ev('window.__share');
     ok(c1 && c1.b.reunion === 'r1', `${n}: no creó con la reunión ${JSON.stringify(c1 && c1.b)}`);
-    ok(sh.text === `Te invito al cancionero, a la banda de Domingo - 27-12-2027: ${A.URL0}?inv=${TOK}`, `${n}: texto compartido ${sh.text}`);
+    ok(sh.text === `Te invito a unirte a la reunión del Domingo 27-12-2027 en el Cancionero. ${A.URL0}?inv=${TOK}`, `${n}: texto compartido ${sh.text}`);
     await hasta(`!document.querySelector('#binv .confirm')`).catch(() => fallas.push(`${n}: la confirmación quedó abierta`));
     // Sin Compartir: copia.
     await ev(`localStorage.setItem('test.sinShare', '1'); true`); await abrir('#/ajustes');
@@ -63,7 +63,7 @@ try {
     ok((await txt('#ajinv'))[0] === 'Invitar a la app Link por 7 días', `${n}: fila de Ajustes ${await txt('#ajinv')}`);
     await foto('ajustes-invitar-' + n);
     await ev(`document.querySelector('#ajinv').click(); true`); await hasta(`!!window.__copia`);
-    ok(await ev('window.__copia') === `Te invito al cancionero: ${A.URL0}?inv=${TOK}`, `${n}: copiado ${await ev('window.__copia')}`);
+    ok(await ev('window.__copia') === `Te invito a unirte al Cancionero. ${A.URL0}?inv=${TOK}`, `${n}: copiado ${await ev('window.__copia')}`);
     ok(!pidio('crearInvitacion').slice(-1)[0].b.reunion, `${n}: desde Ajustes creó con reunión`);
     ok(await toast() === 'Link copiado', `${n}: aviso ${await toast()}`);
     await ev(`localStorage.removeItem('test.sinShare'); true`);
@@ -71,7 +71,7 @@ try {
     INVS = nuevaLista();
     await abrir('#/ajustes/admin'); await hasta(`!!document.querySelector('#ivb')`, 10000);
     await ev(`document.querySelector('#ivb').click(); true`); await hasta(`location.hash === '#/ajustes/invitaciones' && document.querySelectorAll('.invl > li').length === 2`);
-    ok(JSON.stringify(await txt('.invh b')) === '["Ana","Lautaro"]' && JSON.stringify(await txt('.invh small')) === '["Domingo","Sin reunión"]', `${n}: lista ${await txt('.invh')}`);
+    ok(JSON.stringify(await txt('.invh b')) === '["Ana","Leandro"]' && JSON.stringify(await txt('.invh small')) === '["Domingo","Sin reunión"]', `${n}: lista ${await txt('.invh')}`);
     ok(JSON.stringify(await txt('.invm')) === '["Vence el 30-12-2026 · 1 entró","Venció el 08-12-2026 · Nadie entró todavía"]', `${n}: renglones ${JSON.stringify(await txt('.invm'))}`);
     ok((await txt('.invu li'))[0] === 'Nico · 23-12-2026', `${n}: quién entró ${await txt('.invu li')}`);
     ok(await ev(`document.querySelectorAll('[data-anu]').length`) === 1, `${n}: Anular en la vencida`);

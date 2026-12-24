@@ -27,12 +27,12 @@ class Hoja {
 
 const reu = (id, director, canciones, borrada) => [id, 'Domingo', '2026-11-29', director, 's:h', JSON.stringify(canciones), borrada ? new Date() : '', 'sí', '', '[]', '', ''];
 const H = {
-  Personas: new Hoja([['Nombre'], ['Camilo'], ['Carla'], ['Test'], ['Test2'], ['Prueba'], ['Virgi']]),
+  Personas: new Hoja([['Nombre'], ['Benito'], ['Celia'], ['Test'], ['Test2'], ['Prueba'], ['Vilma']]),
   Registro: new Hoja([['Fecha', 'Canción', 'Tono', 'Quién', 'Origen'],
-    ['2026-11-01', 'rey-de-reyes', 'G', 'Camilo', 'reunión'], ['2026-11-25', 'rey-de-reyes', 'A', 'Test2', 'reunión'],
-    ['2026-11-08', 'otra', 'D', 'Carla', ''], ['2026-11-15', 'otra', 'E', 'camilo ', 'reunión']]),
-  Reuniones: new Hoja([['id'], reu('r1', 'Camilo', [{ id: 'a', quien: 'Camilo' }, { tipo: 'medley', quien: 'Carla', canciones: [{ id: 'b', quien: 'Camilo' }] }]),
-    reu('r2', 'Carla', [{ id: 'a', quien: 'Carla' }, { nota: 'hola' }]), reu('r3', 'Camilo', [], true)]),
+    ['2026-11-01', 'rey-de-reyes', 'G', 'Benito', 'reunión'], ['2026-11-25', 'rey-de-reyes', 'A', 'Test2', 'reunión'],
+    ['2026-11-08', 'otra', 'D', 'Celia', ''], ['2026-11-15', 'otra', 'E', 'benito ', 'reunión']]),
+  Reuniones: new Hoja([['id'], reu('r1', 'Benito', [{ id: 'a', quien: 'Benito' }, { tipo: 'medley', quien: 'Celia', canciones: [{ id: 'b', quien: 'Benito' }] }]),
+    reu('r2', 'Celia', [{ id: 'a', quien: 'Celia' }, { nota: 'hola' }]), reu('r3', 'Benito', [], true)]),
 };
 let respaldos = [], primeros = 0;
 const ctx = { console, Date, JSON,
@@ -57,29 +57,29 @@ const reunion = id => run(`reunionesTodas_(IG)`).find(r => r.id === id);
 const quien = () => H.Registro.v.slice(1).map(f => f[3]);
 
 // Listar: usos por persona (reuniones vigentes donde dirige o elige el tono; filas del Registro).
-eq('lista', run('directores_(IG)'), [{ n: 'Camilo', reuniones: 1, registro: 2 }, { n: 'Carla', reuniones: 2, registro: 1 },
-  { n: 'Test', reuniones: 0, registro: 0 }, { n: 'Test2', reuniones: 0, registro: 1 }, { n: 'Prueba', reuniones: 0, registro: 0 }, { n: 'Virgi', reuniones: 0, registro: 0 }]);
+eq('lista', run('directores_(IG)'), [{ n: 'Benito', reuniones: 1, registro: 2 }, { n: 'Celia', reuniones: 2, registro: 1 },
+  { n: 'Test', reuniones: 0, registro: 0 }, { n: 'Test2', reuniones: 0, registro: 1 }, { n: 'Prueba', reuniones: 0, registro: 0 }, { n: 'Vilma', reuniones: 0, registro: 0 }]);
 
 // Borrar: marca la columna B, no elimina; sale del selector; la fila sigue.
 run(`borrarDirector_(IG, 'Test', false)`);
 eq('borrar: encabezado B', H.Personas.v[0][1], 'borrada');
 eq('borrar: fila sigue', H.Personas.v.length, 7);
 eq('borrar: marcada', H.Personas.v[3][1] instanceof Date, true);
-eq('borrar: sale del selector', nombres(), ['Camilo', 'Carla', 'Test2', 'Prueba', 'Virgi']);
+eq('borrar: sale del selector', nombres(), ['Benito', 'Celia', 'Test2', 'Prueba', 'Vilma']);
 eq('borrar sin Registro: sin respaldo extra', respaldos.length, 0);
 // Editar una reunión vieja con ese nombre no lo vuelve a sumar.
-run(`agregarPersonas_(IG, ['Test', 'Flor'])`);
-eq('agregarPersonas_ no revive', nombres(), ['Camilo', 'Carla', 'Test2', 'Prueba', 'Virgi', 'Flor']);
+run(`agregarPersonas_(IG, ['Test', 'Feli'])`);
+eq('agregarPersonas_ no revive', nombres(), ['Benito', 'Celia', 'Test2', 'Prueba', 'Vilma', 'Feli']);
 err('borrar uno que no está', `borrarDirector_(IG, 'Test', false)`, 'no-existe');
 
 // Borrar con sus filas del Registro (Test2: 1 fila), con respaldo antes.
 const lr = run(`borrarDirector_(IG, 'test2 ', true)`);
 eq('borrar+Registro: respaldo', respaldos.length, 1);
-eq('borrar+Registro: filas', quien(), ['Camilo', 'Carla', 'camilo ']);
-eq('borrar+Registro: lista devuelta', lr.map(x => x.n), ['Camilo', 'Carla', 'Prueba', 'Virgi', 'Flor']);
+eq('borrar+Registro: filas', quien(), ['Benito', 'Celia', 'benito ']);
+eq('borrar+Registro: lista devuelta', lr.map(x => x.n), ['Benito', 'Celia', 'Prueba', 'Vilma', 'Feli']);
 
 // Agregar: nuevo al final; repetido da error; uno borrado vuelve (sin fila nueva).
-err('agregar repetido', `agregarDirector_(IG, ' camilo')`, 'existe');
+err('agregar repetido', `agregarDirector_(IG, ' benito')`, 'existe');
 err('agregar vacío', `agregarDirector_(IG, '  ')`, 'formato');
 run(`agregarDirector_(IG, 'Magui')`);
 eq('agregar nuevo', nombres().slice(-1), ['Magui']);
@@ -89,23 +89,23 @@ run(`borrarDirector_(IG, 'Test', false)`);
 
 // Renombrar: Personas, Reuniones (director y quién, también en medley y en las borradas) y Registro.
 respaldos = [];
-run(`renombrarDirector_(IG, 'Camilo', 'Camilo R.', false)`);
+run(`renombrarDirector_(IG, 'Benito', 'Benito R.', false)`);
 eq('renombrar: respaldo', respaldos.length, 1);
-eq('renombrar: Personas', nombres()[0], 'Camilo R.');
-eq('renombrar: director', reunion('r1').director, 'Camilo R.');
-eq('renombrar: quién y medley', [reunion('r1').canciones[0].quien, reunion('r1').canciones[1].quien, reunion('r1').canciones[1].canciones[0].quien], ['Camilo R.', 'Carla', 'Camilo R.']);
-eq('renombrar: reunión borrada también', reunion('r3').director, 'Camilo R.');
-eq('renombrar: Registro (sin mayúsculas ni espacios)', quien(), ['Camilo R.', 'Carla', 'Camilo R.']);
-eq('renombrar: la otra reunión intacta', reunion('r2').director, 'Carla');
-err('renombrar a vacío', `renombrarDirector_(IG, 'Carla', ' ', false)`, 'formato');
+eq('renombrar: Personas', nombres()[0], 'Benito R.');
+eq('renombrar: director', reunion('r1').director, 'Benito R.');
+eq('renombrar: quién y medley', [reunion('r1').canciones[0].quien, reunion('r1').canciones[1].quien, reunion('r1').canciones[1].canciones[0].quien], ['Benito R.', 'Celia', 'Benito R.']);
+eq('renombrar: reunión borrada también', reunion('r3').director, 'Benito R.');
+eq('renombrar: Registro (sin mayúsculas ni espacios)', quien(), ['Benito R.', 'Celia', 'Benito R.']);
+eq('renombrar: la otra reunión intacta', reunion('r2').director, 'Celia');
+err('renombrar a vacío', `renombrarDirector_(IG, 'Celia', ' ', false)`, 'formato');
 
 // Unir: el nombre nuevo ya existe → hace falta unir; después queda uno solo con todo.
-err('renombrar a uno que existe', `renombrarDirector_(IG, 'Carla', 'camilo r.', false)`, 'existe');
-const lu = run(`renombrarDirector_(IG, 'Carla', 'Camilo R.', true)`);
-eq('unir: lista', lu.map(x => x.n), ['Camilo R.', 'Prueba', 'Virgi', 'Flor', 'Magui']);
-eq('unir: usos juntos', lu[0], { n: 'Camilo R.', reuniones: 2, registro: 3 });
-eq('unir: Registro', quien(), ['Camilo R.', 'Camilo R.', 'Camilo R.']);
-eq('unir: reunión de Carla', [reunion('r2').director, reunion('r2').canciones[0].quien], ['Camilo R.', 'Camilo R.']);
+err('renombrar a uno que existe', `renombrarDirector_(IG, 'Celia', 'benito r.', false)`, 'existe');
+const lu = run(`renombrarDirector_(IG, 'Celia', 'Benito R.', true)`);
+eq('unir: lista', lu.map(x => x.n), ['Benito R.', 'Prueba', 'Vilma', 'Feli', 'Magui']);
+eq('unir: usos juntos', lu[0], { n: 'Benito R.', reuniones: 2, registro: 3 });
+eq('unir: Registro', quien(), ['Benito R.', 'Benito R.', 'Benito R.']);
+eq('unir: reunión de Celia', [reunion('r2').director, reunion('r2').canciones[0].quien], ['Benito R.', 'Benito R.']);
 eq('unir: la nota no cambia', reunion('r2').canciones[1], { nota: 'hola', pid: 'i1' });
 
 console.log(bad ? `${bad} FALLAS, ${ok} bien` : `OK directores: ${ok} comprobaciones`);

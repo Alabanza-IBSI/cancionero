@@ -42,8 +42,8 @@ const SONGS = base.slice(0, 20).map((s, i) => ({ ...s, id: 'c' + i }));
 // Motor simulado con estado: cada acción es un pedido aparte y se anota (a, cuerpo) para comprobar qué mandó la app.
 let DIRS, ROL, PEDIDOS;
 const reiniciar = () => { ROL = 'admin'; PEDIDOS = [];
-  DIRS = [{ n: 'Camilo', reuniones: 3, registro: 12 }, { n: 'Carla', reuniones: 1, registro: 0 }, { n: 'Test', reuniones: 0, registro: 0 },
-    { n: 'Test2', reuniones: 0, registro: 1 }, { n: 'Prueba', reuniones: 0, registro: 0 }, { n: 'Virgi', reuniones: 0, registro: 2 }]; };
+  DIRS = [{ n: 'Benito', reuniones: 3, registro: 12 }, { n: 'Celia', reuniones: 1, registro: 0 }, { n: 'Test', reuniones: 0, registro: 0 },
+    { n: 'Test2', reuniones: 0, registro: 1 }, { n: 'Prueba', reuniones: 0, registro: 0 }, { n: 'Vilma', reuniones: 0, registro: 2 }]; };
 reiniciar();
 const k = n => n.trim().toLowerCase();
 const motor = (a, b) => {
@@ -87,7 +87,7 @@ const ultimo = () => PEDIDOS[PEDIDOS.length - 1] || {};
 const CAPT = process.env.CAPTURAS || '';
 
 // v273: lista de cuentas que devuelve el motor, cuánto tarda en contestarla y si falla.
-let CTAS = [{ c: 'cf', nombre: 'Florencia' }, { c: 'cl', nombre: 'Camilo López' }], DEMORA = 0, CTAS_FALLA = false;
+let CTAS = [{ c: 'cf', nombre: 'Felicitas' }, { c: 'cl', nombre: 'Benito López' }], DEMORA = 0, CTAS_FALLA = false;
 const MEDIR = `(() => { const a = document.querySelector('[data-ask] .askf'), r = e => e.getBoundingClientRect();
   const lab = a.querySelector('.acn'), sel = a.querySelector('.elegir, input:not([hidden])'), t = document.querySelector('#drn'), cs = getComputedStyle(sel), ct = getComputedStyle(t);
   const B = [...a.querySelectorAll('.cbtn button')], pr = B.find(b => b.matches('.primary, .danger')), se = B.find(b => b !== pr), ca = getComputedStyle(a);
@@ -109,11 +109,11 @@ try {
     const tag = `${w}-${osc ? 'oscuro' : 'claro'}`;
     await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: 820, deviceScaleFactor: 2, mobile: true }, S);
     await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: osc ? 'dark' : 'light' }] }, S); await pausa(200);
-    await menu('Carla', 'vin'); await hasta(`!!document.querySelector('#dvc')`); await foto(`vincular-${tag}`);
+    await menu('Celia', 'vin'); await hasta(`!!document.querySelector('#dvc')`); await foto(`vincular-${tag}`);
     // SOLOFOTOS=1: solo las capturas (para sacar el "antes" con el código viejo, que no se puede medir igual).
-    if (process.env.SOLOFOTOS) { await cerrar(); await menu('Camilo', 'ren'); await foto(`renombrar-${tag}`); await cerrar(); await menu('Virgi', 'bor'); await foto(`borrar-${tag}`); await cerrar(); continue; }
+    if (process.env.SOLOFOTOS) { await cerrar(); await menu('Benito', 'ren'); await foto(`renombrar-${tag}`); await cerrar(); await menu('Vilma', 'bor'); await foto(`borrar-${tag}`); await cerrar(); continue; }
     const m = await ev(MEDIR); if (w === 375 && !osc) console.log(JSON.stringify(m));
-    ok(m.titulo === 'Vincular a Carla', `${tag}: título "${m.titulo}"`);
+    ok(m.titulo === 'Vincular a Celia', `${tag}: título "${m.titulo}"`);
     ok(m.arriba && m.etq === 8, `${tag}: la etiqueta no está arriba del selector a 8 px (${m.etq})`);
     ok(m.alto[0] === m.alto[1] && m.radio[0] === m.radio[1] && m.fondo[0] === m.fondo[1] && m.borde[0] === m.borde[1], `${tag}: el selector no es como un campo ${JSON.stringify(m)}`);
     ok(m.nativo === 'none' && m.flecha, `${tag}: selector nativo (${m.nativo})`);
@@ -121,17 +121,17 @@ try {
     ok(m.fila ? m.izq : (m.arribaP && m.ancho), `${tag}: botones desordenados ${JSON.stringify(m)}`);
     ok(!m.sale, `${tag}: la página se ensancha`); pads.add(m.pad);
     await cerrar();
-    await menu('Camilo', 'ren'); await foto(`renombrar-${tag}`); const r = await ev(MEDIR); pads.add(r.pad);
-    ok(r.titulo === 'Renombrar a Camilo' && r.arriba && r.bt[0] === 'Renombrar' && (r.fila ? r.izq : r.arribaP && r.ancho), `${tag}: Renombrar ${JSON.stringify(r)}`);
+    await menu('Benito', 'ren'); await foto(`renombrar-${tag}`); const r = await ev(MEDIR); pads.add(r.pad);
+    ok(r.titulo === 'Renombrar a Benito' && r.arriba && r.bt[0] === 'Renombrar' && (r.fila ? r.izq : r.arribaP && r.ancho), `${tag}: Renombrar ${JSON.stringify(r)}`);
     await cerrar();
-    await menu('Virgi', 'bor'); pads.add(await ev(`getComputedStyle(document.querySelector('[data-ask] .askf')).padding`));
+    await menu('Vilma', 'bor'); pads.add(await ev(`getComputedStyle(document.querySelector('[data-ask] .askf')).padding`));
     await foto(`borrar-${tag}`); await cerrar();
   }
   ok(pads.size === 1, 'relleno distinto entre diálogos: ' + [...pads]);
   // v273: con el motor lento (3 s), Vincular abre al instante: sin lista guardada, "Cargando cuentas…" y Vincular apagado
   // hasta que llega; con lista guardada, la muestra enseguida y la cambia por la nueva sin perder la elegida. Error, adentro.
   await cdp('Emulation.setDeviceMetricsOverride', { width: 375, height: 820, deviceScaleFactor: 2, mobile: true }, S);
-  const abreEn = async () => { const t0 = Date.now(); await ev(`${fila('Carla')}.querySelector('[data-mas]').click(), true`); await pausa(100);
+  const abreEn = async () => { const t0 = Date.now(); await ev(`${fila('Celia')}.querySelector('[data-mas]').click(), true`); await pausa(100);
     await ev(`document.querySelector('.pop.menu [data-a="vin"]').click(), true`); await hasta(`!!document.querySelector('#dvc')`, 5000); return Date.now() - t0 - 100; };
   const estado = () => ev(`({ ops: [...document.querySelectorAll('#dvc option')].map(o => o.textContent), sel: document.querySelector('#dvc').disabled, si: document.querySelector('#dvy').disabled, err: document.querySelector('#dve').textContent })`);
   await ev(`localStorage.removeItem('cancionero.cuentasVincular'), true`); DEMORA = 3000;
@@ -139,10 +139,10 @@ try {
   ok(ms < 600, `Vincular sin lista guardada tardó ${ms} ms en abrir`);
   ok(JSON.stringify(e1.ops) === '["Cargando cuentas…"]' && e1.sel && e1.si, 'sin lista: ' + JSON.stringify(e1));
   await hasta(`document.querySelectorAll('#dvc option').length === 3`, 6000); const e2 = await estado();
-  ok(!e2.sel && !e2.si && e2.ops[1] === 'Florencia', 'al llegar la lista: ' + JSON.stringify(e2)); await cerrar();
+  ok(!e2.sel && !e2.si && e2.ops[1] === 'Felicitas', 'al llegar la lista: ' + JSON.stringify(e2)); await cerrar();
   CTAS = [...CTAS, { c: 'cn', nombre: 'Nueva Persona' }];
   ms = await abreEn(); const e3 = await estado();
-  ok(ms < 600 && JSON.stringify(e3.ops) === '["Elegí una cuenta","Florencia","Camilo López"]' && !e3.si, `con lista guardada (${ms} ms): ` + JSON.stringify(e3));
+  ok(ms < 600 && JSON.stringify(e3.ops) === '["Elegí una cuenta","Felicitas","Benito López"]' && !e3.si, `con lista guardada (${ms} ms): ` + JSON.stringify(e3));
   await ev(`(() => { const s = document.querySelector('#dvc'); s.value = 'cl'; return true; })()`);
   await hasta(`document.querySelectorAll('#dvc option').length === 4`, 6000);
   ok(await ev(`document.querySelector('#dvc').value`) === 'cl', 'la lista nueva borró la cuenta elegida'); await cerrar();
@@ -151,9 +151,9 @@ try {
   ok(/No se pudo traer la lista de cuentas: Sin conexión con el motor\./.test((await estado()).err), 'error: ' + JSON.stringify(await estado())); await cerrar();
   CTAS_FALLA = false;
   // Lo que hace sigue igual: vincular (con su confirmación) manda el pedido.
-  await menu('Carla', 'vin'); await hasta(`document.querySelectorAll('#dvc option').length > 1`);
+  await menu('Celia', 'vin'); await hasta(`document.querySelectorAll('#dvc option').length > 1`);
   await ev(`(() => { const s = document.querySelector('#dvc'); s.value = 'cf'; return true; })()`); await ev(`document.querySelector('#dvf').requestSubmit(), true`); await pausa(200);
-  ok(/¿Vincular a Carla con la cuenta de Florencia\?/.test(await texto('[data-ask] .cq')), 'confirmación de vincular: ' + await texto('[data-ask] .cq'));
+  ok(/¿Vincular a Celia con la cuenta de Felicitas\?/.test(await texto('[data-ask] .cq')), 'confirmación de vincular: ' + await texto('[data-ask] .cq'));
   // v274: "+ Agregar otro nombre…" del selector Dirige (Nueva reunión): también con el molde (título, etiqueta arriba,
   // Cancelar | Agregar en un renglón o apilados con Agregar arriba), a 360, 375 y 412 px, claro y oscuro.
   await abrir('#/reuniones/nueva'); await hasta(`!!document.querySelector('#fp')`, 15000);

@@ -13,7 +13,7 @@ vm.runInContext((await readFile(join(RAIZ, 'motor/Banda.js'), 'utf8')) + `\nvar 
 const juntar = (...a) => JSON.parse(vm.runInContext(`JSON.stringify(juntarBanda_(...${JSON.stringify(a)}))`, cx));
 const SONGS = Object.values(JSON.parse(await readFile(join(RAIZ, 'pruebas/canciones-prueba.json'), 'utf8'))).slice(0, 5).map((s, i) => ({ ...s, id: 'c' + i }));
 const espera = ms => new Promise(ok => setTimeout(ok, ms)), copia = x => JSON.parse(JSON.stringify(x));
-const NAT = { c: 'nat000000000', nombre: 'Natalia Cebey', instrumentos: ['Voz'] };
+const NAT = { c: 'nat000000000', nombre: 'Noelia Cabral', instrumentos: ['Voz'] };
 let REUS, LENTO = 0, LENTO_T = 0, CAIDO = false;
 const reiniciar = banda => { REUS = [{ id: 'r1', nombre: 'Domingo', fecha: '2027-12-27', director: 'Ana', canciones: [{ pid: 'p1', id: 'c0', tono: 'C', quien: 'Ana', arr: [] }], banda }]; LENTO = LENTO_T = 0; CAIDO = false; };
 const motor = async (a, b) => {
@@ -33,55 +33,55 @@ const tocar = async sel => { const r = await ev(`(() => { const e = document.que
   await cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: r.x, y: r.y }] }, S);
   await cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }, S); await pausa(150); };
 const P = (n, i, c = '') => ({ n, c, i: [i] }), nombres = () => REUS[0].banda.map(x => x.n);
-const banda0 = () => [P('Camilo Ochoa', 'Bajo'), P('Daniel Miranda', 'Saxo'), P('Andy Castillo', 'Batería'), P('John Arias', 'Voz')];
+const banda0 = () => [P('Benito Ojeda', 'Bajo'), P('Darío Medina', 'Saxo'), P('Axel Correa', 'Batería'), P('Joel Arana', 'Voz')];
 const quitar = async n => { await tocar(`[aria-label="Quitar a ${n} de la banda"]`); if (await ev(`!!document.querySelector('[aria-label="Quitar a ${n} de la banda"]')`)) throw new Error('el toque no quitó a ' + n + ' ' + await ev(`JSON.stringify({ y: scrollY, t: document.querySelector('[aria-label="Quitar a ${n} de la banda"]').getBoundingClientRect().top, a: document.querySelector('#app').getAnimations({ subtree: true }).length })`)); };
 // Hasta que la pantalla deja de moverse (al abrir, el editor baja solo hasta la banda).
 const quieta = async () => { let a = '', k = 0; while (k < 4) { const b = await ev(`(e => e ? e.getBoundingClientRect().top + '|' + scrollY : '')(document.querySelector('#bad'))`); k = b && b === a ? k + 1 : 0; a = b; await pausa(100); } };
 const editar = async () => { await cdp('Page.navigate', { url: URL0 + '?r=r1&b=1' }, S); await pausa(400); await hasta(`!!document.querySelector('#bad')`, 15000); if (!process.env.SIN_ESPERA) await quieta(); };
 // Recarga en la vista de la reunión y mira desde el primer cambio de la pantalla si aparece alguno de los nombres.
-const recargar = async () => { await cdp('Page.navigate', { url: URL0 + '?r=r1' }, S); await pausa(300); await hasta(`/#\\/reunion\\/r1$/.test(location.hash) && document.querySelector('#app').innerText.includes('John Arias')`, 15000); };
-const vistos = () => ev(`window.__vistos.filter(x => !/John/.test(x))`);
+const recargar = async () => { await cdp('Page.navigate', { url: URL0 + '?r=r1' }, S); await pausa(300); await hasta(`/#\\/reunion\\/r1$/.test(location.hash) && document.querySelector('#app').innerText.includes('Joel Arana')`, 15000); };
+const vistos = () => ev(`window.__vistos.filter(x => !/Joel/.test(x))`);
 try {
   await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `addEventListener('beforeunload', e => e.stopImmediatePropagation()); window.__vistos = [];
-    new MutationObserver(() => { const t = document.body ? document.body.textContent : ''; for (const n of ['Camilo Ochoa', 'Daniel Miranda', 'Andy Castillo', 'John Arias']) if (t.includes(n) && !__vistos.includes(n)) __vistos.push(n); }).observe(document, { childList: true, subtree: true, characterData: true });` }, S);
+    new MutationObserver(() => { const t = document.body ? document.body.textContent : ''; for (const n of ['Benito Ojeda', 'Darío Medina', 'Axel Correa', 'Joel Arana']) if (t.includes(n) && !__vistos.includes(n)) __vistos.push(n); }).observe(document, { childList: true, subtree: true, characterData: true });` }, S);
   await cdp('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }, S);
   for (const [w, osc] of [[375, false], [375, true], [412, false], [412, true]]) {
     const n = `${w}-${osc ? 'oscuro' : 'claro'}`; await pantalla(w, osc);
     const empezar = async b => { reiniciar(b); await limpio(); await sesion('duenio', { perfilOk: true }); await ev(`localStorage.setItem('cancionero:prefs', JSON.stringify({ modos: { r1: 'm' } })); true`); await editar(); };
     // 1. Tres borrados seguidos con el motor lento y recarga enseguida, con el guardado en viaje.
     await empezar(banda0()); ok(await ev('innerWidth') === w, `${n}: ancho`);
-    LENTO = 1500; for (const x of ['Camilo Ochoa', 'Daniel Miranda', 'Andy Castillo']) await quitar(x);
+    LENTO = 1500; for (const x of ['Benito Ojeda', 'Darío Medina', 'Axel Correa']) await quitar(x);
     await recargar(); await pausa(4500);
     ok(!(await vistos()).length, `${n}: al recargar aparecieron ${await vistos()}`);
-    ok(JSON.stringify(nombres()) === '["John Arias"]', `${n}: en el motor quedaron ${nombres()}`);
+    ok(JSON.stringify(nombres()) === '["Joel Arana"]', `${n}: en el motor quedaron ${nombres()}`);
     LENTO = 0; await recargar(); await pausa(800); ok(!(await vistos()).length, `${n}: segunda recarga: ${await vistos()}`);
     ok(await ev(`Object.keys(JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => k.startsWith('cancionero.bandaPend'))) || '{}')).length`) === 0, `${n}: quedó un cambio pendiente`);
     // 2. El motor no contesta: el borrado no vuelve al recargar y se guarda solo cuando contesta.
-    await empezar(banda0()); CAIDO = true; await quitar('Daniel Miranda'); await pausa(500);
-    ok(nombres().includes('Daniel Miranda'), `${n}: la prueba no simuló la caída`);
+    await empezar(banda0()); CAIDO = true; await quitar('Darío Medina'); await pausa(500);
+    ok(nombres().includes('Darío Medina'), `${n}: la prueba no simuló la caída`);
     CAIDO = false; await recargar(); await pausa(2500);
-    ok(!(await vistos()).includes('Daniel Miranda'), `${n}: tras una caída reapareció`);
-    ok(!nombres().includes('Daniel Miranda'), `${n}: tras una caída no se guardó`);
+    ok(!(await vistos()).includes('Darío Medina'), `${n}: tras una caída reapareció`);
+    ok(!nombres().includes('Darío Medina'), `${n}: tras una caída no se guardó`);
     // 3. Lectura vieja: salió antes del borrado y llega después. Ni la pantalla ni la copia del celular lo traen de vuelta.
-    await empezar(banda0()); await pausa(500); LENTO_T = 2500; await editar(); await quitar('Daniel Miranda'); await pausa(3200);
-    ok(!(await ev(`document.querySelector('#app').innerText.includes('Daniel Miranda')`)), `${n}: la lectura vieja lo trajo a la pantalla`);
-    await recargar(); await pausa(3000); ok(!(await vistos()).includes('Daniel Miranda'), `${n}: la lectura vieja quedó en la copia del celular`);
+    await empezar(banda0()); await pausa(500); LENTO_T = 2500; await editar(); await quitar('Darío Medina'); await pausa(3200);
+    ok(!(await ev(`document.querySelector('#app').innerText.includes('Darío Medina')`)), `${n}: la lectura vieja lo trajo a la pantalla`);
+    await recargar(); await pausa(3000); ok(!(await vistos()).includes('Darío Medina'), `${n}: la lectura vieja quedó en la copia del celular`);
     // 4. Mientras borro, otro suma a alguien: quedan los dos cambios.
-    await empezar(banda0()); REUS[0].banda.push(P('Lu', 'Piano')); await quitar('Daniel Miranda'); await pausa(700);
-    ok(nombres().includes('Lu') && !nombres().includes('Daniel Miranda'), `${n}: borrar y sumar a la vez: ${nombres()}`);
+    await empezar(banda0()); REUS[0].banda.push(P('Lu', 'Piano')); await quitar('Darío Medina'); await pausa(700);
+    ok(nombres().includes('Lu') && !nombres().includes('Darío Medina'), `${n}: borrar y sumar a la vez: ${nombres()}`);
     ok((await txt('#bnd .bndh b')).includes('Lu'), `${n}: el editor no muestra lo que sumó el otro`);
-    await quitar('John Arias'); await pausa(500); ok(JSON.stringify(nombres()) === '["Camilo Ochoa","Andy Castillo","Lu"]', `${n}: el siguiente borrado sacó a otro: ${nombres()}`);
+    await quitar('Joel Arana'); await pausa(500); ok(JSON.stringify(nombres()) === '["Benito Ojeda","Axel Correa","Lu"]', `${n}: el siguiente borrado sacó a otro: ${nombres()}`);
     // 5. Elegir su cuenta: la cuenta ya está → se unen (instrumentos sin repetir).
-    const naty = { n: 'Naty Cebey', c: '', i: ['Voz', 'Saxo'] };
-    await empezar([naty, P('John Arias', 'Bajo'), { n: 'Natalia Cebey', c: NAT.c, i: ['Voz'] }]);
+    const noe = { n: 'Noe Cabral', c: '', i: ['Voz', 'Saxo'] };
+    await empezar([noe, P('Joel Arana', 'Bajo'), { n: 'Noelia Cabral', c: NAT.c, i: ['Voz'] }]);
     await tocar('[data-bv="0"]'); await hasta(`!!document.querySelector('#bps [data-pc]')`); await pausa(400);
-    ok((await txt('#bps [data-pc]'))[0] === 'Natalia Cebey Ya está en la banda: se unen', `${n}: opción ${await txt('#bps [data-pc]')}`); await foto('unir-' + n);
+    ok((await txt('#bps [data-pc]'))[0] === 'Noelia Cabral Ya está en la banda: se unen', `${n}: opción ${await txt('#bps [data-pc]')}`); await foto('unir-' + n);
     await tocar('#bps [data-pc]'); await pausa(900);
-    ok(JSON.stringify(REUS[0].banda) === JSON.stringify([P('John Arias', 'Bajo'), { n: 'Natalia Cebey', c: NAT.c, i: ['Voz', 'Saxo'] }]), `${n}: unir → ${JSON.stringify(REUS[0].banda)}`);
-    ok(JSON.stringify(await txt('#bnd .bndh b')) === '["John Arias","Natalia Cebey"]', `${n}: editor ${await txt('#bnd .bndh b')}`);
+    ok(JSON.stringify(REUS[0].banda) === JSON.stringify([P('Joel Arana', 'Bajo'), { n: 'Noelia Cabral', c: NAT.c, i: ['Voz', 'Saxo'] }]), `${n}: unir → ${JSON.stringify(REUS[0].banda)}`);
+    ok(JSON.stringify(await txt('#bnd .bndh b')) === '["Joel Arana","Noelia Cabral"]', `${n}: editor ${await txt('#bnd .bndh b')}`);
     // 6. La cuenta no estaba: la fila pasa a ser esa cuenta.
-    await empezar([naty]); await tocar('[data-bv="0"]'); await hasta(`!!document.querySelector('#bps [data-pc]')`); await pausa(400); await tocar('#bps [data-pc]'); await pausa(900);
-    ok(JSON.stringify(REUS[0].banda) === JSON.stringify([{ n: 'Natalia Cebey', c: NAT.c, i: ['Voz', 'Saxo'] }]), `${n}: vincular → ${JSON.stringify(REUS[0].banda)}`);
+    await empezar([noe]); await tocar('[data-bv="0"]'); await hasta(`!!document.querySelector('#bps [data-pc]')`); await pausa(400); await tocar('#bps [data-pc]'); await pausa(900);
+    ok(JSON.stringify(REUS[0].banda) === JSON.stringify([{ n: 'Noelia Cabral', c: NAT.c, i: ['Voz', 'Saxo'] }]), `${n}: vincular → ${JSON.stringify(REUS[0].banda)}`);
     ok(await ev(`document.documentElement.scrollWidth <= innerWidth`), `${n}: se ensancha`);
   }
 } catch (e) { fallas.push('error: ' + e.message + ' ' + JSON.stringify(PEDIDOS.slice(-6).map(p => p.a))); }

@@ -99,7 +99,7 @@ const varianteDe = s => (VARIANTE.exec(s.titulo) || [])[1] || '';
 let GR = {}, REP = {}, VERS = {};
 function repDe(ids) {
   // Regla 1: el tono original del intérprete (si hay un Word en ese tono). Regla 2: el tono más usado en el
-  // Registro (empate: el más reciente). Regla 3: el del primer Word (o el que Lautaro dijo que se conserva).
+  // Registro (empate: el más reciente). Regla 3: el del primer Word (o el que el Dueño dijo que se conserva).
   const orig = ids.map(id => String(songBy(id).tonoOriginal || '').split(/\s*[-→]\s*/)[0]).find(Boolean);
   const r1 = ids.find(id => CONSERVA.includes(id)) || orig && ids.find(id => songBy(id).tono === orig);
   if (r1) return { id: r1, regla: 1 };
@@ -131,7 +131,7 @@ function armarGrupos() {
       .sort((a, b) => b.n - a.n || !!varianteDe(songBy(a.id)) - !!varianteDe(songBy(b.id)));
     L.forEach(s => { VERS[s.id] = lista; });
   });
-  // v140 (Lautaro, "Con mis manos levantadas (Simple)" [E] y [G]): los Word del mismo grupo son la misma canción en
+  // v140 (el Dueño, "Con mis manos levantadas (Simple)" [E] y [G]): los Word del mismo grupo son la misma canción en
   // otro tono; el dato que le falta a uno se toma de otro del grupo (intérprete, tono original, BPM, links).
   const yaVisto = new Set();
   Object.values(GR).forEach(ids => { if (yaVisto.has(ids)) return; yaVisto.add(ids);
@@ -147,7 +147,7 @@ const LINK_YT = /^https?:\/\/(www\.|m\.|music\.)?(youtube\.com\/(watch\?v=|short
 const LINK_SP = /^https:\/\/open\.spotify\.com\/(intl-[a-z-]+\/)?(track|album|playlist)\/[A-Za-z0-9]{22}([?#][\w=&%.:-]*)?$/;
 const linksDe = s => ({ yt: s && LINK_YT.test(String(s.link || '').trim()) ? String(s.link).trim() : '',
   sp: s && LINK_SP.test(String(s.spotify || '').trim()) ? String(s.spotify).trim() : '' });
-// v128 (pedido por Lautaro): los links se cargan y se cambian desde este mismo botón, al lado del BPM (o de lo último
+// v128 (pedido por el Dueño): los links se cargan y se cambian desde este mismo botón, al lado del BPM (o de lo último
 // del renglón), no en "Datos de la canción". Sin links dice "+ Link"; con alguno, "▶ Escuchar". Siempre abre la hoja.
 // v191: con un solo link abre directo (sin hoja); la hoja solo con los dos. Sin links no hay botón: se cargan en Datos de la canción.
 const botonLinks = (L, txt, attr) => L.yt && L.sp ? ` <button type="button" class="escuchar" ${attr} aria-haspopup="dialog">${txt}</button>`
@@ -329,10 +329,10 @@ const tonoHabitual = s => { const n = {}, ult = {};
     n[t] = (n[t] || 0) + 1; if ((x.f || '') >= (ult[t] || '')) ult[t] = x.f || ''; });
   return Object.keys(n).sort((a, b) => n[b] - n[a] || (ult[b] || '').localeCompare(ult[a] || ''))[0] || ''; };
 const tonoRegla = s => !s || s.medley ? (s && s.tono) || '' : String(s.tonoOriginal || '').split(/\s*[-→]\s*/)[0].trim() || tonoHabitual(s) || s.tono;
-// v137 (Lautaro: "debería leer todos los menores como escalas"): un tono menor para una canción escrita en mayor se toma
+// v137 (el Dueño: "debería leer todos los menores como escalas"): un tono menor para una canción escrita en mayor se toma
 // como su relativa mayor (Am → C, Em → G), no como la mayor de la misma letra (Am → A).
 const relMayor = t => { const m = /^([A-G][#b]?)m$/.exec(t); return m ? KEYS[(KEYS.findIndex(k => shiftTo({ tono: k }, m[1]) === 0) + 3) % 12] : t; };
-// v138 (Lautaro: "sería ideal que me tome el menor"): esa canción se muestra en menor: la lista, el sello y el tono
+// v138 (el Dueño: "sería ideal que me tome el menor"): esa canción se muestra en menor: la lista, el sello y el tono
 // actual dicen "Am", no "C" (los acordes son los mismos).
 const menorRel = s => !!s && !s.medley && !/^[A-G][#b]?m/.test(s.tono || '') && /m$/.test(String(s.tonoOriginal || '').split(/\s*[-→]\s*/)[0].trim() || tonoHabitual(s));
 const enMenor = k => { const m = /^([A-G][#b]?)(.*)$/.exec(k || ''); if (!m || /^m/.test(m[2])) return k; const i = KEYS.findIndex(x => shiftTo({ tono: x }, m[1]) === 0);
@@ -349,7 +349,7 @@ const corch = l => { const m = /^(.*?)(\s+[x×]\d+)$/.exec(l); return m ? `[${es
 const interp = s => s.interprete && s.interprete !== '-' ? s.interprete : '';
 const rid = s => s.verDe || s.id;   // id del Word (una versión de la planilla "<id>~n" abre el Word <id>)
 // Ítems de reunión: canción ({ id }) o medley ({ tipo: 'medley', nombre, canciones: [{ id }] }).
-// Canciones que ya no están en el cancionero (borradas o rechazadas, fase 9; pedido por Lautaro, 01-12-2026): se
+// Canciones que ya no están en el cancionero (borradas o rechazadas, fase 9; pedido por el Dueño, 01-12-2026): se
 // quitan de la reunión y arriba aparece un aviso que se cierra con ✕ ("La canción X ya no se encuentra…").
 // El nombre sale de los que este teléfono ya vio (NOMBRES_VISTOS); cerrado, no vuelve a aparecer para esa reunión.
 let NOMBRES_VISTOS = (() => { try { return JSON.parse(localStorage.getItem('cancionero.vistos')) || {}; } catch (e) { return {}; } })();
@@ -414,7 +414,7 @@ const segs = h => decodeURIComponent((h || '').replace(/^#/, '') || '/').split('
 const INICIO = '#/inicio';
 // Id de la reunión que se abrió desde el Inicio (dura en una recarga, como la ruta).
 let DESDE_INICIO = (() => { try { return sessionStorage.getItem('cancionero:desdeInicio') || ''; } catch (e) { return ''; } })();
-// Canción abierta desde Revisiones pendientes (01-12-2026, pedido por Lautaro): su flecha vuelve a Revisiones.
+// Canción abierta desde Revisiones pendientes (01-12-2026, pedido por el Dueño): su flecha vuelve a Revisiones.
 let DESDE_REV = (() => { try { return sessionStorage.getItem('cancionero:desdeRev') || ''; } catch (e) { return ''; } })();
 const desdeRev = id => { desdeMr(''); DESDE_REV = id || ''; try { sessionStorage.setItem('cancionero:desdeRev', DESDE_REV); } catch (e) {} };
 // v278: canción o reunión abierta desde Mi registro ('c:id' / 'r:id'): la flecha vuelve a esa lista.
@@ -1028,7 +1028,7 @@ addEventListener('online', paintStatus); addEventListener('offline', paintStatus
 
 // ---------- Componentes ----------
 // Una versión de un título con varias (otro intérprete o variante): el título sin variante y, abajo, cuál es.
-// v135 (Lautaro): el paréntesis (Simple, New…) va al lado del título, no abajo como si fuera el intérprete.
+// v135 (el Dueño): el paréntesis (Simple, New…) va al lado del título, no abajo como si fuera el intérprete.
 const songItem = ({ s, snip, who, ver }, attr) => (ver && (ver === s.titulo.replace(VARIANTE, '') || varianteDe(s)) && (ver = varianteDe(s) ? interp(s) : ''), ver && ver === interp(s) && (ver = ''), `<li><button type="button" ${attr}="${esc(s.id)}" class="row${ver ? ' ver' : ''}">
   <span class="row-main"><b>${esc(ver && !varianteDe(s) ? s.titulo.replace(VARIANTE, '') : s.titulo)}${s.estado === 'nueva' ? ' <span class="nueva">Nueva</span>' : ''}</b><small>${ver ? `<span class="vn">${esc(ver)}</span>` + (who ? ' · ' + esc(who) : snip ? ' · “' + esc(snip) + '”' : '') : who ? esc(who) : snip ? '“' + esc(snip) + '”' : esc(interp(s))}</small></span>
   <span class="key">${esc(escrito(s, menorRel(s) ? enMenor(tonoInicial(s)) : /^[A-G][#b]?m/.test(s.tono || '') && !s.medley ? ['Cm', 'C#m', 'Dm', 'Ebm', 'Em', 'Fm', 'F#m', 'Gm', 'G#m', 'Am', 'Bbm', 'Bm'][KEYS.indexOf(tonoInicial(s))] || tonoInicial(s) : tonoInicial(s)))}</span></button></li>`);   // versión sin nombre propio: sin repetir el título abajo (v134)
@@ -1102,7 +1102,7 @@ function inicio() {
 }
 
 // ---------- Canciones ----------
-// Flecha "Volver arriba" (v129, pedido por Lautaro): en la lista de Canciones, cuando ya se bajó un poco; arriba están
+// Flecha "Volver arriba" (v129, pedido por el Dueño): en la lista de Canciones, cuando ya se bajó un poco; arriba están
 // el buscador y "+ Cargar canción".
 // v130: centrada y justo abajo del buscador (que queda fijo arriba al bajar); puede tapar una canción.
 const verArriba = () => { const b = $('#arriba'); if (!b) return; b.hidden = scrollY < 400;
@@ -1208,8 +1208,8 @@ function pickMode(s) {
 
 // ---------- Datos de la canción (intérprete, tono original, BPM), globales: si está vacío lo completa cualquiera
 // (sin nombre ni clave); si ya tiene valor, solo el admin con la sesión iniciada. Historial con fecha y hora. ----------
-// Links para "▶ Escuchar" (v126, pedido por Lautaro): YouTube (s.link) y Spotify (s.spotify).
-// v127 (Lautaro: "cualquiera puede agregar, no cualquiera puede modificar"): cargar un link pide la sesión de Google y queda a
+// Links para "▶ Escuchar" (v126, pedido por el Dueño): YouTube (s.link) y Spotify (s.spotify).
+// v127 (el Dueño: "cualquiera puede agregar, no cualquiera puede modificar"): cargar un link pide la sesión de Google y queda a
 // nombre de esa cuenta (s.linkDe[c] = { h: hash corto del email, n: nombre }). Solo esa cuenta o un admin lo cambia;
 // los demás tocan "Pedir cambio" y el pedido le llega a quien lo cargó (Ajustes) y a los admins (Revisiones pendientes).
 // v128: todo eso desde el botón "▶ Escuchar" / "+ Link" del encabezado; quién lo cargó se ve solo en el historial.
@@ -1502,7 +1502,7 @@ function sheetRows(item, mus, vari, ed) {
     const label = tituloTransportado(labOf(e), p.sh, k => showKey(k, P.not));
     if (!label && !ind && !L.length) return sep;
     // Dinámica de la parte (una sola): al lado del título, con su mismo formato. En Intro, Inter y Final (los acordes van
-    // al lado del título) va en el renglón de abajo, también con formato de título (pedido por Lautaro, 08-12-2026).
+    // al lado del título) va en el renglón de abajo, también con formato de título (pedido por el Dueño, 08-12-2026).
     const instr = /^(intro|inter|interludio|instrumental|final|outro)\b/i.test(labOf(e) || '');
     const dinT = e.din && label && !instr ? `<span class="dint">▸ ${esc(e.din)}</span>` : '';
     const dinB = e.din && !dinT ? `<div class="sec dinsec">▸ ${esc(e.din)}</div>` : '';
@@ -1513,7 +1513,7 @@ function sheetRows(item, mus, vari, ed) {
     const nc = NO_CORTAR(p.cancion, labOf(e)) ? ' data-nc' : '';
     const sec = edP ? `<section class="parte edp" data-k="${k}"${nc} data-ac="${k}" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Editar letra y acordes de ${esc(label || 'la parte')}${e.lineas ? ' (editada)' : ''}">` : `<section class="parte" data-k="${k}"${nc}>`;
     // Una parte de un solo renglón de acordes (Intro, Inter, Final) los muestra al lado del título; con 2 o más, abajo.
-    // Con la flecha de cambio de tono no: los acordes van abajo, para no mezclarse con "↑ E (+½)" (pedido por Lautaro, v117).
+    // Con la flecha de cambio de tono no: los acordes van abajo, para no mezclarse con "↑ E (+½)" (pedido por el Dueño, v117).
     if (label && !ind && ls.length === 1 && L.length === 1 && (ls[0].t === 'ch' || (ls[0].t === 'mix' && ls[0].at == null)))
       return `${sep}${sec}<div class="sec inl"><span>${corch(label)}</span>${ind}<span class="${ls[0].t}">${esc(textoCh(ls[0]))}</span></div>${dinB}${tag}</section>`;
     // Variantes (Músico, en una reunión): el nombre de la parte es un chip para elegir otra ("es el Coro 2"). No en modo edición.
@@ -1536,7 +1536,7 @@ function hojaHTML(v, atras = back()) {
   // Acordes compartidos: en Músico, dentro de una reunión, el ✎ junto al nombre de la canción abre el modo edición
   // (vale solo para esta canción de esta reunión: al pasar a otra, se sale).
   const puedeEd = !!(mus && c && ctx.ses), claveEd = puedeEd ? ctx.ses.id + '#' + ctx.i : '';
-  // Editar la canción desde la lista (v143, pedido por Lautaro): en Cantante y Músico (v223), con una cuenta iniciada y si la canción tiene Word.
+  // Editar la canción desde la lista (v143, pedido por el Dueño): en Cantante y Músico (v223), con una cuenta iniciada y si la canción tiene Word.
   // Los cambios se juntan acá (v.edW: { bloque: líneas }) y al final se guardan en el Word (Dueño, Admin) o se sugieren (Usuario).
   const puedeW = !c && puedeEditarWord(s), claveW = 'w#' + s.id, edW = puedeW && v.editAc === claveW && !!v.edW;
   const ed = (puedeEd && v.editAc === claveEd) || edW;
@@ -1573,7 +1573,7 @@ function hojaHTML(v, atras = back()) {
   // Encabezado: intérprete · BPM en un renglón (sin tono: lo dice el cuadro); ▶ Escuchar abajo; "Dirige X" abajo, solo si hay director.
   const meta = renglonMeta(s, s.medley ? 'Medley' : '') + '</p>' + lineaEscuchar(s)
     + (ctx && ctx.quien ? `<p class="meta"><b>Dirige ${esc(ctx.quien)}</b>` : '<p hidden>');
-  // v136 (Lautaro): al bajar en la canción, la flecha de volver queda flotando arriba (sin subir hasta el tope).
+  // v136 (el Dueño): al bajar en la canción, la flecha de volver queda flotando arriba (sin subir hasta el tope).
   const flot = atras ? atras.replace('class="back"', 'class="back flot" id="volverf" hidden') : '';
   const html = `${atras}${flot}
   <article class="sheet">
@@ -1642,7 +1642,7 @@ function drawSheet(anim) {
   if (puedeW) {
     const redib = () => { const y = scrollY; drawSheet(); scrollTo(0, y); };
     const salir = () => { view.editAc = null; view.edW = null; redib(); $('#edm')?.focus({ preventScroll: true }); };
-    // EDITAR = CARGAR (08-12-2026, Lautaro): el ✎ abre el editor de la carga (agregar, renombrar, mover y sacar partes,
+    // EDITAR = CARGAR (08-12-2026, el Dueño): el ✎ abre el editor de la carga (agregar, renombrar, mover y sacar partes,
     // y qué renglón es título, acordes o letra), con la canción ya reconocida. Guardar sigue las reglas de siempre.
     $('#edm').onclick = () => { if (edW) return $('#edx').click(); editarConCarga(s); };
     if (edW) {
@@ -1989,7 +1989,7 @@ function filasSinAcordes(box) {
 // renglón de abajo, cortados después de una "|" que ya está en el Word (la "|" se sigue viendo, al final del de arriba).
 // El primer acorde de abajo queda alineado con el primero de arriba. Si el renglón no tiene "|", se corta igual
 // después de un guion ("-" o "–") entre acordes (29-11-2026), que también queda al final del de arriba.
-// Lautaro revisa a mano estas dos (no se cortan): Alabaré al Señor [Inter 2] y Al que está sentado en el trono (Edgar) [INTRO].
+// El Dueño revisa a mano estas dos (no se cortan): Alabaré al Señor [Inter 2] y Al que está sentado en el trono (Edgar) [INTRO].
 const NO_CORTAR = (id, label) => /^alabare-al-senor-anastasis/.test(id || '') && label === 'Inter 2'
   || id === 'al-que-esta-sentado-en-el-trono-edgar' && /^intro$/i.test(label || '');
 function cortarAcordes(L, soloVolver) {
@@ -2231,7 +2231,7 @@ function openSes(r) {
 // Arma una copia limpia (sin botones) en #print y abre el diálogo del sistema; en el celular ofrece "Guardar como PDF".
 // Hoja como los documentos de la iglesia: "Nombre [Tono]" centrado, en una línea; sin otros datos.
 // Encabezado de cada hoja al imprimir una reunión: su nombre; si no trae la fecha, " - dd-mm-aaaa".
-const encabezadoSes = r => { const n = nombreSes(r); return /\d{1,2}[-/]\d{1,2}[-/]\d{2,4}/.test(n) ? n : `${n} - ${fmt(r.fecha)}`; };
+const encabezadoSes = (r, sep = ' - ') => { const n = nombreSes(r); return /\d{1,2}[-/]\d{1,2}[-/]\d{2,4}/.test(n) ? n : `${n}${sep}${fmt(r.fecha)}`; };
 function hojaImpresa(item, mus, pre = '', dif = 0) {
   const { rows, kd } = sheetRows(item, mus);
   // dif: el teclado transportado respecto del tono de la reunión (v211): "Lavado [B] (+½)".
@@ -3164,6 +3164,7 @@ function datosCuenta(fuerza) {
     if (x.revisiones) try { localStorage.setItem('cancionero.v:revisiones:' + ADMIN.email, JSON.stringify(x.revisiones)); } catch (e) {}
     if (x.borradores) ponerBorradores(x.borradores);
     if (x.perfil && x.perfil.elegir && location.hash !== '#/completar') hojaTocar(x.perfil.elegir);   // v282
+    preguntarAvisos();   // v293
     if (x.revisiones) { const r = x.revisiones; REV_N = r.cargas.length + r.pedidos.length + (r.sugerencias || []).length; REV_AT = Date.now(); pintarNumerito();
       const b = $('#rvb'); if (b) b.innerHTML = `Revisiones pendientes${REV_N ? ` <span class="rvn">${REV_N}</span>` : ''}`; }
     return x;
@@ -3231,7 +3232,48 @@ async function fbMessaging() {
   FB_M = { m, msg: m.getMessaging(initializeApp(CONFIG.firebase)) };
   return FB_M;
 }
-async function pushPrender() {
+// v293: el permiso del sistema se pide solo después de este diálogo. Se muestra una vez por cuenta (lo recuerda el motor);
+// si no, solo aparece cuando la persona prende el interruptor o toca Activar y el permiso todavía no está dado.
+const pregK = () => 'cancionero.avisosPreg:' + (ds.c || '') + ':' + ADMIN.email.toLowerCase();
+function avisosPreguntado() {
+  localStorage.setItem(pregK(), '1');
+  if (ctaMia().perfil?.preguntarAvisos) { delete CTA.perfil.preguntarAvisos; guardarCta(); }
+  ds.avisosPreguntado(ADMIN.token).catch(() => {});   // si falla, al volver a abrir se manda de nuevo sin preguntar
+}
+let PREG_AVISOS = false;
+function dialogoAvisos() {
+  return new Promise(res => {
+    PREG_AVISOS = true;
+    const w = document.createElement('div'), foco = document.activeElement; w.className = 'tsheetw';
+    w.innerHTML = `<div class="veil"></div><div class="tsheet" role="dialog" aria-modal="true" aria-labelledby="av-t" aria-describedby="av-d"><div class="bar"></div>
+      <h3 id="av-t">¿Activar notificaciones?</h3><p id="av-d">Te avisamos cuando te sumen a una banda.</p>
+      <div class="cbtn"><button type="button" class="neutro" id="avno">Ahora no</button><button type="button" class="primary" id="avsi">Activar</button></div></div>`;
+    document.body.append(w); abrirHoja(w);
+    const cerrar = si => { PREG_AVISOS = false; avisosPreguntado();   // recién al contestar: si la app se recarga con el diálogo abierto, no se pierde
+      cerrarHoja(w); document.removeEventListener('keydown', tecla, true); if (foco && foco.isConnected) foco.focus({ preventScroll: true }); res(si); };
+    const tecla = ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); cerrar(false); } };
+    document.addEventListener('keydown', tecla, true);
+    w.querySelector('.veil').onclick = w.querySelector('#avno').onclick = () => cerrar(false);
+    w.querySelector('#avsi').onclick = () => cerrar(true);
+    w.querySelector('#avsi').focus({ preventScroll: true });
+  });
+}
+/** Activar con el resultado en el aviso de abajo. preguntado: ya tocó "Activar" en el diálogo. */
+async function activarAvisos(preguntado) {
+  try { await pushPrender(preguntado); toast('Notificaciones activadas.'); }
+  catch (e) { if (e.code !== 'ahora-no') Notification.permission === 'granted' ? toastError(e.message || 'No se pudo.') : toast('Podés activarlas desde Ajustes.'); }
+  avisoPush(); if (enAjustes()) pushPintar();
+}
+/** La pregunta de una sola vez: al terminar de crear la cuenta o, si ya existía sin celulares registrados, al abrir la app. */
+async function preguntarAvisos() {
+  if (DEMO || !ADMIN || PREG_AVISOS || !ds.avisosPreguntado || !CONFIG.firebase || !ctaMia().perfil?.preguntarAvisos) return;
+  if (localStorage.getItem(pregK())) return avisosPreguntado();
+  if (!pushSoporta() || Notification.permission === 'denied' || pushTok()) return;
+  if (/^#\/(completar|invitacion)/.test(location.hash) || document.querySelector('.tsheetw')) return;   // con otra hoja abierta espera
+  if (await dialogoAvisos()) await activarAvisos(true);
+}
+async function pushPrender(preguntado) {
+  if (Notification.permission === 'default' && !preguntado && !(await dialogoAvisos())) throw Object.assign(new Error('Ahora no'), { code: 'ahora-no' });
   if (await Notification.requestPermission() !== 'granted') throw new Error(Notification.permission === 'denied' ? 'Las bloqueaste en este celular: habilitalas en los ajustes del navegador.' : 'No diste permiso.');
   const { m, msg } = await fbMessaging();
   const token = await m.getToken(msg, { vapidKey: CONFIG.vapid, serviceWorkerRegistration: await navigator.serviceWorker.ready });
@@ -3279,7 +3321,7 @@ function avisoPush() { const box = $('#npush'); if (!box) return;
   if (box.firstChild) return;
   box.innerHTML = '<div class="npush" role="status"><span>No te llegan notificaciones.</span><button type="button" class="primary">Activar</button></div>';
   box.querySelector('button').onclick = async e => { const b = e.target; if (!pushSoporta()) return go('#/ajustes/avisos');   // ahí dice cómo
-    b.disabled = true; try { await pushPrender(); avisoPush(); toast('Notificaciones activadas.'); } catch (x) { b.disabled = false; toastError(x.message || 'No se pudo.'); } };
+    b.disabled = true; await activarAvisos(); b.disabled = false; };
 }
 /** Pone el interruptor como dice el motor, sin tocar el mensaje de abajo. */
 function pushPintar() { const sw = $('#ntsw'); if (!sw || sw.disabled) return;
@@ -3298,7 +3340,7 @@ function notifUI() {
   sw.onchange = async () => {
     sw.disabled = true; msg.textContent = sw.checked ? 'Activando…' : 'Desactivando…';
     try { if (sw.checked) await pushPrender(); else await pushApagar(); msg.textContent = ''; }
-    catch (e) { sw.checked = !sw.checked; msg.textContent = e.message || 'No se pudo.'; }
+    catch (e) { sw.checked = !sw.checked; msg.textContent = e.code === 'ahora-no' ? '' : e.message || 'No se pudo.'; }
     finally { sw.disabled = false; $('#ntsw-d').textContent = txt(); pr.parentNode.hidden = !sw.checked; }
   };
   pr.onclick = async () => { pr.disabled = true; msg.textContent = 'Enviando…';
@@ -3450,7 +3492,7 @@ function calentarAjustes() {
   c.innerHTML = `<h2 class="title">Ajustes · Mi perfil</h2><p class="meta">Iglesia · canciones importadas el 01-01-2026</p>
     <nav class="ajidx">${Object.values(AJ_SEC).map(t => `<a class="ajrow"><span><b>${t}</b><small>Notificaciones activadas · Oscuro · Zafiro · 2 revisiones pendientes</small></span><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></a>`).join('')}</nav>
     <a class="back"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg><span>Ajustes</span></a>
-    <section class="adm"><div id="_pf"><label class="acn pfn">Nombre en la app<input autocomplete="off" value="Áéíóú ñ Lautaro"></label><p class="hint">Así te ven los demás.</p>
+    <section class="adm"><div id="_pf"><label class="acn pfn">Nombre en la app<input autocomplete="off" value="Áéíóú ñ Leandro"></label><p class="hint">Así te ven los demás.</p>
       <div class="inst"><p class="instt">Instrumentos</p><div class="instl"><span class="ichip">Guitarra acústica<button type="button" class="ix">×</button></span><button type="button" class="iadd"><span>+</span> Agregar instrumento</button></div></div></div></section>
     <section class="adm"><div><button type="button" class="rvbtn">Mi registro</button><button type="button" class="rvbtn">Borradores (3)</button></div>
       <div class="sesion"><p class="hint">Ingresaste como <b>alguien@gmail.com</b> · Dueño</p><button type="button">Cerrar sesión</button><a class="misdisp">Mis dispositivos (2)</a></div></section>
@@ -3575,7 +3617,7 @@ function perfilUI(completar) {
     };
     dibujar();
     // Guardar sin esperar al motor (v180): se ve guardado al instante; si el motor falla, vuelve el botón con el error.
-    // v269: la respuesta trae los directores parecidos (si cambió el nombre): recién ahí aparece "¿Sos Flor?".
+    // v269: la respuesta trae los directores parecidos (si cambió el nombre): recién ahí aparece "¿Sos Feli?".
     $('#pfg').onclick = () => {
       const nombre = $('#pfn').value.replace(/\s+/g, ' ').trim(), nuevo = Object.assign({}, p, { nombre: nombre || p.google, instrumentos: sel.slice() });
       if (!sel.length) { $('#pfe').textContent = 'Elegí al menos un instrumento (si cantás, elegí Voz).'; $('#iadd')?.focus(); return; }   // v281
@@ -3585,7 +3627,7 @@ function perfilUI(completar) {
       ds.guardarPerfil(ADMIN.token, { nombre, instrumentos: sel }).then(r => { CTA.perfil = r; guardarCta(); ADMIN.perfilOk = r.ok !== false; guardarAdmin(); if ($('#pf') && !enEdicion()) pintar(r); })
         .catch(x => { p = antes; CTA.perfil = antes; guardarCta(); if ($('#pfe')) { $('#pfe').textContent = 'No se guardó: ' + x.message; cambio(); } });
     };
-    // "Dijiste que no eras Flor. ¿Era un error?" → pedido a Revisiones.
+    // "Dijiste que no eras Feli. ¿Era un error?" → pedido a Revisiones.
     box.querySelectorAll('[data-soy]').forEach(b => b.onclick = () => { b.disabled = true;
       ds.pedirSoy(ADMIN.token, b.dataset.soy).then(r => { CTA.perfil = r; guardarCta(); toast('Pedido enviado. Lo revisa el Dueño o un Administrador.'); if ($('#pf') && !enEdicion()) pintar(r); })
         .catch(x => { b.disabled = false; $('#pfe').textContent = x.message; }); });
@@ -3601,7 +3643,7 @@ function perfilUI(completar) {
 
 // ---------- Invitaciones y primer ingreso (v281, motor/Invitaciones.js) ----------
 // Completá tu perfil: la primera vez que se entra (o cuando el motor frena una acción por falta de perfil). Sin ‹ volver.
-// Al guardar espera al motor: ahí se suma a la banda de la invitación y se avisa. "¿Sos Flor?" aparece después, como en Mi perfil.
+// Al guardar espera al motor: ahí se suma a la banda de la invitación y se avisa. "¿Sos Feli?" aparece después, como en Mi perfil.
 function completarUI() {
   setTabs(null); document.body.dataset.screen = 'ajsec';
   if (DEMO || !ADMIN) { setTimeout(() => go(DEMO ? INICIO : '#/ajustes/perfil')); return; }
@@ -3614,13 +3656,13 @@ function completarUI() {
       const u = r.union, el = (u && u.elegir) || r.elegir;
       if (el) { pintar(r); $('#pfg').hidden = true; $('#cpfin').innerHTML = ''; hojaTocar(el, R2 => {
         if (!$('#cpfin')) return; $('#cpfin').innerHTML = `<section class="adm"><p class="cpmsg">${esc(R2 ? `${R2.ya ? 'Ya estás' : 'Listo, quedaste'} en la banda de ${nombreSes(R2)}.` : 'Listo, ya sos parte. Qué vas a tocar te lo volvemos a preguntar la próxima vez que abras la app.')}</p><button type="button" class="primary" id="cpseg">Seguir</button></section>`;
-        $('#cpseg').onclick = () => go(R2 ? '#/reunion/' + R2.id : INICIO); $('#cpseg').focus(); }); return; }
+        $('#cpseg').onclick = () => { go(R2 ? '#/reunion/' + R2.id : INICIO); setTimeout(preguntarAvisos, 500); }; $('#cpseg').focus(); }); return; }
       const R = u && u.reunion, msg = R ? `Listo, quedaste en la banda de ${nombreSes(R)}.` : u && u.paso ? 'La reunión ya pasó, pero tu cuenta quedó creada.' : u ? 'Listo, ya sos parte.' : 'Perfil guardado.';
       if (R) traer(true).then(d => aplicar(...d)).catch(() => {});
       if (!$('#pf')) return toast(msg);
       pintar(r); $('#pfg').hidden = true;
       $('#cpfin').innerHTML = `<section class="adm"><p class="cpmsg">${esc(msg)}</p><button type="button" class="primary" id="cpseg">Seguir</button></section>`;
-      $('#cpseg').onclick = () => go(R ? '#/reunion/' + R.id : INICIO);
+      $('#cpseg').onclick = () => { go(R ? '#/reunion/' + R.id : INICIO); setTimeout(preguntarAvisos, 500); };
       if (!(r.parecidos && r.parecidos.length)) $('#cpseg').focus();
     } catch (x) { const e = $('#pfe'), g = $('#pfg'); if (g) { g.disabled = false; g.textContent = 'Listo'; } if (e) e.textContent = x.message; }
   });
@@ -3637,7 +3679,7 @@ function hojaTocar(el, fin) {
     <div class="iopc iperf tocl" role="group" aria-labelledby="tc-t">${el.opciones.map(o => `<button type="button" class="iop ichk" data-tc="${esc(o)}" aria-pressed="false">${esc(o)}</button>`).join('')}</div>
     <p class="err" id="tce" role="alert"></p><div class="cbtn"><button type="button" class="neutro" id="tcc">Ahora no</button><button type="button" class="primary" id="tcy" disabled>Listo</button></div></div>`;
   app.append(w); abrirHoja(w);
-  const cerrar = r => { TOCAR_ABIERTA = false; cerrarHoja(w); document.removeEventListener('keydown', tecla, true); if (foco && foco.isConnected) foco.focus({ preventScroll: true }); if (fin) fin(r); };
+  const cerrar = r => { TOCAR_ABIERTA = false; cerrarHoja(w); document.removeEventListener('keydown', tecla, true); if (foco && foco.isConnected) foco.focus({ preventScroll: true }); if (fin) fin(r); else setTimeout(preguntarAvisos, 400); };
   const tecla = ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); cerrar(null); } };
   document.addEventListener('keydown', tecla, true);
   w.querySelector('.veil').onclick = () => cerrar(null); w.querySelector('#tcc').onclick = () => cerrar(null);
@@ -3674,7 +3716,7 @@ function invitacionUI() {
 async function compartirInvitacion(r) {
   const x = await ds.crearInvitacion(ADMIN.token, r ? r.id : '');
   const u = new URL(location.pathname, location.origin), c = qs.get('c'); if (c) u.searchParams.set('c', c); u.searchParams.set('inv', x.token);
-  const texto = r ? `Te invito al cancionero, a la banda de ${encabezadoSes(r)}:` : 'Te invito al cancionero:', url = u.toString();
+  const texto = r ? `Te invito a unirte a la reunión del ${encabezadoSes(r, ' ')} en el Cancionero.` : 'Te invito a unirte al Cancionero.', url = u.toString();
   if (navigator.share) try { await navigator.share({ text: texto + ' ' + url }); return; } catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(texto + ' ' + url); toast('Link copiado'); }
   catch (e) { toastError('No se pudo copiar el link.'); }
@@ -3738,7 +3780,7 @@ function invitacionesUI() {
 }
 
 // ---------- Director ↔ cuenta (v269, motor/Vinculos.js) ----------
-// Después de guardar el nombre, si hay un director sin cuenta con un nombre parecido: "¿Sos Flor?" con dónde aparece.
+// Después de guardar el nombre, si hay un director sin cuenta con un nombre parecido: "¿Sos Feli?" con dónde aparece.
 // "No soy yo" pide confirmar ("¿Estás seguro?", en rojo); cerrar sin elegir no guarda nada y vuelve a preguntar.
 const soyCorrigeHTML = p => (p.noSoy || []).map(n => (p.pidio || []).some(x => x.toLowerCase() === n.toLowerCase())
   ? `<p class="soyc">Pediste que te vinculen con ${esc(n)}. Lo revisa el Dueño o un Administrador.</p>`
@@ -3903,7 +3945,7 @@ function revisiones() {
     const Sg = r.sugerencias || [];
     REV_N = r.cargas.length + r.pedidos.length + Sg.length; REV_AT = Date.now(); pintarNumerito();
     const C = r.cargas, Pd = r.pedidos.filter(p => !['link', 'dato', 'soy'].includes(p.tipo)), Pl = r.pedidos.filter(p => p.tipo === 'link'), Pdt = r.pedidos.filter(p => p.tipo === 'dato');
-    const Ps = r.pedidos.filter(p => p.tipo === 'soy');   // v269: "Florencia dice que es Flor": aprobar vincula
+    const Ps = r.pedidos.filter(p => p.tipo === 'soy');   // v269: "Felicitas dice que es Feli": aprobar vincula
     box.innerHTML = `<h3 class="ctah">Canciones cargadas${C.length ? ` (${C.length})` : ''}</h3>
       ${C.length ? `<ul class="ctas rvl">${C.map(c => `<li data-c="${esc(c.id)}"><div class="ctan">
         <b>${esc(c.titulo)}${c.datos && c.datos.interprete ? ' · ' + esc(c.datos.interprete) : ''}</b>
@@ -4634,7 +4676,7 @@ function cargar() {
     a.querySelector('#y').onclick = () => { CARGA_LOCAL = cargaNueva(); guardarCarga(); cargar(); };
     a.querySelector('#n').onclick = () => cerrarAviso(a);
   };
-  // Cancelar (v132, pedido por Lautaro): borra todo lo armado y cierra la pantalla (volver atrás, en cambio, lo guarda).
+  // Cancelar (v132, pedido por el Dueño): borra todo lo armado y cierra la pantalla (volver atrás, en cambio, lo guarda).
   if ($('#cg-can')) $('#cg-can').onclick = () => {
     datos(); const b = CARGA_LOCAL || {};   // sin nada escrito, cierra sin preguntar (v133)
     if (C.borrador) {   // v243: el borrador queda en la cuenta como se guardó la última vez
@@ -4928,7 +4970,7 @@ async function traer(force) {
   if (!DEMO && ds.online) { revisarBandaPend(resto[1], t0); setTimeout(reenviarBandas, 0); }
   return [songs, ...resto];
 }
-// v139 (Lautaro: "cargué datos, volví para atrás, entré y ya estaba todo borrado"): una respuesta del motor que salió
+// v139 (el Dueño: "cargué datos, volví para atrás, entré y ya estaba todo borrado"): una respuesta del motor que salió
 // antes de guardar un dato traía la canción sin él y lo pisaba. Lo guardado se recuerda (también en el teléfono) y se
 // vuelve a poner hasta que el motor lo devuelve igual o más nuevo.
 const DATOS_KEY = 'cancionero.datosLocales';

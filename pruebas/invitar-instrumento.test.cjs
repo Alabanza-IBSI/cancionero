@@ -11,7 +11,7 @@ run(`REUS.push({ id: 'r1', nombre: 'Domingo', fecha: '2026-12-27', director: 'An
 run(`function autorizar_(ig, r, b) { if (b.clave !== '1234') throw apiError_('Clave incorrecta.', 'clave'); return null; }
   function limpiarPlaylist_(x) { return x; } function textoDePlaylist_() { return ''; } function itemsPlanos_() { return []; }
   function agregarPersonas_() {} function avisarReunion_() {} function publica_(r) { return r; } function notasPrivadas_(a, c) { return c; } function conPrivadas_(c) { return c; } function partesPorPid_() { return {}; }`);
-conPerfil('duenio@x', 'Lautaro'); conPerfil('ana@x', 'Ana', ['Piano']); limpiarEnvios();
+conPerfil('duenio@x', 'Leandro'); conPerfil('ana@x', 'Ana', ['Piano']); limpiarEnvios();
 const banda = () => run(`JSON.parse(JSON.stringify(REUS[0].banda.map(b => [b.n, b.i])))`);
 const tok = pedido('ana@x', 'crearInvitacion', { reunion: 'r1' }).token;
 

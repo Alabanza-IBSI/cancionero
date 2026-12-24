@@ -25,10 +25,10 @@ export const VISTA_CANCIONES = [
   { id: 'vista-ya-no-soy-esclavo', titulo: 'Ya no soy esclavo', interprete: 'Bethel Music', tono: 'Bb', tonoOriginal: 'Bb', lineas: [], tonos: ['Bb'] },
   { id: 'vista-digno', titulo: 'Digno', interprete: 'Elevation Worship', tono: 'Eb', tonoOriginal: 'Eb', lineas: [], tonos: ['Eb'] }
 ];
-export const VISTA_REUNION = { id: 'vista-reunion', nombre: 'Reunión de ejemplo', fecha: '2026-12-06', director: 'Camilo', canciones: [
-  { id: 'vista-solo-cristo', tono: 'B', quien: 'Carla', arr: [] },
-  { id: 'vista-tu-amor-por-mi', tono: 'D', quien: 'Camilo', arr: [] },
-  { id: 'vista-quien-mas', tono: 'Ab', quien: 'Enoc', arr: [] },
-  { id: 'vista-ya-no-soy-esclavo', tono: 'Bb', quien: 'Raquel', arr: [] },
-  { id: 'vista-digno', tono: 'Eb', quien: 'Camilo', arr: [] }
+export const VISTA_REUNION = { id: 'vista-reunion', nombre: 'Reunión de ejemplo', fecha: '2026-12-06', director: 'Benito', canciones: [
+  { id: 'vista-solo-cristo', tono: 'B', quien: 'Celia', arr: [] },
+  { id: 'vista-tu-amor-por-mi', tono: 'D', quien: 'Benito', arr: [] },
+  { id: 'vista-quien-mas', tono: 'Ab', quien: 'Elio', arr: [] },
+  { id: 'vista-ya-no-soy-esclavo', tono: 'Bb', quien: 'Ramona', arr: [] },
+  { id: 'vista-digno', tono: 'Eb', quien: 'Benito', arr: [] }
 ] };

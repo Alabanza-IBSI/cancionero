@@ -29,28 +29,28 @@ class Hoja {
 
 const reu = (id, fecha, nombre, director, canciones, banda, reg) => [id, nombre, fecha, director, 's:h', JSON.stringify(canciones), '', reg ? 'sí' : '', '', '[]', banda ? JSON.stringify(banda) : '', '', ''];
 const H = {
-  Personas: new Hoja([['Nombre', 'borrada', 'cuenta'], ['Flor', '', 'flo@x.com'], ['Camilo', '', 'cam@x.com'], ['Magui'], ['Isaac', '', 'adm@x.com']]),
+  Personas: new Hoja([['Nombre', 'borrada', 'cuenta'], ['Feli', '', 'flo@x.com'], ['Benito', '', 'cam@x.com'], ['Magui'], ['Igor', '', 'adm@x.com']]),
   // Registro: canciones cargadas (a, b, "Way Maker" por título), una de antes de la app (Cordero), versión distinta por paréntesis,
-  // modulación, tono vacío, "quién" con otra escritura (FLOR) y filas de otros.
+  // modulación, tono vacío, "quién" con otra escritura (FELI) y filas de otros.
   Registro: new Hoja([['Fecha', 'Canción', 'Tono', 'Quién', 'Origen']]),
   Reuniones: new Hoja([['id', 'nombre', 'fecha', 'director', 'clave', 'canciones', 'borrada', 'registrada', 'actualizada', 'historial', 'banda', 'playlist', 'banda registrada'],
-    // r1: pasada sin registrar (se registra sola). Flor dirige y toca; Camilo con cuenta; Magui sin cuenta.
-    reu('r1', '2026-12-20', 'Navidad', 'Flor', [{ id: 'a', tono: 'G', quien: 'Flor' }], [{ n: 'Flor', c: '__flo', e: 'flo@x.com', i: ['Voz'] }, { n: 'Cami', c: '__cam', e: 'cam@x.com', i: ['Piano', 'Voz'] }, { n: 'Magui', c: '', i: ['Bajo'] }]),
+    // r1: pasada sin registrar (se registra sola). Feli dirige y toca; Benito con cuenta; Magui sin cuenta.
+    reu('r1', '2026-12-20', 'Navidad', 'Feli', [{ id: 'a', tono: 'G', quien: 'Feli' }], [{ n: 'Feli', c: '__flo', e: 'flo@x.com', i: ['Voz'] }, { n: 'Beni', c: '__cam', e: 'cam@x.com', i: ['Piano', 'Voz'] }, { n: 'Magui', c: '', i: ['Bajo'] }]),
     // r2: ya registrada antes de v286, sin foto: la toma una vez de la banda de hoy.
-    reu('r2', '2026-11-01', 'Vieja', 'Camilo', [{ id: 'a', tono: 'A', quien: 'Camilo' }], [{ n: 'Flor', c: '__flo', e: 'flo@x.com', i: ['Guitarra acústica'] }], true),
+    reu('r2', '2026-11-01', 'Vieja', 'Benito', [{ id: 'a', tono: 'A', quien: 'Benito' }], [{ n: 'Feli', c: '__flo', e: 'flo@x.com', i: ['Guitarra acústica'] }], true),
     // r3: ya registrada sin banda.
-    reu('r3', '2026-10-01', 'Sin banda', 'Camilo', [{ id: 'a', tono: 'A', quien: 'Camilo' }], null, true),
+    reu('r3', '2026-10-01', 'Sin banda', 'Benito', [{ id: 'a', tono: 'A', quien: 'Benito' }], null, true),
     // r4: futura (no se registra, no cuenta como tocada).
-    reu('r4', '2027-01-10', 'Futura', 'Camilo', [{ id: 'a', tono: 'A', quien: 'Camilo' }], [{ n: 'Flor', c: '__flo', e: 'flo@x.com', i: ['Voz'] }])]),
+    reu('r4', '2027-01-10', 'Futura', 'Benito', [{ id: 'a', tono: 'A', quien: 'Benito' }], [{ n: 'Feli', c: '__flo', e: 'flo@x.com', i: ['Voz'] }])]),
   Cuentas: new Hoja([['email', 'nombre', 'primera vez', 'última vez', 'canciones cargadas'],
-    ['due@x.com', 'Dueño', '', '', 0], ['adm@x.com', 'Isaac', '', '', 0], ['flo@x.com', 'Flor', '', '', 0], ['cam@x.com', 'Camilo', '', '', 0],
+    ['due@x.com', 'Dueño', '', '', 0], ['adm@x.com', 'Igor', '', '', 0], ['flo@x.com', 'Feli', '', '', 0], ['cam@x.com', 'Benito', '', '', 0],
     ['mag@x.com', 'Magdalena', '', '', 0], ['nad@x.com', 'Zoe', '', '', 0]]),
 };
 const JS = {}, respaldos = [], avisos = [], COPIAS = [], PROPS = {};
 const carpeta = { getId: () => 'D', getFilesByName: n => { let u = false; return { hasNext: () => !u && n in JS, next: () => { u = true; return { getBlob: () => ({ getDataAsString: () => JS[n] }), setContent: s => { JS[n] = s; } }; } }; },
   createFile: (n, s) => { JS[n] = s; } };
 const TOK = { due: 'due@x.com', adm: 'adm@x.com', flo: 'flo@x.com', cam: 'cam@x.com', mag: 'mag@x.com', nad: 'nad@x.com' };
-const NOMBRE_G = { 'due@x.com': 'Dueño', 'adm@x.com': 'Isaac', 'flo@x.com': 'Flor', 'cam@x.com': 'Camilo', 'mag@x.com': 'Magdalena', 'nad@x.com': 'Zoe' };
+const NOMBRE_G = { 'due@x.com': 'Dueño', 'adm@x.com': 'Igor', 'flo@x.com': 'Feli', 'cam@x.com': 'Benito', 'mag@x.com': 'Magdalena', 'nad@x.com': 'Zoe' };
 const ctx = { console, Date, JSON, Math,
   PropertiesService: { getScriptProperties: () => ({ getProperty: k => PROPS[k] || null, setProperty: (k, v) => { PROPS[k] = v; }, deleteProperty: k => { delete PROPS[k]; } }) },
   LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {}, hasLock: () => false }) },
@@ -89,19 +89,19 @@ const leer = () => { const r = JSON.parse(ctx.doGet({ parameter: { a: 'reuniones
 const col = id => { const f = H.Reuniones.v.find(x => x[0] === id); return f[12] ? JSON.parse(f[12]) : null; };
 // cuentaId_ real para las cuentas de la banda
 for (const f of H.Reuniones.v.slice(1)) if (f[10]) f[10] = f[10].replace(/"__(\w+)"/g, (_, u) => JSON.stringify(ctx.cuentaId_(ctx.IG, u + (u === 'flo' ? '@x.com' : '@x.com').replace(/^/, '')).replace(/^/, '')));
-// nombres visibles: Flor y Camilo tienen perfil (Camilo se llama "Camilo" en su perfil aunque en la banda figure "Cami")
-okp('guardarPerfil', { idToken: 'flo', nombre: 'Flor', instrumentos: ['Voz'] }); okp('guardarPerfil', { idToken: 'cam', nombre: 'Camilo', instrumentos: ['Piano', 'Voz'] });
+// nombres visibles: Feli y Benito tienen perfil (Benito se llama "Benito" en su perfil aunque en la banda figure "Beni")
+okp('guardarPerfil', { idToken: 'flo', nombre: 'Feli', instrumentos: ['Voz'] }); okp('guardarPerfil', { idToken: 'cam', nombre: 'Benito', instrumentos: ['Piano', 'Voz'] });
 
 // 1. Registrar: la foto queda.
 leer();
 eq('r1 registrada', H.Reuniones.v.find(x => x[0] === 'r1')[7], 'sí');
-eq('foto: nombre visible, cuenta e instrumentos de ese momento', col('r1').map(x => [x.n, !!x.c, x.i]), [['Flor', true, ['Voz']], ['Camilo', true, ['Piano', 'Voz']], ['Magui', false, ['Bajo']]]);
+eq('foto: nombre visible, cuenta e instrumentos de ese momento', col('r1').map(x => [x.n, !!x.c, x.i]), [['Feli', true, ['Voz']], ['Benito', true, ['Piano', 'Voz']], ['Magui', false, ['Bajo']]]);
 eq('la foto no lleva emails', JSON.stringify(col('r1')).includes('@'), false);
-eq('la foto sale en la reunión pública', leer().find(r => r.id === 'r1').bandaFoto.map(x => x.n), ['Flor', 'Camilo', 'Magui']);
+eq('la foto sale en la reunión pública', leer().find(r => r.id === 'r1').bandaFoto.map(x => x.n), ['Feli', 'Benito', 'Magui']);
 eq('futura: sin foto', col('r4'), null);
 
 // 2. Viejas: una sola vez, con respaldo antes.
-eq('vieja con banda: foto de la banda de hoy', col('r2').map(x => [x.n, x.i]), [['Flor', ['Guitarra acústica']]]);
+eq('vieja con banda: foto de la banda de hoy', col('r2').map(x => [x.n, x.i]), [['Feli', ['Guitarra acústica']]]);
 eq('vieja sin banda: foto vacía (marcada)', col('r3'), []);
 eq('respaldo antes', COPIAS.length === 1 && /antes de fotos de banda/.test(COPIAS[0]), true);
 eq('anotado', JSON.parse(PROPS['fotosBanda:A']).n, 2);
@@ -109,18 +109,18 @@ leer(); eq('no se repite', COPIAS.length, 1);
 
 // 3. Renombrar después y cambiar la banda: la foto no cambia.
 const antes = JSON.stringify(col('r1'));
-okp('guardarPerfil', { idToken: 'cam', nombre: 'Camilo Pérez', instrumentos: ['Piano'] });
+okp('guardarPerfil', { idToken: 'cam', nombre: 'Benito Pérez', instrumentos: ['Piano'] });
 const f1 = H.Reuniones.v.find(x => x[0] === 'r1'); f1[10] = JSON.stringify([{ n: 'Otro', c: '', i: ['Batería'] }]);   // alguien toca la banda después
 leer();
 eq('renombrar / cambiar la banda: la foto igual', JSON.stringify(col('r1')), antes);
 
 // 4. Mi registro: Dirigiste / Tocaste.
 const fl = okp('miRegistro', { idToken: 'flo' }).reuniones;
-eq('Flor: dirigió y tocó r1; tocó r2; nada de la futura', fl.map(r => [r.id, r.dirigio, r.toco || null]), [['r1', true, ['Voz']], ['r2', false, ['Guitarra acústica']]]);
+eq('Feli: dirigió y tocó r1; tocó r2; nada de la futura', fl.map(r => [r.id, r.dirigio, r.toco || null]), [['r1', true, ['Voz']], ['r2', false, ['Guitarra acústica']]]);
 const ca = okp('miRegistro', { idToken: 'cam' }).reuniones;
-eq('Camilo (renombrado después en el perfil, la foto dice Camilo): por cuenta', ca.map(r => [r.id, r.dirigio, r.toco || null]), [['r4', true, null], ['r1', false, ['Piano', 'Voz']], ['r2', true, null], ['r3', true, null]]);
-rechaza('Usuario pide lo de otro', 'miRegistro', { idToken: 'flo', persona: 'Camilo' }, 'permiso');
-rechaza('Admin pide lo de otro', 'miRegistro', { idToken: 'adm', persona: 'Flor' }, 'permiso');
+eq('Benito (renombrado después en el perfil, la foto dice Benito): por cuenta', ca.map(r => [r.id, r.dirigio, r.toco || null]), [['r4', true, null], ['r1', false, ['Piano', 'Voz']], ['r2', true, null], ['r3', true, null]]);
+rechaza('Usuario pide lo de otro', 'miRegistro', { idToken: 'flo', persona: 'Benito' }, 'permiso');
+rechaza('Admin pide lo de otro', 'miRegistro', { idToken: 'adm', persona: 'Feli' }, 'permiso');
 eq('Dueño: Magui sin cuenta, por nombre', okp('miRegistro', { idToken: 'due', persona: 'Magui' }).reuniones.map(r => [r.id, r.dirigio, r.toco]), [['r1', false, ['Bajo']]]);
 
 console.log(`banda-foto: ${bad ? 'FALLA' : 'ok'} (${ok} bien, ${bad} mal)`);

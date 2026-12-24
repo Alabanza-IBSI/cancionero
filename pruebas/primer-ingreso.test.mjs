@@ -1,6 +1,6 @@
 // v281: primer ingreso (motor simulado). Cuenta nueva entra con Google → "Completá tu perfil" de una, sin ‹ volver;
 // Listo sin instrumento no deja ("Elegí al menos un instrumento (si cantás, elegí Voz).") y no pide nada al motor; con
-// Voz guarda, dice "Listo, ya sos parte." y después aparece "¿Sos Flor?". En Mi perfil también exige un instrumento.
+// Voz guarda, dice "Listo, ya sos parte." y después aparece "¿Sos Feli?". En Mi perfil también exige un instrumento.
 // Sesión vieja sin perfil completo: abre normal (Inicio) y la frena al crear una reunión o cuando el motor responde
 // 'perfil'. 375 y 412 px reales, claro y oscuro (capturas con CAPTURAS=<carpeta>). Correr: node pruebas/primer-ingreso.test.mjs
 import { readFile } from 'node:fs/promises';
@@ -12,11 +12,11 @@ const SONGS = base.slice(0, 10).map((s, i) => ({ ...s, id: 'c' + i }));
 const REUS = [{ id: 'r1', nombre: 'Domingo', fecha: '2026-12-27', director: 'Ana', canciones: [] }];
 let PERFIL = { nombre: 'Nuevo', instrumentos: [], opciones: ['Voz', 'Piano', 'Bajo'], google: 'Nuevo', disponible: true, ok: false };
 const motor = (a, b) => {
-  if (a === 'todo') return { info: { nombre: 'Iglesia' }, canciones: SONGS, historial: [], reuniones: REUS, personas: ['Flor', 'Ana'] };
+  if (a === 'todo') return { info: { nombre: 'Iglesia' }, canciones: SONGS, historial: [], reuniones: REUS, personas: ['Feli', 'Ana'] };
   if (a === 'entrar') return { llave: 's1.nueva', sid: 'b', email: 'nuevo@x.com', nombre: 'Nuevo', rol: 'usuario', perfilOk: false };
   if (a === 'cuenta') return { email: 'nuevo@x.com', rol: 'usuario', sid: 'b', perfil: PERFIL, avisos: [], sesiones: [], borradores: [] };
   if (a === 'guardarPerfil') { PERFIL = { ...PERFIL, nombre: b.nombre || 'Nuevo', instrumentos: b.instrumentos, ok: b.instrumentos.length > 0 };
-    return { ...PERFIL, union: {}, parecidos: [{ n: 'Flor', aparece: [{ fecha: '2026-12-06', nombre: 'Domingo', dirigio: true, canciones: [] }] }] }; }
+    return { ...PERFIL, union: {}, parecidos: [{ n: 'Feli', aparece: [{ fecha: '2026-12-06', nombre: 'Domingo', dirigio: true, canciones: [] }] }] }; }
   if (a === 'crearInvitacion') return { __err: { code: 'perfil', error: 'Primero completá tu perfil.' } };
   if (/^(sesiones|misNotas|misBorradores)$/.test(a)) return [];
   return null;
@@ -55,7 +55,7 @@ try {
     await hasta(`/Listo, ya sos parte\\./.test(document.querySelector('#cpfin')?.textContent)`).catch(() => fallas.push(`${n}: sin "Listo, ya sos parte."`));
     const g = pidio('guardarPerfil').slice(-1)[0];
     ok(g && JSON.stringify(g.b.instrumentos) === '["Voz"]', `${n}: guardó ${JSON.stringify(g && g.b)}`);
-    await hasta(`/¿Sos Flor\\?/.test(document.querySelector('#pfsoy')?.textContent)`).catch(() => fallas.push(`${n}: sin "¿Sos Flor?" después de guardar`));
+    await hasta(`/¿Sos Feli\\?/.test(document.querySelector('#pfsoy')?.textContent)`).catch(() => fallas.push(`${n}: sin "¿Sos Feli?" después de guardar`));
     ok(await ev(`JSON.parse(localStorage.getItem('cancionero.admin')).perfilOk`) === true, `${n}: perfilOk no quedó guardado`);
     await foto('completo-' + n);
     await ev(`document.querySelector('#cpseg').click(); true`); await hasta(`location.hash === '#/inicio'`).catch(() => fallas.push(`${n}: Seguir no fue a Inicio`));
@@ -83,5 +83,5 @@ try {
 } catch (e) { fallas.push(String(e.stack || e)); }
 finally { await A.fin(); }
 if (fallas.length) { console.log('primer-ingreso: FALLA', fallas); process.exit(1); }
-console.log('primer-ingreso: ok (Completá tu perfil de una, sin volver; sin instrumento no deja; ¿Sos Flor? después; sesión vieja frenada al actuar; 375/412 claro/oscuro)');
+console.log('primer-ingreso: ok (Completá tu perfil de una, sin volver; sin instrumento no deja; ¿Sos Feli? después; sesión vieja frenada al actuar; 375/412 claro/oscuro)');
 process.exit(0);

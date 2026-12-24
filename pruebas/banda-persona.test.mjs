@@ -12,7 +12,7 @@ const base = Object.values(JSON.parse(await readFile(join(RAIZ, 'pruebas/cancion
 const SONGS = base.slice(0, 10).map((s, i) => ({ ...s, id: 'c' + i }));
 let REUS;
 const reiniciar = () => { REUS = [{ id: 'r1', nombre: 'Domingo', fecha: '2027-12-27', director: 'Ana', canciones: [], banda: [] }]; };
-const CUENTAS = [{ c: 'enoc00000000', nombre: 'Enoc Garcia', instrumentos: ['Voz', 'Guitarra acústica', 'Guitarra eléctrica'] }, { c: 'isaac0000000', nombre: 'Isaac Garcia', instrumentos: ['Voz', 'Guitarra acústica'] }, { c: 'lu0000000000', nombre: 'Lu', instrumentos: ['Bajo'] }];
+const CUENTAS = [{ c: 'elio00000000', nombre: 'Elio Gomez', instrumentos: ['Voz', 'Guitarra acústica', 'Guitarra eléctrica'] }, { c: 'igor0000000', nombre: 'Igor Gomez', instrumentos: ['Voz', 'Guitarra acústica'] }, { c: 'lu0000000000', nombre: 'Lu', instrumentos: ['Bajo'] }];
 const motor = (a, b) => {
   if (a === 'todo') return { info: { nombre: 'Iglesia' }, canciones: SONGS, historial: [], reuniones: REUS, personas: ['Ana'] };
   if (a === 'cuenta') return { email: 'yo@x.com', rol: 'duenio', sid: 'a', perfil: { nombre: 'Yo', instrumentos: ['Voz'], opciones: ['Voz'], google: 'Yo', ok: true }, revisiones: { cargas: [], pedidos: [], sugerencias: [] }, avisos: [], sesiones: [], borradores: [] };
@@ -47,7 +47,7 @@ try {
     await abrirHojaP(n);
     ok(!(await enInput()), `${n}: al abrir, foco en un campo (${await ev('document.activeElement.outerHTML.slice(0, 80)')})`);
     ok((await txt('#bp-t'))[0] === 'Persona', `${n}: título ${await txt('#bp-t')}`);
-    ok(JSON.stringify(await txt('#bps [data-pc]')) === JSON.stringify(['Enoc Garcia Voz, Guitarra acústica, Guitarra eléctrica', 'Isaac Garcia Voz, Guitarra acústica', 'Lu Bajo']), `${n}: lista ${JSON.stringify(await txt('#bps [data-pc]'))}`);
+    ok(JSON.stringify(await txt('#bps [data-pc]')) === JSON.stringify(['Elio Gomez Voz, Guitarra acústica, Guitarra eléctrica', 'Igor Gomez Voz, Guitarra acústica', 'Lu Bajo']), `${n}: lista ${JSON.stringify(await txt('#bps [data-pc]'))}`);
     ok(await ev(`document.querySelector('#bpq').placeholder`) === 'Buscar…', `${n}: placeholder`);
     ok(JSON.stringify(await txt('.bpx button')) === JSON.stringify(['Escribir otro nombre…', 'Invitar a la appLink por 7 días']) || JSON.stringify(await txt('.bpx button')) === JSON.stringify(['Escribir otro nombre…', 'Invitar a la app Link por 7 días']), `${n}: al final ${JSON.stringify(await txt('.bpx button'))}`);
     ok(await ev(`(() => { const s = document.querySelector('.bpkh').getBoundingClientRect(); return s.left >= 0 && s.right <= innerWidth && s.bottom <= innerHeight + 1; })()`), `${n}: la hoja se sale de la pantalla`);
@@ -55,22 +55,22 @@ try {
     await foto('persona-' + n);
     // 2. Tocar el buscador: foco y filtra.
     await tocar('#bpq'); ok(await ev(`document.activeElement === document.querySelector('#bpq')`), `${n}: tocar el buscador no le dio el foco`);
-    await escribir('isa'); await pausa(300);
-    ok(JSON.stringify(await txt('#bps [data-pc] b')) === '["Isaac Garcia"]', `${n}: filtrar ${JSON.stringify(await txt('#bps [data-pc] b'))}`);
+    await escribir('igo'); await pausa(300);
+    ok(JSON.stringify(await txt('#bps [data-pc] b')) === '["Igor Gomez"]', `${n}: filtrar ${JSON.stringify(await txt('#bps [data-pc] b'))}`);
     await foto('persona-busca-' + n);
     // Elegir la cuenta: se suma con sus instrumentos para elegir el rol (varios en el perfil: ninguno marcado).
     await tocar('#bps [data-pc]'); await hasta(`!document.querySelector('.bpkh') || document.querySelector('.tsheetw.cierra')`);
-    await hasta(`[...document.querySelectorAll('#bnd .bnd > li b')].some(b => b.textContent === 'Isaac Garcia')`).catch(() => fallas.push(`${n}: la cuenta no se sumó`));
+    await hasta(`[...document.querySelectorAll('#bnd .bnd > li b')].some(b => b.textContent === 'Igor Gomez')`).catch(() => fallas.push(`${n}: la cuenta no se sumó`));
     ok(JSON.stringify(await txt('#bnd [data-bt]')) === '["Voz","Guitarra acústica"]', `${n}: instrumentos para elegir ${JSON.stringify(await txt('#bnd [data-bt]'))}`);
     await tocar('#bnd [data-bt][data-bn="Voz"]'); await pausa(900);
-    const isa = PEDIDOS.filter(p => p.a === 'editarReunion').slice(-1)[0]?.b.cambios.banda?.find(x => x.n === 'Isaac Garcia');
-    ok(isa && isa.c === 'isaac0000000' && JSON.stringify(isa.i) === '["Voz"]', `${n}: guardado ${JSON.stringify(isa)}`);
+    const igor = PEDIDOS.filter(p => p.a === 'editarReunion').slice(-1)[0]?.b.cambios.banda?.find(x => x.n === 'Igor Gomez');
+    ok(igor && igor.c === 'igor0000000' && JSON.stringify(igor.i) === '["Voz"]', `${n}: guardado ${JSON.stringify(igor)}`);
     // v290: con la banda va la base (lo último que dijo el motor), para que el motor junte y no pise lo de otro.
     const ult = PEDIDOS.filter(p => p.a === 'editarReunion').slice(-1)[0]?.b.cambios;
-    ok(Array.isArray(ult?.bandaBase) && JSON.stringify(ult.bandaBase.find(x => x.n === 'Isaac Garcia')?.i) === '[]', `${n}: base de la banda ${JSON.stringify(ult?.bandaBase)}`);
+    ok(Array.isArray(ult?.bandaBase) && JSON.stringify(ult.bandaBase.find(x => x.n === 'Igor Gomez')?.i) === '[]', `${n}: base de la banda ${JSON.stringify(ult?.bandaBase)}`);
     await tocar('#bnd [data-bl]'); await pausa(300);
     // 3. "Escribir otro nombre…": diálogo "Agregar un nombre" (con foco: es lo único que hay).
-    await abrirHojaP(n); ok(!(await ev(`[...document.querySelectorAll('#bps [data-pc] b')].some(b => b.textContent === 'Isaac Garcia')`)), `${n}: Isaac sigue para elegir`);
+    await abrirHojaP(n); ok(!(await ev(`[...document.querySelectorAll('#bps [data-pc] b')].some(b => b.textContent === 'Igor Gomez')`)), `${n}: Igor sigue para elegir`);
     await tocar('[data-pon]'); await hasta(`!!document.querySelector('#bnd .newp input')`).catch(() => fallas.push(`${n}: sin "Agregar un nombre"`));
     ok((await txt('#bnd .newp .dlgt'))[0] === 'Agregar un nombre', `${n}: título del diálogo`);
     ok(await ev(`document.activeElement === document.querySelector('#bnd .newp input')`), `${n}: "Agregar un nombre" sin foco`);

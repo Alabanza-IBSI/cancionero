@@ -1,4 +1,4 @@
-# Planilla de PRUEBA: pendientes de Lautaro (28-11-2026)
+# Planilla de PRUEBA: pendientes del Dueño (28-11-2026)
 
 Listas calculadas con la planilla de PRUEBA tal como queda con los cambios pedidos el 28-11 y las canciones de PRUEBA (294 Word). No se modificó nada al armarlas.
 
@@ -23,7 +23,7 @@ Listas calculadas con la planilla de PRUEBA tal como queda con los cambios pedid
 Notas:
 - "Alabaré al Señor (Anástasis)": hoy el motor toma "Anástasis" como intérprete y lo saca del título. Al aplicar esta lista se saca "Anástasis" de los intérpretes conocidos (`INTERPRETES_` en `motor/Importar.js`) y queda en el título.
 - Los intérpretes de la planilla tampoco cuentan todavía como "conocidos" al importar (sacarían paréntesis de los títulos). Con la planilla de hoy no cambiaría ningún título por eso.
-- Hace falta reimportar PRUEBA para verlo (escribe en Datos/ del Drive de PRUEBA): se hace cuando Lautaro lo pida.
+- Hace falta reimportar PRUEBA para verlo (escribe en Datos/ del Drive de PRUEBA): se hace cuando el Dueño lo pida.
 
 ## B. Canciones que siguen sin intérprete — 104 canciones (146 Word)
 

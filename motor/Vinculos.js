@@ -1,6 +1,6 @@
 // Director ↔ cuenta (v269, SPEC §0). Personas, columna C "cuenta": el email de la cuenta que es esa persona.
 // - Después de guardar el nombre en Mi perfil (la primera vez o al cambiarlo), si hay directores sin cuenta con un nombre
-//   parecido, la app pregunta "¿Sos Flor?" mostrando dónde aparece (reuniones que dirigió y canciones que dirigió).
+//   parecido, la app pregunta "¿Sos Feli?" mostrando dónde aparece (reuniones que dirigió y canciones que dirigió).
 // - "Sí, soy yo" vincula: la fila toma la cuenta y el nombre pasa al de la cuenta en Personas, Reuniones (director, quién
 //   y banda sin cuenta) y Registro, con el renombrar/unir de Directores.js (respaldo antes). Nunca se vincula solo.
 // - "No soy yo" (confirmado) guarda el nombre en perfiles.json (noSoy) y no se vuelve a preguntar. Desde Mi perfil se
@@ -12,7 +12,7 @@
 const sinAcentos_ = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 
 /** ¿Pueden ser la misma persona? Igual sin acentos ni mayúsculas, o alguna palabra de cada uno empieza con las mismas
- *  3 letras ("Flor" ↔ "Florencia", "Magui" ↔ "Magdalena", "Flor" ↔ "María Florencia"). Puro: se prueba con Node. */
+ *  3 letras ("Feli" ↔ "Felicitas", "Magui" ↔ "Magdalena", "Feli" ↔ "María Felicitas"). Puro: se prueba con Node. */
 function pareceNombre_(a, b) {
   const A = sinAcentos_(a), B = sinAcentos_(b);
   if (!A || !B) return false;
@@ -100,7 +100,7 @@ function contestarParecido_(ig, email, nombre, n, si) {
   return {};
 }
 
-/** "Dijiste que no eras Flor. ¿Era un error?" → pedido en Revisiones (tipo 'soy'); al aprobarlo se vincula. */
+/** "Dijiste que no eras Feli. ¿Era un error?" → pedido en Revisiones (tipo 'soy'); al aprobarlo se vincula. */
 function pedirSoy_(ig, email, nombre, n) {
   const p = perfiles_(ig)[email] || {}, x = (p.noSoy || []).find(q => clavePer_(q) === clavePer_(n));
   if (!x) throw apiError_('Ese pedido no corresponde.', 'no-existe');
@@ -137,6 +137,7 @@ function ocultarCuenta_(ig, email, oculto) {
 function perfilVista_(ig, email, google) {
   const v = Object.assign({ opciones: INSTRUMENTOS_, google: google || '', ok: perfilCompleto_(ig, email, google) }, perfilDe_(ig, email, google));   // v281: ok = perfil completo
   const el = elegirPendiente_(ig, email); if (el) { delete el.de; v.elegir = el; }   // v282: "¿Qué vas a tocar en R?"
+  if (v.ok && preguntarAvisos_(ig, email)) v.preguntarAvisos = true;   // v293: "¿Activar notificaciones?"
   if ((perfiles_(ig)[String(email).toLowerCase()] || {}).preguntar) {
     v.parecidos = parecidos_(ig, email, v.nombre);
     if (!v.parecidos.length) { cambiarPerfil_(ig, String(email).toLowerCase(), x => { delete x.preguntar; }); delete v.parecidos; }
@@ -148,7 +149,7 @@ function perfilVista_(ig, email, google) {
 // Lo propio junto: las canciones del Registro a nombre de la persona (una por canción: la última vez y cada tono distinto)
 // y las reuniones que dirigió como director principal (pestaña Reuniones: solo las hechas con la app).
 // La persona sale de la cuenta (Personas, columna C); `persona` (otra) solo para el Dueño. Sin vincular: sinVincular y
-// los parecidos (la pregunta "¿Sos Flor?" de v269). Comodidad, no privacidad: el historial ya trae el Registro entero.
+// los parecidos (la pregunta "¿Sos Feli?" de v269). Comodidad, no privacidad: el historial ya trae el Registro entero.
 // Renombradas: la app no guarda títulos anteriores; el id de la canción es el slug de su primer nombre y registro_
 // también busca por id, así que las filas con el primer nombre la encuentran. Nombres intermedios quedan como texto.
 function miRegistro_(ig, email, rol, persona, nombre) {

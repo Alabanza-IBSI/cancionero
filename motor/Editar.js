@@ -1,4 +1,4 @@
-// Editar una canción desde la lista (02-12-2026, pedido por Lautaro; SPEC §13.6):
+// Editar una canción desde la lista (02-12-2026, pedido por el Dueño; SPEC §13.6):
 //   Dueño: el cambio se guarda en el Word de "Letra y Acordes".
 //   Administrador: igual, y el Dueño recibe un aviso.
 //   Usuario: el cambio queda como sugerencia en "Revisiones pendientes"; un Dueño o Administrador la aprueba (se guarda

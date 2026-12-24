@@ -10,7 +10,7 @@ const SONGS = Object.values(JSON.parse(await readFile(join(RAIZ, 'pruebas/cancio
 const hoy = Date.now(), hace = h => new Date(hoy - h * 3600e3).toISOString();
 let SES;
 const reiniciar = () => { SES = [['a', 'yo@x.com', 'Yo', 'Pixel 7'], ['s1', 'ana@x.com', 'Ana', 'Moto G'], ['s2', 'ana@x.com', 'Ana', 'Compu'], ['s3', 'bruno@x.com', 'Bruno', 'iPhone'],
-  ['s4', 'carla@x.com', 'Carla', 'Samsung A54'], ['s5', 'diego@x.com', 'Diego', 'Tablet'], ['s6', 'eli@x.com', 'Eli', 'Xiaomi']].map(([sid, email, nombre, disp], i) => ({ sid, email, nombre, disp, uso: hace(i + 1), v: 'v288' })); };
+  ['s4', 'celia@x.com', 'Celia', 'Samsung A54'], ['s5', 'diego@x.com', 'Diego', 'Tablet'], ['s6', 'eli@x.com', 'Eli', 'Xiaomi']].map(([sid, email, nombre, disp], i) => ({ sid, email, nombre, disp, uso: hace(i + 1), v: 'v288' })); };
 const motor = (a, b) => {
   if (a === 'todo') return { info: { nombre: 'Iglesia' }, canciones: SONGS, historial: [], reuniones: [], personas: [] };
   if (a === 'cuenta') return { email: 'yo@x.com', rol: 'duenio', sid: 'a', perfil: { nombre: 'Yo', instrumentos: ['Voz'], opciones: ['Voz'], google: 'Yo', ok: true }, revisiones: { cargas: [], pedidos: [], sugerencias: [] }, avisos: [], sesiones: SES, borradores: [] };
@@ -34,7 +34,7 @@ try {
     await limpio(); await sesion('duenio', { perfilOk: true });
     await abrir('#/ajustes/sesiones'); await hasta(`document.querySelectorAll('[data-ses]').length === 7`, 15000);
     ok(await ev('innerWidth') === w, `${n}: ancho ${await ev('innerWidth')}`);
-    // La del medio (Carla), traída a la mitad de la pantalla como si la hubiera buscado con el dedo.
+    // La del medio (Celia), traída a la mitad de la pantalla como si la hubiera buscado con el dedo.
     const sel = '[data-ses="s4"]';
     await ev(`document.querySelector('${sel}').scrollIntoView({ block: 'center' }); true`); await pausa(300);
     const y0 = await ev('scrollY'), antes = await tops();
@@ -44,7 +44,7 @@ try {
     ok(await ev(`(() => { const r = document.querySelector('.rowc').getBoundingClientRect(), b = document.querySelector('${sel}').closest('li').querySelector('.ctan').getBoundingClientRect(); return r.top >= b.bottom - 1 && r.top >= 0 && r.bottom <= innerHeight; })()`), `${n}: la confirmación no queda debajo del nombre y a la vista`);
     ok(Math.abs(await ev('scrollY') - y0) < 2, `${n}: desplazó la página ${y0} → ${await ev('scrollY')}`);
     const desp = await tops(); ok(desp.slice(0, 4).every((t, i) => Math.abs(t - antes[i]) < 2), `${n}: se movieron las filas de arriba ${antes} → ${desp}`);
-    ok(/¿Cerrar la sesión de Carla en Samsung A54\?/.test(await ev(`document.querySelector('.rowc .cq').textContent`)), `${n}: texto ${await ev(`document.querySelector('.rowc .cq').textContent`)}`);
+    ok(/¿Cerrar la sesión de Celia en Samsung A54\?/.test(await ev(`document.querySelector('.rowc .cq').textContent`)), `${n}: texto ${await ev(`document.querySelector('.rowc .cq').textContent`)}`);
     ok(await ev(`[...document.querySelectorAll('.rowc .cbtn button')].map(b => b.textContent + ':' + b.className).join('|')`) === 'Cancelar:neutro|Sí, cerrar:danger', `${n}: botones ${await ev(`[...document.querySelectorAll('.rowc .cbtn button')].map(b => b.textContent + ':' + b.className).join('|')`)}`);
     ok(await ev(`document.documentElement.scrollWidth <= innerWidth`), `${n}: se ensancha`);
     await foto('sesion-confirma-' + n);

@@ -63,7 +63,7 @@ export function tituloSuelto(s, prevTitulo) {
   return { v: h.charAt(0).toUpperCase() + h.slice(1).toLowerCase() };
 }
 
-// Tipo del armador según el nombre del título. Nombres unificados (pedido por Lautaro, 01-12-2026): usamos Estrofa y
+// Tipo del armador según el nombre del título. Nombres unificados (pedido por el Dueño, 01-12-2026): usamos Estrofa y
 // Coro. Parte / Verso / Verse / "Primera parte" → Estrofa; Estribillo / Chorus / Refrão → Coro; Pre-estribillo /
 // Pre-coro → Precoro; Ponte / Bridge → Puente; Introducción → Intro; Interludio → Inter; Outro → Final. El número lo
 // pone la numeración automática (Estrofa 1, Estrofa 2…). Lo demás (Tag, "Coro (Dm)") queda tal cual, como Otro.

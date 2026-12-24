@@ -21,7 +21,19 @@ function guardarTokenPush_(ig, email, token, quitar) {
   if (!quitar && (P0[email] || [])[0] && P0[email][0].t === token && Object.keys(P0).every(e => e === email || !P0[e].some(x => x.t === token))) return { activo: true };
   if (!quitar) { const L = P[email] || (P[email] = []); L.unshift({ t: token, d: new Date().toISOString() }); L.length = Math.min(L.length, TOKENS_POR_CUENTA_); }
   escribirJson_(d, 'push.json', P);
+  avisosPreguntado_(ig, email);   // quien ya las prendió o apagó no necesita la pregunta
   return { activo: !quitar };
+}
+/** v293: "¿Activar notificaciones?" se pregunta una sola vez por cuenta (perfiles.json avisosPreg), en cualquier celular. */
+function avisosPreguntado_(ig, email) {
+  email = String(email).toLowerCase(); const p = perfiles_(ig)[email];
+  if (p && !p.avisosPreg) cambiarPerfil_(ig, email, x => { x.avisosPreg = new Date().toISOString(); });
+  return { ok: true };
+}
+/** Perfil completo, sin ningún celular registrado y sin haber preguntado nunca. */
+function preguntarAvisos_(ig, email) {
+  const p = perfiles_(ig)[String(email).toLowerCase()];
+  return !!p && !p.avisosPreg && !(leerJson_(datos_(ig), 'push.json', {})[email] || []).length;
 }
 
 /** Qué cambió entre dos versiones de la reunión, para el texto del aviso: canciones, tonos, fecha, banda. */

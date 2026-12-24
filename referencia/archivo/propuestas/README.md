@@ -2,7 +2,7 @@
 
 Maquetas estáticas, **no la app**. Se ven con el servidor local: `referencia/archivo/propuestas/maqueta?d=1|2|3&p=lista|cancion|reunion` (claro u oscuro según el sistema). Capturas a 375 px en esta carpeta: `<dirección>-<pantalla>-<claro|oscuro>.png`.
 
-Nombre del sistema, provisorio: **"El atril del culto"** (lo elige Lautaro después).
+Nombre del sistema, provisorio: **"El atril del culto"** (lo elige el Dueño después).
 
 Las tres mantienen lo decidido en SPEC §10: acordes en azul, títulos de parte en naranja, claro y oscuro, objetivos táctiles de 44 px.
 

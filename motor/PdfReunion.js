@@ -1,4 +1,4 @@
-// PDF de la reunión en el Drive (13-12-2026, pedido por Lautaro): como los que armaba a mano, el Word de cada canción
+// PDF de la reunión en el Drive (13-12-2026, pedido por el Dueño): como los que armaba a mano, el Word de cada canción
 // uno detrás del otro. Al registrarse la reunión (pasa al Registro) se encola y un activador lo arma al minuto (afuera
 // del candado y de la lectura que la registró). Cada canción en el tono de la reunión: si hay un Word en ese tono va
 // tal cual; si no, el Word transportado con docxDe_ (mismo armado que al aprobar). Todo se junta en un solo .docx,
@@ -8,7 +8,7 @@
 /** "2026-12-13", "Bautismo" → { carpeta: 'Domingos', nombre: 'Domingo 13-12 - Bautismo' }. Sin APIs: se prueba con Node. */
 function pdfCarpetaYNombre_(fecha, nombre) {
   const [y, m, d] = String(fecha).split('-').map(Number), w = new Date(y, m - 1, d).getDay(), dia = DIAS_[w];
-  const dd = n => String(n).padStart(2, '0'), base = dia + ' ' + d + '-' + dd(m);   // como los de Lautaro: "Domingo 4-10", "Domingo 12-04"
+  const dd = n => String(n).padStart(2, '0'), base = dia + ' ' + d + '-' + dd(m);   // como los del Dueño: "Domingo 4-10", "Domingo 12-04"
   const sin = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
   let n = String(nombre || '');
   if (/GMT|\d{1,2}:\d{2}:\d{2}/.test(n)) n = '';     // nombre que Hojas convirtió en fecha con hora

@@ -40,9 +40,9 @@ const ev = async expr => { const r = await cdp('Runtime.evaluate', { expression:
 const base = Object.values(JSON.parse(await readFile(join(RAIZ, 'pruebas/canciones-prueba.json'), 'utf8')));
 const SONGS = base.slice(0, 20).map((s, i) => ({ ...s, id: 'c' + i }));
 let ROL = 'duenio', PEDIDOS = [];
-const perfilDe = () => ({ nombre: 'Lautaro', opciones: ['Voz', 'Piano', 'Guitarra acústica'], instrumentos: ['Voz'], google: 'Lautaro', disponible: true });
+const perfilDe = () => ({ nombre: 'Leandro', opciones: ['Voz', 'Piano', 'Guitarra acústica'], instrumentos: ['Voz'], google: 'Leandro', disponible: true });
 const motor = a => {
-  if (a === 'todo') return { info: { nombre: 'Iglesia' }, canciones: SONGS, historial: [], reuniones: [], personas: ['Flor', 'Camilo'] };
+  if (a === 'todo') return { info: { nombre: 'Iglesia' }, canciones: SONGS, historial: [], reuniones: [], personas: ['Feli', 'Benito'] };
   if (a === 'cuenta') return { email: 'd@x.com', rol: ROL, sid: 'a', perfil: perfilDe(), revisiones: { cargas: [], pedidos: [], sugerencias: [] },
     avisos: ROL === 'usuario' ? [] : [{ que: 'dato', quien: 'Ana', titulo: 'Hay poder', campos: ['bpm'], antes: '70', despues: '72', fecha: new Date().toISOString(), leido: false }], sesiones: [], borradores: [{ id: 'n-b1', titulo: 'B', interprete: '', fecha: '2026-12-20T00:00:00Z' }] };
   if (a === 'miRol') return { email: 'd@x.com', rol: ROL };
@@ -61,7 +61,7 @@ ws.addEventListener('message', async e => { const m = JSON.parse(e.data); if (m.
 
 const URL0 = `http://localhost:${PUERTO}/`;
 const abrir = async h => { await hasta("!!sessionStorage.getItem('cancionero:ruta')", 20000); await ev(`history.replaceState(null, '', location.pathname + ${JSON.stringify(h)}); true`); await cdp('Page.reload', {}, S); await pausa(500); await ev('document.fonts.ready.then(() => true)'); };
-const sesion = rol => ev(`localStorage.setItem('cancionero.admin', JSON.stringify({ token: 's1.x', llave: true, sid: 'a', email: 'd@x.com', nombre: 'Lautaro', rol: '${rol}', exp: 9999999999 })); true`);
+const sesion = rol => ev(`localStorage.setItem('cancionero.admin', JSON.stringify({ token: 's1.x', llave: true, sid: 'a', email: 'd@x.com', nombre: 'Leandro', rol: '${rol}', exp: 9999999999 })); true`);
 const fallas = [], ok = (c, m) => { if (!c) fallas.push(m); };
 const CAPT = process.env.CAPTURAS || '', ANTES = !!process.env.ANTES;
 const foto = async nombre => { if (!CAPT) return; const c = await cdp('Page.captureScreenshot', { format: 'png' }, S); await writeFile(join(CAPT, nombre + '.png'), Buffer.from(c.result.data, 'base64')); };

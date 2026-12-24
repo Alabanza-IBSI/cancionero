@@ -5,7 +5,7 @@ import { leerAcorde, notasDe, nombreNota, piano, bajo, guitarra, svgPiano, svgBa
 let ok = 0, bad = 0;
 const eq = (n, a, b) => { if (JSON.stringify(a) === JSON.stringify(b)) ok++; else { bad++; console.log('FALLA', n, JSON.stringify(a), '≠', JSON.stringify(b)); } };
 
-// Ejemplos de Lautaro
+// Ejemplos del Dueño
 eq('B2 = add2', notasDe(leerAcorde('B2')), ['B', 'C#', 'D#', 'F#']);
 eq('E9 = add9 sin 7.ª', notasDe(leerAcorde('E9')), ['E', 'G#', 'B', 'F#']);
 eq('Fadd9 no es latino', notasDe(leerAcorde('Fadd9')), ['F', 'A', 'C', 'G']);

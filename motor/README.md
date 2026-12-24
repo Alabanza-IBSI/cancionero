@@ -1,6 +1,6 @@
 # Motor del Cancionero (Google Apps Script)
 
-Un solo motor multi-iglesia publicado como Web App. Cada iglesia se identifica por el **id de su carpeta raíz** (parámetro `iglesia=<id>` del motor; en la PWA, `?c=<id>`. Ojo: el motor no puede usar `c` porque Apps Script lo reserva) y tiene que estar registrada en el motor (Script Properties → `IGLESIAS`) y compartida con la cuenta dueña (`paisaarias@gmail.com`) como editor.
+Un solo motor multi-iglesia publicado como Web App. Cada iglesia se identifica por el **id de su carpeta raíz** (parámetro `iglesia=<id>` del motor; en la PWA, `?c=<id>`. Ojo: el motor no puede usar `c` porque Apps Script lo reserva) y tiene que estar registrada en el motor (Script Properties → `IGLESIAS`) y compartida con la cuenta dueña como editor.
 
 - Proyecto: `Cancionero Motor` · scriptId `1szqOM5cxJrd7Auni1vxc5gsn4U1-uOBR0_ee1_xfAZQbKRywpqiLJFJF`
   (el `.clasp.json` está en `.gitignore`; para clonarlo: `clasp clone <scriptId> --rootDir motor`).
@@ -70,7 +70,7 @@ Para volver atrás, repetir el último comando con el número de versión anteri
 ## Primera puesta en marcha (una vez, desde el editor de Apps Script)
 
 1. `clasp open-script` → elegir la función `crearIglesiaPrueba` → **Ejecutar**. Google pide autorizar
-   los permisos (Drive, Hojas, conexiones externas): aceptar con `paisaarias@gmail.com`.
+   los permisos (Drive, Hojas, conexiones externas): aceptar con la cuenta dueña.
    En el registro de ejecución aparece el **id de la iglesia de prueba**.
 2. Ejecutar `importarPrueba` → convierte los Word y deja el resultado en `Datos/import-log.json`.
 3. Ejecutar `activarRegistroDiario` (una vez): todos los días entre las 3 y las 4 anota en Registro

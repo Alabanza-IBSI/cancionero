@@ -29,21 +29,21 @@ class Hoja {
 
 const reu = (id, fecha, nombre, director, canciones, banda) => [id, nombre, fecha, director, 's:h', JSON.stringify(canciones), '', 'sí', '', '[]', banda ? JSON.stringify(banda) : '', ''];
 const H = {
-  Personas: new Hoja([['Nombre'], ['Camilo'], ['Flor'], ['Magui'], ['Isaac'], ['Florián'], ['Al']]),
-  Registro: new Hoja([['Fecha', 'Canción', 'Tono', 'Quién', 'Origen'], ['2026-11-01', 'a', 'G', 'Flor', 'reunión'], ['2026-11-08', 'b', 'D', 'Camilo', '']]),
+  Personas: new Hoja([['Nombre'], ['Benito'], ['Feli'], ['Magui'], ['Igor'], ['Felicio'], ['Al']]),
+  Registro: new Hoja([['Fecha', 'Canción', 'Tono', 'Quién', 'Origen'], ['2026-11-01', 'a', 'G', 'Feli', 'reunión'], ['2026-11-08', 'b', 'D', 'Benito', '']]),
   Reuniones: new Hoja([['id'],
-    reu('r1', '2026-12-06', 'Domingo', 'Isaac', [{ id: 'a', quien: 'Flor' }, { id: 'b', quien: 'Isaac' }], [{ n: 'Flor', c: '', i: ['Voz'] }]),
-    reu('r2', '2026-12-13', 'Santa Cena', 'Camilo', [{ tipo: 'medley', quien: 'Magui', canciones: [{ id: 'a' }, { id: 'b' }] }]),
-    reu('r3', '2026-12-20', 'Navidad', 'Flor', [{ id: 'b', quien: 'Camilo' }])]),
+    reu('r1', '2026-12-06', 'Domingo', 'Igor', [{ id: 'a', quien: 'Feli' }, { id: 'b', quien: 'Igor' }], [{ n: 'Feli', c: '', i: ['Voz'] }]),
+    reu('r2', '2026-12-13', 'Santa Cena', 'Benito', [{ tipo: 'medley', quien: 'Magui', canciones: [{ id: 'a' }, { id: 'b' }] }]),
+    reu('r3', '2026-12-20', 'Navidad', 'Feli', [{ id: 'b', quien: 'Benito' }])]),
   Cuentas: new Hoja([['email', 'nombre', 'primera vez', 'última vez', 'canciones cargadas'],
-    ['due@x.com', 'Dueño', '', '', 0], ['adm@x.com', 'Ana Admin', '', '', 0], ['flo@x.com', 'Florencia Pérez', '', '', 0],
-    ['mag@x.com', 'Magdalena', '', '', 0], ['otra@x.com', 'Florencia Gómez', '', '', 0]]),
+    ['due@x.com', 'Dueño', '', '', 0], ['adm@x.com', 'Ana Admin', '', '', 0], ['flo@x.com', 'Felicitas Pérez', '', '', 0],
+    ['mag@x.com', 'Magdalena', '', '', 0], ['otra@x.com', 'Felicitas Gómez', '', '', 0]]),
 };
 const JS = {}, respaldos = [], avisos = [];
 const carpeta = { getId: () => 'D', getFilesByName: n => { let u = false; return { hasNext: () => !u && n in JS, next: () => { u = true; return { getBlob: () => ({ getDataAsString: () => JS[n] }), setContent: s => { JS[n] = s; } }; } }; },
   createFile: (n, s) => { JS[n] = s; } };
 const TOK = { due: 'due@x.com', adm: 'adm@x.com', flo: 'flo@x.com', mag: 'mag@x.com', otra: 'otra@x.com' };
-const NOMBRE_G = { 'due@x.com': 'Dueño', 'adm@x.com': 'Ana Admin', 'flo@x.com': 'Florencia Pérez', 'mag@x.com': 'Magdalena', 'otra@x.com': 'Florencia Gómez' };
+const NOMBRE_G = { 'due@x.com': 'Dueño', 'adm@x.com': 'Ana Admin', 'flo@x.com': 'Felicitas Pérez', 'mag@x.com': 'Magdalena', 'otra@x.com': 'Felicitas Gómez' };
 const ctx = { console, Date, JSON, Math,
   SpreadsheetApp: { flush() {}, openById: () => ({ getSheetByName: n => H[n] || null }) },
   CacheService: { getScriptCache: () => ({ get: () => null, put() {}, putAll() {}, getAll: () => ({}), remove() {} }) },
@@ -78,18 +78,18 @@ const reunion = id => run('reunionesTodas_(IG)').find(r => r.id === id);
 
 // 1. Regla de parecido (pura).
 const P = (a, b) => run(`pareceNombre_(${JSON.stringify(a)}, ${JSON.stringify(b)})`);
-eq('Flor ↔ Florencia', P('Flor', 'Florencia Pérez'), true);
+eq('Feli ↔ Felicitas', P('Feli', 'Felicitas Pérez'), true);
 eq('Magui ↔ Magdalena', P('Magui', 'Magdalena'), true);
 eq('sin acentos ni mayúsculas', P('florián', 'FLORIAN'), true);
-eq('apodo en el segundo nombre', P('Flor', 'María Florencia'), true);
-eq('Camilo ↔ Carla no', P('Camilo', 'Carla'), false);
+eq('apodo en el segundo nombre', P('Feli', 'María Felicitas'), true);
+eq('Benito ↔ Celia no', P('Benito', 'Celia'), false);
 eq('menos de 3 letras: solo igual', [P('Al', 'Alberto'), P('Al', 'al')], [false, true]);
 
 // 2. La pregunta aparece solo después de guardar el nombre (no al entrar).
 eq('al entrar: sin parecidos', 'parecidos' in okp('cuenta', { idToken: 'flo' }).perfil, false);
-const g1 = okp('guardarPerfil', { idToken: 'flo', nombre: 'Florencia Pérez', instrumentos: ['Voz'] });
-eq('después de guardar: Flor y Florián', g1.parecidos.map(x => x.n), ['Flor', 'Florián']);
-eq('Flor aparece en: dirigió Navidad; en Domingo, una canción', g1.parecidos[0].aparece, [
+const g1 = okp('guardarPerfil', { idToken: 'flo', nombre: 'Felicitas Pérez', instrumentos: ['Voz'] });
+eq('después de guardar: Feli y Felicio', g1.parecidos.map(x => x.n), ['Feli', 'Felicio']);
+eq('Feli aparece en: dirigió Navidad; en Domingo, una canción', g1.parecidos[0].aparece, [
   { fecha: '2026-12-20', nombre: 'Navidad', dirigio: true, canciones: [] },
   { fecha: '2026-12-06', nombre: 'Domingo', dirigio: false, canciones: ['Rey de reyes'] }]);
 eq('se sigue preguntando hasta contestar (Mi perfil)', okp('perfil', { idToken: 'flo' }).parecidos.length, 2);
@@ -98,30 +98,30 @@ const gm = okp('guardarPerfil', { idToken: 'mag', nombre: '', instrumentos: ['Vo
 eq('Magui ↔ Magdalena: pregunta con el medley', gm.parecidos, [{ n: 'Magui', aparece: [{ fecha: '2026-12-13', nombre: 'Santa Cena', dirigio: false, canciones: ['Rey de reyes + Way Maker'] }] }]);
 
 // 4. "No soy yo" (confirmado en la app): se guarda y ese nombre no se vuelve a preguntar; el otro sí.
-const n1 = okp('contestarParecido', { idToken: 'flo', n: 'Florián', si: false });
-eq('No: guarda noSoy', n1.noSoy, ['Florián']);
-eq('No: queda la otra pregunta', n1.parecidos.map(x => x.n), ['Flor']);
-rechaza('contestar uno que no corresponde', 'contestarParecido', { idToken: 'flo', n: 'Camilo', si: true }, 'no-existe');
+const n1 = okp('contestarParecido', { idToken: 'flo', n: 'Felicio', si: false });
+eq('No: guarda noSoy', n1.noSoy, ['Felicio']);
+eq('No: queda la otra pregunta', n1.parecidos.map(x => x.n), ['Feli']);
+rechaza('contestar uno que no corresponde', 'contestarParecido', { idToken: 'flo', n: 'Benito', si: true }, 'no-existe');
 
 // 3. "Sí, soy yo": columna C, nombre de la cuenta en Personas, Reuniones (director, quién, banda sin cuenta) y Registro.
 respaldos.length = 0;
-const s1 = okp('contestarParecido', { idToken: 'flo', n: 'Flor', si: true });
+const s1 = okp('contestarParecido', { idToken: 'flo', n: 'Feli', si: true });
 eq('Sí: ya no pregunta', 'parecidos' in s1, false);
-eq('Sí: Personas con la cuenta', colC('Florencia Pérez'), 'flo@x.com');
+eq('Sí: Personas con la cuenta', colC('Felicitas Pérez'), 'flo@x.com');
 eq('Sí: encabezado C', H.Personas.v[0][2], 'cuenta');
 eq('Sí: respaldo antes de renombrar', respaldos.length, 1);
-eq('Sí: director', reunion('r3').director, 'Florencia Pérez');
-eq('Sí: quién de la canción', reunion('r1').canciones[0].quien, 'Florencia Pérez');
-eq('Sí: banda escrita por nombre', reunion('r1').banda[0].n, 'Florencia Pérez');
-eq('Sí: Registro (tono por persona)', H.Registro.v[1][3], 'Florencia Pérez');
-eq('Sí: directores con la cuenta', okp('directores', { idToken: 'adm' }).find(x => x.n === 'Florencia Pérez').cuenta, 'Florencia Pérez');
+eq('Sí: director', reunion('r3').director, 'Felicitas Pérez');
+eq('Sí: quién de la canción', reunion('r1').canciones[0].quien, 'Felicitas Pérez');
+eq('Sí: banda escrita por nombre', reunion('r1').banda[0].n, 'Felicitas Pérez');
+eq('Sí: Registro (tono por persona)', H.Registro.v[1][3], 'Felicitas Pérez');
+eq('Sí: directores con la cuenta', okp('directores', { idToken: 'adm' }).find(x => x.n === 'Felicitas Pérez').cuenta, 'Felicitas Pérez');
 // Otra cuenta parecida ya no puede tomar ese nombre.
-const g2 = okp('guardarPerfil', { idToken: 'otra', nombre: 'Florencia Gómez', instrumentos: ['Voz'] });
-eq('otra Florencia: no le pregunta por un nombre vinculado', (g2.parecidos || []).map(x => x.n), ['Florián']);
+const g2 = okp('guardarPerfil', { idToken: 'otra', nombre: 'Felicitas Gómez', instrumentos: ['Voz'] });
+eq('otra Felicitas: no le pregunta por un nombre vinculado', (g2.parecidos || []).map(x => x.n), ['Felicio']);
 // Cambiar el nombre de una cuenta vinculada: el director la sigue.
-okp('guardarPerfil', { idToken: 'flo', nombre: 'Flor Pérez', instrumentos: ['Voz'] });
-eq('nombre nuevo: Personas lo sigue', colC('Flor Pérez'), 'flo@x.com');
-eq('nombre nuevo: reuniones', reunion('r3').director, 'Flor Pérez');
+okp('guardarPerfil', { idToken: 'flo', nombre: 'Feli Pérez', instrumentos: ['Voz'] });
+eq('nombre nuevo: Personas lo sigue', colC('Feli Pérez'), 'flo@x.com');
+eq('nombre nuevo: reuniones', reunion('r3').director, 'Feli Pérez');
 
 // 5. Corrección: solo quien dijo "No"; va a Revisiones con aviso; aprobar vincula.
 rechaza('pedirSoy sin haber dicho No', 'pedirSoy', { idToken: 'mag', n: 'Magui' }, 'no-existe');
@@ -139,14 +139,14 @@ eq('aprobado: medley', reunion('r2').canciones[0].quien, 'Magdalena');
 eq('aprobado: sin noSoy ni pidio', [perfiles()['mag@x.com'].noSoy, perfiles()['mag@x.com'].pidio], [[], []]);
 
 // 6. Vincular y desvincular a mano (Dueño y Admin); un usuario no puede.
-const cv = okp('cuentasVincular', { idToken: 'adm' }), cOtra = cv.find(x => x.nombre === 'Florencia Gómez').c;
-rechaza('usuario no vincula', 'vincularDirector', { idToken: 'otra', n: 'Isaac', c: cOtra }, 'admin');
-rechaza('nombre ya vinculado a otra cuenta', 'vincularDirector', { idToken: 'adm', n: 'Flor Pérez', c: cOtra }, 'existe');
+const cv = okp('cuentasVincular', { idToken: 'adm' }), cOtra = cv.find(x => x.nombre === 'Felicitas Gómez').c;
+rechaza('usuario no vincula', 'vincularDirector', { idToken: 'otra', n: 'Igor', c: cOtra }, 'admin');
+rechaza('nombre ya vinculado a otra cuenta', 'vincularDirector', { idToken: 'adm', n: 'Feli Pérez', c: cOtra }, 'existe');
 const d1 = okp('desvincularDirector', { idToken: 'due', n: 'Magdalena' });
 eq('desvincular: sin cuenta, mismo nombre', [colC('Magdalena'), 'cuenta' in d1.find(x => x.n === 'Magdalena')], ['', false]);
-okp('vincularDirector', { idToken: 'adm', n: 'Florián', c: cOtra });
-eq('vincular a mano: cuenta y nombre', colC('Florencia Gómez'), 'otra@x.com');
-rechaza('una cuenta, un solo director', 'vincularDirector', { idToken: 'adm', n: 'Isaac', c: cOtra }, 'existe');
+okp('vincularDirector', { idToken: 'adm', n: 'Felicio', c: cOtra });
+eq('vincular a mano: cuenta y nombre', colC('Felicitas Gómez'), 'otra@x.com');
+rechaza('una cuenta, un solo director', 'vincularDirector', { idToken: 'adm', n: 'Igor', c: cOtra }, 'existe');
 
 // 7. Disponible para bandas y ocultar (solo el Dueño, también en el motor).
 const ops = () => okp('bandaOpciones', { id: 'r1', idToken: 'due' });
@@ -156,23 +156,23 @@ rechaza('admin no oculta', 'ocultarCuenta', { idToken: 'adm', email: 'otra@x.com
 eq('admin no oculta: sigue sin ocultar', !!(perfiles()['otra@x.com'] || {}).oculto, false);
 const oc = okp('ocultarCuenta', { idToken: 'due', email: 'otra@x.com', oculto: true });
 eq('Dueño oculta: Usuarios lo muestra', oc.find(x => x.email === 'otra@x.com').oculto, true);
-eq('oculta: fuera', ops().find(x => x.nombre === 'Florencia Gómez').fuera, 1);
+eq('oculta: fuera', ops().find(x => x.nombre === 'Felicitas Gómez').fuera, 1);
 // En la banda: no se puede sumar a alguien fuera; quien ya estaba sigue.
-const cMag = ops().find(x => x.nombre === 'Magdalena').c, cFlo = ops().find(x => x.nombre === 'Flor Pérez').c;
-const lista = ops(), antes = [{ n: 'Flor Pérez', c: cFlo, e: 'flo@x.com', i: [] }];
+const cMag = ops().find(x => x.nombre === 'Magdalena').c, cFlo = ops().find(x => x.nombre === 'Feli Pérez').c;
+const lista = ops(), antes = [{ n: 'Feli Pérez', c: cFlo, e: 'flo@x.com', i: [] }];
 eq('banda: suma a una disponible', run(`limpiarBanda_(IG, ${JSON.stringify([{ c: cFlo, i: [] }])}, [])`).length, 1);
 let tiro = ''; try { run(`limpiarBanda_(IG, ${JSON.stringify([{ c: cMag, i: [] }])}, [])`); } catch (e) { tiro = e.message; }
 eq('banda: no suma a una no disponible', tiro, 'Magdalena no está disponible para bandas.');
 eq('banda: la que ya estaba sigue', run(`limpiarBanda_(IG, ${JSON.stringify([{ c: cMag, i: [] }])}, ${JSON.stringify([{ n: 'Magdalena', c: cMag, e: 'mag@x.com', i: [] }])})`).length, 1);
 
 // 8. Guardar el perfil no borra oculto, noSoy, pidio ni disponible.
-okp('guardarPerfil', { idToken: 'otra', nombre: 'Florencia Gómez', instrumentos: ['Bajo'] });
+okp('guardarPerfil', { idToken: 'otra', nombre: 'Felicitas Gómez', instrumentos: ['Bajo'] });
 const po = perfiles()['otra@x.com'];
 eq('guardar: conserva oculto', po.oculto, true);
 okp('guardarPerfil', { idToken: 'mag', nombre: '', instrumentos: ['Voz'] });
 eq('guardar sin disponible: sigue apagado', perfiles()['mag@x.com'].disponible, false);
-rechaza('ya vinculada: la pregunta no corresponde', 'contestarParecido', { idToken: 'otra', n: 'Florián', si: false }, 'no-existe');
-eq('guardar: conserva noSoy', perfiles()['flo@x.com'].noSoy, ['Florián']);
+rechaza('ya vinculada: la pregunta no corresponde', 'contestarParecido', { idToken: 'otra', n: 'Felicio', si: false }, 'no-existe');
+eq('guardar: conserva noSoy', perfiles()['flo@x.com'].noSoy, ['Felicio']);
 
 console.log(bad ? `${bad} FALLAS, ${ok} bien` : `OK vinculos: ${ok} comprobaciones`);
 process.exit(bad ? 1 : 0);

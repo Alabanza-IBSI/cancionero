@@ -68,7 +68,7 @@ Los roles **no** salen de la planilla: viven en la propiedad `IGLESIAS` del moto
 | Iglesia | "Cancionero PRUEBA": copia de la planilla de IBSI en el Drive del dueño; **lee y escribe la carpeta "Letra y Acordes" real de IBSI** (autorizado el 01-12-2026) | IBSI MAS, datos reales; se registra con `registrarIBSI()` recién al pasar a estable |
 | Candado | `SOLO_PRUEBA = true` en `motor/Config.js`: el motor solo atiende iglesias con `prueba: true` y nunca la carpeta de IBSI | Se pone en `false` en el despliegue estable, con aprobación |
 
-`js/config.js` tiene `entorno: 'prueba'`. La regla de trabajo (SPEC §0.1): **nada a `main`, ni a la planilla o el Drive de IBSI, sin pedido explícito de Lautaro.**
+`js/config.js` tiene `entorno: 'prueba'`. La regla de trabajo (SPEC §0.1): **nada a `main`, ni a la planilla o el Drive de IBSI, sin pedido explícito del Dueño.**
 
 Además existe una **copia de prueba aparte**, `Alabanza-IBSI/cancionero-prueba` (https://alabanza-ibsi.github.io/cancionero-prueba/?demo=1), siempre en modo demo, que comparte dominio con la app real; por eso existen `js/prefijo.js` y el prefijo `prueba-` de las cachés en `sw.js` (PENDIENTES.md, "Copia de prueba aparte").
 
@@ -201,7 +201,7 @@ El motor (`motor/*.js`) es un solo proyecto de Apps Script: todos los archivos c
 | `.nojekyll` | Archivo vacío: le dice a GitHub Pages que no procese el sitio con Jekyll (sirve los archivos tal cual). |
 | `CLAUDE.md` | Instrucciones para Claude Code en este proyecto: responder en español, conciso, y subir `CONV_V` al cambiar el conversor. |
 | `DESIGN.md` | Mapa del diseño visual (tokens, colores, tipografías). Detalle en `.impeccable/design-full.md`. |
-| `PENDIENTES.md` | Estado del proyecto y lo que falta: pruebas en el celular, tareas de Lautaro en Drive y Word, errores conocidos, pasos para pasar a estable. Se lee junto con SPEC §0. |
+| `PENDIENTES.md` | Estado del proyecto y lo que falta: pruebas en el celular, tareas del Dueño en Drive y Word, errores conocidos, pasos para pasar a estable. Se lee junto con SPEC §0. |
 | `README.md` | Presentación de tres renglones; remite a `referencia/SPEC.md`. |
 | `index.html` | Única página de la app. Carga fuentes, `css/`, define `window.TEMAS` (Escenario, Cuaderno) y aplica tema y modo antes de pintar; arma encabezado, `<main id="app">`, barra de estado, barra de pestañas y toast; carga `js/app.js` como módulo. Tiene el prefijo `prueba:` para la copia de prueba. |
 | `manifest.webmanifest` | Manifest de la PWA: nombre, colores, íconos, `start_url`/`scope` relativos y `share_target` (Compartir → Cancionero, parámetros `st`, `sx`, `su`). |
@@ -791,7 +791,7 @@ En Músico, tocar un acorde (el texto azul, hasta 8 px a los costados) abre una 
 
 - **Instrumento**: el que la persona toca en la banda de esa reunión; si no, el de su perfil; si no, piano. Se cambia con los botones y queda recordado por reunión (`instrumentoDiagrama`, clave `cancionero-diagrama`).
 - **Lectura** (`leerAcorde`): significados de los Word: `2` = add2, `9` = add9 sin 7.ª, `4` = add4 con 3.ª, `7dim` = dim7; `m711` = m11, `m79` = m9, `74` = 7sus4. Nombres de notas con # o b según el acorde (F# → A#, Bb → D F).
-- **Piano** (`piano`, `svgPiano`): 2 octavas (3 si hace falta). Mano izquierda = raíz o bajo, en la octava de abajo; mano derecha = el acorde en **posición fundamental desde su raíz**, siempre arriba. Con bajo X/Y: MI solo Y, MD el acorde X entero (A/C# = C# | A C# E). Reglas de octavas de Lautaro en `referencia/acordes-inventario.md` §0 (0–9 en la octava base; 10 y 11 suben si raíz + intervalo ≥ 12; 9.ª y 11.ª agrupadas arriba). Ejemplos: G7 = B D F arriba del G; G2/E = G A B D arriba del E.
+- **Piano** (`piano`, `svgPiano`): 2 octavas (3 si hace falta). Mano izquierda = raíz o bajo, en la octava de abajo; mano derecha = el acorde en **posición fundamental desde su raíz**, siempre arriba. Con bajo X/Y: MI solo Y, MD el acorde X entero (A/C# = C# | A C# E). Reglas de octavas del Dueño en `referencia/acordes-inventario.md` §0 (0–9 en la octava base; 10 y 11 suben si raíz + intervalo ≥ 12; 9.ª y 11.ª agrupadas arriba). Ejemplos: G7 = B D F arriba del G; G2/E = G A B D arriba del E.
 - **Guitarra** (`guitarra`, `svgGuitarra`): hasta 3 posiciones de **chords-db** (repositorio `tombatossals/chords-db`, `lib/guitar.json`, **licencia MIT**, copiada entera en el encabezado de `js/acordes-guitarra.js`; hay que conservarla). add4 usa las de add11 y add2 las de add9. Con un bajo que la tabla no tiene: el acorde sin bajo y "Bajo en X".
 - **Bajo** (`bajo`, `svgBajo`): 4 cuerdas E A D G, trastes 0–7, el bajo fuerte y las otras notas suaves.
 - Test: `pruebas/acordes.test.mjs` (los acordes de los Word tienen sus tres dibujos).
@@ -1066,7 +1066,7 @@ Editor de Apps Script → **Configuración del proyecto** → **Propiedades del 
 
 ## 5.9 Servicio avanzado Drive API v3
 
-`appsscript.json` habilita `{ userSymbol: "Drive", serviceId: "drive", version: "v3" }`. Lo usa `guardarEnWord_` (`motor/Editar.js`) con `Drive.Files.update(…)` para subir **una versión nueva del mismo archivo** (mismo id, mismo "Abrir" de la planilla, historial de versiones de Drive; v204). `DriveApp` no puede reemplazar el contenido de un .docx. Necesita la **Drive API habilitada** en el proyecto de Google Cloud del script: el proyecto **"Predeterminada"** que crea Apps Script (no `cancionero-516004`); se habilitó al declarar el servicio en `appsscript.json` (SPEC §0, v203) (confirmado por Lautaro, 11-12-2026).
+`appsscript.json` habilita `{ userSymbol: "Drive", serviceId: "drive", version: "v3" }`. Lo usa `guardarEnWord_` (`motor/Editar.js`) con `Drive.Files.update(…)` para subir **una versión nueva del mismo archivo** (mismo id, mismo "Abrir" de la planilla, historial de versiones de Drive; v204). `DriveApp` no puede reemplazar el contenido de un .docx. Necesita la **Drive API habilitada** en el proyecto de Google Cloud del script: el proyecto **"Predeterminada"** que crea Apps Script (no `cancionero-516004`); se habilitó al declarar el servicio en `appsscript.json` (SPEC §0, v203) (confirmado por el Dueño, 11-12-2026).
 
 ## 5.10 Candado `SOLO_PRUEBA`
 
@@ -1202,10 +1202,10 @@ El motor busca las columnas **por el nombre del encabezado** (sin tildes ni may�
 
 ### Canciones
 
-- **Encabezado**: la primera de las 10 primeras filas que tenga una celda "Canción" o "Título" (`hojaCanciones_`). En PRUEBA las filas 1–2 tienen el selector "Ver tonos de:" (B1) y una nota; los encabezados están en la **fila 3** (confirmado por Lautaro, 11-12-2026).
+- **Encabezado**: la primera de las 10 primeras filas que tenga una celda "Canción" o "Título" (`hojaCanciones_`). En PRUEBA las filas 1–2 tienen el selector "Ver tonos de:" (B1) y una nota; los encabezados están en la **fila 3** (confirmado por el Dueño, 11-12-2026).
 - **Columnas que lee el motor**: Canción/Título/Nombre · Intérprete/Artista/Autor · Tono original (o "Tono") · BPM · Link/Enlace (YouTube y Spotify en la misma celda, separados por espacio o renglón) · Estado · ID (opcional).
 - **Columna "Abrir"** (H en PRUEBA): fórmula `=HYPERLINK("https://drive.google.com/file/d/<id>/view","Abrir")` al Word; la escribe `agregarFilaPlanilla_` en las canciones aprobadas desde la app.
-- **Fórmulas**: al agregar una fila, se copian **las fórmulas de la fila de arriba** (`getFormulas` en `agregarFilaPlanilla_`). En la planilla de PRUEBA hay fórmulas en **E, F y G** (datos del Registro) y **H** ("Abrir") (confirmado por Lautaro, 11-12-2026). Las de la planilla de IBSI no se revisaron.
+- **Fórmulas**: al agregar una fila, se copian **las fórmulas de la fila de arriba** (`getFormulas` en `agregarFilaPlanilla_`). En la planilla de PRUEBA hay fórmulas en **E, F y G** (datos del Registro) y **H** ("Abrir") (confirmado por el Dueño, 11-12-2026). Las de la planilla de IBSI no se revisaron.
 - **Columna Confianza**: se sacó el 05-12-2026; el BPM de la fila cuenta siempre.
 - Desde el 05-12-2026 **la app alimenta la planilla** (solo iglesias de prueba): lo que guarda el Dueño o un Admin (intérprete, tono original, BPM, links) se escribe en la fila de esa canción o versión (`escribirEnPlanilla_`, `filaDe_`).
 - Cómo se usa al leer (`conPlanilla_`): la fila va al Word que nombra (nombre completo sin `.docx`, o sin el tono para todos sus tonos). **Intérprete: manda la planilla.** Tono original y BPM completan lo que la app no tiene. Varias filas con el mismo nombre y distinto intérprete = varias versiones del mismo Word (`versiones`).
@@ -1433,9 +1433,9 @@ git checkout desarrollo
 | Rama | Para qué | Publicada en |
 |---|---|---|
 | `desarrollo` | **PRUEBA**: todo el trabajo diario. | GitHub Pages: https://alabanza-ibsi.github.io/cancionero/ |
-| `main` | Estable de IBSI. **No se toca** sin pedido de Lautaro. Es la rama por defecto del repo (`origin/HEAD`). | — (ver capítulo 12) |
+| `main` | Estable de IBSI. **No se toca** sin pedido del Dueño. Es la rama por defecto del repo (`origin/HEAD`). | — (ver capítulo 12) |
 | `prueba-cargar`, `prueba-guia` | Ramas de prueba ya pasadas enteras a `desarrollo` (PENDIENTES.md). `prueba-guia` está publicada en el repo aparte `cancionero-prueba`. | — |
-| `prototipos-diseno` | Prototipos de diseño en pausa. **No borrar** (Lautaro los quiere retomar). | — |
+| `prototipos-diseno` | Prototipos de diseño en pausa. **No borrar** (el Dueño los quiere retomar). | — |
 
 
 ## 9.3 Cómo publica GitHub Pages
@@ -1555,9 +1555,9 @@ Qué hay configurado en cada servicio y cómo rehacerlo desde cero. Lo que se de
 
 ## 10.1 GitHub
 
-- Organización **Alabanza-IBSI**, repo `Alabanza-IBSI/cancionero` (dueño: Lautaro). Repo aparte `Alabanza-IBSI/cancionero-prueba` (copia siempre demo, con prototipos en `prototipos/`; no borrar).
+- Organización **Alabanza-IBSI**, repo `Alabanza-IBSI/cancionero`. Repo aparte `Alabanza-IBSI/cancionero-prueba` (copia siempre demo, con prototipos en `prototipos/`; no borrar).
 - **Pages**: desde la rama `desarrollo`, URL https://alabanza-ibsi.github.io/cancionero/ [SIN VERIFICAR la configuración en Settings → Pages].
-- El repo viejo (`lautykevh/cancionero`) redirige; su Pages no (SPEC §0, 30-11).
+- El repo viejo (en una cuenta personal) redirige; su Pages no (SPEC §0, 30-11).
 - Para trabajar: permiso de escritura en el repo. Push directo a `desarrollo` (no hay CI ni PR obligatorios en el repo: no hay carpeta `.github/`).
 
 ## 10.2 Google Cloud
@@ -1567,20 +1567,20 @@ Proyecto del ID de cliente OAuth y de Firebase: `cancionero-516004` (público: a
 ### ID de cliente OAuth (ingreso con Google)
 
 - **Público**: `926061150112-trehviof2ot7cs8bfbn2blnbck934cl5.apps.googleusercontent.com` (en `js/config.js` → `googleClientId` y `motor/Config.js` → `GOOGLE_CLIENT_ID_`).
-- **Orígenes de JavaScript autorizados**: tiene que estar `https://alabanza-ibsi.github.io` (SPEC §0, v91: lo agregó Lautaro). Para probar en local, `http://localhost:5173` [SIN VERIFICAR si está].
+- **Orígenes de JavaScript autorizados**: tiene que estar `https://alabanza-ibsi.github.io` (SPEC §0, v91: lo agregó el Dueño). Para probar en local, `http://localhost:5173` [SIN VERIFICAR si está].
 - **Pantalla de consentimiento**: la app está **publicada en Producción desde el 10-12-2026** (PENDIENTES.md), con política de privacidad en `privacidad.html` (https://alabanza-ibsi.github.io/cancionero/privacidad.html).
 - **Rehacer desde cero** [SIN VERIFICAR los nombres exactos de los menús]: Google Cloud Console → APIs y servicios → Pantalla de consentimiento de OAuth (tipo externo, nombre "Cancionero", link de privacidad) → Credenciales → Crear credenciales → ID de cliente OAuth → Aplicación web → agregar los orígenes. Copiar el ID nuevo en `js/config.js` (`googleClientId`) y en el motor (`GOOGLE_CLIENT_ID_` o, sin desplegar, `configurarClientId('<id>')` desde el editor). Publicar la app en Producción.
 
 ### Drive API
 
-Hace falta **habilitada** en el proyecto de Google Cloud asociado al script para el servicio avanzado Drive v3 (guardar en el mismo Word, v204) El script está asociado al proyecto **"Predeterminada"** de Apps Script, **no** a `cancionero-516004`; la Drive API se habilitó ahí al declarar el servicio avanzado en `appsscript.json` (confirmado por Lautaro, 11-12-2026). El proyecto `cancionero-516004` es el del ID de cliente OAuth y de Firebase.
+Hace falta **habilitada** en el proyecto de Google Cloud asociado al script para el servicio avanzado Drive v3 (guardar en el mismo Word, v204) El script está asociado al proyecto **"Predeterminada"** de Apps Script, **no** a `cancionero-516004`; la Drive API se habilitó ahí al declarar el servicio avanzado en `appsscript.json` (confirmado por el Dueño, 11-12-2026). El proyecto `cancionero-516004` es el del ID de cliente OAuth y de Firebase.
 
 ## 10.3 Firebase (Cloud Messaging)
 
 - Proyecto Firebase **`cancionero-516004`**. Configuración web **pública** en `js/config.js` → `firebase` (apiKey, authDomain, projectId, storageBucket, messagingSenderId, appId) y la **clave pública web (VAPID)** en `vapid`. Son públicas por diseño: la clave privada está solo en el motor.
 - El motor usa `FCM_PROYECTO_ = 'cancionero-516004'` (`motor/Push.js`) y la API HTTP v1 (`fcm.googleapis.com/v1/projects/…/messages:send`).
 - **Cuenta de servicio**: el motor firma un JWT con la clave privada de una cuenta de servicio (scope `firebase.messaging`) y lo canjea en `oauth2.googleapis.com/token` (`tokenFcm_`). La clave vive en la propiedad **`FCM_SA`** del script.
-- **Rehacer o rotar la clave**: Firebase Console → Configuración del proyecto → Cuentas de servicio → Generar nueva clave privada (baja un JSON) (confirmado por Lautaro, 11-12-2026); así se generó `FCM_SA`. En Apps Script → Configuración del proyecto → Propiedades del script → `FCM_SA` = el contenido **entero** del JSON. Borrar el JSON descargado. Para invalidar la vieja, borrarla desde Google Cloud → IAM → Cuentas de servicio → Claves.
+- **Rehacer o rotar la clave**: Firebase Console → Configuración del proyecto → Cuentas de servicio → Generar nueva clave privada (baja un JSON) (confirmado por el Dueño, 11-12-2026); así se generó `FCM_SA`. En Apps Script → Configuración del proyecto → Propiedades del script → `FCM_SA` = el contenido **entero** del JSON. Borrar el JSON descargado. Para invalidar la vieja, borrarla desde Google Cloud → IAM → Cuentas de servicio → Claves.
 - **Rehacer la clave web (VAPID)**: Firebase Console → Configuración del proyecto → Cloud Messaging → Certificados push web → generar par; copiar la **pública** en `CONFIG.vapid`. Los tokens viejos dejan de servir: cada celular vuelve a activar los avisos.
 - Qué no está comprobado: que FCM entregue en iPhone (PENDIENTES.md; plan B: Cloudflare Worker).
 
@@ -1607,7 +1607,7 @@ Hace falta **habilitada** en el proyecto de Google Cloud asociado al script para
 ## 10.5 Drive
 
 - Carpeta "Cancionero PRUEBA" en Mi unidad de la cuenta dueña (raíz de la iglesia de prueba, id público en `CONFIG.iglesia`), con la planilla "Cancionero PRUEBA (copia de IBSI)" y `Datos/`.
-- La carpeta "Letra y Acordes" que usa PRUEBA es **la real de IBSI**: PRUEBA crea Word ahí al aprobar y los manda a la papelera al borrar (autorizado por Lautaro el 01-12-2026).
+- La carpeta "Letra y Acordes" que usa PRUEBA es **la real de IBSI**: PRUEBA crea Word ahí al aprobar y los manda a la papelera al borrar (autorizado por el Dueño el 01-12-2026).
 - IBSI: `IBSI.rootId` y `IBSI.planillaId` en `motor/Config.js` (ids, no dan acceso sin permiso).
 
 ---
@@ -1667,12 +1667,12 @@ Lo que **no** tiene tests: la interfaz (`js/app.js`), el service worker, `Import
 
 [← Índice](#índice) · [Siguiente: Problemas conocidos →](#13-problemas-conocidos-y-diagnóstico)
 
-**Solo cuando Lautaro lo diga**, después de la devolución de la banda (PENDIENTES.md, "Más adelante" y §5; SPEC §0.1). Todo lo de esta lista toca datos reales de IBSI: cada paso con aprobación. Esta checklist junta lo que dicen PENDIENTES.md, SPEC y el código; no se ensayó nunca de punta a punta.
+**Solo cuando el Dueño lo diga**, después de la devolución de la banda (PENDIENTES.md, "Más adelante" y §5; SPEC §0.1). Todo lo de esta lista toca datos reales de IBSI: cada paso con aprobación. Esta checklist junta lo que dicen PENDIENTES.md, SPEC y el código; no se ensayó nunca de punta a punta.
 
 ## Antes
 
-- [ ] Lautaro aprobó pasar a estable (por escrito, con fecha en SPEC §0).
-- [ ] En PRUEBA, todos los tests pasan (capítulo 11) y lo de "Probar en el celular" de PENDIENTES.md está confirmado (o Lautaro decide que no frena).
+- [ ] el Dueño aprobó pasar a estable (por escrito, con fecha en SPEC §0).
+- [ ] En PRUEBA, todos los tests pasan (capítulo 11) y lo de "Probar en el celular" de PENDIENTES.md está confirmado (o el Dueño decide que no frena).
 - [ ] Decidir cómo queda la planilla real: **copiar la pestaña Canciones de PRUEBA** (ya alimentada por la app, con links y datos) a la planilla de IBSI, o apuntar IBSI a esa planilla (PENDIENTES.md "Míos en el Drive"; SPEC §0, 03-12). No cargar dos veces.
 - [ ] Revisar que la planilla de IBSI tenga las pestañas Canciones, Registro y Personas con encabezados que el motor reconozca (capítulo 7.1). Reuniones y Cuentas las crea el motor.
 - [ ] Hacer una copia manual de la planilla de IBSI (además del respaldo automático del motor).
@@ -1680,7 +1680,7 @@ Lo que **no** tiene tests: la interfaz (`js/app.js`), el service worker, `Import
 ## Motor estable
 
 - [ ] En el código que va al despliegue estable: `SOLO_PRUEBA = false` en `motor/Config.js` (PENDIENTES.md §1, "Candado del motor"). **Nunca** desplegar ese cambio en el despliegue "prueba".
-- [ ] Registrar IBSI: correr `registrarIBSI()` desde el editor (crea `Datos/` en la carpeta de IBSI y la registra con admins `adoracion.ibsi@gmail.com` y la cuenta dueña, `prueba: false`). Después `nombrarDuenio('<rootId de IBSI>', '<email del Dueño>')`.
+- [ ] Registrar IBSI: correr `registrarIBSI()` desde el editor (crea `Datos/` en la carpeta de IBSI y la registra con la cuenta dueña como admin, `prueba: false`; el email del ministerio se suma como Administrador desde la app). Después `nombrarDuenio('<rootId de IBSI>', '<email del Dueño>')`.
 - [ ] Compartir la carpeta raíz de IBSI con la cuenta dueña del motor **como editor** (si no lo está).
 - [ ] Cargar `FCM_SA` (si el estable usa el mismo proyecto de Apps Script, la propiedad ya está; PENDIENTES.md: "Al pasar a estable: `FCM_SA` en el motor estable").
 - [ ] `clasp create-version "v1.x"` y `clasp create-deployment -i <ID estable> -V <versión>` (capítulo 9.4). La app de `desarrollo` necesita el motor **@93 o más nuevo** (PENDIENTES.md: a=cuenta @90, a=todo @91, banda @92, grupos de notas @93, conversor 19 @94, avisos @95, agrupado @96, banda en planilla @97, playlist @98, Actualizar rápido @99; y lo posterior: mismo Word @101, orden propio @103, notas privadas @104).
@@ -1703,7 +1703,7 @@ Lo que **no** tiene tests: la interfaz (`js/app.js`), el service worker, `Import
 
 ## Después
 
-- [ ] Borrar las reuniones duplicadas de PRUEBA (tarea de Lautaro).
+- [ ] Borrar las reuniones duplicadas de PRUEBA (tarea del Dueño).
 - [ ] Reemplazar el Word de "Cara a cara" (formato viejo) editando el archivo en el lugar (PENDIENTES.md, "Míos en el Drive").
 - [ ] Arreglos chicos de los Word (`referencia/correcciones-word.md`) y reimportar.
 - [ ] Probar en el celular con cuentas reales: entrar, cerrar la app, reiniciar y seguir adentro; notificaciones en Android e iPhone.

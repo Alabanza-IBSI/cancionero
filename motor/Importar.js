@@ -102,7 +102,7 @@ function cancionDe_(nombre, ps, id, cat, conocidos) {
   const conv = convertirParrafos_(JSON.parse(JSON.stringify(ps)).map(p => ({ runs: p.runs.map(r => ({ text: r.text, bold: !!r.bold })) })));
   const c = cat[norm_(titulo)] || {};
   // De la planilla se toma solo cómo se escribe el título (misma clave: tildes, mayúsculas, guiones; aprobado por
-  // Lautaro el 28-11-2026). Intérprete, tono original y BPM se aplican al leer (conPlanilla_ en Store.js, por nombre de Word).
+  // El Dueño el 28-11-2026). Intérprete, tono original y BPM se aplican al leer (conPlanilla_ en Store.js, por nombre de Word).
   const song = { id, titulo: c.titulo || titulo, interprete: intArchivo || '', tono: conv.tono || tonoArchivo,
                  lineas: anclarAbajo_(ps, conv.lineas), bpm: null, estado: 'oficial', fuente: nombre };
   if (!song.lineas.length) throw new Error('El documento no tiene letra.');

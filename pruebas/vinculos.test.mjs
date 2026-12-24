@@ -1,7 +1,7 @@
 // v269: director ↔ cuenta y disponibilidad en bandas en la app, contra un motor simulado (cada acción un pedido aparte):
-// la pregunta "¿Sos Flor?" aparece solo después de guardar el nombre, con "Aparece en:" (reuniones que dirigió y canciones
-// que dirigió); "No soy yo" → "¿Estás seguro?" en rojo; "Volver" y cerrar sin elegir no guardan; "Sí, no soy Flor" guarda;
-// la línea "Soy Flor" en Mi perfil → pedido en Revisiones → aprobar; "Sí, soy yo" vincula; Directores (vincular y
+// la pregunta "¿Sos Feli?" aparece solo después de guardar el nombre, con "Aparece en:" (reuniones que dirigió y canciones
+// que dirigió); "No soy yo" → "¿Estás seguro?" en rojo; "Volver" y cerrar sin elegir no guardan; "Sí, no soy Feli" guarda;
+// la línea "Soy Feli" en Mi perfil → pedido en Revisiones → aprobar; "Sí, soy yo" vincula; Directores (vincular y
 // desvincular); banda (aviso y sin elegir a quien no está disponible); un Administrador no puede ocultar y el Dueño sí.
 // 375/412 px, claro y oscuro (CAPTURAS=<carpeta> guarda las capturas). Correr: node pruebas/vinculos.test.mjs
 import { createServer } from 'node:http';
@@ -39,16 +39,16 @@ const hasta = async (expr, ms = 8000) => { for (const t0 = Date.now(); Date.now(
 const base = Object.values(JSON.parse(await readFile(join(RAIZ, 'pruebas/canciones-prueba.json'), 'utf8')));
 const SONGS = base.slice(0, 20).map((s, i) => ({ ...s, id: 'c' + i }));
 // Una reunión que todavía no pasó, con alguien en la banda que ya no está disponible (cm) y otra con cuenta (cf).
-const REU = { id: 'r1', nombre: 'Navidad', fecha: '2099-12-20', director: 'Camilo', banda: [{ n: 'Magdalena', c: 'cm', i: ['Voz'] }],
-  canciones: SONGS.slice(0, 2).map(s => ({ id: s.id, tono: s.tono || s.key || 'G', quien: 'Camilo', arr: defArr(s) })) };
-const APARECE = { Flor: [{ fecha: '2026-12-20', nombre: 'Navidad', dirigio: true, canciones: [] }, { fecha: '2026-12-06', nombre: 'Domingo', dirigio: false, canciones: ['Rey de reyes'] }],
+const REU = { id: 'r1', nombre: 'Navidad', fecha: '2099-12-20', director: 'Benito', banda: [{ n: 'Magdalena', c: 'cm', i: ['Voz'] }],
+  canciones: SONGS.slice(0, 2).map(s => ({ id: s.id, tono: s.tono || s.key || 'G', quien: 'Benito', arr: defArr(s) })) };
+const APARECE = { Feli: [{ fecha: '2026-12-20', nombre: 'Navidad', dirigio: true, canciones: [] }, { fecha: '2026-12-06', nombre: 'Domingo', dirigio: false, canciones: ['Rey de reyes'] }],
   Magui: [{ fecha: '2026-12-13', nombre: 'Santa Cena', dirigio: false, canciones: ['Rey de reyes + Way Maker'] }] };
 // Motor simulado con estado, como motor/Vinculos.js: la pregunta sale solo después de guardar el nombre y sigue hasta contestar.
 let ROL, EMAIL, PERF, PEDIDOS, DIRS, CUENTAS;
 const reiniciar = (rol, email, nombre, google) => { ROL = rol; EMAIL = email; PEDIDOS = [];
   PERF = { nombre, google, opciones: ['Voz', 'Bajo'], instrumentos: ['Voz'], disponible: true, noSoy: [], pidio: [], preguntar: false };
-  DIRS = [{ n: 'Camilo', reuniones: 3, registro: 2, cuenta: 'Camilo López' }, { n: 'Flor', reuniones: 1, registro: 1 }];
-  CUENTAS = [{ email: 'due@x.com', nombre: 'Dueño', rol: 'duenio', cargadas: 0 }, { email: 'flo@x.com', nombre: 'Florencia', rol: 'usuario', cargadas: 0, oculto: false }]; };
+  DIRS = [{ n: 'Benito', reuniones: 3, registro: 2, cuenta: 'Benito López' }, { n: 'Feli', reuniones: 1, registro: 1 }];
+  CUENTAS = [{ email: 'due@x.com', nombre: 'Dueño', rol: 'duenio', cargadas: 0 }, { email: 'flo@x.com', nombre: 'Felicitas', rol: 'usuario', cargadas: 0, oculto: false }]; };
 reiniciar('usuario', 'x@x.com', 'X', 'X');
 const parecidoA = n => Object.keys(APARECE).filter(k => n.toLowerCase().slice(0, 3) === k.toLowerCase().slice(0, 3) && !PERF.noSoy.includes(k));
 const vista = () => { const v = { ...PERF }; delete v.preguntar; const L = PERF.preguntar ? parecidoA(PERF.nombre) : [];
@@ -65,17 +65,17 @@ const motor = (a, b) => {
   if (a === 'revisiones') return REVS();
   return otros(a, b);
 };
-const REVS = () => ({ cargas: [], pedidos: ROL === 'usuario' ? [] : [{ id: 'v1', tipo: 'soy', n: 'Flor', quien: 'flo@x.com', nombre: 'Florencia', aparece: 2, fecha: '2026-12-23T10:00:00Z' },
+const REVS = () => ({ cargas: [], pedidos: ROL === 'usuario' ? [] : [{ id: 'v1', tipo: 'soy', n: 'Feli', quien: 'flo@x.com', nombre: 'Felicitas', aparece: 2, fecha: '2026-12-23T10:00:00Z' },
     { id: 'p1', cancion: 'c0', titulo: SONGS[0].titulo, quien: 'x@x.com', nombre: 'Otro', fecha: '2026-12-23T10:00:00Z' }], sugerencias: [], planilla: [] });
 const otros = (a, b) => {
   if (a === 'resolverPedidoSoy') return {};
   if (a === 'cuentas') return CUENTAS;
   if (a === 'ocultarCuenta') { if (ROL !== 'duenio') return { err: 'Solo el dueño del cancionero puede hacer esto.', code: 'duenio' }; CUENTAS.find(c => c.email === b.email).oculto = b.oculto; return CUENTAS; }
   if (a === 'directores') return DIRS;
-  if (a === 'cuentasVincular') return [{ c: 'cf', nombre: 'Florencia' }, { c: 'cl', nombre: 'Camilo López' }];
-  if (a === 'vincularDirector') { DIRS = DIRS.map(x => x.n === b.n ? { ...x, n: 'Florencia', cuenta: 'Florencia' } : x); return DIRS; }
+  if (a === 'cuentasVincular') return [{ c: 'cf', nombre: 'Felicitas' }, { c: 'cl', nombre: 'Benito López' }];
+  if (a === 'vincularDirector') { DIRS = DIRS.map(x => x.n === b.n ? { ...x, n: 'Felicitas', cuenta: 'Felicitas' } : x); return DIRS; }
   if (a === 'desvincularDirector') { DIRS = DIRS.map(x => x.n === b.n ? { n: x.n, reuniones: x.reuniones, registro: x.registro } : x); return DIRS; }
-  if (a === 'bandaOpciones') return [{ c: 'cm', nombre: 'Magdalena', instrumentos: ['Voz'], fuera: 1 }, { c: 'cf', nombre: 'Florencia', instrumentos: ['Voz'] }, { c: 'ci', nombre: 'Sin Completar', instrumentos: [] }, { c: 'co', nombre: 'Mario Oculto', instrumentos: [], fuera: 1 }];
+  if (a === 'bandaOpciones') return [{ c: 'cm', nombre: 'Magdalena', instrumentos: ['Voz'], fuera: 1 }, { c: 'cf', nombre: 'Felicitas', instrumentos: ['Voz'] }, { c: 'ci', nombre: 'Sin Completar', instrumentos: [] }, { c: 'co', nombre: 'Mario Oculto', instrumentos: [], fuera: 1 }];
   if (/^(sesiones|avisos|pedidos|misPedidosLink|misNotas|misBorradores)$/.test(a)) return [];
   if (a === 'miRol') return { email: EMAIL, rol: ROL };
   return {};
@@ -111,13 +111,13 @@ try {
   await cdp('Page.navigate', { url: URL0 }, S); await hasta('!!document.body');
   await medidas(375, false);
 
-  // ---- Florencia: la pregunta aparece solo después de guardar el nombre ----
-  reiniciar('usuario', 'flo@x.com', 'Florencia Gómez', 'Florencia Gómez');
-  await sesion('usuario', 'flo@x.com', 'Florencia Gómez'); await abrir('#/ajustes/perfil'); await hasta(`!!document.querySelector('#pfn')`, 15000); await pausa(800);
+  // ---- Felicitas: la pregunta aparece solo después de guardar el nombre ----
+  reiniciar('usuario', 'flo@x.com', 'Felicitas Gómez', 'Felicitas Gómez');
+  await sesion('usuario', 'flo@x.com', 'Felicitas Gómez'); await abrir('#/ajustes/perfil'); await hasta(`!!document.querySelector('#pfn')`, 15000); await pausa(800);
   ok(!(await hay('#pfsoy .soyq')), 'al entrar no pregunta');
-  await escribir('#pfn')('Flor Gómez'); await clic('#pfg'); await hasta(`!!document.querySelector('#pfsoy .soyq')`);
+  await escribir('#pfn')('Feli Gómez'); await clic('#pfg'); await hasta(`!!document.querySelector('#pfsoy .soyq')`);
   ok(pedidos('guardarPerfil').length === 1, 'guardar: un pedido');
-  ok(await texto('#soyt') === '¿Sos Flor?', 'título: ' + await texto('#soyt'));
+  ok(await texto('#soyt') === '¿Sos Feli?', 'título: ' + await texto('#soyt'));
   ok(await texto('.soya') === 'Aparece en:', 'Aparece en');
   const items = await ev(`[...document.querySelectorAll('.soyl li')].map(li => li.textContent.replace(/\\s+/g, ' ').trim())`);
   ok(items.length === 2 && /Navidad.*Dirigió la reunión/.test(items[0]) && /Domingo.*Dirigió Rey de reyes/.test(items[1]), 'lista de reuniones: ' + JSON.stringify(items));
@@ -137,7 +137,7 @@ try {
   await clic('#soyno'); await hasta(`!!document.querySelector('#soyct')`);
   ok(await texto('#soyct') === '¿Estás seguro?', 'título de la confirmación');
   ok(await texto('#soycd') === 'No te lo vamos a volver a preguntar. Si en realidad eras vos, podés corregirlo después desde Mi perfil.', 'texto de la confirmación: ' + await texto('#soycd'));
-  ok(await texto('#soyv') === 'Volver' && await texto('#soyok') === 'Sí, no soy Flor', 'botones de la confirmación');
+  ok(await texto('#soyv') === 'Volver' && await texto('#soyok') === 'Sí, no soy Feli', 'botones de la confirmación');
   for (const [w, osc] of [[375, false], [375, true], [412, false], [412, true]]) {
     await medidas(w, osc); await ev(`document.querySelector('#pfsoy').scrollIntoView(), true`);
     for (const s of ['#soyct', '#soycd']) { const c = await contraste(s); ok(c.peligro && c.ratio >= 4.5, `${w} ${osc ? 'oscuro' : 'claro'}: ${s} rojo legible ${JSON.stringify(c)}`); }
@@ -150,18 +150,18 @@ try {
   // Cerrar sin elegir (salir de la pantalla con la confirmación abierta): no se guarda y vuelve a preguntar.
   await clic('#soyno'); await hasta(`!!document.querySelector('#soyct')`);
   await abrir('#/inicio'); await abrir('#/ajustes/perfil'); await hasta(`!!document.querySelector('#pfsoy .soyq')`, 15000);
-  ok(pedidos('contestarParecido').length === 0 && await texto('#soyt') === '¿Sos Flor?', 'cerrar sin elegir: no guarda y vuelve a preguntar');
+  ok(pedidos('contestarParecido').length === 0 && await texto('#soyt') === '¿Sos Feli?', 'cerrar sin elegir: no guarda y vuelve a preguntar');
 
-  // "Sí, no soy Flor": guarda y no vuelve a preguntar; aparece la línea para corregir.
+  // "Sí, no soy Feli": guarda y no vuelve a preguntar; aparece la línea para corregir.
   await clic('#soyno'); await hasta(`!!document.querySelector('#soyok')`); await clic('#soyok');
   await hasta(`!document.querySelector('#pfsoy .soyq')`);
-  ok(JSON.stringify(pedidos('contestarParecido').map(p => [p.n, p.si])) === '[["Flor",false]]', 'No confirmado: pedido ' + JSON.stringify(pedidos('contestarParecido')));
+  ok(JSON.stringify(pedidos('contestarParecido').map(p => [p.n, p.si])) === '[["Feli",false]]', 'No confirmado: pedido ' + JSON.stringify(pedidos('contestarParecido')));
   await abrir('#/ajustes/perfil'); await hasta(`!!document.querySelector('#pfn')`, 15000); await pausa(800);
   ok(!(await hay('#pfsoy .soyq')), 'después del No: no vuelve a preguntar');
-  ok(/^Dijiste que no eras Flor\. ¿Era un error\? Soy Flor$/.test(await texto('.soyc')), 'línea en Mi perfil: ' + await texto('.soyc'));
+  ok(/^Dijiste que no eras Feli\. ¿Era un error\? Soy Feli$/.test(await texto('.soyc')), 'línea en Mi perfil: ' + await texto('.soyc'));
   await captura('soy-linea-375-claro');
-  await clic('[data-soy]'); await hasta(`/Pediste que te vinculen con Flor/.test(document.querySelector('.soyc')?.textContent)`);
-  ok(JSON.stringify(pedidos('pedirSoy').map(p => p.n)) === '["Flor"]', '"Soy Flor": pedido a Revisiones');
+  await clic('[data-soy]'); await hasta(`/Pediste que te vinculen con Feli/.test(document.querySelector('.soyc')?.textContent)`);
+  ok(JSON.stringify(pedidos('pedirSoy').map(p => p.n)) === '["Feli"]', '"Soy Feli": pedido a Revisiones');
 
   // Disponible para bandas: se guarda al tocar.
   await abrir('#/ajustes/avisos'); await hasta(`!!document.querySelector('#pfd')`, 15000);   // v277: en Avisos y disponibilidad
@@ -181,7 +181,7 @@ try {
   // ---- Administrador: Revisiones (aprobar vincula), Directores (vincular / desvincular), banda, sin ocultar ----
   reiniciar('admin', 'adm@x.com', 'Ana', 'Ana');
   await sesion('admin', 'adm@x.com', 'Ana'); await abrir('#/ajustes/revisiones'); await hasta(`!!document.querySelector('[data-sa]')`, 15000).catch(async e => { console.log('rvs:', await texto('#app')); throw e; });
-  ok(/Florencia dice que es Flor/.test(await texto('#rvs')), 'Revisiones: pedido de vincular');
+  ok(/Felicitas dice que es Feli/.test(await texto('#rvs')), 'Revisiones: pedido de vincular');
   ok(await ev(`[...document.querySelectorAll('h3.ctah')].find(h => /Pedidos de borrar/.test(h.textContent)).textContent.includes('(1)')`), 'el pedido de vincular no va a "Pedidos de borrar"');
   await captura('soy-revisiones-375-claro');
   await clic("[data-sa]"); await pausa(600);
@@ -189,15 +189,15 @@ try {
 
   await abrir('#/ajustes/directores'); await hasta(`document.querySelectorAll('.dirs li').length === 2`, 15000);
   // v271: "· vinculado" en el renglón (la cuenta, en el title y en el menú ⋯); las acciones, en el menú.
-  ok(/· vinculado$/.test(await texto('.dirs li span')) && await ev(`document.querySelector('.dirs li span').title`) === 'Cuenta: Camilo López', 'Directores: muestra la cuenta');
+  ok(/· vinculado$/.test(await texto('.dirs li span')) && await ev(`document.querySelector('.dirs li span').title`) === 'Cuenta: Benito López', 'Directores: muestra la cuenta');
   await ev(`[...document.querySelectorAll('.dirs li')][1].querySelector('[data-mas]').click(), true`); await pausa(150); await clic('.pop.menu [data-a="vin"]'); await hasta(`!!document.querySelector('#dvc')`);
   await ev(`(() => { const s = document.querySelector('#dvc'); s.value = 'cf'; return true; })()`); await ev(`document.querySelector('#dvf').requestSubmit(), true`); await pausa(200);
-  ok(/¿Vincular a Flor con la cuenta de Florencia\? El nombre pasa a ser Florencia\./.test(await texto('[data-ask] .cq')), 'confirmación de vincular: ' + await texto('[data-ask] .cq'));
-  await clic('[data-ask] #y'); await hasta(`[...document.querySelectorAll('.dirs li span')].some(s => s.title === 'Cuenta: Florencia')`);
-  ok(JSON.stringify(pedidos('vincularDirector').map(p => [p.n, p.c])) === '[["Flor","cf"]]', 'vincular: pedido');
+  ok(/¿Vincular a Feli con la cuenta de Felicitas\? El nombre pasa a ser Felicitas\./.test(await texto('[data-ask] .cq')), 'confirmación de vincular: ' + await texto('[data-ask] .cq'));
+  await clic('[data-ask] #y'); await hasta(`[...document.querySelectorAll('.dirs li span')].some(s => s.title === 'Cuenta: Felicitas')`);
+  ok(JSON.stringify(pedidos('vincularDirector').map(p => [p.n, p.c])) === '[["Feli","cf"]]', 'vincular: pedido');
   await ev(`document.querySelector('.dirs li [data-mas]').click(), true`); await pausa(150);
-  ok(await texto('.pop.menu [data-a="dsv"]') === 'Desvincular de Camilo López', 'menú: desvincular con la cuenta'); await clic('.pop.menu [data-a="dsv"]'); await pausa(200); await clic('[data-ask] #y'); await pausa(500);
-  ok(JSON.stringify(pedidos('desvincularDirector').map(p => p.n)) === '["Camilo"]', 'desvincular: pedido');
+  ok(await texto('.pop.menu [data-a="dsv"]') === 'Desvincular de Benito López', 'menú: desvincular con la cuenta'); await clic('.pop.menu [data-a="dsv"]'); await pausa(200); await clic('[data-ask] #y'); await pausa(500);
+  ok(JSON.stringify(pedidos('desvincularDirector').map(p => p.n)) === '["Benito"]', 'desvincular: pedido');
   await captura('soy-directores-375-claro');
 
   // Un Administrador no ve "Usuarios" ni puede ocultar.
@@ -211,7 +211,7 @@ try {
   ok(await texto('.bndav') === 'Magdalena ya no está disponible para bandas.', 'aviso en la banda: ' + await texto('.bndav'));
   await clic('#bad'); await hasta(`!!document.querySelector('#bpq')`); await pausa(300);
   const elegibles = await ev(`[...document.querySelectorAll('#bps [data-pc] b')].map(b => b.textContent)`);
-  ok(JSON.stringify(elegibles) === '["Florencia"]', 'para elegir, solo las disponibles: ' + JSON.stringify(elegibles));
+  ok(JSON.stringify(elegibles) === '["Felicitas"]', 'para elegir, solo las disponibles: ' + JSON.stringify(elegibles));
   await ev(`document.querySelector('.bndav').scrollIntoView({ block: 'center' }), true`); await captura('soy-banda-375-claro');
   ok(PEDIDOS.every(p => p.a !== 'ocultarCuenta'), 'Admin: ningún pedido de ocultar');
 
@@ -224,5 +224,5 @@ try {
     ok(await ev(`document.documentElement.scrollWidth <= innerWidth`), `Usuarios ${w}: se ensancha`); }
 } finally { ch.kill(); srv.close(); await pausa(300); await rm(perfil, { recursive: true, force: true }).catch(() => {}); }
 if (fallas.length) { console.log('vinculos (app): FALLA', fallas); process.exit(1); }
-console.log('vinculos (app): ok (pregunta solo al guardar, Aparece en, No → ¿Estás seguro? en rojo, Volver y cerrar no guardan, línea "Soy Flor" → Revisiones → aprobar, Sí vincula, Directores, banda, Admin sin ocultar, Dueño oculta; 375/412 claro/oscuro)');
+console.log('vinculos (app): ok (pregunta solo al guardar, Aparece en, No → ¿Estás seguro? en rojo, Volver y cerrar no guardan, línea "Soy Feli" → Revisiones → aprobar, Sí vincula, Directores, banda, Admin sin ocultar, Dueño oculta; 375/412 claro/oscuro)');
 process.exit(0);

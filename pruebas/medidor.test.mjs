@@ -46,8 +46,8 @@ const motor = (a) => {
   if (a === 'misBorradores') return [{ id: 'n-b1', titulo: 'B', interprete: '', fecha: '2026-12-20T00:00:00Z' }];
   if (/^(sesiones|cuentas|avisos|pedidos|misPedidosLink|misNotas)$/.test(a)) return [];
   if (a === 'miRol') return { email: 'd@x.com', rol: 'duenio' };
-  if (a === 'directores') return [{ n: 'Carla', reuniones: 1, registro: 0 }];
-  if (a === 'cuentasVincular') return [{ c: 'cf', nombre: 'Florencia' }];
+  if (a === 'directores') return [{ n: 'Celia', reuniones: 1, registro: 0 }];
+  if (a === 'cuentasVincular') return [{ c: 'cf', nombre: 'Felicitas' }];
   return null;
 };
 await cdp('Fetch.enable', { patterns: [{ urlPattern: '*script.google.com*' }] }, S);

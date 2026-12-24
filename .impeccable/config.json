@@ -38,13 +38,13 @@
         "rule": "overused-font",
         "value": "inter",
         "createdAt": "2026-11-28T15:59:04.548Z",
-        "reason": "SPEC §10: Fraunces e Inter son la identidad elegida por Lautaro"
+        "reason": "SPEC §10: Fraunces e Inter son la identidad elegida por el Dueño"
       },
       {
         "rule": "overused-font",
         "value": "fraunces",
         "createdAt": "2026-11-28T15:59:04.682Z",
-        "reason": "SPEC §10: Fraunces e Inter son la identidad elegida por Lautaro"
+        "reason": "SPEC §10: Fraunces e Inter son la identidad elegida por el Dueño"
       },
       {
         "rule": "design-system-font",
@@ -59,7 +59,7 @@
           "css/app.css"
         ],
         "createdAt": "2026-11-30T19:37:17.855Z",
-        "reason": "user confirmed: Lautaro pidió dejar las barras de color al costado como están (30-11-2026)"
+        "reason": "user confirmed: el Dueño pidió dejar las barras de color al costado como están (30-11-2026)"
       },
       {
         "rule": "design-system-font",

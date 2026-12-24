@@ -23,9 +23,9 @@ git checkout desarrollo
 | Rama | Para qué | Publicada en |
 |---|---|---|
 | `desarrollo` | **PRUEBA**: todo el trabajo diario. | GitHub Pages: https://alabanza-ibsi.github.io/cancionero/ |
-| `main` | Estable de IBSI. **No se toca** sin pedido de Lautaro. Es la rama por defecto del repo (`origin/HEAD`). | — (ver capítulo 12) |
+| `main` | Estable de IBSI. **No se toca** sin pedido del Dueño. Es la rama por defecto del repo (`origin/HEAD`). | — (ver capítulo 12) |
 | `prueba-cargar`, `prueba-guia` | Ramas de prueba ya pasadas enteras a `desarrollo` (PENDIENTES.md). `prueba-guia` está publicada en el repo aparte `cancionero-prueba`. | — |
-| `prototipos-diseno` | Prototipos de diseño en pausa. **No borrar** (Lautaro los quiere retomar). | — |
+| `prototipos-diseno` | Prototipos de diseño en pausa. **No borrar** (el Dueño los quiere retomar). | — |
 
 
 ## 9.3 Cómo publica GitHub Pages

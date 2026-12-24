@@ -4,7 +4,7 @@ Hecho el 10-12-2026, sin tocar la app ni el motor. Fuente:
 - **311 Word** de `D:\OneDrive\Songs`, leídos con las mismas reglas del conversor (`motor/Convertir.js`: `chordyNota_`, `CH_RE`): solo renglones de acordes, sin el título.
 - **292 canciones de PRUEBA** (lo que manda el motor, ya convertido). Tienen 395 acordes distintos; solo 10 no están en los Word de OneDrive: Abdim/B, Cm11, G#aug/D, Bbm7, Fm7/C#, Eb/F, Gadd6, B/F, A#/F, BbM7/D. PRUEBA no tiene canciones cargadas desde la app (las 292 vienen de Word).
 
-## 0. Decisiones de Lautaro (10-12-2026)
+## 0. Decisiones del Dueño (10-12-2026)
 
 **Significados en los Word:**
 - **"2" = add2/add9:** tríada **con** 3.ª + la 2.ª (B2 = B C# D# F#).
@@ -160,7 +160,7 @@ En el piano se marca qué notas son de la mano izquierda y cuáles de la derecha
 
 ### Piano / Teclado — calculado
 - Las notas de cada acorde salen de una fórmula (raíz + intervalos del tipo; el bajo, si hay, abajo a la izquierda). Con eso se cubren **los 1140**, sin tabla.
-- En el repo no había fórmulas de voicing: las pasó Lautaro (sección 0).
+- En el repo no había fórmulas de voicing: las pasó el Dueño (sección 0).
 
 ### Bajo — calculado
 - Diagrama del mástil (4 cuerdas, trastes 0–12): la nota del bajo marcada fuerte (la que va después de "/" o, si no hay, la raíz) y las otras notas del acorde más suaves. Cubre **todos**.

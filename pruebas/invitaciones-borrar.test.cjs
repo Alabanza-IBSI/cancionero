@@ -4,7 +4,7 @@
 // Correr: node pruebas/invitaciones-borrar.test.cjs
 const armar = require('./inv-comun.cjs');
 const { run, pedido, eq, fin, conPerfil } = armar();
-conPerfil('duenio@x', 'Lautaro'); conPerfil('ana@x', 'Ana', ['Piano']);
+conPerfil('duenio@x', 'Leandro'); conPerfil('ana@x', 'Ana', ['Piano']);
 const crear = () => { pedido('ana@x', 'crearInvitacion'); return run(`invitaciones_(IG).slice(-1)[0].id`); };
 const cambiar = (id, js) => run(`(() => { const L = invitaciones_(IG), x = L.find(y => y.id === ${JSON.stringify(id)}); ${js}; guardarInvitaciones_(IG, L); })()`);
 const dias = d => new Date(Date.now() + d * 864e5).toISOString();

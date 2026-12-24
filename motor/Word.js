@@ -2,7 +2,7 @@
 // de los Word actuales ("Título [Tono]" centrado, "[Coro]", acordes naranja en negrita en el renglón de arriba de
 // la letra), y entra a la base como cualquier Word importado: mismo id que tenía (n-…), en import-estado.json y en
 // cancionero.json. La próxima importación la lee del Word como a las demás.
-// Lautaro autorizó (01-12-2026) que se escriba en la carpeta "Letra y Acordes" real que usa PRUEBA: lo que se aprueba
+// El Dueño autorizó (01-12-2026) que se escriba en la carpeta "Letra y Acordes" real que usa PRUEBA: lo que se aprueba
 // son canciones reales.
 // Intérprete, tono original y BPM de la carga van a datos-canciones.json (como un ✎), así no se pierden al reimportar.
 
@@ -51,7 +51,7 @@ const tonoWord_ = s => (s.tonos && s.tonos.length > 1 ? s.tonos.join('-') : s.to
 const INSTR_RE_ = /^\s*\[\s*(intro|introducci[oó]n|inter|interludio|instrumental|final|outro)\b[^\]]*\]\s*(?:[xX×]\d+)?\s*$/i;
 
 /**
- * Texto del Word (pedidos de Lautaro, 01-12-2026):
+ * Texto del Word (pedidos del Dueño, 01-12-2026):
  * - primer renglón "Título [Tono]", con la secuencia si modula ("Cara a cara [Eb-E]");
  * - Intro, Inter y Final con los acordes al lado del título ("[Intro] Eb Ab | Fm7"), como en los Word;
  * - en la parte que cambia de tono, "(Sube a E)" o "(Baja a D)" después del título, como en los Word.

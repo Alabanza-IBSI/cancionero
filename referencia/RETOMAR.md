@@ -1,8 +1,8 @@
 # Retomar (23-12-2026)
 
-- **App:** v292 (`sw.js` VERSION v292-2026-12-24), rama `desarrollo`.
-- **Motor PRUEBA:** @160 (`js/config.js` versionMotor.prueba). El estable no se tocó.
-- **Último cambio de código:** v292 cuentas con perfil completo y email si se repite el nombre, avisos guardados 7 días, aviso en Inicio sin celular registrado; v291 banda: los borrados no vuelven (pendiente en el celular, flush en el motor) y vincular une; v290 notificaciones (token re-enviado al abrir, interruptor según el motor, pushlog, Enviar prueba) y banda que junta cambios con quién edita en el historial; v289 invitaciones al instante y borrar, autocomplete off; v288 confirmaciones en la fila; v287 avisos de abajo (OK, deslizar, sin tapar barras, uno a la vez) y borrar reunión sin "ya no existe"; v286 foto de la banda al registrar (columna "banda registrada (JSON)"), Banda en el historial y Mi registro con Dirigiste/Tocaste; v285 Banda → Persona en una hoja. Pruebas: 71, todas pasan.
+- **App:** v293 (`sw.js` VERSION v293-2026-12-24), rama `desarrollo`.
+- **Motor PRUEBA:** @161 (`js/config.js` versionMotor.prueba). El estable no se tocó.
+- **Último cambio de código:** v293 pregunta por las notificaciones una vez por cuenta, texto de la invitación, banda alineada y repo sin datos personales; v292 cuentas con perfil completo y email si se repite el nombre, avisos guardados 7 días, aviso en Inicio sin celular registrado; v291 banda: los borrados no vuelven (pendiente en el celular, flush en el motor) y vincular une; v290 notificaciones (token re-enviado al abrir, interruptor según el motor, pushlog, Enviar prueba) y banda que junta cambios con quién edita en el historial; v289 invitaciones al instante y borrar, autocomplete off; v288 confirmaciones en la fila; v287 avisos de abajo (OK, deslizar, sin tapar barras, uno a la vez) y borrar reunión sin "ya no existe"; v286 foto de la banda al registrar (columna "banda registrada (JSON)"), Banda en el historial y Mi registro con Dirigiste/Tocaste; v285 Banda → Persona en una hoja. Pruebas: 72, todas pasan.
 
 ## Hecho (v265–v281)
 Escala de espacios, encabezado fijo, Borrar en ⋯, pestañas y ancho en la compu, director ↔ cuenta y disponibilidad, Directores como lista, molde de diálogos, sin controles nativos, tonos por persona, Ajustes en apartados, Mi registro (motor @149), recuadro de la ficha sin "sin registrar quién", privacidad al final de Ajustes, invitaciones + Completá tu perfil + aviso "se unió" (motor @150). Detalle en SPEC §0.
@@ -10,15 +10,15 @@ Escala de espacios, encabezado fijo, Borrar en ⋯, pestañas y ancho en la comp
 ## En curso
 - Nada a medias en código.
 
-## Falta probar en el celular (Lautaro)
-v292 avisos guardados y aviso en Inicio · v291 borrados de la banda · v290 notificaciones y banda sin pisarse · v289 invitaciones y autocompletar · v288 confirmación en la fila · v287 avisos y borrar reunión · v286 banda en el historial y Mi registro · v285 hoja de Persona · v284 ya en la banda · v283 aviso pendiente → reemplazado al elegir · v282 instrumento al unirse (uno / varios / Ahora no, aviso que abre la banda) · v281 invitaciones con cuentas reales (nueva y vieja, notificaciones, Anular) · v280 privacidad abajo · v279 recuadro de la ficha · v278 Mi registro con cuenta real (y Dueño, y cuenta sin vincular) · v277 Ajustes en apartados · v276 tonos por persona · v275 hojas de elegir y calendario · v272–v274 diálogos y vincular · v265–v271 · v256–v264 (pestañas, deslizar, Directores, notificaciones). Lista y demás pendientes en `PENDIENTES.md` §1 ("v245–v291").
+## Falta probar en el celular (el Dueño)
+v293 "¿Activar notificaciones?" (una vez) y texto de la invitación · v292 avisos guardados y aviso en Inicio · v291 borrados de la banda · v290 notificaciones y banda sin pisarse · v289 invitaciones y autocompletar · v288 confirmación en la fila · v287 avisos y borrar reunión · v286 banda en el historial y Mi registro · v285 hoja de Persona · v284 ya en la banda · v283 aviso pendiente → reemplazado al elegir · v282 instrumento al unirse (uno / varios / Ahora no, aviso que abre la banda) · v281 invitaciones con cuentas reales (nueva y vieja, notificaciones, Anular) · v280 privacidad abajo · v279 recuadro de la ficha · v278 Mi registro con cuenta real (y Dueño, y cuenta sin vincular) · v277 Ajustes en apartados · v276 tonos por persona · v275 hojas de elegir y calendario · v272–v274 diálogos y vincular · v265–v271 · v256–v264 (pestañas, deslizar, Directores, notificaciones). Lista y demás pendientes en `PENDIENTES.md` §1 ("v245–v291").
 
 ## Pendientes principales
 Medidor temporal (sacarlo cuando la navegación ande bien en el celular) · velocidad al guardar · reimportar los Word (IMPORT_V) y revisar El victorioso y Santo · canciones a corregir a mano · 9 Word sin fila · renombradas · stash@{0} (decidir) · al pasar a estable, motor y app juntos.
 
 ## Reglas (CLAUDE.md y acordadas)
 - Respuestas en español y cortas.
-- **Topes de 5 min:** todo comando lleva `timeout -k 10 300 …` (también node y python). Nada de esperas sin tope. Si se corta, avisar a Lautaro.
+- **Topes de 5 min:** todo comando lleva `timeout -k 10 300 …` (también node y python). Nada de esperas sin tope. Si se corta, avisar al Dueño.
 - **Pruebas con Chrome:** la salida va a un archivo (no `| tail`), y después se cierran los Chrome sin ventana.
 - **Datos frescos:** diagnosticar PRUEBA pidiendo al motor `a=todo&fresco=1`; nunca concluir de copias locales viejas (si se usa una, decir de qué hora es).
 - **CONV_V:** todo cambio en `motor/Convertir.js` sube `CONV_V` en `motor/Importar.js`.

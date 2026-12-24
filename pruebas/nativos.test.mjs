@@ -38,7 +38,7 @@ const ev = async expr => { const r = await cdp('Runtime.evaluate', { expression:
 
 const base = Object.values(JSON.parse(await readFile(join(RAIZ, 'pruebas/canciones-prueba.json'), 'utf8')));
 const SONGS = base.slice(0, 20).map((s, i) => ({ ...s, id: 'c' + i }));
-const PERS = ['Camilo', 'Carla', 'Enoc', 'Virgi'];
+const PERS = ['Benito', 'Celia', 'Elio', 'Vilma'];
 const motor = a => {
   if (a === 'todo') return { info: {}, canciones: SONGS, historial: [], reuniones: [], personas: PERS };
   if (a === 'cuenta') return { email: 'd@x.com', rol: 'admin', sid: 'a', perfil: { nombre: 'L', opciones: [], instrumentos: [], google: 'L' }, revisiones: { cargas: [], pedidos: [], sugerencias: [] }, avisos: [], sesiones: [] };
@@ -46,7 +46,7 @@ const motor = a => {
   if (/^(sesiones|cuentas|avisos|pedidos|misPedidosLink|misNotas|misBorradores)$/.test(a)) return [];
   if (a === 'miRol') return { email: 'd@x.com', rol: 'admin' };
   if (a === 'directores') return PERS.map(n => ({ n, reuniones: 0, registro: 0 }));
-  if (a === 'cuentasVincular') return [{ c: 'cf', nombre: 'Florencia' }, { c: 'cl', nombre: 'Camilo López' }];
+  if (a === 'cuentasVincular') return [{ c: 'cf', nombre: 'Felicitas' }, { c: 'cl', nombre: 'Benito López' }];
   return null;
 };
 await cdp('Fetch.enable', { patterns: [{ urlPattern: '*script.google.com*' }] }, S);
@@ -88,10 +88,10 @@ try {
     ok((await ev(NATIVOS)).length === 0, `${tag}: controles nativos visibles en Nueva reunión: ${JSON.stringify(await ev(NATIVOS))}`);
     // Dirige: hoja de la app, con el elegido marcado y "+ Agregar otro nombre…" al final.
     await tocar('#fp + .elegir');
-    const h = await hoja(); ok(h && h.t === 'Dirige' && h.n === PERS.length + 1 && h.elegido === 'Camilo', `${tag}: Dirige no abrió la hoja de la app: ${JSON.stringify(h)}`);
+    const h = await hoja(); ok(h && h.t === 'Dirige' && h.n === PERS.length + 1 && h.elegido === 'Benito', `${tag}: Dirige no abrió la hoja de la app: ${JSON.stringify(h)}`);
     await foto(`dirige-${tag}`);
-    if (h) { await tocar('.tsheetw:not(.cierra) [data-op="Carla"]'); await pausa(300);
-      const c = await campo('fp'); ok(c.muestra === 'Carla' && c.valor === 'Carla', `${tag}: elegir Carla: ${JSON.stringify(c)}`);
+    if (h) { await tocar('.tsheetw:not(.cierra) [data-op="Celia"]'); await pausa(300);
+      const c = await campo('fp'); ok(c.muestra === 'Celia' && c.valor === 'Celia', `${tag}: elegir Celia: ${JSON.stringify(c)}`);
       // + Agregar otro nombre… → "Agregar un nombre" → queda elegido.
       await tocar('#fp + .elegir'); await tocar('.tsheetw:not(.cierra) [data-op="__new"]'); await pausa(300);
       ok(await ev(`!!document.querySelector('.newp input')`), `${tag}: "+ Agregar otro nombre…" no abrió "Agregar un nombre"`);
@@ -111,11 +111,11 @@ try {
       ok(f.valor === `${y}-${m}-15` && f.muestra === `15-${m}-${y}` && nom.endsWith(`15-${m}-${y}`), `${tag}: elegir el 15: ${JSON.stringify(f)} · nombre ${nom}`); }
     // Directores → Vincular: la cuenta se elige con la hoja de la app.
     await abrir('#/ajustes/directores'); await hasta(`document.querySelectorAll('.dirs li').length === ${PERS.length}`, 15000); await ev(ESPIA);
-    await ev(`[...document.querySelectorAll('.dirs li')].find(li => li.querySelector('b').textContent === 'Carla').querySelector('[data-mas]').click(), true`); await pausa(200);
+    await ev(`[...document.querySelectorAll('.dirs li')].find(li => li.querySelector('b').textContent === 'Celia').querySelector('[data-mas]').click(), true`); await pausa(200);
     await ev(`document.querySelector('.pop.menu [data-a="vin"]').click(), true`); await hasta(`document.querySelectorAll('#dvc option').length > 1`);
     ok((await ev(NATIVOS)).length === 0, `${tag}: controles nativos visibles en Vincular: ${JSON.stringify(await ev(NATIVOS))}`);
     await tocar('#dvc + .elegir'); const hv = await hoja(); ok(hv && hv.n === 2, `${tag}: Vincular no abrió la hoja de la app: ${JSON.stringify(hv)}`);
-    if (hv) { await tocar('.tsheetw:not(.cierra) [data-op="cl"]'); await pausa(300); const c = await campo('dvc'); ok(c.valor === 'cl' && c.muestra === 'Camilo López', `${tag}: elegir cuenta: ${JSON.stringify(c)}`); }
+    if (hv) { await tocar('.tsheetw:not(.cierra) [data-op="cl"]'); await pausa(300); const c = await campo('dvc'); ok(c.valor === 'cl' && c.muestra === 'Benito López', `${tag}: elegir cuenta: ${JSON.stringify(c)}`); }
     await foto(`vincular-${tag}`);
     ok((await ev('window.__carteles')).length === 0, `${tag}: carteles del sistema: ${JSON.stringify(await ev('window.__carteles'))}`);
   }

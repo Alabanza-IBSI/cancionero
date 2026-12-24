@@ -1,4 +1,4 @@
-// Links de "▶ Escuchar" con dueño (v127, motor @70; pedido por Lautaro, 01-12-2026; SPEC §0):
+// Links de "▶ Escuchar" con dueño (v127, motor @70; pedido por el Dueño, 01-12-2026; SPEC §0):
 // - Para cargar un link (YouTube o Spotify) hay que iniciar sesión con Google: queda a nombre de esa cuenta.
 // - Solo esa cuenta, el Dueño o un Administrador lo cambian o lo borran. Un link que vino de la planilla (sin dueño): solo admins.
 // - Los demás piden el cambio: va a Datos/pedidos.json (tipo 'link'); lo ven quien cargó el link (Ajustes) y los admins

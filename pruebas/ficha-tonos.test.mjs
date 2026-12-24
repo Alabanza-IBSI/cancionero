@@ -37,15 +37,15 @@ const ev = async expr => { const r = await cdp('Runtime.evaluate', { expression:
 
 const base = Object.values(JSON.parse(await readFile(join(RAIZ, 'pruebas/canciones-prueba.json'), 'utf8')));
 const SONGS = base.slice(0, 20).map((s, i) => ({ ...s, id: 'c' + i })).concat({ ...base[0], id: 'c3', titulo: 'Amor sin condición', grupo: undefined });
-// c0: 8 personas (una con nombre largo, y Flor en dos tonos: va el de la última vez); c1: 2; c2: nunca se hizo.
+// c0: 8 personas (una con nombre largo, y Feli en dos tonos: va el de la última vez); c1: 2; c2: nunca se hizo.
 const LARGO = 'María de los Ángeles Fernández Etcheverry';
-const HIST = [['2026-01-11', 'Flor', 'G'], ['2026-12-13', 'Flor', 'Bb'], ['2026-11-02', 'Raquel', 'A'], ['2026-10-05', 'Camilo', 'C'], ['2026-09-07', 'Carla', 'D'],
-  ['2026-08-03', 'Enoc', 'E'], ['2026-07-06', 'Virgi', 'F#'], ['2026-06-01', 'Kelly', 'Eb'], ['2026-05-04', LARGO, 'Ab']].map(([f, q, t]) => ({ f, id: 'c0', t, q }))
-  .concat([{ f: '2026-12-06', id: 'c1', t: 'D', q: 'Carla' }, { f: '2026-04-05', id: 'c1', t: 'E', q: 'Enoc' }])
+const HIST = [['2026-01-11', 'Feli', 'G'], ['2026-12-13', 'Feli', 'Bb'], ['2026-11-02', 'Ramona', 'A'], ['2026-10-05', 'Benito', 'C'], ['2026-09-07', 'Celia', 'D'],
+  ['2026-08-03', 'Elio', 'E'], ['2026-07-06', 'Vilma', 'F#'], ['2026-06-01', 'Karen', 'Eb'], ['2026-05-04', LARGO, 'Ab']].map(([f, q, t]) => ({ f, id: 'c0', t, q }))
+  .concat([{ f: '2026-12-06', id: 'c1', t: 'D', q: 'Celia' }, { f: '2026-04-05', id: 'c1', t: 'E', q: 'Elio' }])
   .concat([{ f: '2026-04-12', id: 'c3', t: 'F', q: '' }, { f: '2026-02-01', id: 'c3', t: 'G', q: '' }]);   // c3: Registro sin personas
-const ORDEN0 = ['Flor', 'Raquel', 'Camilo', 'Carla', 'Enoc', 'Virgi', 'Kelly', LARGO];
+const ORDEN0 = ['Feli', 'Ramona', 'Benito', 'Celia', 'Elio', 'Vilma', 'Karen', LARGO];
 const motor = a => {
-  if (a === 'todo') return { info: {}, canciones: SONGS, historial: HIST, reuniones: [], personas: ['Flor', 'Raquel', 'Camilo', 'Carla', 'Enoc', 'Virgi', 'Kelly', LARGO] };
+  if (a === 'todo') return { info: {}, canciones: SONGS, historial: HIST, reuniones: [], personas: ['Feli', 'Ramona', 'Benito', 'Celia', 'Elio', 'Vilma', 'Karen', LARGO] };
   if (/^(sesiones|cuentas|avisos|pedidos|misPedidosLink|misNotas|misBorradores)$/.test(a)) return [];
   return null;
 };
@@ -88,7 +88,7 @@ try {
     // c0: 8 personas.
     await abrir('#/cancion/c0'); await hasta(`!!document.querySelector('.hist')`, 15000); await pausa(300);
     await foto(`c0-cerrado-${tag}`);
-    if (SOLO) { const s = await ev(`!!document.querySelector('#pp + .elegir, #pp')`); if (s) { await ev(`(() => { const p = document.querySelector('#pp'); p.value = 'Flor'; p.dispatchEvent(new Event('change')); return true; })()`); await pausa(200); await foto(`c0-elegido-${tag}`); }
+    if (SOLO) { const s = await ev(`!!document.querySelector('#pp + .elegir, #pp')`); if (s) { await ev(`(() => { const p = document.querySelector('#pp'); p.value = 'Feli'; p.dispatchEvent(new Event('change')); return true; })()`); await pausa(200); await foto(`c0-elegido-${tag}`); }
       await abrir('#/cancion/c2'); await hasta(`!!document.querySelector('.hist')`, 15000); await foto(`c2-sin-registro-${tag}`); continue; }
     ok(await ev(VISTAS) === 0, `${tag}: cerrado se ven personas (${await ev(VISTAS)})`);
     ok(await ev(`document.querySelector('#ppb')?.textContent.trim()`) === 'Ver tonos por persona', `${tag}: falta "Ver tonos por persona"`);
@@ -97,7 +97,7 @@ try {
     const h0 = await ev(ALTO); await tocar('#ppb');
     const L = await ev(LISTA);
     ok(JSON.stringify(L.nombres) === JSON.stringify(ORDEN0), `${tag}: orden ${JSON.stringify(L.nombres)}`);
-    ok(L.tonos[0] === 'Bb' && L.fechas[0] === '· 13-12-2026', `${tag}: Flor debe ir con el tono de la última vez: ${L.tonos[0]} ${L.fechas[0]}`);
+    ok(L.tonos[0] === 'Bb' && L.fechas[0] === '· 13-12-2026', `${tag}: Feli debe ir con el tono de la última vez: ${L.tonos[0]} ${L.fechas[0]}`);
     ok(L.unRenglon && L.tonoDer === 1 && L.fechaIzq === 1 && L.noPisa && !L.sale && L.alto44, `${tag}: columnas ${JSON.stringify(L)}`);
     ok(L.cortaLargo.length === 1 && L.cortaLargo[0] === LARGO, `${tag}: el nombre largo no se corta con …: ${JSON.stringify(L.cortaLargo)}`);
     ok(await ev(`document.querySelector('#ppc')?.textContent.trim()`) === 'Cerrar', `${tag}: falta "Cerrar"`);
@@ -126,7 +126,7 @@ try {
     ok(await ev(VISTAS) === 0, `${tag}: al volver a entrar no arranca cerrado`);
     // c1: 2 personas.
     await abrir('#/cancion/c1'); await hasta(`!!document.querySelector('#ppb')`, 15000); await ev(`document.querySelector('#ppb').scrollIntoView({ block: 'center' }), true`); await pausa(150); await tocar('#ppb');
-    const L1 = await ev(LISTA); ok(JSON.stringify(L1.nombres) === '["Carla","Enoc"]' && L1.unRenglon && L1.tonoDer === 1 && L1.fechaIzq === 1 && L1.noPisa, `${tag}: 2 personas ${JSON.stringify(L1)}`);
+    const L1 = await ev(LISTA); ok(JSON.stringify(L1.nombres) === '["Celia","Elio"]' && L1.unRenglon && L1.tonoDer === 1 && L1.fechaIzq === 1 && L1.noPisa, `${tag}: 2 personas ${JSON.stringify(L1)}`);
     ok(!PROHIBIDOS.test(await ev('document.body.innerText')), `${tag}: c1 con texto prohibido`);
     // c2: nunca se hizo → no hay recuadro.
     await abrir('#/cancion/c2'); await hasta(`!!document.querySelector('.songhead')`, 15000); await pausa(200); await foto(`c2-sin-registro-${tag}`);

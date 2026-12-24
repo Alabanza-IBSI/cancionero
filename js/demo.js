@@ -10,20 +10,20 @@ export function demoSeed(songs) {
     canciones: list.filter(([sid]) => by(sid)).map(([sid, tono]) => ({ id: sid, tono, quien: director, arr: defArr(by(sid)) })),
   });
   const reuniones = [
-    mk('ej-2510', 'Domingo 25-10-2026', '2026-10-25', 'Camilo', [['rey-de-reyes','D'],['alabare-anastasis','D'],['la-sangre-de-jesus','D'],['tumbas-a-jardines','C']]),
-    mk('ej-0111', 'Domingo 01-11-2026', '2026-11-01', 'Raquel', [['quien-mas','F'],['alaba','G'],['rey-de-reyes','C'],['jesucristo-basta','F']]),
-    mk('ej-0811', 'Domingo 08-11-2026', '2026-11-08', 'Virgi', [['alabare-anastasis','A'],['alaba','A'],['alabadle','A'],['rey-de-reyes','D']]),
-    mk('ej-1511', 'Domingo 15-11-2026', '2026-11-15', 'Raquel', [['alabare-anastasis','Bb'],['jesucristo-basta','F'],['santo-santo-santo','Bb'],['la-sangre-de-jesus','C']]),
-    mk('ej-2211', 'Domingo 22-11-2026', '2026-11-22', 'Camilo', [['quien-mas','A'],['roca-firme','Bb'],['tumbas-a-jardines','D'],['hermoso-nombre-medley','G']]),
-    mk('ej-todas', 'Ejemplo · todas las canciones', '2026-12-06', 'Camilo', songs.map(s => [s.id, keyOption(s)])),
+    mk('ej-2510', 'Domingo 25-10-2026', '2026-10-25', 'Benito', [['rey-de-reyes','D'],['alabare-anastasis','D'],['la-sangre-de-jesus','D'],['tumbas-a-jardines','C']]),
+    mk('ej-0111', 'Domingo 01-11-2026', '2026-11-01', 'Ramona', [['quien-mas','F'],['alaba','G'],['rey-de-reyes','C'],['jesucristo-basta','F']]),
+    mk('ej-0811', 'Domingo 08-11-2026', '2026-11-08', 'Vilma', [['alabare-anastasis','A'],['alaba','A'],['alabadle','A'],['rey-de-reyes','D']]),
+    mk('ej-1511', 'Domingo 15-11-2026', '2026-11-15', 'Ramona', [['alabare-anastasis','Bb'],['jesucristo-basta','F'],['santo-santo-santo','Bb'],['la-sangre-de-jesus','C']]),
+    mk('ej-2211', 'Domingo 22-11-2026', '2026-11-22', 'Benito', [['quien-mas','A'],['roca-firme','Bb'],['tumbas-a-jardines','D'],['hermoso-nombre-medley','G']]),
+    mk('ej-todas', 'Ejemplo · todas las canciones', '2026-12-06', 'Benito', songs.map(s => [s.id, keyOption(s)])),
   ];
   // Reunión con orden de partes modificado (Coro primero), como en el prototipo.
   const q = by('quien-mas'), r = by('roca-firme');
   if (q && r) {
     const qa = defArr(q), ch = qa.findIndex(e => /coro/i.test(e.label));
     const qa2 = ch > 0 ? [qa[ch], ...qa.filter((_, i) => i !== ch)] : qa;
-    reuniones.push({ id: 'ej1', nombre: 'Domingo 29-11-2026', fecha: '2026-11-29', director: 'Camilo', clave: '1234',
-      canciones: [{ id: 'quien-mas', tono: 'G', quien: 'Camilo', arr: qa2 }, { id: 'roca-firme', tono: 'A', quien: 'Virgi', arr: defArr(r) }] });
+    reuniones.push({ id: 'ej1', nombre: 'Domingo 29-11-2026', fecha: '2026-11-29', director: 'Benito', clave: '1234',
+      canciones: [{ id: 'quien-mas', tono: 'G', quien: 'Benito', arr: qa2 }, { id: 'roca-firme', tono: 'A', quien: 'Vilma', arr: defArr(r) }] });
   }
   // prueba-guia: notas de la reunión entre canciones y dinámicas por canción (dos directores).
   const a = by('rey-de-reyes'), al = by('alaba'), t = by('tumbas-a-jardines');
@@ -31,14 +31,14 @@ export function demoSeed(songs) {
     const aa = defArr(a), ia = aa.findIndex(e => /^coro/i.test(e.label || ''));
     const j = ia >= 0 ? ia : Math.min(1, aa.length - 1); aa[j] = { ...aa[j], din: 'Solo batería y voz' };
     const ii = aa.findIndex(e => /^intro/i.test(e.label || '')); if (ii >= 0) aa[ii] = { ...aa[ii], din: 'Arranca solo el piano' };
-    reuniones.push({ id: 'ej-guia', nombre: 'Domingo 13-12-2026', fecha: '2026-12-13', director: 'Raquel', clave: '1234', canciones: [
+    reuniones.push({ id: 'ej-guia', nombre: 'Domingo 13-12-2026', fecha: '2026-12-13', director: 'Ramona', clave: '1234', canciones: [
       { nota: 'Bienvenida y oración' },
-      { id: 'rey-de-reyes', tono: 'D', quien: 'Raquel', arr: aa },
-      { nota: 'Lectura: Juan 3:16\nSe lee Juan 3:16 y se habla del amor de Dios. Raquel invita a orar en parejas antes de la siguiente canción.' },
+      { id: 'rey-de-reyes', tono: 'D', quien: 'Ramona', arr: aa },
+      { nota: 'Lectura: Juan 3:16\nSe lee Juan 3:16 y se habla del amor de Dios. Ramona invita a orar en parejas antes de la siguiente canción.' },
       { nota: 'Se ora' },
-      { id: 'alaba', tono: 'G', quien: 'Camilo', arr: defArr(al).map(e => /^intro/i.test(e.label || '') ? { ...e, din: 'Arranca toda la banda' } : e) },
+      { id: 'alaba', tono: 'G', quien: 'Benito', arr: defArr(al).map(e => /^intro/i.test(e.label || '') ? { ...e, din: 'Arranca toda la banda' } : e) },
       { nota: 'Versículo y ministración mientras arranca la siguiente' },
-      { id: 'tumbas-a-jardines', tono: 'C', quien: 'Camilo', arr: defArr(t) },
+      { id: 'tumbas-a-jardines', tono: 'C', quien: 'Benito', arr: defArr(t) },
     ] });
   }
   const registro = [
@@ -47,7 +47,7 @@ export function demoSeed(songs) {
     { f: '2026-07-12', id: 'tumbas-a-jardines', t: 'C', q: '' },
     { f: '2026-08-23', id: 'hermoso-nombre-medley', t: 'G', q: '' },
     { f: '2026-10-04', id: 'roca-firme', t: 'G', q: '' },
-    { f: '', id: 'tumbas-a-jardines', t: 'D', q: 'Kelly' },
+    { f: '', id: 'tumbas-a-jardines', t: 'D', q: 'Karen' },
   ];
   // Un link cargado por otra persona, para ver "Pedir cambio" en el modo demo (v127).
   // v191: Rey de Reyes con YouTube y Spotify (hoja para elegir); Alaba solo YouTube (abre directo).

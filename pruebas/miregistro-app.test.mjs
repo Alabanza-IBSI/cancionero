@@ -40,21 +40,21 @@ const ev = async expr => { const r = await cdp('Runtime.evaluate', { expression:
 const base = Object.values(JSON.parse(await readFile(join(RAIZ, 'pruebas/canciones-prueba.json'), 'utf8')));
 const SONGS = base.slice(0, 20).map((s, i) => ({ ...s, id: 'c' + i }));
 let ROL = 'duenio', PEDIDOS = [], VINC = true;
-const perfilDe = () => ({ nombre: 'Lautaro', opciones: ['Voz', 'Piano'], instrumentos: ['Voz'], google: 'Lautaro', disponible: true });
+const perfilDe = () => ({ nombre: 'Leandro', opciones: ['Voz', 'Piano'], instrumentos: ['Voz'], google: 'Leandro', disponible: true });
 const T = SONGS.map(s => s.titulo);
-// Lo de Lautaro: dos cargadas (c0 en B dos veces y C; c1 con modulación), una de antes de la app con versión entre paréntesis, tono vacío.
-const MIO = { persona: 'Lautaro', canciones: [
+// Lo de Leandro: dos cargadas (c0 en B dos veces y C; c1 con modulación), una de antes de la app con versión entre paréntesis, tono vacío.
+const MIO = { persona: 'Leandro', canciones: [
   { id: 'c0', titulo: T[0], f: '2026-11-01', t: 'C', tonos: [{ t: 'C', f: '2026-11-01', veces: 1 }, { t: 'B', f: '2025-06-01', veces: 2 }] },
   { id: 'c1', titulo: T[1], f: '2026-10-04', t: 'G→Ab→A', tonos: [{ t: 'G→Ab→A', f: '2026-10-04', veces: 1 }] },
   { id: null, titulo: 'Cordero de Dios (en vivo)', f: '2025-07-01', t: '', tonos: [{ t: '', f: '2025-07-01', veces: 1 }] },
   { id: null, titulo: 'Cordero de Dios', f: '2025-05-01', t: 'D', tonos: [{ t: 'D', f: '2025-05-01', veces: 3 }] }],
   reuniones: [{ id: 'r1', nombre: 'Domingo', fecha: '2026-12-06' }] };
-const REUS = [{ id: 'r1', nombre: 'Domingo', fecha: '2026-12-06', director: 'Lautaro', canciones: [{ pid: 'p1', id: 'c0', tono: 'C', quien: 'Lautaro' }] }];
+const REUS = [{ id: 'r1', nombre: 'Domingo', fecha: '2026-12-06', director: 'Leandro', canciones: [{ pid: 'p1', id: 'c0', tono: 'C', quien: 'Leandro' }] }];
 const motor = (a, b) => {
-  if (a === 'todo') return { info: { nombre: 'Iglesia' }, canciones: SONGS, historial: [], reuniones: REUS, personas: ['Flor', 'Camilo', 'Lautaro'] };
+  if (a === 'todo') return { info: { nombre: 'Iglesia' }, canciones: SONGS, historial: [], reuniones: REUS, personas: ['Feli', 'Benito', 'Leandro'] };
   if (a === 'cuenta') return { email: 'd@x.com', rol: ROL, sid: 'a', perfil: perfilDe(), revisiones: { cargas: [], pedidos: [], sugerencias: [] }, avisos: [], sesiones: [], borradores: [] };
   if (a === 'miRol') return { email: 'd@x.com', rol: ROL };
-  if (a === 'miRegistro') return !VINC ? { sinVincular: true, parecidos: [{ n: 'Lauti', aparece: [{ fecha: '2026-12-06', nombre: 'Domingo', dirigio: true, canciones: [] }] }] }
+  if (a === 'miRegistro') return !VINC ? { sinVincular: true, parecidos: [{ n: 'Lean', aparece: [{ fecha: '2026-12-06', nombre: 'Domingo', dirigio: true, canciones: [] }] }] }
     : b.persona ? { persona: b.persona, canciones: [{ id: 'c2', titulo: T[2], f: '2026-09-01', t: 'E', tonos: [{ t: 'E', f: '2026-09-01', veces: 1 }] }], reuniones: [] } : MIO;
   if (/^(sesiones|cuentas|avisos|pedidos|misPedidosLink|misNotas|misBorradores|directores)$/.test(a)) return [];
   return null;
@@ -77,7 +77,7 @@ const fallas = [], ok = (c, m) => { if (!c) fallas.push(m); };
 const CAPT = process.env.CAPTURAS || '';
 const foto = async n => { if (!CAPT) return; const c = await cdp('Page.captureScreenshot', { format: 'png' }, S); await writeFile(join(CAPT, n + '.png'), Buffer.from(c.result.data, 'base64')); };
 const med = v => [...v].sort((x, y) => x - y)[Math.floor(v.length / 2)];
-const sesion = rol => ev(`localStorage.setItem('cancionero.admin', JSON.stringify({ token: 's1.x', llave: true, sid: 'a', email: 'd@x.com', nombre: 'Lautaro', rol: '${rol}', exp: 9999999999 })); true`);
+const sesion = rol => ev(`localStorage.setItem('cancionero.admin', JSON.stringify({ token: 's1.x', llave: true, sid: 'a', email: 'd@x.com', nombre: 'Leandro', rol: '${rol}', exp: 9999999999 })); true`);
 const hash = () => ev('location.hash');
 const txt = s => ev(`[...document.querySelectorAll(${JSON.stringify(s)})].map(e => e.innerText.replace(/\\s+/g, ' ').trim())`);
 try {
@@ -158,22 +158,22 @@ try {
   await cdp('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 2, mobile: true }, S);
   await abrir('#/ajustes/registro'); await hasta(`!!document.querySelector('.mrpl .elegir')`, 15000);
   PEDIDOS.length = 0;
-  await ev(`document.querySelector('.mrpl .elegir').click(); true`); await hasta(`!!document.querySelector('[data-op="Camilo"]')`);
+  await ev(`document.querySelector('.mrpl .elegir').click(); true`); await hasta(`!!document.querySelector('[data-op="Benito"]')`);
   await foto('persona-375-claro');
-  await ev(`document.querySelector('[data-op="Camilo"]').click(); true`); await hasta(`/Canciones \\(1\\)/.test(document.querySelector('#mrb')?.textContent)`, 15000);
-  ok(PEDIDOS.includes('miRegistro:Camilo'), 'Dueño: no pidió con persona ' + PEDIDOS.join(','));
+  await ev(`document.querySelector('[data-op="Benito"]').click(); true`); await hasta(`/Canciones \\(1\\)/.test(document.querySelector('#mrb')?.textContent)`, 15000);
+  ok(PEDIDOS.includes('miRegistro:Benito'), 'Dueño: no pidió con persona ' + PEDIDOS.join(','));
   await ev(`document.querySelector('[data-ir="#/ajustes/registro/canciones"]').click(); true`); await hasta(`document.querySelectorAll('#mrl .mrc').length === 1`);
-  ok(/Camilo/.test(await ev(`document.querySelector('#mrm').textContent`)), 'Dueño: la lista no dice de quién es');
+  ok(/Benito/.test(await ev(`document.querySelector('#mrm').textContent`)), 'Dueño: la lista no dice de quién es');
   await ev(`sessionStorage.removeItem('cancionero:mrPer'); true`);
   // 4. Usuario: sin selector.
   ROL = 'usuario'; await sesion('usuario'); await ev(`localStorage.removeItem('cancionero.cta'); true`);
   await abrir('#/ajustes/registro'); await hasta(`/Canciones \\(4\\)/.test(document.querySelector('#mrb')?.textContent)`, 15000);
   ok(!(await ev(`!!document.querySelector('#mrp, .mrpl')`)), 'Usuario: ve el selector de persona');
-  // 5. Sin vincular: mensaje y "¿Sos Lauti?".
+  // 5. Sin vincular: mensaje y "¿Sos Lean?".
   VINC = false; await ev(`Object.keys(localStorage).filter(k => k.startsWith('cancionero.v:miRegistro')).forEach(k => localStorage.removeItem(k)); true`);
   await abrir('#/ajustes/registro'); await hasta(`!!document.querySelector('#pfsoy .soyq')`, 15000);
   ok(await ev(`document.querySelector('#mrb').hidden && /no está vinculada/.test(document.querySelector('#mrsv').textContent)`), 'sin vincular: sin mensaje');
-  ok(/¿Sos Lauti\?/.test(await ev(`document.querySelector('.soyq').textContent`)), 'sin vincular: sin "¿Sos Lauti?"');
+  ok(/¿Sos Lean\?/.test(await ev(`document.querySelector('.soyq').textContent`)), 'sin vincular: sin "¿Sos Lean?"');
   await foto('sinvincular-375-claro');
 } catch (e) { fallas.push(String(e.stack || e)); }
 finally { ch.kill(); srv.close(); await pausa(300); await rm(perfil, { recursive: true, force: true }).catch(() => {}); }

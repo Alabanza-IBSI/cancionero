@@ -6,9 +6,9 @@ Qué hay configurado en cada servicio y cómo rehacerlo desde cero. Lo que se de
 
 ## 10.1 GitHub
 
-- Organización **Alabanza-IBSI**, repo `Alabanza-IBSI/cancionero` (dueño: Lautaro). Repo aparte `Alabanza-IBSI/cancionero-prueba` (copia siempre demo, con prototipos en `prototipos/`; no borrar).
+- Organización **Alabanza-IBSI**, repo `Alabanza-IBSI/cancionero`. Repo aparte `Alabanza-IBSI/cancionero-prueba` (copia siempre demo, con prototipos en `prototipos/`; no borrar).
 - **Pages**: desde la rama `desarrollo`, URL https://alabanza-ibsi.github.io/cancionero/ [SIN VERIFICAR la configuración en Settings → Pages].
-- El repo viejo (`lautykevh/cancionero`) redirige; su Pages no (SPEC §0, 30-11).
+- El repo viejo (en una cuenta personal) redirige; su Pages no (SPEC §0, 30-11).
 - Para trabajar: permiso de escritura en el repo. Push directo a `desarrollo` (no hay CI ni PR obligatorios en el repo: no hay carpeta `.github/`).
 
 ## 10.2 Google Cloud
@@ -18,20 +18,20 @@ Proyecto del ID de cliente OAuth y de Firebase: `cancionero-516004` (público: a
 ### ID de cliente OAuth (ingreso con Google)
 
 - **Público**: `926061150112-trehviof2ot7cs8bfbn2blnbck934cl5.apps.googleusercontent.com` (en `js/config.js` → `googleClientId` y `motor/Config.js` → `GOOGLE_CLIENT_ID_`).
-- **Orígenes de JavaScript autorizados**: tiene que estar `https://alabanza-ibsi.github.io` (SPEC §0, v91: lo agregó Lautaro). Para probar en local, `http://localhost:5173` [SIN VERIFICAR si está].
+- **Orígenes de JavaScript autorizados**: tiene que estar `https://alabanza-ibsi.github.io` (SPEC §0, v91: lo agregó el Dueño). Para probar en local, `http://localhost:5173` [SIN VERIFICAR si está].
 - **Pantalla de consentimiento**: la app está **publicada en Producción desde el 10-12-2026** (PENDIENTES.md), con política de privacidad en `privacidad.html` (https://alabanza-ibsi.github.io/cancionero/privacidad.html).
 - **Rehacer desde cero** [SIN VERIFICAR los nombres exactos de los menús]: Google Cloud Console → APIs y servicios → Pantalla de consentimiento de OAuth (tipo externo, nombre "Cancionero", link de privacidad) → Credenciales → Crear credenciales → ID de cliente OAuth → Aplicación web → agregar los orígenes. Copiar el ID nuevo en `js/config.js` (`googleClientId`) y en el motor (`GOOGLE_CLIENT_ID_` o, sin desplegar, `configurarClientId('<id>')` desde el editor). Publicar la app en Producción.
 
 ### Drive API
 
-Hace falta **habilitada** en el proyecto de Google Cloud asociado al script para el servicio avanzado Drive v3 (guardar en el mismo Word, v204) El script está asociado al proyecto **"Predeterminada"** de Apps Script, **no** a `cancionero-516004`; la Drive API se habilitó ahí al declarar el servicio avanzado en `appsscript.json` (confirmado por Lautaro, 11-12-2026). El proyecto `cancionero-516004` es el del ID de cliente OAuth y de Firebase.
+Hace falta **habilitada** en el proyecto de Google Cloud asociado al script para el servicio avanzado Drive v3 (guardar en el mismo Word, v204) El script está asociado al proyecto **"Predeterminada"** de Apps Script, **no** a `cancionero-516004`; la Drive API se habilitó ahí al declarar el servicio avanzado en `appsscript.json` (confirmado por el Dueño, 11-12-2026). El proyecto `cancionero-516004` es el del ID de cliente OAuth y de Firebase.
 
 ## 10.3 Firebase (Cloud Messaging)
 
 - Proyecto Firebase **`cancionero-516004`**. Configuración web **pública** en `js/config.js` → `firebase` (apiKey, authDomain, projectId, storageBucket, messagingSenderId, appId) y la **clave pública web (VAPID)** en `vapid`. Son públicas por diseño: la clave privada está solo en el motor.
 - El motor usa `FCM_PROYECTO_ = 'cancionero-516004'` (`motor/Push.js`) y la API HTTP v1 (`fcm.googleapis.com/v1/projects/…/messages:send`).
 - **Cuenta de servicio**: el motor firma un JWT con la clave privada de una cuenta de servicio (scope `firebase.messaging`) y lo canjea en `oauth2.googleapis.com/token` (`tokenFcm_`). La clave vive en la propiedad **`FCM_SA`** del script.
-- **Rehacer o rotar la clave**: Firebase Console → Configuración del proyecto → Cuentas de servicio → Generar nueva clave privada (baja un JSON) (confirmado por Lautaro, 11-12-2026); así se generó `FCM_SA`. En Apps Script → Configuración del proyecto → Propiedades del script → `FCM_SA` = el contenido **entero** del JSON. Borrar el JSON descargado. Para invalidar la vieja, borrarla desde Google Cloud → IAM → Cuentas de servicio → Claves.
+- **Rehacer o rotar la clave**: Firebase Console → Configuración del proyecto → Cuentas de servicio → Generar nueva clave privada (baja un JSON) (confirmado por el Dueño, 11-12-2026); así se generó `FCM_SA`. En Apps Script → Configuración del proyecto → Propiedades del script → `FCM_SA` = el contenido **entero** del JSON. Borrar el JSON descargado. Para invalidar la vieja, borrarla desde Google Cloud → IAM → Cuentas de servicio → Claves.
 - **Rehacer la clave web (VAPID)**: Firebase Console → Configuración del proyecto → Cloud Messaging → Certificados push web → generar par; copiar la **pública** en `CONFIG.vapid`. Los tokens viejos dejan de servir: cada celular vuelve a activar los avisos.
 - Qué no está comprobado: que FCM entregue en iPhone (PENDIENTES.md; plan B: Cloudflare Worker).
 
@@ -58,5 +58,5 @@ Hace falta **habilitada** en el proyecto de Google Cloud asociado al script para
 ## 10.5 Drive
 
 - Carpeta "Cancionero PRUEBA" en Mi unidad de la cuenta dueña (raíz de la iglesia de prueba, id público en `CONFIG.iglesia`), con la planilla "Cancionero PRUEBA (copia de IBSI)" y `Datos/`.
-- La carpeta "Letra y Acordes" que usa PRUEBA es **la real de IBSI**: PRUEBA crea Word ahí al aprobar y los manda a la papelera al borrar (autorizado por Lautaro el 01-12-2026).
+- La carpeta "Letra y Acordes" que usa PRUEBA es **la real de IBSI**: PRUEBA crea Word ahí al aprobar y los manda a la papelera al borrar (autorizado por el Dueño el 01-12-2026).
 - IBSI: `IBSI.rootId` y `IBSI.planillaId` en `motor/Config.js` (ids, no dan acceso sin permiso).

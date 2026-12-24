@@ -1,5 +1,5 @@
 // Diagrama del acorde (fase 7, v197): notas, voicing de piano a dos manos, mástil de bajo y posiciones de guitarra.
-// Funciones puras (sin DOM ni estado). Significados y reglas: referencia/acordes-inventario.md §0 (Lautaro, 10-12-2026).
+// Funciones puras (sin DOM ni estado). Significados y reglas: referencia/acordes-inventario.md §0 (el Dueño, 10-12-2026).
 import { GUITARRA } from './acordes-guitarra.js';
 
 const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -82,7 +82,7 @@ const MD = { maj7: [4, 7, 11], m7: [3, 7, 10], m7b5: [3, 6, 10], 7: [4, 7, 10], 
   11: [10, 14, 17], m11: [3, 10, 14, 17] };
 const ONCE = new Set(['11', 'm11', 'maj11']);
 
-/** Piano a dos manos (0 = el C de la izquierda; 2 octavas, 3 si la MD llega más arriba): { mi: [tecla], md: [teclas] }. Reglas de Lautaro:
+/** Piano a dos manos (0 = el C de la izquierda; 2 octavas, 3 si la MD llega más arriba): { mi: [tecla], md: [teclas] }. Reglas del Dueño:
  * 0–9 en la octava base; 10 y 11 pasan a la siguiente si raíz + intervalo ≥ 12; 12 o más (9.ª, 11.ª) toman la octava
  * más alta de las notas de abajo, agrupadas; en las de 11.ª se comparan con la raíz de la estructura de arriba. */
 export function piano(a) {

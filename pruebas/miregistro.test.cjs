@@ -29,28 +29,28 @@ class Hoja {
 
 const reu = (id, fecha, nombre, director, canciones, borrada) => [id, nombre, fecha, director, 's:h', JSON.stringify(canciones), borrada ? 'sí' : '', 'sí', '', '[]', '', ''];
 const H = {
-  Personas: new Hoja([['Nombre', 'borrada', 'cuenta'], ['Flor', '', 'flo@x.com'], ['Camilo', '', 'cam@x.com'], ['Magui'], ['Isaac', '', 'adm@x.com']]),
+  Personas: new Hoja([['Nombre', 'borrada', 'cuenta'], ['Feli', '', 'flo@x.com'], ['Benito', '', 'cam@x.com'], ['Magui'], ['Igor', '', 'adm@x.com']]),
   // Registro: canciones cargadas (a, b, "Way Maker" por título), una de antes de la app (Cordero), versión distinta por paréntesis,
-  // modulación, tono vacío, "quién" con otra escritura (FLOR) y filas de otros.
+  // modulación, tono vacío, "quién" con otra escritura (FELI) y filas de otros.
   Registro: new Hoja([['Fecha', 'Canción', 'Tono', 'Quién', 'Origen'],
-    ['2025-03-02', 'Rey de reyes', 'B', 'Flor', ''], ['2025-06-01', 'Rey de reyes', 'B', 'flor ', ''], ['2026-01-04', 'Rey de reyes', 'C', 'FLOR', ''],
-    ['2025-05-01', 'Cordero de Dios', 'D', 'Flor', ''], ['2025-07-01', 'Cordero de Dios (en vivo)', 'E', 'Flor', ''],
-    ['2026-02-01', 'b', 'G→Ab→A', 'Flor', 'reunión r1#1'], ['2026-03-01', 'Hay poder', '', 'Flor', ''],
-    ['2026-03-08', 'Rey de reyes', 'A', 'Camilo', ''], ['2026-03-15', 'Cordero de Dios', 'F', 'Magui', '']]),
+    ['2025-03-02', 'Rey de reyes', 'B', 'Feli', ''], ['2025-06-01', 'Rey de reyes', 'B', 'feli ', ''], ['2026-01-04', 'Rey de reyes', 'C', 'FELI', ''],
+    ['2025-05-01', 'Cordero de Dios', 'D', 'Feli', ''], ['2025-07-01', 'Cordero de Dios (en vivo)', 'E', 'Feli', ''],
+    ['2026-02-01', 'b', 'G→Ab→A', 'Feli', 'reunión r1#1'], ['2026-03-01', 'Hay poder', '', 'Feli', ''],
+    ['2026-03-08', 'Rey de reyes', 'A', 'Benito', ''], ['2026-03-15', 'Cordero de Dios', 'F', 'Magui', '']]),
   Reuniones: new Hoja([['id'],
-    reu('r1', '2026-02-01', 'Domingo', 'Flor', [{ id: 'b', quien: 'Flor' }]),
-    reu('r2', '2026-12-13', 'Santa Cena', 'Camilo', [{ id: 'a', quien: 'Flor' }]),
-    reu('r3', '2026-12-20', 'Navidad', 'flor', [{ id: 'a', quien: 'Camilo' }]),
-    reu('r4', '2026-12-27', 'Borrada', 'Flor', [], true)]),
+    reu('r1', '2026-02-01', 'Domingo', 'Feli', [{ id: 'b', quien: 'Feli' }]),
+    reu('r2', '2026-12-13', 'Santa Cena', 'Benito', [{ id: 'a', quien: 'Feli' }]),
+    reu('r3', '2026-12-20', 'Navidad', 'feli', [{ id: 'a', quien: 'Benito' }]),
+    reu('r4', '2026-12-27', 'Borrada', 'Feli', [], true)]),
   Cuentas: new Hoja([['email', 'nombre', 'primera vez', 'última vez', 'canciones cargadas'],
-    ['due@x.com', 'Dueño', '', '', 0], ['adm@x.com', 'Isaac', '', '', 0], ['flo@x.com', 'Flor', '', '', 0], ['cam@x.com', 'Camilo', '', '', 0],
+    ['due@x.com', 'Dueño', '', '', 0], ['adm@x.com', 'Igor', '', '', 0], ['flo@x.com', 'Feli', '', '', 0], ['cam@x.com', 'Benito', '', '', 0],
     ['mag@x.com', 'Magdalena', '', '', 0], ['nad@x.com', 'Zoe', '', '', 0]]),
 };
 const JS = {}, respaldos = [], avisos = [];
 const carpeta = { getId: () => 'D', getFilesByName: n => { let u = false; return { hasNext: () => !u && n in JS, next: () => { u = true; return { getBlob: () => ({ getDataAsString: () => JS[n] }), setContent: s => { JS[n] = s; } }; } }; },
   createFile: (n, s) => { JS[n] = s; } };
 const TOK = { due: 'due@x.com', adm: 'adm@x.com', flo: 'flo@x.com', cam: 'cam@x.com', mag: 'mag@x.com', nad: 'nad@x.com' };
-const NOMBRE_G = { 'due@x.com': 'Dueño', 'adm@x.com': 'Isaac', 'flo@x.com': 'Flor', 'cam@x.com': 'Camilo', 'mag@x.com': 'Magdalena', 'nad@x.com': 'Zoe' };
+const NOMBRE_G = { 'due@x.com': 'Dueño', 'adm@x.com': 'Igor', 'flo@x.com': 'Feli', 'cam@x.com': 'Benito', 'mag@x.com': 'Magdalena', 'nad@x.com': 'Zoe' };
 const ctx = { console, Date, JSON, Math,
   SpreadsheetApp: { flush() {}, openById: () => ({ getSheetByName: n => H[n] || null }) },
   CacheService: { getScriptCache: () => ({ get: () => null, put() {}, putAll() {}, getAll: () => ({}), remove() {} }) },
@@ -81,22 +81,22 @@ const eq = (n, a, b) => { if (JSON.stringify(a) === JSON.stringify(b)) ok++; els
 const rechaza = (n, a, b, code) => { const r = post(a, b); if (!r.ok && r.code === code) ok++; else { bad++; console.log('FALLA (no rechazó)', n, JSON.stringify(r).slice(0, 200)); } };
 const fila = (m, t) => m.canciones.find(c => c.titulo === t);
 
-// 1. Flor: lo suyo.
+// 1. Feli: lo suyo.
 const f = okp('miRegistro', { idToken: 'flo' });
-eq('persona sale de la cuenta', f.persona, 'Flor');
+eq('persona sale de la cuenta', f.persona, 'Feli');
 eq('una canción por renglón, la más reciente primero', f.canciones.map(c => [c.titulo, c.id, c.f, c.t]), [
   ['Hay poder en Jesús', 'hay-poder', '2026-03-01', ''], ['Way Maker', 'b', '2026-02-01', 'G→Ab→A'], ['Rey de reyes', 'a', '2026-01-04', 'C'],
   ['Cordero de Dios (en vivo)', null, '2025-07-01', 'E'], ['Cordero de Dios', null, '2025-05-01', 'D']]);
 eq('Más info: un tono distinto por línea (B dos veces = una)', fila(f, 'Rey de reyes').tonos, [{ t: 'C', f: '2026-01-04', veces: 1 }, { t: 'B', f: '2025-06-01', veces: 2 }]);
-eq('nada de otros (Camilo en Rey de reyes, Magui en Cordero)', f.canciones.some(c => c.tonos.some(t => t.t === 'A' || t.t === 'F')), false);
+eq('nada de otros (Benito en Rey de reyes, Magui en Cordero)', f.canciones.some(c => c.tonos.some(t => t.t === 'A' || t.t === 'F')), false);
 eq('reuniones: solo director principal, sin borradas', f.reuniones, [{ id: 'r3', nombre: 'Navidad', fecha: '2026-12-20', dirigio: true }, { id: 'r1', nombre: 'Domingo', fecha: '2026-02-01', dirigio: true }]);
 
 // 2. Pedir lo de otro.
-rechaza('Usuario pide lo de otro', 'miRegistro', { idToken: 'flo', persona: 'Camilo' }, 'permiso');
-rechaza('Admin pide lo de otro', 'miRegistro', { idToken: 'adm', persona: 'Flor' }, 'permiso');
-eq('Admin: lo suyo (Isaac, sin nada)', okp('miRegistro', { idToken: 'adm' }), { persona: 'Isaac', canciones: [], reuniones: [] });
-const d = okp('miRegistro', { idToken: 'due', persona: 'Camilo' });
-eq('Dueño elige a Camilo', [d.persona, d.canciones.map(c => [c.titulo, c.t]), d.reuniones.map(r => r.id)], ['Camilo', [['Rey de reyes', 'A']], ['r2']]);
+rechaza('Usuario pide lo de otro', 'miRegistro', { idToken: 'flo', persona: 'Benito' }, 'permiso');
+rechaza('Admin pide lo de otro', 'miRegistro', { idToken: 'adm', persona: 'Feli' }, 'permiso');
+eq('Admin: lo suyo (Igor, sin nada)', okp('miRegistro', { idToken: 'adm' }), { persona: 'Igor', canciones: [], reuniones: [] });
+const d = okp('miRegistro', { idToken: 'due', persona: 'Benito' });
+eq('Dueño elige a Benito', [d.persona, d.canciones.map(c => [c.titulo, c.t]), d.reuniones.map(r => r.id)], ['Benito', [['Rey de reyes', 'A']], ['r2']]);
 eq('Dueño: Magui sin cuenta también', okp('miRegistro', { idToken: 'due', persona: 'Magui' }).canciones.map(c => [c.titulo, c.id]), [['Cordero de Dios', null]]);
 
 // 3. Sin vincular.

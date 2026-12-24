@@ -31,11 +31,11 @@ const hasta = async (expr, ms = 8000) => { for (const t0 = Date.now(); Date.now(
 
 const base = Object.values(JSON.parse(await readFile(join(RAIZ, 'pruebas/canciones-prueba.json'), 'utf8')));
 const SONGS = base.slice(0, 5).map((s, i) => ({ ...s, id: 'c' + i }));
-const REU = { id: 'r1', nombre: 'Domingo 27-12-2026', fecha: '2027-12-27', director: 'Camilo', canciones: [{ id: 'c0', tono: 'G', quien: 'Camilo' }] };
+const REU = { id: 'r1', nombre: 'Domingo 27-12-2026', fecha: '2027-12-27', director: 'Benito', canciones: [{ id: 'c0', tono: 'G', quien: 'Benito' }] };
 const PEDIDOS = [];
 const motor = a => {
   PEDIDOS.push(a);
-  if (a === 'todo') return { info: {}, canciones: SONGS, historial: [], reuniones: [REU], personas: ['Camilo'] };
+  if (a === 'todo') return { info: {}, canciones: SONGS, historial: [], reuniones: [REU], personas: ['Benito'] };
   if (a === 'cuenta') return { email: 'd@x.com', rol: 'admin', sid: 'a', perfil: { nombre: 'L', opciones: [], instrumentos: [], google: 'L' }, revisiones: { cargas: [], pedidos: [], sugerencias: [] }, avisos: [], sesiones: [] };
   if (a === 'revisiones') return { cargas: [], pedidos: [], sugerencias: [], planilla: [] };
   if (/^(sesiones|cuentas|avisos|pedidos|misPedidosLink|misNotas|misBorradores)$/.test(a)) return [];

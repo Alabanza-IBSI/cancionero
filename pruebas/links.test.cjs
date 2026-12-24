@@ -69,7 +69,7 @@ t('bpm con valor: no admin', () => run(`editarDatos_(ig, 's1', { bpm: 90 }, null
 {
   const c2 = { console, CacheService: ctx.CacheService }; vm.createContext(c2);
   vm.runInContext(fs.readFileSync(M + 'Store.js', 'utf8'), c2, { filename: 'Store' });
-  c2.V = [['Ver tonos de:', 'Camilo'], [], ['Link', 'Canción', 'BPM', 'Intérprete', 'Tono original'],
+  c2.V = [['Ver tonos de:', 'Benito'], [], ['Link', 'Canción', 'BPM', 'Intérprete', 'Tono original'],
     ['https://youtu.be/AAAAAAAAAAA https://open.spotify.com/track/0xty6YeLPRkjvfeCyvwtnn', 'Glorioso Día', 110, 'Passion Music', 'D'],
     ['', 'Este es mi deseo', 70, 'Claudio Freidzon', 'G'], ['https://youtu.be/BBBBBBBBBBB', 'Este es mi deseo', '-', 'Andrea Francisco', 'C#'],
     ['', 'Digno es el Señor', 80, 'Vino Nuevo', 'A'], ['https://youtu.be/CCCCCCCCCCC', 'Digno es el Señor', '-', '-', '-']];

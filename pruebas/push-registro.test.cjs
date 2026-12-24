@@ -11,8 +11,8 @@ run(`var RESP = {}, FCM = [], ESCRITURAS = 0;
   var UrlFetchApp = { fetchAll: R => R.map(q => { const t = JSON.parse(q.payload).message.token; FCM.push(t); const [c, x] = RESP[t] || [200, '{}'];
     return { getResponseCode: () => c, getContentText: () => x }; }) };
   const _e = escribirJson_; escribirJson_ = function (d, n, v) { if (n === 'push.json') ESCRITURAS++; return _e(d, n, v); };`);
-conPerfil('lau@x', 'Lautaro'); conPerfil('mag@x', 'Magali');
-const T1 = 'tokLautaro_aaaaaaaaaaaaaaaaaaaa', T2 = 'tokMagali_bbbbbbbbbbbbbbbbbbbbbb';
+conPerfil('lau@x', 'Leandro'); conPerfil('mag@x', 'Marisa');
+const T1 = 'tokLeandro_aaaaaaaaaaaaaaaaaaaa', T2 = 'tokMarisa_bbbbbbbbbbbbbbbbbbbbbb';
 const log = () => run(`leerJson_('A', 'pushlog.json', [])`);
 
 eq('activar: el motor contesta activo', pedido('lau@x', 'push', { token: T1 }), { activo: true });
@@ -52,7 +52,7 @@ eq('el registro guarda los últimos 200', log().length, 200);
 eq('sin sesión no se puede probar', pedido('', 'pushPrueba', { token: T1 }).code, 'cuenta');
 
 // ---- v292: lo que no llega queda guardado 7 días y sale UNA vez cuando el celular se registra ----
-const T3 = 'tokAdmin_cccccccccccccccccccccc', T4 = 'tokMagali2_dddddddddddddddddddd', pend = () => run(`leerJson_('A', 'pushpend.json', {})`);
+const T3 = 'tokAdmin_cccccccccccccccccccccc', T4 = 'tokMarisa2_dddddddddddddddddddd', pend = () => run(`leerJson_('A', 'pushpend.json', {})`);
 const mandar = L => run(`enviarPush_(IG, ${JSON.stringify(L)})`), nFcm = () => run('FCM.length');
 const DIA = 864e5, union = (email, n) => ({ email, tipo: 'union', title: 'Cuenta nueva', body: n + ' se unió' });
 run(`F = {}; RESP = {}; FCM = []; CUENTAS = []`);
@@ -98,4 +98,13 @@ eq('la misma reunión: uno solo', pend()['mag@x'].length, 5);
 const n0 = nFcm(); pedido('mag@x', 'push', { token: T2 }); eq('reuniones: sale solo la que sirve', [nFcm() - n0, log()[0].txt, pend()], [1, 'Te agregaron a la banda.', {}]);
 // Apagar no entrega
 run(`F['A/push.json'] = '{}'`); mandar([union('admin@x', 'Off')]); const n1 = nFcm(); pedido('admin@x', 'push', { token: T4, quitar: true }); eq('apagar no entrega', [nFcm() - n1, pend()['admin@x'].length], [0, 1]);
+// v293: "¿Activar notificaciones?" una sola vez por cuenta: el perfil lo pide hasta que se contesta (o se prende / apaga).
+run(`F['A/push.json'] = '{}'`); const preg = q => pedido(q, 'cuenta', { que: [] }).perfil.preguntarAvisos || false;
+pedido('nue@x', 'entrar'); eq('sin el perfil completo no pregunta', preg('nue@x'), false);
+eq('al completar el perfil, pregunta', pedido('nue@x', 'guardarPerfil', { nombre: 'Nue', instrumentos: ['Voz'] }).preguntarAvisos, true);
+eq('sigue hasta contestar', preg('nue@x'), true); eq('contestó', pedido('nue@x', 'avisosPreguntado'), { ok: true }); eq('no vuelve', preg('nue@x'), false);
+pedido('nue@x', 'guardarPerfil', { nombre: 'Nue', instrumentos: ['Piano'] }); eq('no vuelve al cambiar el perfil', preg('nue@x'), false);
+conPerfil('vie@x', 'Vie'); eq('cuenta que ya existía, sin celulares', preg('vie@x'), true);
+run(`F['A/push.json'] = JSON.stringify({ 'vie@x': [{ t: 'x' }] })`); eq('con un celular registrado, no', preg('vie@x'), false);
+const TV = 'tokViejo_cccccccccccccccccccccc'; run(`F['A/push.json'] = '{}'`); pedido('vie@x', 'push', { token: TV }); pedido('vie@x', 'push', { token: TV, quitar: true }); eq('las apagó: no se le pregunta', preg('vie@x'), false);
 fin('push-registro');

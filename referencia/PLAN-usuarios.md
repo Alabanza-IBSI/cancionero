@@ -1,6 +1,6 @@
 # Plan: usuarios, sesión, banda, avisos y ayudas al tocar
 
-Estado: **borrador para OK de Lautaro** (09-12-2026). No hay código escrito. Una fase por prompt.
+Estado: **borrador para OK del Dueño** (09-12-2026). No hay código escrito. Una fase por prompt.
 
 Revisión independiente: se mandó a Codex (claudex-loop) y volvió **BLOCKED**: su entorno de solo lectura le rechazó leer el plan y el repositorio, así que no revisó nada. El plan **no tiene aprobación de Codex**; lo revisó solo Claude.
 
@@ -127,11 +127,11 @@ Cada fase: sube `VERSION` en `sw.js`, va a `desarrollo` con push, se prueba con 
 
 **Cada fase:** desplegar el motor de PRUEBA cuando te lo pida (no lo subo yo).
 
-## Decisiones de Lautaro (09-12-2026)
+## Decisiones del Dueño (09-12-2026)
 
 1. Sesión: 60 días desde el último uso, tope 1 año.
 2. Sin internet: te deja adentro y revisa al volver la conexión.
-3. Política de privacidad: página simple dentro de la app, a nombre de Lautaro. Se revisa en la fase 2.
+3. Política de privacidad: página simple dentro de la app, a nombre del Dueño. Se revisa en la fase 2.
 4. Logo en la pantalla de Google: no por ahora; más adelante sí.
 5. Instrumentos: Voz, Piano, Teclado, Guitarra acústica, Guitarra eléctrica, Bajo, Batería, Saxo, Trompeta, Otro.
 6. Personas sin cuenta en la banda: sí, se agregan por nombre.
@@ -180,9 +180,9 @@ No comprobado (se prueba al empezar la fase):
 - Tiempos reales de la verificación de marca.
 
 ## Fase 2 hecha (10-12-2026, v173)
-- Página `privacidad.html` (responsable Lautaro Arias, contacto lautaro.arias14@outlook.com), enlazada abajo de Ajustes y guardada para usar sin internet.
+- Página `privacidad.html` (responsable: el equipo del Cancionero; contacto: el email de soporte de la pantalla de Google), enlazada abajo de Ajustes y guardada para usar sin internet.
 - Permisos: la app usa solo "Sign in with Google" (`google.accounts.id`), que pide `openid`, `email` y `profile`. Los permisos de Drive los usa el motor como dueño, nunca se piden a los usuarios.
-- **Hecho por Lautaro (10-12-2026): la app está publicada en Google (pasó de Prueba a Producción).** Cualquier cuenta de Google puede entrar; los roles siguen saliendo del motor.
+- **Hecho por el Dueño (10-12-2026): la app está publicada en Google (pasó de Prueba a Producción).** Cualquier cuenta de Google puede entrar; los roles siguen saliendo del motor.
 
 ## Fase 3 hecha (10-12-2026, v174, motor de PRUEBA @89)
 - "Mi perfil" en Ajustes (con sesión): nombre para mostrar (arranca con el de Google; vacío = vuelve al de Google) e instrumentos (Voz, Piano, Teclado, Guitarra acústica, Guitarra eléctrica, Bajo, Batería, Saxo, Trompeta, Otro; uno o varios).

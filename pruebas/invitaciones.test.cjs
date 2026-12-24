@@ -6,7 +6,7 @@ const armar = require('./inv-comun.cjs');
 const { ctx, run, pedido, eq, fin, conPerfil } = armar();
 run(`REUS.push({ id: 'r1', nombre: 'Domingo', fecha: '2026-12-27', director: 'Ana', canciones: [], banda: [] },
   { id: 'r0', nombre: 'Pasada', fecha: '2026-12-20', director: 'Ana', canciones: [] }, { id: 'rb', nombre: 'Borrada', fecha: '2026-12-30', borrada: true, canciones: [] })`);
-conPerfil('duenio@x', 'Lautaro'); conPerfil('ana@x', 'Ana', ['Piano']);
+conPerfil('duenio@x', 'Leandro'); conPerfil('ana@x', 'Ana', ['Piano']);
 
 // Crear
 const i1 = pedido('ana@x', 'crearInvitacion', { reunion: 'r1' });

@@ -46,7 +46,7 @@ function motor(sh, prueba = true) {
 }
 const run = (c, s) => vm.runInContext(s, c);
 const base = () => hoja([
-  ['Ver tonos de:', 'Camilo'], [],
+  ['Ver tonos de:', 'Benito'], [],
   ['Canción', 'Intérprete', 'Tono original', 'BPM', 'Última vez', 'Letra y acordes', 'Link'],
   ['Este es mi deseo', 'Claudio Freidzon', 'G', 144, '', '', 'https://youtu.be/AAAAAAAAAAA'],
   ['Este es mi deseo', 'Andrea Francisco', 'C#', 142, '', '', ''],

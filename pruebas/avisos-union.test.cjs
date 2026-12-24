@@ -5,7 +5,7 @@
 const armar = require('./inv-comun.cjs');
 const { ctx, run, pedido, eq, fin, conPerfil, envios, limpiarEnvios } = armar();
 run(`REUS.push({ id: 'r1', nombre: 'Domingo', fecha: '2026-12-27', director: 'Ana', canciones: [], banda: [] })`);
-conPerfil('duenio@x', 'Lautaro'); conPerfil('admin@x', 'Admi'); conPerfil('ana@x', 'Ana', ['Piano']); limpiarEnvios();
+conPerfil('duenio@x', 'Leandro'); conPerfil('admin@x', 'Admi'); conPerfil('ana@x', 'Ana', ['Piano']); limpiarEnvios();
 const de = (L, e) => L.filter(m => m.email === e).map(m => m.body);
 
 // 1. Sin invitación
@@ -41,6 +41,6 @@ eq('Dueño', de(E, 'duenio@x'), ['Ivo se unió']);
 
 // 5. El Dueño entra por primera vez: avisa a los Admins, nunca a sí mismo
 run(`CUENTAS.length = 0; F['A/perfiles.json'] = '{}'`); limpiarEnvios();
-pedido('duenio@x', 'entrar'); pedido('duenio@x', 'guardarPerfil', { nombre: 'Lautaro', instrumentos: ['Voz'] });
-eq('Dueño nuevo: al Admin sí, a él no', [de(envios(), 'admin@x'), de(envios(), 'duenio@x')], [['Lautaro se unió'], []]);
+pedido('duenio@x', 'entrar'); pedido('duenio@x', 'guardarPerfil', { nombre: 'Leandro', instrumentos: ['Voz'] });
+eq('Dueño nuevo: al Admin sí, a él no', [de(envios(), 'admin@x'), de(envios(), 'duenio@x')], [['Leandro se unió'], []]);
 fin('avisos-union');

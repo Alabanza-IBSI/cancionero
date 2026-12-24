@@ -148,7 +148,7 @@ function defArr(s){return blocksOf(s).map(b=>({src:b.has?b.id:b.ref,label:b.labe
 function arrLines(s,arr,mus){const B=blocksOf(s),seen=new Set(),out=[];
   arr.forEach(e=>{const L=labOf(e);if(L)out.push({t:'sec',v:L});if(e.src==null)return;
     if(mus&&seen.has(e.src))return;seen.add(e.src);B[e.src].lines.forEach(l=>out.push(l))});return out}
-const HIST=[{"f":"2025-08-24","id":"tumbas-a-jardines","t":"B","q":""},{"f":"2026-05-31","id":"tumbas-a-jardines","t":"C","q":""},{"f":"2026-07-12","id":"tumbas-a-jardines","t":"C","q":""},{"f":"2026-08-23","id":"hermoso-nombre-medley","t":"G","q":""},{"f":"2026-10-04","id":"roca-firme","t":"G","q":""},{"f":"","id":"tumbas-a-jardines","t":"D","q":"Kelly"}];
+const HIST=[{"f":"2025-08-24","id":"tumbas-a-jardines","t":"B","q":""},{"f":"2026-05-31","id":"tumbas-a-jardines","t":"C","q":""},{"f":"2026-07-12","id":"tumbas-a-jardines","t":"C","q":""},{"f":"2026-08-23","id":"hermoso-nombre-medley","t":"G","q":""},{"f":"2026-10-04","id":"roca-firme","t":"G","q":""},{"f":"","id":"tumbas-a-jardines","t":"D","q":"Karen"}];
 function hist(id){const a=HIST.filter(x=>x.id===id).map(x=>({...x,src:'registro'}));
   (typeof SES!=='undefined'?SES:[]).forEach(r=>r.canciones.forEach(c=>{if(c.id===id)a.push({f:r.fecha,id,t:c.tono,q:c.quien,src:r.nombre})}));
   return a.sort((x,y)=>(x.f||'').localeCompare(y.f||''))}
@@ -205,7 +205,7 @@ function sheet(){const s=st.song,mus=st.mode==='m';const k=keyAt(s,st.shift),fla
   bg.onclick=()=>{const r=keep();if(mus)st.adj=(st.adj||0)+1;else st.sadj=(st.sadj||0)+1;save();sheet();r()};
   sw.onclick=()=>{st.mode=mus?'c':'m';if(st.ses)setSM(st.ses,st.mode);sheet()};
 }
-let PERS=['Camilo','Carla','Enoc','Isaac','Kelly','Raquel','Virgi'];
+let PERS=['Benito','Celia','Elio','Igor','Karen','Ramona','Vilma'];
 try{const x=JSON.parse(localStorage.getItem('personas')||'[]');if(Array.isArray(x))x.forEach(n=>{if(typeof n==='string'&&!PERS.includes(n))PERS.push(n)})}catch(e){}
 const addPer=n=>{n=(n||'').trim();if(!n)return'';const f=PERS.find(p=>p.toLowerCase()===n.toLowerCase());if(f)return f;PERS.push(n);try{localStorage.setItem('personas',JSON.stringify(PERS))}catch(e){}return n};
 const psel=(attr,val)=>`<select ${attr}>${PERS.map(p=>`<option${p===val?' selected':''}>${esc(p)}</option>`).join('')}<option value="__new">+ Agregar otro nombre…</option></select>`;
@@ -219,26 +219,26 @@ let SES=[];
 try{SES=JSON.parse(localStorage.getItem('reuniones')||'null')}catch(e){}
 if(!Array.isArray(SES)){const q=SONGS.find(s=>s.id==='quien-mas'),r=SONGS.find(s=>s.id==='roca-firme');
   const qa=defArr(q),ch=qa.findIndex(e=>/coro/i.test(e.label));const qa2=ch>0?[qa[ch],...qa.filter((_,i)=>i!==ch)]:qa;
-  SES=[{id:'ej1',nombre:'Domingo 29-11-2026',fecha:'2026-11-29',director:'Camilo',clave:'1234',canciones:[{id:'quien-mas',tono:'G',quien:'Camilo',arr:qa2},{id:'roca-firme',tono:'A',quien:'Virgi',arr:defArr(r)}]}]}
+  SES=[{id:'ej1',nombre:'Domingo 29-11-2026',fecha:'2026-11-29',director:'Benito',clave:'1234',canciones:[{id:'quien-mas',tono:'G',quien:'Benito',arr:qa2},{id:'roca-firme',tono:'A',quien:'Vilma',arr:defArr(r)}]}]}
 const saveSes=()=>{try{localStorage.setItem('reuniones',JSON.stringify(SES))}catch(e){}};
 {let s3=false;try{s3=localStorage.getItem('seed-v3')==='1'}catch(e){}
  if(!s3){const mk=(id,nom,f,dir,list)=>({id,nombre:nom,fecha:f,director:dir,clave:'1234',canciones:list.map(([sid,t])=>{const s=SONGS.find(x=>x.id===sid);return{id:sid,tono:t,quien:dir,arr:defArr(s)}})});
-  const N=[mk('ej-2510','Domingo 25-10-2026','2026-10-25','Camilo',[['a-ti-me-rindo','G'],['alabare-anastasis','D'],['la-sangre-de-jesus','D'],['tumbas-a-jardines','C']]),
-   mk('ej-0111','Domingo 01-11-2026','2026-11-01','Raquel',[['quien-mas','F'],['alaba','G'],['rey-de-reyes','C'],['jesucristo-basta','F']]),
-   mk('ej-0811','Domingo 08-11-2026','2026-11-08','Virgi',[['a-ti-me-rindo','A'],['alaba','A'],['alabadle','A'],['rey-de-reyes','D']]),
-   mk('ej-1511','Domingo 15-11-2026','2026-11-15','Raquel',[['alabare-anastasis','Bb'],['jesucristo-basta','F'],['santo-santo-santo','Bb'],['la-sangre-de-jesus','C']]),
-   mk('ej-2211','Domingo 22-11-2026','2026-11-22','Camilo',[['quien-mas','A'],['roca-firme','Bb'],['tumbas-a-jardines','D'],['hermoso-nombre-medley','G']]),
-   mk('ej-todas','Ejemplo · todas las canciones','2026-12-06','Camilo',SONGS.map(s=>[s.id,KEYS.find(k=>idx(k)===idx(baseKey(s).replace(/m$/,'')))||'C']))];
+  const N=[mk('ej-2510','Domingo 25-10-2026','2026-10-25','Benito',[['a-ti-me-rindo','G'],['alabare-anastasis','D'],['la-sangre-de-jesus','D'],['tumbas-a-jardines','C']]),
+   mk('ej-0111','Domingo 01-11-2026','2026-11-01','Ramona',[['quien-mas','F'],['alaba','G'],['rey-de-reyes','C'],['jesucristo-basta','F']]),
+   mk('ej-0811','Domingo 08-11-2026','2026-11-08','Vilma',[['a-ti-me-rindo','A'],['alaba','A'],['alabadle','A'],['rey-de-reyes','D']]),
+   mk('ej-1511','Domingo 15-11-2026','2026-11-15','Ramona',[['alabare-anastasis','Bb'],['jesucristo-basta','F'],['santo-santo-santo','Bb'],['la-sangre-de-jesus','C']]),
+   mk('ej-2211','Domingo 22-11-2026','2026-11-22','Benito',[['quien-mas','A'],['roca-firme','Bb'],['tumbas-a-jardines','D'],['hermoso-nombre-medley','G']]),
+   mk('ej-todas','Ejemplo · todas las canciones','2026-12-06','Benito',SONGS.map(s=>[s.id,KEYS.find(k=>idx(k)===idx(baseKey(s).replace(/m$/,'')))||'C']))];
   SES=SES.filter(r=>!N.some(n=>n.id===r.id));SES.push(...N);saveSes();
   try{localStorage.setItem('seed-v3','1');localStorage.setItem('seed-hist','1');localStorage.setItem('seed-todas','1')}catch(e){}}}
 {let s2=false;try{s2=localStorage.getItem('seed-hist')==='1'}catch(e){}
  if(!s2){const mk=(id,nom,f,dir,tonos)=>({id,nombre:nom,fecha:f,director:dir,clave:'1234',canciones:SONGS.map((s,i)=>({id:s.id,tono:tonos[i],quien:dir,arr:defArr(s)}))});
-  [mk('ej-0811','Domingo 08-11-2026','2026-11-08','Virgi',['G','A','C','A']),mk('ej-1511','Domingo 15-11-2026','2026-11-15','Raquel',['F','G','Bb','F']),mk('ej-2211','Domingo 22-11-2026','2026-11-22','Camilo',['A','Bb','D','G'])].forEach(r=>{if(!SES.some(x=>x.id===r.id))SES.push(r)});
-  const et=SES.find(r=>r.id==='ej-todas');if(et){et.director='Camilo';et.canciones.forEach(c=>c.quien='Camilo')}
+  [mk('ej-0811','Domingo 08-11-2026','2026-11-08','Vilma',['G','A','C','A']),mk('ej-1511','Domingo 15-11-2026','2026-11-15','Ramona',['F','G','Bb','F']),mk('ej-2211','Domingo 22-11-2026','2026-11-22','Benito',['A','Bb','D','G'])].forEach(r=>{if(!SES.some(x=>x.id===r.id))SES.push(r)});
+  const et=SES.find(r=>r.id==='ej-todas');if(et){et.director='Benito';et.canciones.forEach(c=>c.quien='Benito')}
   saveSes();try{localStorage.setItem('seed-hist','1')}catch(e){}}}
 {let seeded=false;try{seeded=localStorage.getItem('seed-todas')==='1'}catch(e){}
- if(!seeded&&!SES.some(r=>r.id==='ej-todas')){const P=['Camilo'];
-  SES.unshift({id:'ej-todas',nombre:'Ejemplo · todas las canciones',fecha:'2026-12-06',director:'Camilo',clave:'1234',canciones:SONGS.map((s,i)=>{const t=baseKey(s).replace(/m$/,'');return{id:s.id,tono:KEYS.find(k=>idx(k)===idx(t))||'C',quien:P[i%P.length],arr:defArr(s)}})});
+ if(!seeded&&!SES.some(r=>r.id==='ej-todas')){const P=['Benito'];
+  SES.unshift({id:'ej-todas',nombre:'Ejemplo · todas las canciones',fecha:'2026-12-06',director:'Benito',clave:'1234',canciones:SONGS.map((s,i)=>{const t=baseKey(s).replace(/m$/,'');return{id:s.id,tono:KEYS.find(k=>idx(k)===idx(t))||'C',quien:P[i%P.length],arr:defArr(s)}})});
   saveSes();try{localStorage.setItem('seed-todas','1')}catch(e){}}}
 const songBy=id=>SONGS.find(s=>s.id===id);
 const fmt=f=>f?f.split('-').reverse().join('-'):'';

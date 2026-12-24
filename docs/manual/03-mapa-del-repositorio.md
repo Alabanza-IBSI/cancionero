@@ -39,7 +39,7 @@ El motor (`motor/*.js`) es un solo proyecto de Apps Script: todos los archivos c
 | `.nojekyll` | Archivo vacío: le dice a GitHub Pages que no procese el sitio con Jekyll (sirve los archivos tal cual). |
 | `CLAUDE.md` | Instrucciones para Claude Code en este proyecto: responder en español, conciso, y subir `CONV_V` al cambiar el conversor. |
 | `DESIGN.md` | Mapa del diseño visual (tokens, colores, tipografías). Detalle en `.impeccable/design-full.md`. |
-| `PENDIENTES.md` | Estado del proyecto y lo que falta: pruebas en el celular, tareas de Lautaro en Drive y Word, errores conocidos, pasos para pasar a estable. Se lee junto con SPEC §0. |
+| `PENDIENTES.md` | Estado del proyecto y lo que falta: pruebas en el celular, tareas del Dueño en Drive y Word, errores conocidos, pasos para pasar a estable. Se lee junto con SPEC §0. |
 | `README.md` | Presentación de tres renglones; remite a `referencia/SPEC.md`. |
 | `index.html` | Única página de la app. Carga fuentes, `css/`, define `window.TEMAS` (Escenario, Cuaderno) y aplica tema y modo antes de pintar; arma encabezado, `<main id="app">`, barra de estado, barra de pestañas y toast; carga `js/app.js` como módulo. Tiene el prefijo `prueba:` para la copia de prueba. |
 | `manifest.webmanifest` | Manifest de la PWA: nombre, colores, íconos, `start_url`/`scope` relativos y `share_target` (Compartir → Cancionero, parámetros `st`, `sx`, `su`). |

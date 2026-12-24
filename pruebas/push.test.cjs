@@ -4,7 +4,7 @@ const ctx = { console }; vm.createContext(ctx);
 vm.runInContext(`function apiError_(m, c) { const e = new Error(m); e.code = c; return e; }
   var F = {}; function datos_(ig) { return ig.rootId; }
   function leerJson_(d, n, def) { return F[d + '/' + n] ? JSON.parse(F[d + '/' + n]) : def; }
-  function escribirJson_(d, n, v) { F[d + '/' + n] = JSON.stringify(v); }`, ctx);
+  function perfiles_() { return {}; } function escribirJson_(d, n, v) { F[d + '/' + n] = JSON.stringify(v); }`, ctx);
 vm.runInContext(fs.readFileSync(M + 'Banda.js', 'utf8').match(/function cuentasEnReunion_[^\n]*/)[0], ctx);
 vm.runInContext(fs.readFileSync(M + 'Push.js', 'utf8'), ctx);
 const run = s => vm.runInContext(s, ctx);

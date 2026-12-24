@@ -77,7 +77,7 @@ export class LocalDataSource {
   async getRegistro() { return read('registro', []); }
 
   async getPersonas() {
-    const base = ['Camilo', 'Carla', 'Enoc', 'Isaac', 'Kelly', 'Raquel', 'Virgi'];
+    const base = ['Benito', 'Celia', 'Elio', 'Igor', 'Karen', 'Ramona', 'Vilma'];
     const extra = read('personas', []);
     return [...base, ...extra.filter(n => !base.includes(n))];
   }
@@ -121,7 +121,7 @@ export class LocalDataSource {
 
   /** Banda en el modo demo: cuentas inventadas (en la app real salen del motor). */
   async bandaOpciones() {
-    return [['d1', 'Ana Gómez', ['Voz']], ['d2', 'Bruno Díaz', ['Guitarra acústica', 'Voz']], ['d3', 'Carla Ruiz', ['Piano', 'Teclado']],
+    return [['d1', 'Ana Gómez', ['Voz']], ['d2', 'Bruno Díaz', ['Guitarra acústica', 'Voz']], ['d3', 'Celia Ruiz', ['Piano', 'Teclado']],
       ['d4', 'Diego López', ['Bajo']], ['d5', 'Eli Fernández', ['Batería']]].map(([c, nombre, instrumentos]) => ({ c: 'demo00000' + c.slice(1).padStart(3, '0'), nombre, instrumentos }));
   }
 

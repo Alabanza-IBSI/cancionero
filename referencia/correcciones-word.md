@@ -7,11 +7,11 @@ Lista única de lo que habría que corregir en los Word que usa PRUEBA (carpeta 
 **Cómo leer la tabla:**
 - **Renglón** = número de párrafo del Word, contando el título del Word como renglón 1 y también los renglones vacíos.
 - **"consultar"** = no adivino la corrección: hay que decidirla.
-- **"consultar a Lautaro"** = acordes "X/Y" donde la Y es un acorde completo (B/D#m7, C/E7, E/C#m, D/Bm7, C#m/A2). Hoy no se reconocen como acordes: el renglón entero se ve como texto y no se transporta.
+- **"consultar al Dueño"** = acordes "X/Y" donde la Y es un acorde completo (B/D#m7, C/E7, E/C#m, D/Bm7, C#m/A2). Hoy no se reconocen como acordes: el renglón entero se ve como texto y no se transporta.
 - **Shift+Enter:** algunos Word separan los renglones con un salto de línea manual (Shift+Enter) en vez de Enter. En el Word se ven bien, pero la app los junta en un solo renglón y mezcla los acordes con la letra. La corrección es borrar ese salto y poner Enter. Está confirmado en "En honor a ti [C]" (15 saltos) y en "Lo haras otra vez [Bb]" (3 saltos, los del Puente); en los demás de la lista es casi seguro. Si dos renglones de letra están unidos por Shift+Enter, desde la copia no se nota, así que puede haber más.
 - **Después de corregir:** reimportar PRUEBA una sola vez, desde Ajustes.
 
-## Estado al 29-11-2026 (informado por Lautaro)
+## Estado al 29-11-2026 (informado por el Dueño)
 
 La columna **Estado** de la tabla dice en qué quedó cada renglón.
 
@@ -35,12 +35,12 @@ La columna **Estado** de la tabla dice en qué quedó cada renglón.
 | Agnus Dei [F] | Coro | renglón de "El Señor Dios poderoso" | `Bb/F F Bb (Dm) C4`; en Agnus Dei [A] el mismo renglón es `D/A A D E4` (en F: `Bb/F F Bb C4`) | consultar (¿sobra `(Dm)`?) | Corregido y reimportado (29-11) |
 | Agnus Dei [G] | Estrofa y Coro | 4, 6, 15 y 22 | Acordes distintos de Agnus Dei [A] llevado a G (por ejemplo, en el 4 `G G4/C C G5` contra `G G4/C`) | consultar (¿es otra versión?) | Pendiente de decisión (¿igualarlo a [A] llevado a G?) |
 | Al estar aqui [F# - A] | Verso 1 (Baja a F#) | 39 a 42 | `[Verso 1] (Baja a F#)` con un solo renglón abajo (`B/Ab  C#sus4  B/Eb - C#/F` / "Te adoro a Tí, te adoro a Tí"): la app muestra solo ese renglón, no el Verso 1 entero | consultar (por ejemplo, escribir el Verso 1 completo, con el último renglón cambiado) | No se corrigió: se deja así por decisión |
-| Al que está sentado en el trono [B] | Inter 2 | 42 | `[Inter 2] (E  B/G#  B) (E/C#  B/G#  B/D#m7)`: `B/D#m7` | consultar a Lautaro | Sin cambios; para revisar a mano (carpeta Revisar) |
-| Al que está sentado en el trono [C] | Inter 2 | 42 | `[Inter 2] (F  C/A  C) (F/D  C/A  C/E7)`: `C/E7` | consultar a Lautaro | Sin cambios; para revisar a mano (carpeta Revisar) |
+| Al que está sentado en el trono [B] | Inter 2 | 42 | `[Inter 2] (E  B/G#  B) (E/C#  B/G#  B/D#m7)`: `B/D#m7` | consultar al Dueño | Sin cambios; para revisar a mano (carpeta Revisar) |
+| Al que está sentado en el trono [C] | Inter 2 | 42 | `[Inter 2] (F  C/A  C) (F/D  C/A  C/E7)`: `C/E7` | consultar al Dueño | Sin cambios; para revisar a mano (carpeta Revisar) |
 | Al único que es digno [A] | Intro | 3 | `Intro: (Primera parte de la estrofa)` sin nada abajo: la app muestra solo el título | consultar (escribir los acordes de la Intro o dejarlo así) | No se corrigió: título vacío, se deja así |
 | Alabaré al Señor (Anástasis) [C] | Final | 56 y 58 | `F G Am` y `F G C`; en [A] son `D E F#m B` y `Bm E A` (en C: `F G Am D` y `Dm G C`) | consultar | No se corrigió: se deja así por decisión |
 | Algo está cayendo aquí [G] | Antes del primer título | 3 y 4 | `G Em7 Cadd9 D/F#` dos veces, sin título de parte | `[Intro]` arriba del renglón 3 | Corregido y reimportado (29-11) |
-| Aquí estoy (Jaime Murrel) [A] | Estrofa | 7 y 9 | `A  E/G#  A/F#  E/C#m  E4`: `E/C#m` | consultar a Lautaro | Corregido y reimportado (29-11) |
+| Aquí estoy (Jaime Murrel) [A] | Estrofa | 7 y 9 | `A  E/G#  A/F#  E/C#m  E4`: `E/C#m` | consultar al Dueño | Corregido y reimportado (29-11) |
 | Atráeme a ti [A] | Antes del primer título | 4 a 18 | Sin título; el primero es `Coro:` (renglón 21) | `[Estrofa]` arriba del renglón 4 | Corregido y reimportado (29-11) |
 | Because He lives [E] | Chorus 2 x3 | 52 | `C#m E/G# A F#m`; en [A] es `F#m A/C# D Bm7` (en E: `C#m E/G# A F#m7`) | consultar | Corregido y reimportado (29-11) |
 | Cambiaré mi tristeza [Eb] | Parte 5 | 47 | `[Parte 5] igual al resto [Parte 2] Subiendo de tono.. dos veces..`: la app muestra "igual al resto [Parte 2] …" como letra de la Parte 5 | consultar (por ejemplo `[Parte 5] (igual a la Parte 2, subiendo de tono, dos veces)`) | Corregido y reimportado (29-11) |
@@ -71,7 +71,7 @@ La columna **Estado** de la tabla dice en qué quedó cada renglón.
 | Eres fiel [E] | Coro | 26 | `Puente musical Dm` (se ve como letra; Dm no se transporta) | `[Puente musical] Dm` (consultar el nombre) | Corregido y reimportado (29-11) |
 | Eres fiel [E] | Coro | 28 | `Estrofa - Pre` (se ve como letra); los renglones 30 a 39 (el segundo coro, con otros acordes) quedan dentro del Coro | `[Estrofa] [Pre-coro]` y agregar `[Coro 2]` arriba del renglón 30 (consultar) | Corregido y reimportado (29-11) |
 | Eres fiel [E] | Puente | 46 | `Estrofa – Pre – Coro 1 y 2` (se ve como letra) | `[Estrofa] [Pre-coro] [Coro] [Coro 2]` | Corregido y reimportado (29-11) |
-| Eres mi amigo fiel [E] | Coro 2, Puente y Final | 47, 53, 55 y 59 | `C#m/A2` | consultar a Lautaro | Corregido y reimportado (29-11) |
+| Eres mi amigo fiel [E] | Coro 2, Puente y Final | 47, 53, 55 y 59 | `C#m/A2` | consultar al Dueño | Corregido y reimportado (29-11) |
 | Fidelidad [C] | Coro | 37 | `[Coro]` al final, sin nada abajo y sin otro Coro antes: la app muestra solo el título | consultar | No se corrigió: título vacío, se deja así |
 | Generación de danza [D] | Interludio | 49 | `[Interludio]` sin nada abajo | consultar | No se corrigió: título vacío, se deja así |
 | Grande es el Señor [A] | Coro | 36 | `[Coro] – [Estrofa] – [PreCoro] – [Coro]`: la app toma solo el primero y muestra "– [Estrofa] – [PreCoro] – [Coro]" como letra | `[Coro] [Estrofa] [PreCoro] [Coro]` (sin guiones) | Corregido y reimportado (29-11) |
@@ -110,7 +110,7 @@ La columna **Estado** de la tabla dice en qué quedó cada renglón.
 | Oh tu fidelidad (Majo Solis) [B] (Con subida) | Estribillo | 48 | `D#7D#/G` pegados | `D#7 D#/G` | Corregido y reimportado (29-11) |
 | Padre nuestro [G] | Intrumental | 24 | `[Intrumental] C9 Em7 D` | `[Instrumental] C9 Em7 D` | Corregido y reimportado (29-11) |
 | Preciosa Sangre [A] | Instrumental (puente) | 55 | `Instrumental (puente)` sin nada abajo | consultar | No se corrigió: título vacío, se deja así |
-| Quiero levantar mis manos [A] | Verso | 9 | `F#7  D/Bm7`: `D/Bm7` | consultar a Lautaro | Corregido y reimportado (29-11) |
+| Quiero levantar mis manos [A] | Verso | 9 | `F#7  D/Bm7`: `D/Bm7` | consultar al Dueño | Corregido y reimportado (29-11) |
 | Rey vencedor [C] | Después de Intro | 5 | Falta título: los renglones 5 a 13 quedan dentro de la Intro | consultar el nombre (¿`Verso 1:`?) | Corregido y reimportado (29-11) |
 | Rey vencedor [C] | Después de Inter | 17 | Falta título: los renglones 17 a 24 quedan dentro del Inter | consultar el nombre (¿`Verso 2:`?) | Corregido y reimportado (29-11) |
 | Rey vencedor [C] | Después de [Inter] | 39 | Falta título: los renglones desde el 39 quedan dentro del Inter | consultar el nombre (¿`Puente:`?) | Corregido y reimportado (29-11) |

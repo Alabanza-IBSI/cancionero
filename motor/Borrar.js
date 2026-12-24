@@ -1,4 +1,4 @@
-// Borrar canciones y pedidos de borrar (pedido por Lautaro, 01-12-2026; SPEC §13.1).
+// Borrar canciones y pedidos de borrar (pedido por el Dueño, 01-12-2026; SPEC §13.1).
 // - Dueño y Administrador borran:
 //     · una canción cargada desde la app (id "n-…"): queda en Datos/cargas.json con estado 'borrada' y deja de verse;
 //     · una canción de un Word: el Word va a la papelera del Drive (recuperable 30 días) y sale del cancionero.

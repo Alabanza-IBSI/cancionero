@@ -39,6 +39,7 @@
 //   v281 (Invitaciones.js): a=crearInvitacion { idToken, reunion? } → { token, vence, reunion } · a=verInvitacion { token } → { de, reunion }
 //   a=usarInvitacion { idToken, token } → { inv: 'pendiente' | 'ya', reunion? } · a=invitaciones { idToken } (Dueño) · a=anularInvitacion { idToken, id } · a=borrarInvitacion { idToken, id | '*' } (Dueño, v289: anuladas y vencidas)
 //   v282: a=elegirBanda { idToken, instrumentos } → { reunion } (con varios instrumentos, qué toca en la reunión de la invitación; el perfil trae elegir)
+//   v293: a=avisosPreguntado { idToken } → { ok } (ya vio "¿Activar notificaciones?"; hasta entonces el perfil trae preguntarAvisos)
 //   a=entrar acepta inv (token) y devuelve perfilOk e inv; a=guardarPerfil exige un instrumento y devuelve union al unirse.
 //   a=directores { idToken } · a=agregarDirector { idToken, nombre } · a=renombrarDirector { idToken, nombre, nuevo, unir? }
 //   a=borrarDirector { idToken, nombre, registro? } → [{ n, reuniones, registro }]  (Dueño/Admin; Directores.js)
@@ -264,6 +265,7 @@ function doPost(e) {
       // Perfil (fase 3): nombre para mostrar e instrumentos. Cualquier cuenta, solo el suyo.
       // Fase 5: el token de avisos de este celular (Push.js). quitar: lo saca.
       case 'push': { const t = verificarCuenta_(b.idToken); return conLock_(() => { const x = guardarTokenPush_(ig, t.email, b.token, !!b.quitar); if (x.activo) entregarPendientes_(ig, t.email); return x; }); }
+      case 'avisosPreguntado': { const t = verificarCuenta_(b.idToken); return conLock_(() => avisosPreguntado_(ig, t.email)); }   // v293
       // v290: "Enviar prueba": manda un aviso solo a este celular y devuelve lo que respondió FCM.
       case 'pushPrueba': { const t = verificarCuenta_(b.idToken); return conLock_(() => pushPrueba_(ig, t.email, b.token)); }
       case 'perfil': { const t = verificarCuenta_(b.idToken), g = cuentaSinPerfil_(b.idToken); return conLock_(() => perfilVista_(ig, t.email, g.nombre)); }

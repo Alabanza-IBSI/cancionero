@@ -1,4 +1,4 @@
-/* Cancionero — tema "Zafiro afinado" (elegido por Lautaro el 30-11-2026; DESIGN.md).
+/* Cancionero — tema "Zafiro afinado" (elegido por el Dueño el 30-11-2026; DESIGN.md).
    Todo lo que define cómo se ve está en tokens acá arriba: colores (claro y oscuro), fuentes, tamaños, espacios,
    formas y sombras. Los temas Escenario y Cuaderno (css/temas.css) cambian solo estos valores.
    --acc: acciones (botones, enlaces, foco). --ch: acordes y tonos. --sec: títulos de las partes de la canción.
@@ -854,7 +854,7 @@ body:not([data-screen="ajustes"]) .status { display: none; }
 .faltanx { flex: none; width: 32px; height: 32px; margin: calc(-1 * var(--s-2)) calc(-1 * var(--s-2)) calc(-1 * var(--s-2)) 0; border: 0; border-radius: 50%; background: none; color: var(--mute); font-size: 16px; }
 .faltanx:hover, .faltanx:focus-visible { background: var(--acc-soft); color: var(--acc); }
 
-/* Tono sugerido por persona al armar una reunión: "Virgi la hizo en G (23-08-2026)". */
+/* Tono sugerido por persona al armar una reunión: "Vilma la hizo en G (23-08-2026)". */
 .sugp { margin: var(--s-1) 0 0; font-size: 12px; color: var(--mute); }
 .sugp:empty { display: none; }
 .medsel .mbn { flex: 1 1 auto; min-width: 0; display: grid; }
@@ -1044,10 +1044,10 @@ body[data-screen="ajustes"] .status { box-shadow: 0 50svh 0 50svh var(--bg); cli
 body[data-screen="usuarios"] #ctas { margin-top: var(--s-4); }
 
 /* Banda de la reunión (fase 4, v182). En la reunión: compacta, arriba de la lista. */
-.bandav { display: grid; gap: var(--s-1); margin: var(--s-1) 0 var(--s-4); padding: var(--s-3) var(--s-3); border-radius: var(--r-card); background: color-mix(in srgb, var(--ink) 4%, var(--card)); font-size: 14px; }
-.bandav p { display: flex; gap: var(--s-3); margin: 0; align-items: baseline; }
-.bandav b { flex: none; min-width: 88px; font-size: 12px; font-weight: 600; color: var(--mute); text-transform: uppercase; letter-spacing: .04em; }
-.bandav > p > span { display: flex; flex-wrap: wrap; gap: var(--s-05) var(--s-3); min-width: 0; }
+.bandav { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--s-2) var(--s-3); align-items: baseline; margin: var(--s-1) 0 var(--s-4); padding: var(--s-3) var(--s-3); border-radius: var(--r-card); background: color-mix(in srgb, var(--ink) 4%, var(--card)); font-size: 14px; }
+.bandav p { display: contents; }   /* v293: todos los nombres en la misma columna, uno por renglón */
+.bandav b { font-size: 12px; font-weight: 600; color: var(--mute); text-transform: uppercase; letter-spacing: .04em; }
+.bandav > p > span { display: grid; gap: var(--s-05); min-width: 0; }
 .bvi { overflow-wrap: anywhere; }
 /* En Editar */
 .banda-ed { display: grid; gap: var(--s-3); margin: var(--s-6) 0 var(--s-4); padding-top: var(--s-4); border-top: 1px solid var(--line); }

@@ -23,7 +23,7 @@ const D = {
   '.nojekyll': 'Archivo vacío: le dice a GitHub Pages que no procese el sitio con Jekyll (sirve los archivos tal cual).',
   'CLAUDE.md': 'Instrucciones para Claude Code en este proyecto: responder en español, conciso, y subir `CONV_V` al cambiar el conversor.',
   'DESIGN.md': 'Mapa del diseño visual (tokens, colores, tipografías). Detalle en `.impeccable/design-full.md`.',
-  'PENDIENTES.md': 'Estado del proyecto y lo que falta: pruebas en el celular, tareas de Lautaro en Drive y Word, errores conocidos, pasos para pasar a estable. Se lee junto con SPEC §0.',
+  'PENDIENTES.md': 'Estado del proyecto y lo que falta: pruebas en el celular, tareas del Dueño en Drive y Word, errores conocidos, pasos para pasar a estable. Se lee junto con SPEC §0.',
   'README.md': 'Presentación de tres renglones; remite a `referencia/SPEC.md`.',
   'css/app.css': 'Todos los estilos de la app. En `:root` están los tokens del tema Zafiro (claro y oscuro): colores, fuentes, tamaños, radios, sombras. Ningún color va escrito a mano fuera de los tokens (SPEC §0).',
   'css/temas.css': 'Tokens de los temas Escenario y Cuaderno (se activan con `data-estilo` en `<html>`). Solo variables: el resto de los estilos es el de `app.css`.',

@@ -41,8 +41,8 @@ const SONGS = base.slice(0, 20).map((s, i) => ({ ...s, id: 'c' + i }));
 // Motor simulado con estado: cada acción es un pedido aparte y se anota (a, cuerpo) para comprobar qué mandó la app.
 let DIRS, ROL, PEDIDOS;
 const reiniciar = () => { ROL = 'admin'; PEDIDOS = [];
-  DIRS = [{ n: 'Camilo', reuniones: 3, registro: 12 }, { n: 'Carla', reuniones: 1, registro: 0 }, { n: 'Test', reuniones: 0, registro: 0 },
-    { n: 'Test2', reuniones: 0, registro: 1 }, { n: 'Prueba', reuniones: 0, registro: 0 }, { n: 'Virgi', reuniones: 0, registro: 2 }]; };
+  DIRS = [{ n: 'Benito', reuniones: 3, registro: 12 }, { n: 'Celia', reuniones: 1, registro: 0 }, { n: 'Test', reuniones: 0, registro: 0 },
+    { n: 'Test2', reuniones: 0, registro: 1 }, { n: 'Prueba', reuniones: 0, registro: 0 }, { n: 'Vilma', reuniones: 0, registro: 2 }]; };
 reiniciar();
 const k = n => n.trim().toLowerCase();
 const motor = (a, b) => {
@@ -87,8 +87,8 @@ try {
   await sesion('admin'); await abrir('#/ajustes/admin'); await hasta(`!!document.querySelector('#drb')`, 20000);   // v277: en Administración
   // El botón está en Ajustes para un Administrador y lleva a la pantalla.
   await clic('#drb'); await hasta(`document.body.dataset.screen === 'directores' && document.querySelectorAll('.dirs li').length === 6`, 15000);
-  ok(JSON.stringify(await nombres()) === JSON.stringify(['Camilo', 'Carla', 'Test', 'Test2', 'Prueba', 'Virgi']), 'lista inicial');
-  ok((await ev(`${fila('Camilo')}.querySelector('span').textContent`)) === '3 reuniones · 12 en el Registro', 'usos de Camilo');
+  ok(JSON.stringify(await nombres()) === JSON.stringify(['Benito', 'Celia', 'Test', 'Test2', 'Prueba', 'Vilma']), 'lista inicial');
+  ok((await ev(`${fila('Benito')}.querySelector('span').textContent`)) === '3 reuniones · 12 en el Registro', 'usos de Benito');
   ok((await ev(`${fila('Test')}.querySelector('span').textContent`)) === '0 reuniones · 0 en el Registro', 'usos de Test');
 
   // v271: a 360, 375 y 412 px, claro y oscuro: filas del mismo alto, nombre y usos en un renglón cada uno (un nombre largo se corta
@@ -107,7 +107,7 @@ try {
     ok(m.r.every(f => f.sp === 1 && f.bn === 1), `${tag}: texto en más de un renglón ${JSON.stringify(m.r.map(f => [f.bn, f.sp]))}`);
     ok(m.r.every(f => f.kw >= 44 && f.kh >= 44 && f.bder <= f.kizq), `${tag}: ⋯ chico o tapado`);
     ok(m.corta && m.ancho, `${tag}: el nombre largo no se corta con "…" o la página se ensancha`);
-    await ev(`${fila('Camilo')}.querySelector('[data-mas]').click(), true`); await pausa(200);
+    await ev(`${fila('Benito')}.querySelector('[data-mas]').click(), true`); await pausa(200);
     const mn = await ev(`(() => { const p = document.querySelector('.pop.menu'); return p ? { t: [...p.querySelectorAll('button')].map(b => b.textContent), del: p.lastElementChild.classList.contains('del'), sep: !!p.querySelector('.sep + .del'), color: getComputedStyle(p.lastElementChild).color === getComputedStyle(document.documentElement).getPropertyValue('--danger').trim() || getComputedStyle(p.lastElementChild).color } : null; })()`);
     ok(mn && JSON.stringify(mn.t) === '["Renombrar","Vincular a una cuenta","Borrar"]' && mn.del && mn.sep, `${tag}: menú ⋯ ${JSON.stringify(mn)}`);
     if (CAPT) { const c = await cdp('Page.captureScreenshot', { format: 'png' }, S); await writeFile(join(CAPT, `directores-menu-${w}-${osc ? 'oscuro' : 'claro'}.png`), Buffer.from(c.result.data, 'base64')); }
@@ -142,29 +142,29 @@ try {
   await boton('Prueba', 'bor'); await clic('[data-ask] #y'); await hasta(`!${fila('Prueba')}`);
 
   // Renombrar: la confirmación dice cuánto cambia; manda nombre y nuevo, sin unir.
-  await boton('Camilo', 'ren'); await escribir('#drv', 'Camilo R.'); await enviarForm('#drf'); await pausa(200);
-  ok(await texto('[data-ask] .cq') === '¿Cambiar Camilo por Camilo R.? También cambia en 3 reuniones y 12 filas del Registro.', 'confirmación de renombrar: ' + await texto('[data-ask] .cq'));
-  await clic('[data-ask] #y'); await hasta(`!!${fila('Camilo R.')}`);
-  ok(ultimo().a === 'renombrarDirector' && ultimo().nombre === 'Camilo' && ultimo().nuevo === 'Camilo R.' && ultimo().unir === false, 'renombrar: pedido ' + JSON.stringify(ultimo()));
+  await boton('Benito', 'ren'); await escribir('#drv', 'Benito R.'); await enviarForm('#drf'); await pausa(200);
+  ok(await texto('[data-ask] .cq') === '¿Cambiar Benito por Benito R.? También cambia en 3 reuniones y 12 filas del Registro.', 'confirmación de renombrar: ' + await texto('[data-ask] .cq'));
+  await clic('[data-ask] #y'); await hasta(`!!${fila('Benito R.')}`);
+  ok(ultimo().a === 'renombrarDirector' && ultimo().nombre === 'Benito' && ultimo().nuevo === 'Benito R.' && ultimo().unir === false, 'renombrar: pedido ' + JSON.stringify(ultimo()));
 
   // Renombrar a uno que ya existe (sin mayúsculas): ofrece unir y manda unir: true con el nombre que ya estaba.
-  await boton('Carla', 'ren'); await escribir('#drv', 'camilo r.'); await enviarForm('#drf'); await pausa(200);
-  ok(/Camilo R\. ya está en la lista\. ¿Unir a Carla con Camilo R\.\?/.test(await texto('[data-ask] .cq')), 'ofrece unir: ' + await texto('[data-ask] .cq'));
-  await clic('[data-ask] #y'); await hasta(`!${fila('Carla')}`);
-  ok(ultimo().a === 'renombrarDirector' && ultimo().nuevo === 'Camilo R.' && ultimo().unir === true, 'unir: pedido ' + JSON.stringify(ultimo()));
-  ok((await ev(`${fila('Camilo R.')}.querySelector('span').textContent`)) === '4 reuniones · 12 en el Registro', 'unir: usos juntos');
+  await boton('Celia', 'ren'); await escribir('#drv', 'benito r.'); await enviarForm('#drf'); await pausa(200);
+  ok(/Benito R\. ya está en la lista\. ¿Unir a Celia con Benito R\.\?/.test(await texto('[data-ask] .cq')), 'ofrece unir: ' + await texto('[data-ask] .cq'));
+  await clic('[data-ask] #y'); await hasta(`!${fila('Celia')}`);
+  ok(ultimo().a === 'renombrarDirector' && ultimo().nuevo === 'Benito R.' && ultimo().unir === true, 'unir: pedido ' + JSON.stringify(ultimo()));
+  ok((await ev(`${fila('Benito R.')}.querySelector('span').textContent`)) === '4 reuniones · 12 en el Registro', 'unir: usos juntos');
 
   // Agregar; repetido muestra el error del motor.
   await escribir('#drn', 'Magui'); await enviarForm('#dra'); await hasta(`!!${fila('Magui')}`);
   ok(ultimo().a === 'agregarDirector' && ultimo().nombre === 'Magui', 'agregar: pedido');
-  await escribir('#drn', 'virgi'); await enviarForm('#dra'); await hasta(`document.querySelector('#dre').textContent === 'Ya está en la lista.'`);
-  ok(JSON.stringify(await nombres()) === JSON.stringify(['Camilo R.', 'Virgi', 'Magui']), 'lista final: ' + JSON.stringify(await nombres()));
+  await escribir('#drn', 'vilma'); await enviarForm('#dra'); await hasta(`document.querySelector('#dre').textContent === 'Ya está en la lista.'`);
+  ok(JSON.stringify(await nombres()) === JSON.stringify(['Benito R.', 'Vilma', 'Magui']), 'lista final: ' + JSON.stringify(await nombres()));
   ok(PEDIDOS.filter(p => p.a !== 'directores').length === 7, 'un pedido por cambio: ' + PEDIDOS.map(p => p.a).join(','));
 
   // El selector de "Dirige" (Nueva reunión) ya usa la lista nueva.
   await ev(`location.hash = '#/reuniones/nueva', true`); await hasta(`!!document.querySelector('#fp')`);
   const op = await ev(`[...document.querySelector('#fp').options].map(o => o.value).filter(v => v !== '__new')`);
-  ok(JSON.stringify(op) === JSON.stringify(['Camilo R.', 'Virgi', 'Magui']), 'selector Dirige: ' + JSON.stringify(op));
+  ok(JSON.stringify(op) === JSON.stringify(['Benito R.', 'Vilma', 'Magui']), 'selector Dirige: ' + JSON.stringify(op));
 
   // Un Usuario no ve el botón ni la pantalla.
   reiniciar(); ROL = 'usuario'; await sesion('usuario'); await abrir('#/ajustes'); await pausa(1500);
