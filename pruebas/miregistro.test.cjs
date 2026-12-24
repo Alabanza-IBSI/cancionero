@@ -52,7 +52,7 @@ const carpeta = { getId: () => 'D', getFilesByName: n => { let u = false; return
 const TOK = { due: 'due@x.com', adm: 'adm@x.com', flo: 'flo@x.com', cam: 'cam@x.com', mag: 'mag@x.com', nad: 'nad@x.com' };
 const NOMBRE_G = { 'due@x.com': 'Dueño', 'adm@x.com': 'Isaac', 'flo@x.com': 'Flor', 'cam@x.com': 'Camilo', 'mag@x.com': 'Magdalena', 'nad@x.com': 'Zoe' };
 const ctx = { console, Date, JSON, Math,
-  SpreadsheetApp: { openById: () => ({ getSheetByName: n => H[n] || null }) },
+  SpreadsheetApp: { flush() {}, openById: () => ({ getSheetByName: n => H[n] || null }) },
   CacheService: { getScriptCache: () => ({ get: () => null, put() {}, putAll() {}, getAll: () => ({}), remove() {} }) },
   ContentService: { createTextOutput: s => ({ s, setMimeType() { return this; } }), MimeType: { JSON: 'json' } },
   Utilities: { formatDate: d => new Date(d).toISOString().slice(0, 10), DigestAlgorithm: {}, Charset: {},

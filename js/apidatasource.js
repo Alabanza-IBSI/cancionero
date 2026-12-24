@@ -17,6 +17,7 @@ export class ApiDataSource {
   constructor({ url, iglesia }) {
     this.url = url; this.c = iglesia; this.P = 'cancionero:api:' + iglesia + ':';
     this.songs = null; this.updatedAt = this._read('at', null); this.online = navigator.onLine;
+    this.bandas = new Map();   // v291: id → { t, banda } de lo último guardado
     this.cambio = false; this.escrituras = 0;   // escrituras: guardados pedidos desde que se abrió la app
   }
 
@@ -103,11 +104,12 @@ export class ApiDataSource {
   async _todo(fresco) {
     if (this.vP) await this.vP;
     const q = new URLSearchParams({ iglesia: this.c, a: 'todo', ...(fresco ? { fresco: 1 } : {}), ...(this.v ? { v: this.v } : {}) });
-    let j;
+    let j; const t0 = Date.now();
     try { const r = await fetch(this.url + '?' + q, { redirect: 'follow' }); j = await r.json(); }
     catch (e) { this.online = false; return 'sin-red'; }
     if (!j.ok) { if (j.code === 'accion') return null; throw Object.assign(new Error(j.error), { code: j.code, server: true }); }
     this.online = true;
+    (j.data.reuniones || []).forEach(r => { const b = this.bandas.get(r.id); if (b && b.t >= t0) r.banda = b.banda; });
     for (const k of ['info', 'canciones', 'historial', 'reuniones', 'personas']) {
       const s = JSON.stringify(j.data[k]);
       try { if (localStorage.getItem(this.P + k) !== s) { this.cambio = true; localStorage.setItem(this.P + k, s); } } catch (x) { this.cambio = true; }
@@ -123,7 +125,19 @@ export class ApiDataSource {
   async checkClave(id, clave) { await this._post('verificarClave', { id, ...auth(clave) }); }
   updateReunion(id, cambios, clave) {
     const { nombre, fecha, director, canciones, banda, bandaBase, playlist, privOk } = cambios;
-    return this._post('editarReunion', { id, ...auth(clave), yo: this.yo?.() || undefined, cambios: { nombre, fecha, director, canciones, banda, bandaBase, playlist, privOk } });
+    return this._post('editarReunion', { id, ...auth(clave), yo: this.yo?.() || undefined, cambios: { nombre, fecha, director, canciones, banda, bandaBase, playlist, privOk } })
+      .then(s => { if (s && s.banda) this._bandaDe(id, s.banda); return s; });
+  }
+  // v291: la banda recién guardada entra también en la copia del celular (lo primero que se ve al abrir), y una lectura que
+  // salió antes de ese guardado no la pisa, ni en la pantalla ni en la copia.
+  _bandaDe(id, banda) {
+    this.bandas.set(id, { t: Date.now(), banda });
+    const L = this._read('reuniones', null), r = L && L.find(x => x.id === id);
+    if (r) { r.banda = banda; this._write('reuniones', L); }
+  }
+  /** Al irse de la app: el cambio de la banda que todavía no salió se manda sin esperar respuesta. */
+  balizaBanda(id, banda, bandaBase, clave) {
+    return navigator.sendBeacon(this.url, JSON.stringify({ iglesia: this.c, a: 'editarReunion', id, ...auth(clave), yo: this.yo?.() || undefined, cambios: { banda, bandaBase }, ...(this.v ? { v: this.v } : {}) }));
   }
   /** Mis notas "Solo para mí" (v209) → { rid: [{ pid, nota, priv, tras }] }. */
   misNotas(idToken) { return this._post('misNotas', { idToken }); }

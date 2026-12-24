@@ -25,7 +25,7 @@ if (!DEMO) ds.vP = versionApp().then(v => { ds.v = v; }, () => {});
 if (!DEMO) medidorIniciar({ version: () => ds.v || '', vuelo: () => ds.vuelo || 0 });   // medidor TEMPORAL (v253)
 // v248: escrituras al motor en vuelo (ds.vuelo, apidatasource.js): la recarga por versión nueva las espera, y cerrar o
 // recargar la pestaña mientras tanto pide confirmación (también con guardados de reunión en la cola).
-const sinVuelo = () => ds.vuelo ? new Promise(ok => addEventListener('sin-vuelo', ok, { once: true })) : Promise.resolve();
+const sinVuelo = () => pendientes ? colaGuardar.then(sinVuelo) : ds.vuelo ? new Promise(ok => addEventListener('sin-vuelo', ok, { once: true })) : Promise.resolve();
 addEventListener('beforeunload', e => { if (ds.vuelo || pendientes) { e.preventDefault(); e.returnValue = ''; } });
 ds.yo = () => ADMIN?.token;   // fase 5: quien edita con la clave manda su sesión, así no se avisa a sí mismo
 
@@ -2371,26 +2371,80 @@ function playlistEd(r) {
   };
   [yt, sp].forEach(i => { i.onchange = guardar; i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); i.blur(); } }; });
 }
-// v290: con la banda va la base (lo último que dijo el motor): el motor aplica solo estos cambios y no pisa los de otro.
-const BANDA_BASE = new Map();
-const copiaBanda = b => JSON.parse(JSON.stringify(b || []));
+// v290: con la banda va la base (la banda sobre la que se hizo el cambio): el motor aplica solo estos cambios y no pisa los de otro.
+// v291: el cambio sin guardar queda también en el celular (BANDA_PEND) y se vuelve a poner sobre lo que se muestre: al
+// recargar, un borrado no reaparece ni en el primer cuadro. Varios toques seguidos viajan juntos en un solo guardado.
+const BANDA_BASE = new Map(), copiaBanda = b => JSON.parse(JSON.stringify(b || [])), BP_K = 'cancionero.bandaPend:' + (ds.c || '');
+let BANDA_PEND = (() => { try { return JSON.parse(localStorage.getItem(BP_K), (k, v) => k === 'va' ? undefined : v) || {}; } catch (e) { return {}; } })(), BANDA_ED = null;
+const guardarBP = () => { try { localStorage.setItem(BP_K, JSON.stringify(BANDA_PEND)); } catch (e) {} };
+const claveB = x => x.c ? 'c:' + x.c : 'n:' + String(x.n || '').trim().toLowerCase();
+/** Igual que juntarBanda_ del motor (Banda.js): los cambios de base → nueva, puestos sobre actual. */
+function juntarBanda(actual, base, nueva) {
+  const K = L => new Map((L || []).map(x => [claveB(x), x])), B = K(base), N = K(nueva);
+  const out = copiaBanda(actual).filter(x => !(B.has(claveB(x)) && !N.has(claveB(x)))), A = K(out);
+  (nueva || []).forEach(x => { const k = claveB(x), a = A.get(k), b = B.get(k);
+    if (!b) { if (a) a.i = INSTRUMENTOS.filter(o => a.i.concat(x.i).includes(o)); else out.push(copiaBanda([x])[0]); }
+    else if (a && JSON.stringify([b.n, b.i]) !== JSON.stringify([x.n, x.i])) { a.n = x.n; a.i = x.i.slice(); } });
+  return out;
+}
+const ponerBandaPend = () => SES.forEach(r => { const p = BANDA_PEND[r.id]; if (p) r.banda = juntarBanda(r.banda, p.base, p.banda); });
+const claveBanda = id => unlocked[id] || (ADMIN && esAdmin() && BANDA_PEND[id]?.yo === ADMIN.email ? { idToken: ADMIN.token } : null);
 function persistBanda(r) {
+  const p = BANDA_PEND[r.id];
+  BANDA_PEND[r.id] = { base: p ? p.base : copiaBanda(BANDA_BASE.get(r.id)), banda: copiaBanda(r.banda), yo: ADMIN?.email || '', t: Date.now() }; guardarBP();
+  return mandarBanda(r);
+}
+function mandarBanda(r) {
   pendientes++;
-  const banda = copiaBanda(r.banda);
   colaGuardar = colaGuardar.then(async () => {
-    try { const base = BANDA_BASE.has(r.id) ? BANDA_BASE.get(r.id) : undefined;
-      const s = await ds.updateReunion(r.id, { banda, bandaBase: base }, unlocked[r.id]);
-      if (s && s.banda) { BANDA_BASE.set(r.id, copiaBanda(s.banda)); if (pendientes === 1) r.banda = s.banda; }
-      listo(); }
-    catch (x) { if (!BORRADAS.has(r.id)) toastError(x.message || 'No se pudo guardar.'); }
-    finally { pendientes--; }
-  });
+    const id = r.id, p = BANDA_PEND[id]; if (!p) return;   // ya viajó con el guardado anterior
+    p.va = 1;
+    try { const s = await ds.updateReunion(id, { banda: p.banda, bandaBase: p.base }, claveBanda(id));
+      const q = BANDA_PEND[id];
+      if (q && q !== p) q.base = p.banda;   // se tocó algo mientras viajaba: lo que falta es desde acá
+      else { delete BANDA_PEND[id]; if (s && s.banda) bandaDelMotor(r, s.banda); }
+      guardarBP(); listo(); }
+    catch (x) { delete p.va; if (BORRADAS.has(id)) { delete BANDA_PEND[id]; guardarBP(); return; }
+      if (['red', 'offline', 'ocupado'].includes(x.code)) { toastError('La banda todavía no se guardó: se reintenta al volver la conexión.'); return; }
+      delete BANDA_PEND[id]; guardarBP(); bandaDelMotor(r, p.base);   // no la aceptó: se ve lo que hay guardado
+      toastError(x.message || 'No se pudo guardar.'); }
+  }).finally(() => { pendientes--; });
   return colaGuardar;
 }
+/** La banda que dijo el motor, en la reunión y en el editor abierto (los botones van por posición: hay que redibujar). */
+function bandaDelMotor(r, banda) {
+  const ses = sesBy(r.id); if (ses && ses !== r) ses.banda = copiaBanda(banda);
+  if (JSON.stringify(r.banda || []) !== JSON.stringify(banda)) {
+    const ed = BANDA_ED && BANDA_ED.r === r && $('#bnd') ? BANDA_ED : null;
+    if (ed && ed.ocupado()) { BANDA_BASE.set(r.id, copiaBanda(r.banda)); return; }   // eligiendo algo: el próximo cambio es sobre lo que se ve
+    r.banda = copiaBanda(banda); if (ed) ed.dibujar();
+  }
+  BANDA_BASE.set(r.id, copiaBanda(banda));
+}
+/** Lo que quedó sin guardar de antes (recarga, sin conexión): con permiso, se manda de nuevo. */
+function reenviarBandas() {
+  if (DEMO || !navigator.onLine) return;
+  for (const id of Object.keys(BANDA_PEND)) { const r = sesBy(id); if (r && !BANDA_PEND[id].va && claveBanda(id)) mandarBanda(r); }
+}
+addEventListener('online', reenviarBandas);
+/** Lo recién leído del motor (pedido en t0): lo pendiente que ya está guardado se suelta; lo que no llegó, se avisa. */
+function revisarBandaPend(L, t0) {
+  for (const id of Object.keys(BANDA_PEND)) { const p = BANDA_PEND[id], r = L.find(x => x.id === id); if (p.va || t0 < p.t) continue;
+    if (r && JSON.stringify(juntarBanda(r.banda, p.base, p.banda)) !== JSON.stringify(r.banda || [])) {
+      if (claveBanda(id) || t0 - p.t < 60000) continue;
+      toastError(`No se guardó el último cambio de la banda de ${r.nombre}. Volvé a hacerlo.`); }
+    delete BANDA_PEND[id]; }
+  guardarBP();
+}
+// Al irse (cerrar, cambiar de app): lo que todavía espera en la cola sale igual. Repetido no cambia nada.
+const irseBanda = () => { if (DEMO || !ds.balizaBanda) return;
+  for (const id of Object.keys(BANDA_PEND)) { const p = BANDA_PEND[id], k = claveBanda(id); if (!p.va && k) try { ds.balizaBanda(id, p.banda, p.base, k); } catch (e) {} } };
+addEventListener('pagehide', irseBanda);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') irseBanda(); });
 function bandaEd(r) {
   const box = $('#bnd'); if (!box) return;
   r.banda = r.banda || [];
-  if (!pendientes || !BANDA_BASE.has(r.id)) BANDA_BASE.set(r.id, copiaBanda(r.banda));
+  if (!BANDA_PEND[r.id]) BANDA_BASE.set(r.id, copiaBanda(r.banda));
   let abierta = -1, pk = null, otro = false;   // abierta: persona con la lista de instrumentos a la vista; pk: { k } eligiendo cuenta para la k, o { } agregando
   // v207: al agregar una cuenta, sus instrumentos del perfil son opciones para marcar (ninguno marcado; con uno solo, marcado).
   const perf = {};   // cuenta → instrumentos de su perfil (solo de las agregadas ahora)
@@ -2411,15 +2465,17 @@ function bandaEd(r) {
   const buscar = () => {
     const q = $('#bpq'), ul = $('#bps'); if (!q || !ul || !pk) return;
     const t = q.value.replace(/\s+/g, ' ').trim(), nt = norm(t), ya = new Set(r.banda.map(p => p.c).filter(Boolean));
-    const L = (BANDA_OPC.L || []).filter(o => !o.fuera && !ya.has(o.c) && (!nt || norm(o.nombre).includes(nt)));
+    const L = (BANDA_OPC.L || []).filter(o => (ya.has(o.c) ? pk.k != null : !o.fuera) && (!nt || norm(o.nombre).includes(nt)));
     const nuevo = pk.k == null && t && !L.some(o => norm(o.nombre) === nt);
-    ul.innerHTML = L.map(o => `<li><button type="button" class="row" data-pc="${esc(o.c)}"><span class="row-main"><b>${esc(o.nombre)}</b><small>${esc(o.instrumentos.join(', ') || 'Con cuenta')}</small></span></button></li>`).join('')
+    ul.innerHTML = L.map(o => `<li><button type="button" class="row" data-pc="${esc(o.c)}"><span class="row-main"><b>${esc(o.nombre)}</b><small>${ya.has(o.c) ? 'Ya está en la banda: se unen' : esc(o.instrumentos.join(', ') || 'Perfil sin completar')}</small></span></button></li>`).join('')
       + (nuevo ? `<li><button type="button" class="row" data-pn><span class="row-main"><b>Agregar «${esc(t)}»</b><small>Sin cuenta: solo el nombre</small></span></button></li>` : '')
       + (!L.length && !nuevo ? `<li class="empty">${BANDA_OPC.L ? (t ? 'No hay cuentas con ese nombre.' : 'No hay cuentas para sumar.') : 'Cargando cuentas…'}</li>` : '');
     ul.querySelectorAll('[data-pc]').forEach(b => b.onclick = () => {
       const o = BANDA_OPC.L.find(x => x.c === b.dataset.pc);
       let k = pk.k;
-      if (k != null) { const p = r.banda[k]; r.banda[k] = { n: o.nombre, c: o.c, i: p.i }; }
+      if (k != null) { const p = r.banda[k], j = r.banda.findIndex(x => x.c === o.c);
+        r.banda[j < 0 ? k : j] = { n: o.nombre, c: o.c, i: j < 0 ? p.i : orden(r.banda[j].i.concat(p.i)) };
+        if (j >= 0) { r.banda.splice(k, 1); k = j > k ? j - 1 : j; } }   // v291: ya estaba con su cuenta: una sola persona
       else { r.banda.push({ n: o.nombre, c: o.c, i: [] }); k = r.banda.length - 1; }
       conCuenta(k, o);
       cerrarP(true); cambio(); (box.querySelector(`[data-bt="${k}"]`) || box.querySelector(`[data-ba="${k}"]`) || $('#bad'))?.focus();
@@ -2476,7 +2532,7 @@ function bandaEd(r) {
           : `<div class="iopc">${faltan(p).map(o => `<button type="button" class="iop" data-bk="${k}" data-bn="${esc(o)}">${esc(o)}</button>`).join('')}</div>`) : ''}</li>`).join('')}</ul>
       <button type="button" class="iadd bnda" id="bad" aria-haspopup="dialog"><span aria-hidden="true">+</span> Agregar persona</button>`;
     box.querySelectorAll('[data-bq]').forEach(b => b.onclick = () => { const k = +b.dataset.bq, p = r.banda[k];
-      r.banda.splice(k, 1); abierta = -1; cambio(); avisoDeshacer(p.n + ' salió de la banda', () => { r.banda.splice(k, 0, p); cambio(); }); });
+      r.banda.splice(k, 1); abierta = -1; cambio(); avisoDeshacer(p.n + ' salió de la banda', () => { if (r.banda.some(x => claveB(x) === claveB(p))) return; r.banda.splice(k, 0, p); cambio(); }); });
     box.querySelectorAll('[data-bo]').forEach(b => b.onclick = () => { const p = r.banda[+b.dataset.bk]; p.i = p.i.filter(x => x !== b.dataset.bo); cambio(); box.querySelector(`[data-ba="${b.dataset.bk}"]`)?.focus(); });
     box.querySelectorAll('[data-ba]').forEach(b => b.onclick = () => { const k = +b.dataset.ba; abierta = abierta === k ? -1 : k; otro = false; dibujar(); box.querySelector(abierta === k ? `[data-bn][data-bk="${k}"]` : `[data-ba="${k}"]`)?.focus(); });
     box.querySelectorAll('[data-bn]:not([data-bt])').forEach(b => b.onclick = () => { const k = +b.dataset.bk, p = r.banda[k]; p.i = orden(p.i.concat(b.dataset.bn));
@@ -2489,6 +2545,7 @@ function bandaEd(r) {
     box.querySelectorAll('[data-bv]').forEach(b => b.onclick = () => { if (abierta !== -1) { abierta = -1; dibujar(); } hojaPersona(+b.dataset.bv); });
     const ad = $('#bad'); if (ad) ad.onclick = () => { if (abierta !== -1) { abierta = -1; dibujar(); } hojaPersona(null); };
   };
+  BANDA_ED = { r, dibujar, ocupado: () => !!hojaP || abierta !== -1 || !!box.querySelector('.newp') };
   dibujar();
 }
 // v287: la reunión borrada sale de todo lo que podría volver a abrirla: lista, posiciones guardadas, "volver a" y lo pendiente.
@@ -4850,11 +4907,13 @@ function abrirVista(e, desde, alAplicar) {
 // pide lo nuevo al motor por detrás (porDetras). Si llegó algo distinto, la pantalla abierta se vuelve a dibujar sola,
 // sin animación y en el mismo lugar (redibujar). La primera vez, o con "Actualizar", espera al motor como antes.
 async function traer(force) {
+  const t0 = Date.now();
   if (force) await ds.refresh();
   // Los cuatro pedidos al motor salen juntos (29-11-2026): antes se esperaba a las canciones para pedir los otros
   // tres, ~1,3 s más al abrir. En modo demo las reuniones de ejemplo se arman al leer las canciones: ahí va en orden.
   const otros = () => Promise.all([ds.getRegistro(), ds.listReuniones(), ds.getPersonas()]);
   const [songs, resto] = DEMO ? [await ds.getSongs(), await otros()] : await Promise.all([ds.getSongs(), otros()]);
+  if (!DEMO && ds.online) { revisarBandaPend(resto[1], t0); setTimeout(reenviarBandas, 0); }
   return [songs, ...resto];
 }
 // v139 (Lautaro: "cargué datos, volví para atrás, entré y ya estaba todo borrado"): una respuesta del motor que salió
@@ -4904,7 +4963,7 @@ function aplicar(songs, reg, ses, pers) {
     if (!ya.length) extra.push({ ...s, ...v, id: s.id + '~' + (k + 1), verDe: s.id, verI: v.interprete, versiones: undefined, datosCambios: [], linkDe: undefined, interpreteDePlanilla: true });
   }));
   SONGS = prepare(songs.concat(extra));
-  REG = reg; SES = ses; PERS = pers;
+  REG = reg; SES = ses; PERS = pers; ponerBandaPend();
   ponerNotasMias(); pedirNotas();
   armarGrupos();
 }

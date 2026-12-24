@@ -34,8 +34,7 @@ function limpiarBanda_(ig, lista, prev) {
   if (lista.length > BANDA_MAX_) throw apiError_('La banda puede tener hasta ' + BANDA_MAX_ + ' personas.', 'formato');
   let cuentas = null; const porId = id => { if (!cuentas) { cuentas = {}; cuentasBanda_(ig).forEach(x => { cuentas[x.c] = x; }); } return cuentas[id]; };
   const antes = {}; (prev || []).forEach(x => { if (x.c && x.e) antes[x.c] = x; });
-  const usados = {};
-  return lista.map(x => {
+  return unirBanda_(lista).map(x => {
     x = x || {};
     const i = Array.isArray(x.i) ? INSTRUMENTOS_.filter(o => x.i.map(String).includes(o)) : [];
     const c = String(x.c || '');
@@ -43,8 +42,7 @@ function limpiarBanda_(ig, lista, prev) {
       const cta = antes[c] || porId(c);
       if (!cta) throw apiError_('Esa cuenta no existe.', 'formato');
       if (!antes[c] && cta.fuera) throw apiError_((cta.nombre || 'Esa persona') + ' no está disponible para bandas.', 'formato');   // v269: sigue donde ya estaba
-      if (usados[c]) return null; usados[c] = 1;
-      const n = String(x.n || '').replace(/\s+/g, ' ').trim().slice(0, 40) || cta.n || cta.nombre;
+      const n = String((porId(c) || {}).nombre || x.n || cta.n || '').replace(/\s+/g, ' ').trim().slice(0, 40);   // v291: el del perfil, tal como lo escribió
       return { n, c, e: cta.e, i };
     }
     const n = String(x.n || '').replace(/\s+/g, ' ').trim();
@@ -57,13 +55,22 @@ function limpiarBanda_(ig, lista, prev) {
 // v290: la app manda la banda entera y además la base (la que tenía al editar). Se aplican solo SUS cambios (sumó, sacó,
 // cambió instrumentos o nombre) sobre la banda guardada: dos personas editando casi juntas no se pisan.
 const claveBanda_ = x => x && x.c ? 'c:' + x.c : 'n:' + String((x && x.n) || '').trim().toLowerCase();
+// v291: la misma cuenta dos veces es UNA persona: se juntan los instrumentos, sin repetir.
+function unirBanda_(L) {
+  const por = {}, out = [];
+  (L || []).forEach(x => { if (!x || !x.c) { out.push(x); return; }
+    if (por[x.c]) por[x.c].i = INSTRUMENTOS_.filter(o => por[x.c].i.concat(x.i || []).includes(o));
+    else out.push(por[x.c] = Object.assign({}, x, { i: (x.i || []).slice() })); });
+  return out;
+}
 function juntarBanda_(actual, base, nueva) {
+  nueva = unirBanda_(nueva);
   const K = L => { const m = {}; (L || []).forEach(x => { if (x) m[claveBanda_(x)] = x; }); return m; };
-  const B = K(base), N = K(nueva), out = (actual || []).map(x => ({ n: x.n, c: x.c || '', i: (x.i || []).slice() }));
+  const B = K(base), N = K(nueva), out = unirBanda_(actual).map(x => ({ n: x.n, c: x.c || '', i: (x.i || []).slice() }));
   const A = K(out);
   Object.keys(B).forEach(k => { if (!N[k] && A[k]) out.splice(out.indexOf(A[k]), 1); });   // sacó
   (nueva || []).forEach(x => { if (!x) return; const k = claveBanda_(x);
-    if (!B[k]) { if (!A[k]) out.push({ n: x.n, c: x.c || '', i: (x.i || []).slice() }); else A[k].i = (x.i || []).slice(); return; }   // sumó
+    if (!B[k]) { if (!A[k]) out.push({ n: x.n, c: x.c || '', i: (x.i || []).slice() }); else A[k].i = INSTRUMENTOS_.filter(o => A[k].i.concat(x.i || []).includes(o)); return; }   // sumó (si otro ya lo sumó, se unen)
     if (A[k] && JSON.stringify([B[k].n, B[k].i]) !== JSON.stringify([x.n, x.i])) { A[k].n = x.n; A[k].i = (x.i || []).slice(); } });   // cambió
   return out;
 }

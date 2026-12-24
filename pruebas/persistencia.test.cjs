@@ -18,14 +18,14 @@ const VIEJA = [['id', 'nombre', 'fecha', 'director', 'clave (sal:hash)', 'cancio
   ['r1', 'Domingo', '2026-12-13', 'Ana', 'x', '[{"id":"lavado","tono":"B"}]', '', '', '', '[]']];
 let SH = hoja(VIEJA.map(f => f.slice()));
 const ctx = { console, CacheService, Utilities: { computeDigest: (a, s) => [...crypto.createHash('sha256').update(String(s)).digest()].map(x => x > 127 ? x - 256 : x), DigestAlgorithm: { SHA_256: 1 }, Charset: { UTF_8: 1 } },
-  SpreadsheetApp: { openById: () => ({ getSheetByName: n => n === 'Reuniones' ? SH : null }) },
+  SpreadsheetApp: { flush() {}, openById: () => ({ getSheetByName: n => n === 'Reuniones' ? SH : null }) },
   DriveApp: { getFileById: () => ({ getLastUpdated: () => new Date(MOD) }) } };
 let MOD = 1000;   // fecha de modificación de la planilla según Drive (falsa)
 vm.createContext(ctx);
 vm.runInContext(`function apiError_(m, c) { const e = new Error(m); e.code = c; return e; } function medir_(k, f) { return f(); }
   function itemAlDia_(x) { return x; } function cancionero_() { return []; }`, ctx);
 for (const f of ['Store', 'Perfiles', 'Banda', 'Push']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
-vm.runInContext(`respaldar_ = () => {}; var F = {}; datos_ = ig => ig.rootId; leerJson_ = (d, n, def) => F[d + '/' + n] ? JSON.parse(F[d + '/' + n]) : def;
+vm.runInContext(`function nombreInv_(ig, e) { return ({ 'b@x': 'Beto', 'c@x': 'Caro' })[e] || ''; } respaldar_ = () => {}; var F = {}; datos_ = ig => ig.rootId; leerJson_ = (d, n, def) => F[d + '/' + n] ? JSON.parse(F[d + '/' + n]) : def;
   escribirJson_ = (d, n, v) => { F[d + '/' + n] = JSON.stringify(v); }; duenioDe_ = ig => ig.duenio;
   filasCuentas_ = ig => [{ email: 'b@x', nombre: 'Beto' }, { email: 'c@x', nombre: 'Caro' }];`, ctx);
 const run = s => vm.runInContext(s, ctx);

@@ -179,7 +179,7 @@ function reuniones_(ig) {
   const k = ck_(ig, 'reuniones'); const c = medir_('reuniones-cache', () => cacheGet_(k)); if (c) return c;
   // Partes al día con la canción de hoy (itemAlDia_ en Tonos.js): solo en lo que se devuelve, la reunión guardada no cambia.
   const songs = {}; try { cancionero_(ig).forEach(s => { songs[s.id] = s; }); } catch (e) {}
-  const out = reunionesTodas_(ig).filter(r => !r.borrada).map(publica_)
+  const out = reunionesTodas_(ig).filter(r => !r.borrada).map(r => publica_(r.banda ? Object.assign({}, r, { banda: fotoBanda_(ig, r) }) : r))   // v291: con el nombre de hoy del perfil
     .map(r => Object.assign({}, r, { canciones: (r.canciones || []).map(x => itemAlDia_(x, songs)) }));
   cachePut_(k, out); return out;
 }
@@ -189,7 +189,8 @@ function conLock_(fn) {
   const lock = LockService.getScriptLock();
   if (lock.hasLock()) return fn();                   // reentrante (guardarEnWord_ dentro de renombrar/resolver)
   if (!lock.tryLock(20000)) throw apiError_('El servidor está ocupado. Probá de nuevo en unos segundos.', 'ocupado');
-  try { return fn(); } finally { lock.releaseLock(); }
+  // v291: lo escrito en la planilla baja ANTES de soltar el lock; si no, el guardado siguiente podía leer la fila vieja y pisarla.
+  try { const x = fn(); SpreadsheetApp.flush(); return x; } finally { lock.releaseLock(); }
 }
 
 /** Copia de respaldo de la planilla en Datos/Respaldos antes de la primera escritura. */
@@ -224,6 +225,7 @@ function guardarReunion_(ig, r) {
   sh.getRange(fil, 1, 1, 4).setNumberFormat('@');
   sh.getRange(fil, 1, 1, fila.length).setValues([fila]);
   if (!r._row) r._row = fil;
+  SpreadsheetApp.flush();   // v291: antes de vaciar la caché (si no, una lectura guardaba la banda vieja como nueva)
   cacheDel_(ck_(ig, 'reuniones'));
 }
 

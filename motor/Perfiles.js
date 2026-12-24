@@ -30,6 +30,7 @@ function guardarPerfil_(ig, email, nombreGoogle, b) {
   if (cambio) x.preguntar = 1;   // después de guardar el nombre (primera vez o cambio) se buscan directores parecidos
   P[email] = x;
   escribirJson_(datos_(ig), 'perfiles.json', P); cacheDel_(ck_(ig, 'perfiles'));
+  if (cambio) cacheDel_(ck_(ig, 'reuniones'));   // v291: la banda muestra el nombre del perfil
   // Si la cuenta ya está vinculada a un director, el director sigue su nombre (si ya hay otro con ese nombre, no se toca).
   if (cambio && prev && ahora) { const f = personasFilas_(ig).find(p => p.cuenta === email && !p.borrada);
     if (f) try { renombrarDirector_(ig, f.n, ahora, false); } catch (e) { if (e.code !== 'existe') throw e; } }

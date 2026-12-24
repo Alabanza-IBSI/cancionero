@@ -36,7 +36,7 @@ eq('id distinto en otra iglesia', run(`opcionesBanda_(B)`).find(x => x.nombre ==
 ctx.cAna = cAna; ctx.cBeto = cBeto;
 
 let b = run(`limpiarBanda_(A, [{ c: cAna, n: 'Anita', i: ['Piano', 'Voz', 'Ukelele'] }, { n: '  Juan   Pérez ', i: ['Bajo'] }, { c: cBeto, i: [] }, { c: cAna, i: ['Saxo'] }], [])`);
-eq('banda limpia (orden de la lista, sin repetidos ni inventados)', b.map(x => [x.n, x.i]), [['Anita', ['Voz', 'Piano']], ['Juan Pérez', ['Bajo']], ['Beto', []]]);
+eq('banda limpia (orden de la lista, sin repetidos ni inventados)', b.map(x => [x.n, x.i]), [['Anita', ['Voz', 'Piano', 'Saxo']], ['Juan Pérez', ['Bajo']], ['Beto', []]]);
 eq('guarda el email en el motor', b.map(x => x.e || ''), ['ana@x', '', 'beto@x']);
 t('cuenta que no existe', () => run(`limpiarBanda_(A, [{ c: 'ffffffffffff' }], [])`), 'formato');
 t('nombre vacío sin cuenta', () => run(`limpiarBanda_(A, [{ n: ' ' }], [])`), 'formato');
@@ -62,7 +62,7 @@ eq('la app ve n, c, i', pub.banda[1], { n: 'Juan Pérez', c: '', i: ['Bajo'] });
 eq('reunión vieja sin banda', 'banda' in run(`publica_({ id: 'v', canciones: [] })`), false);
 eq('fase 5: cuentas en la reunión', run(`cuentasEnReunion_(r)`), ['ana@x', 'beto@x']);
 eq('fase 5: sin banda, nadie', run(`cuentasEnReunion_({})`), []);
-eq('fase 7: instrumento por email', run(`instrumentosEn_(r, 'ANA@x')`), ['Voz', 'Piano']);
+eq('fase 7: instrumento por email', run(`instrumentosEn_(r, 'ANA@x')`), ['Voz', 'Piano', 'Saxo']);
 eq('fase 7: sin cuenta, por nombre', run(`instrumentosEn_(r, 'juan pérez')`), ['Bajo']);
 eq('fase 7: no está', run(`instrumentosEn_(r, 'nadie@x')`), null);
 

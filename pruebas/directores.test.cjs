@@ -36,7 +36,7 @@ const H = {
 };
 let respaldos = [], primeros = 0;
 const ctx = { console, Date, JSON,
-  SpreadsheetApp: { openById: () => ({ getSheetByName: n => H[n] || null }) },
+  SpreadsheetApp: { flush() {}, openById: () => ({ getSheetByName: n => H[n] || null }) },
   Utilities: { formatDate: d => new Date(d).toISOString().slice(0, 10) } };
 vm.createContext(ctx);
 for (const f of ['Store', 'Directores']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
