@@ -150,6 +150,7 @@ export class ApiDataSource {
   /** v281: invitaciones (motor/Invitaciones.js). */
   crearInvitacion(idToken, reunion) { return this._post('crearInvitacion', reunion ? { idToken, reunion } : { idToken }); }
   verInvitacion(token) { return this._post('verInvitacion', { token }); }
+  elegirBanda(idToken, instrumentos) { return this._post('elegirBanda', { idToken, instrumentos }); }   // v282
   usarInvitacion(idToken, token) { return this._post('usarInvitacion', { idToken, token }); }
   invitaciones(idToken) { return this._post('invitaciones', { idToken }); }
   anularInvitacion(idToken, id) { return this._post('anularInvitacion', { idToken, id }); }

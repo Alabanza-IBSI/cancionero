@@ -66,28 +66,55 @@ function entrarConInvitacion_(ig, email, token, nueva) {
 /** Con la sesión ya abierta y el link: si es la pendiente de esta cuenta, 'pendiente'; si no, 'ya'. */
 function usarInvitacion_(ig, email, token) { return entrarConInvitacion_(ig, email, token, false); }
 
-/** Al quedar completo el perfil de una cuenta nueva (una sola vez): la suma a la banda y avisa. Devuelve { reunion } | {}. */
+/** Al quedar completo el perfil de una cuenta nueva (una sola vez). Invitación con reunión vigente: con UN instrumento en el
+ *  perfil entra a la banda con ese; con varios, todavía no: devuelve elegir y la app pregunta qué toca (elegirBanda_).
+ *  El perfil no cambia: lo elegido es su rol en esa reunión. Devuelve { reunion } | { elegir } | { paso } | {}. */
 function alUnirse_(ig, email, p) {
-  const nombre = p.nombre, out = {}; let invitador = '', r = null;
+  const nombre = quienAviso_(ig, email, p.nombre), out = {}; let invitador = '', r = null;
   if (p.inv) { const x = invitaciones_(ig).find(y => y.id === p.inv);
     if (x && !x.anulada) { invitador = x.de; r = reunionInv_(ig, x); if (x.reunion && !r) out.paso = 1; } }   // paso: la reunión ya pasó o se borró
-  if (r) { r.banda = r.banda || [];
-    if (!r.banda.some(b => b.e === email)) { r.banda.push({ n: nombre, c: cuentaId_(ig, email), e: email, i: p.instrumentos.slice() }); guardarReunion_(ig, r); }
-    out.reunion = { id: r.id, nombre: r.nombre }; }
-  avisarUnion_(ig, email, quienAviso_(ig, email, nombre), invitador, r);
+  const varios = r && p.instrumentos.length > 1;
+  if (r && !varios) { sumarBanda_(ig, r, email, p.nombre, p.instrumentos); out.reunion = { id: r.id, nombre: r.nombre }; }
+  if (varios) out.elegir = { reunion: { id: r.id, nombre: r.nombre, fecha: r.fecha }, opciones: p.instrumentos.slice() };
+  avisar_(ig, avisosUnion_(ig, email, nombre, invitador, varios ? null : r, p.instrumentos, varios));
   return out;
 }
-/** A quién y qué: Dueño y Admins "X se unió"; quien invitó, lo mismo o "... y quedó en la banda de R". Nunca a la persona. */
-function avisosUnion_(ig, email, nombre, invitador, r) {
+function sumarBanda_(ig, r, email, nombre, inst) {
+  r.banda = r.banda || [];
+  if (!r.banda.some(b => b.e === email)) { r.banda.push({ n: nombre, c: cuentaId_(ig, email), e: email, i: INSTRUMENTOS_.filter(x => inst.includes(x)) }); guardarReunion_(ig, r); }
+}
+/** La pregunta pendiente ("¿Qué vas a tocar en R?") de la cuenta, si la invitación sigue vigente y la reunión no pasó. */
+function elegirPendiente_(ig, email) {
+  const p = perfiles_(ig)[String(email || '').toLowerCase()] || {}; if (!p.invElegir) return null;
+  const x = invitaciones_(ig).find(y => y.id === p.invElegir), r = x && invViva_(x, Date.now()) ? reunionInv_(ig, x) : null;
+  return r ? { reunion: { id: r.id, nombre: r.nombre, fecha: r.fecha }, opciones: (p.instrumentos || []).slice(), de: x.de } : null;
+}
+/** Contesta la pregunta: entra a la banda con lo tildado (uno o varios de su perfil) y se avisa a quien invitó. */
+function elegirBanda_(ig, email, inst) {
+  email = String(email).toLowerCase();
+  const e = elegirPendiente_(ig, email);
+  if (!e) { cambiarPerfil_(ig, email, y => { delete y.invElegir; }); throw apiError_('Esta invitación ya no sirve.', 'invitacion'); }
+  const L = Array.isArray(inst) ? e.opciones.filter(x => inst.map(String).includes(x)) : [];
+  if (!L.length) throw apiError_('Elegí al menos uno.', 'formato');
+  const r = reunionesTodas_(ig).find(y => y.id === e.reunion.id), nombre = nombreInv_(ig, email);
+  sumarBanda_(ig, r, email, nombre, L);
+  cambiarPerfil_(ig, email, y => { delete y.invElegir; });
+  avisar_(ig, avisosUnion_(ig, email, quienAviso_(ig, email, nombre), e.de, r, L, false).filter(m => m.email === String(e.de).toLowerCase()));
+  return { reunion: { id: r.id, nombre: r.nombre } };
+}
+const listaY_ = L => L.length > 1 ? L.slice(0, -1).join(', ') + ' y ' + L[L.length - 1] : (L[0] || '');
+/** A quién y qué: Dueño y Admins "X se unió"; quien invitó, lo mismo o "X se unió y quedó en la banda de R con I" (abre la
+ *  reunión: rid). pendiente: todavía elige qué toca; a quien invitó le llega al elegir. Nunca a la persona. */
+function avisosUnion_(ig, email, nombre, invitador, r, inst, pendiente) {
   email = String(email).toLowerCase(); invitador = String(invitador || '').toLowerCase();
-  const M = destinosRevision_(ig, email).filter(e => e !== invitador).map(e => ({ email: e, tipo: 'union', title: 'Cuenta nueva', body: nombre + ' se unió' }));
-  if (invitador && invitador !== email) M.push({ email: invitador, tipo: 'union', rid: r ? r.id : '', title: 'Tu invitación',
-    body: r ? nombre + ' se unió y quedó en la banda de ' + (r.nombre || 'la reunión') : nombre + ' se unió' });
+  const suyo = invitador && invitador !== email && !pendiente;
+  const M = destinosRevision_(ig, email).filter(e => !suyo || e !== invitador).map(e => ({ email: e, tipo: 'union', title: 'Cuenta nueva', body: nombre + ' se unió' }));
+  if (suyo) M.push({ email: invitador, tipo: 'union', rid: r ? r.id : '', title: 'Tu invitación',
+    body: r ? nombre + ' se unió y quedó en la banda de ' + (r.nombre || 'la reunión') + ' con ' + listaY_(INSTRUMENTOS_.filter(x => inst.includes(x))) : nombre + ' se unió' });
   return M;
 }
-function avisarUnion_(ig, email, nombre, invitador, r) {
-  try { const M = avisosUnion_(ig, email, nombre, invitador, r); if (M.length) enviarPush_(ig, M); }
-  catch (e) { console.log('avisos unión: ' + e.message); }
+function avisar_(ig, M) {
+  try { if (M.length) enviarPush_(ig, M); } catch (e) { console.log('avisos unión: ' + e.message); }
 }
 
 /** Solo el Dueño: todas, con quién la creó, la reunión, el vencimiento y quién entró (con el nombre de su perfil). */

@@ -29,10 +29,10 @@ const e1 = pedido('nico@x', 'entrar', { inv: i1.token });
 eq('nueva: pendiente y sin perfil', [e1.inv, e1.perfilOk], ['pendiente', false]);
 eq('todavía no está en la banda', run(`REUS[0].banda.length`), 0);
 eq('usar otra vez con sesión: sigue pendiente', pedido('nico@x', 'usarInvitacion', { token: i1.token }).inv, 'pendiente');
-const g1 = pedido('nico@x', 'guardarPerfil', { nombre: 'Nico', instrumentos: ['Bajo', 'Voz'] });
+const g1 = pedido('nico@x', 'guardarPerfil', { nombre: 'Nico', instrumentos: ['Bajo'] });   // un instrumento: entra directo (varios: invitar-instrumento.test.cjs)
 eq('al completar: union con la reunión', g1.union, { reunion: { id: 'r1', nombre: 'Domingo' } });
 eq('perfil ok', g1.ok, true);
-eq('sumado a la banda con sus instrumentos', run(`REUS[0].banda.map(b => [b.n, b.e, b.i])`), [['Nico', 'nico@x', ['Voz', 'Bajo']]]);
+eq('sumado a la banda con sus instrumentos', run(`REUS[0].banda.map(b => [b.n, b.e, b.i])`), [['Nico', 'nico@x', ['Bajo']]]);
 eq('guardar de nuevo: no se suma otra vez', [pedido('nico@x', 'guardarPerfil', { nombre: 'Nico', instrumentos: ['Bajo'] }).union, run(`REUS[0].banda.length`)], [undefined, 1]);
 
 // Cuenta que ya existía: no se suma

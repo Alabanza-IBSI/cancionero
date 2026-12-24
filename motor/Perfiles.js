@@ -36,7 +36,7 @@ function guardarPerfil_(ig, email, nombreGoogle, b) {
   // v281: cuenta nueva que completa el perfil por primera vez → banda de la invitación (si hay) y aviso "se unió", una vez.
   let union = null;
   if (x.nueva && !x.avisado && ahora) { union = alUnirse_(ig, email, { nombre: ahora, instrumentos: x.instrumentos, inv: x.inv });
-    cambiarPerfil_(ig, email, y => { y.avisado = 1; delete y.nueva; delete y.inv; }); }
+    cambiarPerfil_(ig, email, y => { y.avisado = 1; delete y.nueva; delete y.inv; if (union.elegir) y.invElegir = x.inv; }); }   // v282: con varios instrumentos, elige qué toca
   return Object.assign(perfilDe_(ig, email, nombreGoogle), union ? { union } : {});
 }
 /** La cuenta verificada con el nombre de su perfil (si lo cambió). */

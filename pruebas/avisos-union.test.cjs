@@ -21,7 +21,7 @@ limpiarEnvios(); pedido('sol@x', 'guardarPerfil', { nombre: 'Sol', instrumentos:
 const i1 = pedido('ana@x', 'crearInvitacion', { reunion: 'r1' }); limpiarEnvios();
 pedido('teo@x', 'entrar', { inv: i1.token }); pedido('teo@x', 'guardarPerfil', { nombre: 'Teo', instrumentos: ['Batería'] });
 E = envios();
-eq('quien invitó: con la banda', de(E, 'ana@x'), ['Teo se unió y quedó en la banda de Domingo']);
+eq('quien invitó: con la banda', de(E, 'ana@x'), ['Teo se unió y quedó en la banda de Domingo con Batería']);
 eq('quien invitó: abre la reunión', E.find(m => m.email === 'ana@x').rid, 'r1');
 eq('Dueño y Admin: solo se unió', [de(E, 'duenio@x'), de(E, 'admin@x')], [['Teo se unió'], ['Teo se unió']]);
 eq('a Teo nada', de(E, 'teo@x'), []);

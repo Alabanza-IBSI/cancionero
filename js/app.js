@@ -496,14 +496,18 @@ const ABRIR_R = qs.get('r') || '', ABRIR_REV = !ABRIR_R && qs.get('v') === 'rev'
 // v281: link de invitación (?inv=<token>): el token queda en el teléfono hasta completar Mi perfil (o hasta saber que no sirve).
 const INV_K = 'cancionero.inv', ABRIR_INV = /^[0-9a-f]{24}$/.test(qs.get('inv') || '') ? qs.get('inv') : '';
 if (ABRIR_INV) try { localStorage.setItem(INV_K, ABRIR_INV); } catch (e) {}
+// v282: apenas se guarda, el token sale de la dirección (no queda en el historial ni se comparte sin querer).
+const IR_INV = qs.has('inv');
+if (IR_INV) { const q = new URLSearchParams(location.search); q.delete('inv'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); }
+// v282: notificación "X se unió y quedó en la banda" (?r=<reunión>&b=1): abre la banda de esa reunión para editarla.
+let BANDA_IR = qs.get('b') === '1' ? qs.get('r') || '' : '', BANDA_VER = '';
 const invPend = () => { try { return localStorage.getItem(INV_K) || ''; } catch (e) { return ''; } };
 const invQuitar = () => { try { localStorage.removeItem(INV_K); } catch (e) {} };
 const destinoAviso = rid => sesBy(rid) ? '#/reunion/' + rid : '#/reuniones';
 function navInit() {
   const comp = compartido();
-  if (qs.has('inv')) { const q = new URLSearchParams(location.search); q.delete('inv'); desdeInicio(''); desdeRev('');
-    history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + (ABRIR_INV ? '#/invitacion' : INICIO)); }
-  else if (ABRIR_R) { const q = new URLSearchParams(location.search); q.delete('r'); desdeInicio(''); desdeRev('');
+  if (IR_INV) { desdeInicio(''); desdeRev(''); history.replaceState(null, '', location.pathname + location.search + (ABRIR_INV ? '#/invitacion' : INICIO)); }
+  else if (ABRIR_R) { const q = new URLSearchParams(location.search); q.delete('r'); q.delete('b'); desdeInicio(''); desdeRev('');
     history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + destinoAviso(ABRIR_R)); }
   else if (ABRIR_REV) { const q = new URLSearchParams(location.search); q.delete('v'); desdeInicio(''); desdeRev('');
     history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + '#/ajustes/revisiones'); }
@@ -2199,6 +2203,7 @@ function openSes(r) {
       catch (x) { $('#er').textContent = x instanceof ClaveError ? x.message : 'No se pudo verificar la clave.'; kk.select(); } };
   };
   $('#ed').onclick = () => ask('Editar', () => go(`#/reunion/${r.id}/editar`));
+  if (BANDA_IR === r.id) { BANDA_IR = ''; BANDA_VER = r.id; setTimeout(() => $('#ed')?.click()); }   // v282: desde el aviso, a la banda (clave si hace falta)
   // v266: "Borrar" va en el menú ⋯ (con Modo, Imprimir y Editar no entraba en un renglón a 375 px).
   $('#rmas').onclick = e => pop(e.currentTarget, 'menu', '<button type="button" class="del" id="del">Borrar reunión</button>', (m, cerrar) => {
     m.querySelector('#del').onclick = () => { cerrar(); borrarReu(); }; });
@@ -2561,6 +2566,7 @@ function editSes(r) {
       <p class="err" id="plerr" role="alert" hidden></p></section>
     <button type="button" class="primary" id="ok">Listo</button></div>`;
   bandaEd(r); playlistEd(r);
+  if (BANDA_VER === r.id) { BANDA_VER = ''; requestAnimationFrame(() => $('#bnd')?.scrollIntoView({ block: 'start' })); }
   // Al redibujar, cada fila se desliza desde donde estaba (ver moverFilas). filas = las canciones tal como se dibujaron.
   const filas = r.canciones.slice(), idx = li => { const b = li.querySelector('[data-pa],[data-ni]'); return b ? +(b.dataset.pa ?? b.dataset.ni) : -1; };
   const re = () => {
@@ -3027,6 +3033,7 @@ function datosCuenta(fuerza) {
     // v237: las revisiones de la cuenta quedan guardadas para que Revisiones pendientes abra al instante (misma clave que alInstante).
     if (x.revisiones) try { localStorage.setItem('cancionero.v:revisiones:' + ADMIN.email, JSON.stringify(x.revisiones)); } catch (e) {}
     if (x.borradores) ponerBorradores(x.borradores);
+    if (x.perfil && x.perfil.elegir && location.hash !== '#/completar') hojaTocar(x.perfil.elegir);   // v282
     if (x.revisiones) { const r = x.revisiones; REV_N = r.cargas.length + r.pedidos.length + (r.sugerencias || []).length; REV_AT = Date.now(); pintarNumerito();
       const b = $('#rvb'); if (b) b.innerHTML = `Revisiones pendientes${REV_N ? ` <span class="rvn">${REV_N}</span>` : ''}`; }
     return x;
@@ -3426,7 +3433,11 @@ function completarUI() {
     const b = $('#pfg'); b.disabled = true; b.textContent = 'Guardando…'; $('#pfe').textContent = '';
     try { const r = await ds.guardarPerfil(ADMIN.token, { nombre, instrumentos: sel });
       CTA.perfil = r; guardarCta(); ADMIN.nombre = r.nombre; ADMIN.perfilOk = r.ok !== false; guardarAdmin(); invQuitar();
-      const u = r.union, R = u && u.reunion, msg = R ? `Listo, quedaste en la banda de ${nombreSes(R)}.` : u && u.paso ? 'La reunión ya pasó, pero tu cuenta quedó creada.' : u ? 'Listo, ya sos parte.' : 'Perfil guardado.';
+      const u = r.union, el = (u && u.elegir) || r.elegir;
+      if (el) { pintar(r); $('#pfg').hidden = true; $('#cpfin').innerHTML = ''; hojaTocar(el, R2 => {
+        if (!$('#cpfin')) return; $('#cpfin').innerHTML = `<section class="adm"><p class="cpmsg">${esc(R2 ? `Listo, quedaste en la banda de ${nombreSes(R2)}.` : 'Listo, ya sos parte. Qué vas a tocar te lo volvemos a preguntar la próxima vez que abras la app.')}</p><button type="button" class="primary" id="cpseg">Seguir</button></section>`;
+        $('#cpseg').onclick = () => go(R2 ? '#/reunion/' + R2.id : INICIO); $('#cpseg').focus(); }); return; }
+      const R = u && u.reunion, msg = R ? `Listo, quedaste en la banda de ${nombreSes(R)}.` : u && u.paso ? 'La reunión ya pasó, pero tu cuenta quedó creada.' : u ? 'Listo, ya sos parte.' : 'Perfil guardado.';
       if (R) traer(true).then(d => aplicar(...d)).catch(() => {});
       if (!$('#pf')) return toast(msg);
       pintar(r); $('#pfg').hidden = true;
@@ -3435,6 +3446,33 @@ function completarUI() {
       if (!(r.parecidos && r.parecidos.length)) $('#cpseg').focus();
     } catch (x) { const e = $('#pfe'), g = $('#pfg'); if (g) { g.disabled = false; g.textContent = 'Listo'; } if (e) e.textContent = x.message; }
   });
+}
+// v282: "¿Qué vas a tocar en R?" (con varios instrumentos en el perfil): se tilda uno o varios y recién ahí entra a la banda.
+// Cerrar sin elegir no lo suma; vuelve a preguntar la próxima vez que abre la app (el perfil trae elegir mientras sirva).
+// fin(reunion | null): después de contestar (o null si cerró sin elegir).
+let TOCAR_ABIERTA = false;
+function hojaTocar(el, fin) {
+  if (TOCAR_ABIERTA || !ADMIN || !ds.elegirBanda) return; TOCAR_ABIERTA = true;
+  const w = document.createElement('div'), foco = document.activeElement, sel = new Set(); w.className = 'tsheetw';
+  w.innerHTML = `<div class="veil"></div><div class="tsheet" role="dialog" aria-modal="true" aria-labelledby="tc-t"><div class="bar"></div>
+    <h3 id="tc-t">¿Qué vas a tocar en ${esc(nombreSes(el.reunion))}?</h3><p class="hint">Uno o varios. Tu perfil no cambia; el director lo puede cambiar después.</p>
+    <div class="iopc iperf tocl" role="group" aria-labelledby="tc-t">${el.opciones.map(o => `<button type="button" class="iop ichk" data-tc="${esc(o)}" aria-pressed="false">${esc(o)}</button>`).join('')}</div>
+    <p class="err" id="tce" role="alert"></p><div class="cbtn"><button type="button" class="neutro" id="tcc">Ahora no</button><button type="button" class="primary" id="tcy" disabled>Listo</button></div></div>`;
+  app.append(w); abrirHoja(w);
+  const cerrar = r => { TOCAR_ABIERTA = false; cerrarHoja(w); document.removeEventListener('keydown', tecla, true); if (foco && foco.isConnected) foco.focus({ preventScroll: true }); if (fin) fin(r); };
+  const tecla = ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); cerrar(null); } };
+  document.addEventListener('keydown', tecla, true);
+  w.querySelector('.veil').onclick = () => cerrar(null); w.querySelector('#tcc').onclick = () => cerrar(null);
+  w.querySelectorAll('[data-tc]').forEach(b => b.onclick = () => { const o = b.dataset.tc; sel.has(o) ? sel.delete(o) : sel.add(o);
+    b.setAttribute('aria-pressed', String(sel.has(o))); w.querySelector('#tcy').disabled = !sel.size; });
+  w.querySelector('#tcy').onclick = async e => { if (!sel.size) return; e.target.disabled = true; e.target.textContent = 'Guardando…';
+    try { const r = await ds.elegirBanda(ADMIN.token, el.opciones.filter(o => sel.has(o)));
+      if (CTA.perfil) { delete CTA.perfil.elegir; guardarCta(); }
+      traer(true).then(d => aplicar(...d)).catch(() => {});
+      if (!fin) toast(`Listo, quedaste en la banda de ${nombreSes(r.reunion)}.`); cerrar(r.reunion); }
+    catch (x) { e.target.disabled = false; e.target.textContent = 'Listo'; w.querySelector('#tce').textContent = x.message;
+      if (x.code === 'invitacion') { if (CTA.perfil) { delete CTA.perfil.elegir; guardarCta(); } setTimeout(() => cerrar(null), 1500); } } };
+  w.querySelector('[data-tc]').focus({ preventScroll: true });
 }
 // Quien abre el link: sin sesión, quién invita y "Iniciar sesión"; con sesión, el motor dice si es la suya pendiente o "ya".
 function invitacionUI() {
@@ -5017,6 +5055,7 @@ if (ds.info) {
     navigator.serviceWorker.addEventListener('message', async e => {
       if (e.data && e.data.abrirRevisiones) { go('#/ajustes/revisiones'); return; }
       const rid = e.data && e.data.abrirReunion; if (!rid) return;
+      if (e.data.banda) BANDA_IR = rid;   // v282
       if (!sesBy(rid)) { try { aplicar(...await traer()); } catch (x) {} }
       desdeInicio(''); go(destinoAviso(rid));
     });

@@ -1,8 +1,8 @@
 # Retomar (23-12-2026)
 
-- **App:** v281 (`sw.js` VERSION v281-2026-12-23), rama `desarrollo`.
-- **Motor PRUEBA:** @150 (`js/config.js` versionMotor.prueba). El estable no se tocó.
-- **Último cambio de código:** v281 invitaciones, primer ingreso y aviso de cuenta nueva. Pruebas: 56, todas pasan.
+- **App:** v282 (`sw.js` VERSION v282-2026-12-23), rama `desarrollo`.
+- **Motor PRUEBA:** @151 (`js/config.js` versionMotor.prueba). El estable no se tocó.
+- **Último cambio de código:** v282 instrumento al unirse por invitación (sobre v281 invitaciones). Pruebas: 58, todas pasan.
 
 ## Hecho (v265–v281)
 Escala de espacios, encabezado fijo, Borrar en ⋯, pestañas y ancho en la compu, director ↔ cuenta y disponibilidad, Directores como lista, molde de diálogos, sin controles nativos, tonos por persona, Ajustes en apartados, Mi registro (motor @149), recuadro de la ficha sin "sin registrar quién", privacidad al final de Ajustes, invitaciones + Completá tu perfil + aviso "se unió" (motor @150). Detalle en SPEC §0.
@@ -11,7 +11,7 @@ Escala de espacios, encabezado fijo, Borrar en ⋯, pestañas y ancho en la comp
 - Nada a medias en código.
 
 ## Falta probar en el celular (Lautaro)
-v281 invitaciones con cuentas reales (nueva y vieja, notificaciones, Anular) · v280 privacidad abajo · v279 recuadro de la ficha · v278 Mi registro con cuenta real (y Dueño, y cuenta sin vincular) · v277 Ajustes en apartados · v276 tonos por persona · v275 hojas de elegir y calendario · v272–v274 diálogos y vincular · v265–v271 · v256–v264 (pestañas, deslizar, Directores, notificaciones). Lista y demás pendientes en `PENDIENTES.md` §1 ("v245–v281").
+v282 instrumento al unirse (uno / varios / Ahora no, aviso que abre la banda) · v281 invitaciones con cuentas reales (nueva y vieja, notificaciones, Anular) · v280 privacidad abajo · v279 recuadro de la ficha · v278 Mi registro con cuenta real (y Dueño, y cuenta sin vincular) · v277 Ajustes en apartados · v276 tonos por persona · v275 hojas de elegir y calendario · v272–v274 diálogos y vincular · v265–v271 · v256–v264 (pestañas, deslizar, Directores, notificaciones). Lista y demás pendientes en `PENDIENTES.md` §1 ("v245–v282").
 
 ## Pendientes principales
 Medidor temporal (sacarlo cuando la navegación ande bien en el celular) · velocidad al guardar · reimportar los Word (IMPORT_V) y revisar El victorioso y Santo · canciones a corregir a mano · 9 Word sin fila · renombradas · stash@{0} (decidir) · al pasar a estable, motor y app juntos.

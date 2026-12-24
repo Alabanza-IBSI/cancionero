@@ -1,7 +1,7 @@
 // Service worker: la app abre con los archivos guardados en el teléfono, sin esperar a la red (29-11-2026); los .json,
 // red primero y caché si no hay conexión. Una versión nueva llega con un sw.js nuevo (VERSION): se instala con los
 // archivos frescos del servidor y espera: toma el control en la próxima apertura o al tocar "Actualizar" en el aviso (js/app.js).
-const VERSION = 'v281-2026-12-23';
+const VERSION = 'v282-2026-12-23';
 // La copia de prueba (alabanza-ibsi.github.io/cancionero-prueba/) comparte el dominio con la app real: sus cachés llevan
 // otro nombre, así ninguna de las dos borra ni lee las de la otra.
 const PFX = self.registration.scope.includes('/cancionero-prueba/') ? 'prueba-' : '';
@@ -82,7 +82,7 @@ self.addEventListener('push', e => {
   if (d.tipo === 'rev') return e.waitUntil(mostrarRev(d.body || ''));
   // v281: "X se unió" (tipo union): una notificación por persona, no se pisan entre sí.
   e.waitUntil(self.registration.showNotification(d.title || 'Cancionero', { body: d.body || '', tag: d.tipo === 'union' ? 'u-' + (d.body || '') : 'r-' + (d.rid || ''), renotify: true,
-    icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { rid: d.rid || '' } }));
+    icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { rid: d.rid || '', banda: d.tipo === 'union' && !!d.rid } }));   // v282: "se unió y quedó en la banda" abre la banda
 });
 // Al tocarla (v187): con la app abierta o en segundo plano, se la trae al frente y se le pide que vaya a la reunión
 // (sin recargar); con la app cerrada, se abre con "?r=<reunión>", que el arranque respeta en vez de ir a Inicio.
@@ -94,11 +94,11 @@ self.addEventListener('notificationclick', e => {
     try { await c.focus(); } catch (x) {}
     c.postMessage({ abrirRevisiones: true });
   }));
-  const rid = e.notification.data?.rid || '', url = self.registration.scope + (rid ? '?r=' + encodeURIComponent(rid) : '');
+  const rid = e.notification.data?.rid || '', bnd = !!e.notification.data?.banda, url = self.registration.scope + (rid ? '?r=' + encodeURIComponent(rid) + (bnd ? '&b=1' : '') : '');
   e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async L => {
     const c = L.find(x => x.url.startsWith(self.registration.scope));
     if (!c) return clients.openWindow(url);
     try { await c.focus(); } catch (x) {}
-    if (rid) c.postMessage({ abrirReunion: rid });
+    if (rid) c.postMessage({ abrirReunion: rid, banda: bnd });
   }));
 });

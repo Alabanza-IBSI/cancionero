@@ -136,6 +136,7 @@ function ocultarCuenta_(ig, email, oculto) {
 /** El perfil como lo ve la app: con los parecidos solo mientras falte contestar (lee la planilla solo entonces). */
 function perfilVista_(ig, email, google) {
   const v = Object.assign({ opciones: INSTRUMENTOS_, google: google || '', ok: perfilCompleto_(ig, email, google) }, perfilDe_(ig, email, google));   // v281: ok = perfil completo
+  const el = elegirPendiente_(ig, email); if (el) { delete el.de; v.elegir = el; }   // v282: "¿Qué vas a tocar en R?"
   if ((perfiles_(ig)[String(email).toLowerCase()] || {}).preguntar) {
     v.parecidos = parecidos_(ig, email, v.nombre);
     if (!v.parecidos.length) { cambiarPerfil_(ig, String(email).toLowerCase(), x => { delete x.preguntar; }); delete v.parecidos; }

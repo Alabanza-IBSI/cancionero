@@ -38,6 +38,7 @@
 //   a=ocultarCuenta  { idToken, email, oculto } → cuentas (solo Dueño)
 //   v281 (Invitaciones.js): a=crearInvitacion { idToken, reunion? } → { token, vence, reunion } · a=verInvitacion { token } → { de, reunion }
 //   a=usarInvitacion { idToken, token } → { inv: 'pendiente' | 'ya', reunion? } · a=invitaciones { idToken } (Dueño) · a=anularInvitacion { idToken, id }
+//   v282: a=elegirBanda { idToken, instrumentos } → { reunion } (con varios instrumentos, qué toca en la reunión de la invitación; el perfil trae elegir)
 //   a=entrar acepta inv (token) y devuelve perfilOk e inv; a=guardarPerfil exige un instrumento y devuelve union al unirse.
 //   a=directores { idToken } · a=agregarDirector { idToken, nombre } · a=renombrarDirector { idToken, nombre, nuevo, unir? }
 //   a=borrarDirector { idToken, nombre, registro? } → [{ n, reuniones, registro }]  (Dueño/Admin; Directores.js)
@@ -259,6 +260,7 @@ function doPost(e) {
       // v281: invitaciones (Invitaciones.js). Crear: cualquier cuenta con el perfil completo. Ver: sin cuenta (quién invita).
       case 'crearInvitacion': { const t = verificarCuenta_(b.idToken); return conLock_(() => crearInvitacion_(ig, t.email, b.reunion ? String(b.reunion) : '')); }
       case 'verInvitacion': return verInvitacion_(ig, b.token);
+      case 'elegirBanda': { const t = verificarCuenta_(b.idToken); return conLock_(() => elegirBanda_(ig, t.email, b.instrumentos)); }   // v282
       case 'usarInvitacion': { const t = verificarCuenta_(b.idToken); return conLock_(() => usarInvitacion_(ig, t.email, b.token)); }
       case 'invitaciones': verificarDuenio_(ig, b.idToken); return invitacionesLista_(ig);
       case 'anularInvitacion': { const t = verificarCuenta_(b.idToken), rol = rolDe_(ig, t.email); return conLock_(() => { anularInvitacion_(ig, t.email, rol, b.id); return rol === 'duenio' ? invitacionesLista_(ig) : true; }); }
