@@ -76,9 +76,10 @@ function alUnirse_(ig, email, p) {
   const varios = r && p.instrumentos.length > 1;
   if (r && !varios) { sumarBanda_(ig, r, email, p.nombre, p.instrumentos); out.reunion = { id: r.id, nombre: r.nombre }; }
   if (varios) out.elegir = { reunion: { id: r.id, nombre: r.nombre, fecha: r.fecha }, opciones: p.instrumentos.slice() };
-  avisar_(ig, avisosUnion_(ig, email, nombre, invitador, varios ? null : r, p.instrumentos, varios));
+  avisar_(ig, avisosUnion_(ig, email, nombre, invitador, r, p.instrumentos, varios ? 'pendiente' : ''));
   return out;
 }
+function enBanda_(ig, r, email) { const c = cuentaId_(ig, email); return (r.banda || []).some(b => b.e === email || (c && b.c === c)); }
 function sumarBanda_(ig, r, email, nombre, inst) {
   r.banda = r.banda || [];
   if (!r.banda.some(b => b.e === email)) { r.banda.push({ n: nombre, c: cuentaId_(ig, email), e: email, i: INSTRUMENTOS_.filter(x => inst.includes(x)) }); guardarReunion_(ig, r); }
@@ -87,7 +88,7 @@ function sumarBanda_(ig, r, email, nombre, inst) {
 function elegirPendiente_(ig, email) {
   const p = perfiles_(ig)[String(email || '').toLowerCase()] || {}; if (!p.invElegir) return null;
   const x = invitaciones_(ig).find(y => y.id === p.invElegir), r = x && invViva_(x, Date.now()) ? reunionInv_(ig, x) : null;
-  return r ? { reunion: { id: r.id, nombre: r.nombre, fecha: r.fecha }, opciones: (p.instrumentos || []).slice(), de: x.de } : null;
+  return r && !enBanda_(ig, r, email) ? { reunion: { id: r.id, nombre: r.nombre, fecha: r.fecha }, opciones: (p.instrumentos || []).slice(), de: x.de } : null;   // v283: si el director ya lo sumó, no pregunta
 }
 /** Contesta la pregunta: entra a la banda con lo tildado (uno o varios de su perfil) y se avisa a quien invitó. */
 function elegirBanda_(ig, email, inst) {
@@ -99,18 +100,20 @@ function elegirBanda_(ig, email, inst) {
   const r = reunionesTodas_(ig).find(y => y.id === e.reunion.id), nombre = nombreInv_(ig, email);
   sumarBanda_(ig, r, email, nombre, L);
   cambiarPerfil_(ig, email, y => { delete y.invElegir; });
-  avisar_(ig, avisosUnion_(ig, email, quienAviso_(ig, email, nombre), e.de, r, L, false).filter(m => m.email === String(e.de).toLowerCase()));
+  avisar_(ig, avisosUnion_(ig, email, quienAviso_(ig, email, nombre), e.de, r, L, 'eligio').filter(m => m.email === String(e.de).toLowerCase()));
   return { reunion: { id: r.id, nombre: r.nombre } };
 }
 const listaY_ = L => L.length > 1 ? L.slice(0, -1).join(', ') + ' y ' + L[L.length - 1] : (L[0] || '');
-/** A quién y qué: Dueño y Admins "X se unió"; quien invitó, lo mismo o "X se unió y quedó en la banda de R con I" (abre la
- *  reunión: rid). pendiente: todavía elige qué toca; a quien invitó le llega al elegir. Nunca a la persona. */
-function avisosUnion_(ig, email, nombre, invitador, r, inst, pendiente) {
+/** A quién y qué: Dueño y Admins "X se unió"; quien invitó, "X se unió y quedó en la banda de R con I" (abre la banda: rid).
+ *  v283 estado 'pendiente' (tiene que elegir): "X se unió. Falta que elija qué va a tocar en R."; 'eligio': "X quedó en la banda
+ *  de R con I." con el mismo tag, así reemplaza a la anterior en el celular. Nunca a la persona. */
+function avisosUnion_(ig, email, nombre, invitador, r, inst, estado) {
   email = String(email).toLowerCase(); invitador = String(invitador || '').toLowerCase();
-  const suyo = invitador && invitador !== email && !pendiente;
+  const suyo = invitador && invitador !== email, I = r ? listaY_(INSTRUMENTOS_.filter(x => inst.includes(x))) : '', R = r ? (r.nombre || 'la reunión') : '';
   const M = destinosRevision_(ig, email).filter(e => !suyo || e !== invitador).map(e => ({ email: e, tipo: 'union', title: 'Cuenta nueva', body: nombre + ' se unió' }));
-  if (suyo) M.push({ email: invitador, tipo: 'union', rid: r ? r.id : '', title: 'Tu invitación',
-    body: r ? nombre + ' se unió y quedó en la banda de ' + (r.nombre || 'la reunión') + ' con ' + listaY_(INSTRUMENTOS_.filter(x => inst.includes(x))) : nombre + ' se unió' });
+  if (suyo) M.push({ email: invitador, tipo: 'union', rid: r ? r.id : '', title: 'Tu invitación', tag: r ? 'inv-' + cuentaId_(ig, email) + '-' + r.id : '',
+    body: !r ? nombre + ' se unió' : estado === 'pendiente' ? nombre + ' se unió. Falta que elija qué va a tocar en ' + R + '.'
+      : estado === 'eligio' ? nombre + ' quedó en la banda de ' + R + ' con ' + I + '.' : nombre + ' se unió y quedó en la banda de ' + R + ' con ' + I });
   return M;
 }
 function avisar_(ig, M) {

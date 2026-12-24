@@ -130,7 +130,7 @@ function enviarPush_(ig, msgs) {
   msgs.forEach(m => (P[m.email] || []).forEach(x => {
     de.push([m.email, x.t]);
     reqs.push({ url: 'https://fcm.googleapis.com/v1/projects/' + FCM_PROYECTO_ + '/messages:send', method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-      payload: JSON.stringify({ message: { token: x.t, data: { rid: m.rid || '', tipo: m.tipo || '', title: m.title, body: m.body },
+      payload: JSON.stringify({ message: { token: x.t, data: { rid: m.rid || '', tipo: m.tipo || '', tag: m.tag || '', title: m.title, body: m.body },
         webpush: { headers: { Urgency: 'high', TTL: '86400' } } } }) });
   }));
   if (!reqs.length) return 0;

@@ -20,14 +20,16 @@ pedido('uno@x', 'entrar', { inv: tok });
 const g1 = pedido('uno@x', 'guardarPerfil', { nombre: 'Uno', instrumentos: ['Bajo'] });
 eq('uno: entra directo', [g1.union, g1.elegir], [{ reunion: { id: 'r1', nombre: 'Domingo' } }, undefined]);
 eq('uno: en la banda con Bajo', banda(), [['Uno', ['Bajo']]]);
-eq('uno: aviso con el instrumento', envios().filter(m => m.email === 'ana@x').map(m => [m.body, m.rid, m.tipo]), [['Uno se unió y quedó en la banda de Domingo con Bajo', 'r1', 'union']]);
+eq('uno: una sola, con el instrumento', envios().filter(m => m.email === 'ana@x').map(m => [m.body, m.rid, m.tipo]), [['Uno se unió y quedó en la banda de Domingo con Bajo', 'r1', 'union']]);
 
 // 2. Varios: pregunta; sin contestar no entra y vuelve a preguntar.
 limpiarEnvios(); pedido('dos@x', 'entrar', { inv: tok });
 const g2 = pedido('dos@x', 'guardarPerfil', { nombre: 'Dos', instrumentos: ['Voz', 'Guitarra acústica', 'Piano'] });
 eq('dos: pregunta', [g2.union.elegir.reunion.nombre, g2.union.elegir.opciones, g2.elegir && g2.elegir.opciones], ['Domingo', ['Voz', 'Piano', 'Guitarra acústica'], ['Voz', 'Piano', 'Guitarra acústica']]);
 eq('dos: todavía no entra', banda().length, 1);
-eq('dos: a quien invitó nada todavía; Dueño y Admin "se unió"', [envios().filter(m => m.email === 'ana@x').length, envios().filter(m => m.email === 'duenio@x').map(m => m.body)], [0, ['Dos se unió']]);
+const tagDos = 'inv-' + run(`cuentaId_(IG, 'dos@x')`) + '-r1';
+eq('dos: a quien invitó, en el momento, que falta elegir (abre la banda)', envios().filter(m => m.email === 'ana@x').map(m => [m.body, m.rid, m.tag]), [['Dos se unió. Falta que elija qué va a tocar en Domingo.', 'r1', tagDos]]);
+eq('dos: Dueño y Admin "se unió"', envios().filter(m => m.email === 'duenio@x').map(m => m.body), ['Dos se unió']);
 eq('dos: cerrar sin elegir → vuelve a preguntar (otro pedido)', pedido('dos@x', 'perfil').elegir.reunion.id, 'r1');
 eq('dos: también al abrir la app (cuenta)', pedido('dos@x', 'cuenta').perfil.elegir.reunion.id, 'r1');
 eq('dos: elegir ninguno no deja', pedido('dos@x', 'elegirBanda', { instrumentos: [] }).code, 'formato');
@@ -37,7 +39,7 @@ eq('dos: elige Voz y Piano', pedido('dos@x', 'elegirBanda', { instrumentos: ['Pi
 eq('dos: en la banda con lo elegido', banda()[1], ['Dos', ['Voz', 'Piano']]);
 eq('dos: el perfil no cambia', pedido('dos@x', 'perfil').instrumentos, ['Voz', 'Piano', 'Guitarra acústica']);
 eq('dos: ya no pregunta', pedido('dos@x', 'perfil').elegir, undefined);
-eq('dos: aviso a quien invitó, solo a él, con los instrumentos', envios().map(m => [m.email, m.body, m.rid]), [['ana@x', 'Dos se unió y quedó en la banda de Domingo con Voz y Piano', 'r1']]);
+eq('dos: al elegir, solo a quien invitó, mismo tag (reemplaza)', envios().map(m => [m.email, m.body, m.rid, m.tag]), [['ana@x', 'Dos quedó en la banda de Domingo con Voz y Piano.', 'r1', tagDos]]);
 eq('dos: contestar otra vez no sirve', pedido('dos@x', 'elegirBanda', { instrumentos: ['Voz'] }).code, 'invitacion');
 
 // 3. Dos personas con el mismo link, cada una con lo suyo (ya: Uno con Bajo, Dos con Voz y Piano).
@@ -65,4 +67,16 @@ pedido('cinco@x', 'entrar', { inv: tok }); pedido('cinco@x', 'guardarPerfil', { 
 run(`(() => { const L = invitaciones_(IG); L[0].vence = new Date(Date.now() - 1000).toISOString(); guardarInvitaciones_(IG, L); })()`);
 eq('vencida: no pregunta', pedido('cinco@x', 'perfil').elegir, undefined);
 eq('nadie más entró', banda().length, 3);
+
+// 6. El director lo suma a mano antes de que elija: deja de preguntar y no llega la segunda.
+const tok6 = pedido('ana@x', 'crearInvitacion', { reunion: 'r1' }).token;   // la primera ya venció
+pedido('seis@x', 'entrar', { inv: tok6 }); pedido('seis@x', 'guardarPerfil', { nombre: 'Seis', instrumentos: ['Voz', 'Bajo'] });
+eq('seis: pregunta', pedido('seis@x', 'perfil').elegir.reunion.id, 'r1');
+const B6 = run(`REUS[0].banda.map(b => ({ n: b.n, c: b.c, i: b.i }))`).concat([{ n: 'Seis', c: run(`cuentaId_(IG, 'seis@x')`), i: ['Bajo'] }]);
+eq('seis: el director lo suma', !pedido('', 'editarReunion', { id: 'r1', clave: '1234', cambios: { banda: B6 } }).code, true);
+limpiarEnvios();
+eq('seis: ya no pregunta (perfil)', pedido('seis@x', 'perfil').elegir, undefined);
+eq('seis: ya no pregunta (cuenta)', pedido('seis@x', 'cuenta').perfil.elegir, undefined);
+eq('seis: contestar igual no lo suma otra vez', [pedido('seis@x', 'elegirBanda', { instrumentos: ['Voz'] }).code, banda().filter(b => b[0] === 'Seis')], ['invitacion', [['Seis', ['Bajo']]]]);
+eq('seis: no llega la segunda', envios().length, 0);
 fin('invitar-instrumento');

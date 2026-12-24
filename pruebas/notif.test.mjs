@@ -93,7 +93,7 @@ try {
     self.registration.showNotification = async (title, o = {}) => { self.__N = self.__N.filter(n => !o.tag || n.tag !== o.tag); self.__N.push({ title, body: o.body || '', tag: o.tag || '', data: o.data }); };
     self.registration.getNotifications = async (f = {}) => self.__N.filter(n => !f.tag || n.tag === f.tag).map(n => Object.assign({}, n, { close: () => { self.__N = self.__N.filter(x => x.tag !== n.tag); } }));
     self.addEventListener('message', e => { const q = e.data && e.data.fakeN; if (!q) return; if (q.cerrar) self.__N = self.__N.filter(n => n.tag !== q.tag);
-      e.ports[0].postMessage(self.__N.filter(n => !q.tag || n.tag === q.tag).map(n => ({ title: n.title, body: n.body, tag: n.tag }))); }); true` }, SW);
+      e.ports[0].postMessage(self.__N.filter(n => !q.tag || n.tag === q.tag).map(n => ({ title: n.title, body: n.body, tag: n.tag, data: n.data }))); }); true` }, SW);
   const FALSO = `(() => { const pedir = q => navigator.serviceWorker.ready.then(r => new Promise(ok => { const c = new MessageChannel(); c.port1.onmessage = e => ok(e.data); r.active.postMessage({ fakeN: q }, [c.port2]); }));
     ServiceWorkerRegistration.prototype.getNotifications = function (f) { return pedir({ tag: f && f.tag }).then(L => L.map(n => Object.assign(n, { close: () => pedir({ tag: n.tag, cerrar: true }) }))); }; return true; })()`;
   await ev(FALSO);
@@ -120,7 +120,19 @@ try {
   await push({ data: { tipo: 'rev', body: 'Ana cargó Otra' } }); await pausa(300);
   const N3 = await ev(`navigator.serviceWorker.ready.then(r => r.getNotifications({ tag: 'rev' })).then(L => L.map(n => n.title + '|' + n.body))`);
   if (JSON.stringify(N3) !== JSON.stringify(['Para revisar: 1 cambio|Ana cargó Otra'])) fallas.push('después de limpiar: ' + JSON.stringify(N3));
+  // v283: invitación con varios instrumentos: "se unió. Falta que elija…" y al elegir la reemplaza (mismo tag): queda una sola.
+  // Con un instrumento, una sola. Las dos abren la banda (data.banda).
+  const T = 'inv-c9-r1', inv = () => ev(`navigator.serviceWorker.ready.then(r => r.getNotifications()).then(L => L.filter(n => n.tag.startsWith('inv-')).map(n => ({ tag: n.tag, body: n.body, banda: n.data && n.data.banda })))`);
+  await push({ data: { tipo: 'union', rid: 'r1', tag: T, title: 'Tu invitación', body: 'Mia se unió. Falta que elija qué va a tocar en Domingo.' } }); await pausa(300);
+  let I = await inv();
+  if (JSON.stringify(I) !== JSON.stringify([{ tag: T, body: 'Mia se unió. Falta que elija qué va a tocar en Domingo.', banda: true }])) fallas.push('invitación, primera: ' + JSON.stringify(I));
+  await push({ data: { tipo: 'union', rid: 'r1', tag: T, title: 'Tu invitación', body: 'Mia quedó en la banda de Domingo con Voz y Piano.' } }); await pausa(300);
+  I = await inv();
+  if (JSON.stringify(I) !== JSON.stringify([{ tag: T, body: 'Mia quedó en la banda de Domingo con Voz y Piano.', banda: true }])) fallas.push('invitación, al elegir no reemplazó: ' + JSON.stringify(I));
+  await push({ data: { tipo: 'union', rid: 'r1', tag: 'inv-c8-r1', title: 'Tu invitación', body: 'Uno se unió y quedó en la banda de Domingo con Bajo' } }); await pausa(300);
+  I = await inv();
+  if (I.length !== 2 || I.filter(n => n.tag === 'inv-c8-r1').length !== 1) fallas.push('invitación con un instrumento: ' + JSON.stringify(I));
 } finally { ch.kill(); srv.close(); await pausa(300); await rm(perfil, { recursive: true, force: true }).catch(() => {}); }
 if (fallas.length) { console.log('notif: FALLA', fallas); process.exit(1); }
-console.log('notif: ok (interruptor 375/412 claro/oscuro; 8 avisos de Revisiones = 1 notificación con 8 líneas, la de reunión aparte; se limpia al abrir Revisiones)');
+console.log('notif: ok (interruptor 375/412 claro/oscuro; 8 avisos de Revisiones = 1 notificación con 8 líneas, la de reunión aparte; se limpia al abrir Revisiones; invitación: la de elegir reemplaza a la pendiente)');
 process.exit(0);
