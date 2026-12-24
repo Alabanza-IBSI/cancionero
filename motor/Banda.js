@@ -14,9 +14,15 @@ function cuentaId_(ig, email) {
 
 /** Cuentas para elegir en la banda: [{ c, nombre, instrumentos, fuera? }] (sin emails). Las que entraron, más Dueño y Admins.
  *  v269: fuera = no disponible (lo apagó en Mi perfil) u oculta (Dueño): no se puede elegir; la app avisa si ya estaba. */
-function opcionesBanda_(ig) {
-  return cuentasBanda_(ig).map(x => Object.assign({ c: x.c, nombre: x.nombre, instrumentos: x.instrumentos }, x.fuera ? { fuera: 1 } : {}))
-    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+function opcionesBanda_(ig, conEmail) {
+  return cuentasElegibles_(ig, conEmail).map(x => Object.assign({ c: x.c, nombre: x.nombre, instrumentos: x.instrumentos }, x.fuera ? { fuera: 1 } : {}, x.email ? { email: x.email } : {}));
+}
+/** v292: las que se pueden ofrecer (banda y Directores → Vincular), por nombre: solo con el perfil completo (al menos un
+ *  instrumento). conEmail (Dueño y Admins): si dos se llaman igual, cada una va con su email para distinguirlas. */
+function cuentasElegibles_(ig, conEmail) {
+  const L = cuentasBanda_(ig).filter(x => x.instrumentos.length), k = x => sinAcentos_(x.nombre), n = {};
+  L.forEach(x => { n[k(x)] = (n[k(x)] || 0) + 1; });
+  return L.map(x => conEmail && n[k(x)] > 1 ? Object.assign({ email: x.e }, x) : x).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
 }
 function cuentasBanda_(ig) {
   const vistos = {}, out = [];

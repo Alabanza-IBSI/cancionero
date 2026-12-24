@@ -36,7 +36,7 @@ const pedido = s => { run(`GEN_LEIDA_ = {}; FRESCO_ = false;`); return run(s); }
 
 // 1) Banda: se guarda en un pedido y se lee en otro
 eq('reunión vieja sin columna banda: abre sin banda', pedido(`'banda' in reunionesTodas_(ig)[0]`), false);
-const cB = pedido(`opcionesBanda_(ig).find(o => o.nombre === 'Beto').c`); ctx.cB = cB;
+const cB = pedido(`cuentasBanda_(ig).find(o => o.nombre === 'Beto').c`); ctx.cB = cB;
 pedido(`(() => { const r = reunionesTodas_(ig)[0]; r.banda = limpiarBanda_(ig, [{ c: cB, i: ['Bajo'] }, { n: 'Juan', i: ['Voz'] }], []); guardarReunion_(ig, r); })()`);
 eq('se agregó el encabezado de la columna', SH.A[0][10], 'banda (JSON)');
 const leida = pedido(`reunionesTodas_(ig)[0].banda`);

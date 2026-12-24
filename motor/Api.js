@@ -12,7 +12,7 @@
 //   a=crearReunion   { nombre, fecha, director, clave }
 //   a=verificarClave { id, clave }
 //   a=editarReunion  { id, clave | idToken, cambios: { nombre?, fecha?, director?, canciones?, banda?, playlist?: { yt?, sp? } | null } }  (idToken: admin, sin clave; banda: [{ n, c, i }], Banda.js)
-//   a=bandaOpciones  { id, clave | idToken } → [{ c, nombre, instrumentos }]  (cuentas para la banda, sin emails)
+//   a=bandaOpciones  { id, clave | idToken, yo? } → [{ c, nombre, instrumentos, email? }]  (cuentas con el perfil completo; email: solo a Dueño/Admin y si dos se llaman igual, v292)
 //   a=push  { idToken, token, quitar? }  (fase 5: token de avisos de este celular, Push.js). editarReunion acepta yo: sesión de quien edita con clave.
 //   a=adminReunion   { id, idToken, clave?, director? } → { reunion, historial }  (admin: nueva clave / otro director; sin cambios, solo lee el historial)
 //   a=borrarReunion  { id, clave }                       (borrado lógico)
@@ -118,7 +118,9 @@ function doPost(e) {
       });
       case 'verificarClave': { const r = buscar(); autorizar_(ig, r, b); return true; }
       // Banda (fase 4): cuentas para elegir, sin emails. Con la clave de la reunión o sesión de Dueño/Admin.
-      case 'bandaOpciones': { const r = buscar(); autorizar_(ig, r, b); return opcionesBanda_(ig); }
+      case 'bandaOpciones': { const r = buscar(); let quien = autorizar_(ig, r, b);
+        if (!quien && b.yo) try { quien = cuentaSinPerfil_(b.yo).email; } catch (e) {}   // v292: el Dueño o un Admin que entró con la clave
+        return opcionesBanda_(ig, ['duenio', 'admin'].includes(rolDe_(ig, quien))); }
       case 'editarReunion': return conLock_(() => {
         const r = buscar(), c = b.cambios || {}, antes = JSON.parse(JSON.stringify(r));
         const pl = c.playlist !== undefined ? limpiarPlaylist_(c.playlist) : undefined;   // v189: valida antes de autorizar los cambios
@@ -220,6 +222,7 @@ function doPost(e) {
         const que = Array.isArray(b.que) ? b.que : [], adm = rol === 'duenio' || rol === 'admin';
         const r = { email: t.email, rol, perfil: conLock_(() => perfilVista_(ig, t.email, g.nombre)) };
         if (esLlave_(b.idToken)) r.sid = hashLlave_(b.idToken).slice(0, 12);
+        if (adm) r.celulares = (leerJson_(datos_(ig), 'push.json', {})[t.email] || []).length;   // v292: 0 → la app avisa que no le llegan
         if (adm && que.includes('revisiones')) r.revisiones = { cargas: conNombres_(ig, revisiones_(ig)), pedidos: conNombres_(ig, pedidos_(ig).filter(p => !p.resuelto), 'quien'), sugerencias: conNombres_(ig, sugerenciasPendientes_(ig)) };
         if (adm && que.includes('avisos')) r.avisos = conNombres_(ig, avisosPara_(ig, t.email), 'quien');
         if (que.includes('sesiones')) r.sesiones = rol === 'duenio' ? sesionesLista_(ig) : sesionesLista_(ig).filter(x => x.email === t.email);
@@ -260,7 +263,7 @@ function doPost(e) {
       case 'cuentas': verificarDuenio_(ig, b.idToken); return conNombres_(ig, cuentas_(ig));
       // Perfil (fase 3): nombre para mostrar e instrumentos. Cualquier cuenta, solo el suyo.
       // Fase 5: el token de avisos de este celular (Push.js). quitar: lo saca.
-      case 'push': { const t = verificarCuenta_(b.idToken); return conLock_(() => guardarTokenPush_(ig, t.email, b.token, !!b.quitar)); }
+      case 'push': { const t = verificarCuenta_(b.idToken); return conLock_(() => { const x = guardarTokenPush_(ig, t.email, b.token, !!b.quitar); if (x.activo) entregarPendientes_(ig, t.email); return x; }); }
       // v290: "Enviar prueba": manda un aviso solo a este celular y devuelve lo que respondió FCM.
       case 'pushPrueba': { const t = verificarCuenta_(b.idToken); return conLock_(() => pushPrueba_(ig, t.email, b.token)); }
       case 'perfil': { const t = verificarCuenta_(b.idToken), g = cuentaSinPerfil_(b.idToken); return conLock_(() => perfilVista_(ig, t.email, g.nombre)); }
@@ -282,7 +285,7 @@ function doPost(e) {
       case 'pedirSoy': { const t = verificarCuenta_(b.idToken), g = cuentaSinPerfil_(b.idToken);
         return conLock_(() => { pedirSoy_(ig, t.email, perfilDe_(ig, t.email, g.nombre).nombre, String(b.n || '')); return perfilVista_(ig, t.email, g.nombre); }); }
       case 'resolverPedidoSoy': { const e = verificarAdmin_(ig, b.idToken); return conLock_(() => resolverPedidoSoy_(ig, String(b.pid || ''), e, !!b.acepta)); }
-      case 'cuentasVincular': verificarAdmin_(ig, b.idToken); return cuentasBanda_(ig).map(x => ({ c: x.c, nombre: x.nombre })).sort((a, b2) => a.nombre.localeCompare(b2.nombre, 'es'));
+      case 'cuentasVincular': verificarAdmin_(ig, b.idToken); return cuentasElegibles_(ig, true).map(x => Object.assign({ c: x.c, nombre: x.nombre }, x.email ? { email: x.email } : {}));
       case 'vincularDirector': { verificarAdmin_(ig, b.idToken); const x = cuentasBanda_(ig).find(y => y.c === String(b.c || ''));
         if (!x) throw apiError_('Esa cuenta no existe.', 'no-existe');
         return conLock_(() => { vincular_(ig, x.e, String(b.n || '')); return directores_(ig); }); }

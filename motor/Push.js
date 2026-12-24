@@ -101,7 +101,7 @@ function avisosPendientes() {
     });
     if (!v) return;
     falta += Object.keys(v.cola).length;
-    if (v.msgs.length) enviarPush_(ig, v.msgs);
+    if (v.msgs.length) conLock_(() => enviarPush_(ig, v.msgs));   // v292: con el candado, escribe pushpend.json
   } catch (e) { console.log('avisosPendientes ' + id + ': ' + e.message); } });
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'avisosPendientes').forEach(t => ScriptApp.deleteTrigger(t));
   if (falta) programarAvisos_(1);
@@ -145,8 +145,47 @@ function motivoFcm_(c, txt) {
  * solo: manda únicamente a ese token (la prueba de un celular). Devuelve lo anotado en el registro.
  */
 function enviarPush_(ig, msgs, solo) {
+  const L = mandarFcm_(ig, msgs, solo), llego = {};
+  // v292: lo que no llegó a ningún celular de la persona (sin token, rechazado o vencido) queda guardado.
+  L.forEach(x => { if (x.res === 'ok') llego[x.m] = 1; });
+  if (!solo) guardarPendientes_(ig, msgs.filter((m, n) => !llego[n]));
+  L.forEach(x => { delete x.m; });
+  anotarPush_(datos_(ig), L);
+  return L;
+}
+const PEND_DIAS_ = 7, PEND_MAX_ = 50;
+/** Avisos sin entregar (Datos/pushpend.json: { email: [aviso con f: cuándo fue] }), hasta 7 días. */
+function guardarPendientes_(ig, msgs) {
+  if (!msgs.length) return;
+  const d = datos_(ig), Q = leerJson_(d, 'pushpend.json', {}), ahora = Date.now();
+  // Los que el celular mostraría en el mismo lugar no se repiten: queda el último (las revisiones van todas, sw.js las junta).
+  const lugar = m => m.tipo === 'rev' ? '' : m.tag || (m.tipo === 'union' ? 'u-' + m.body : 'r-' + (m.rid || ''));
+  msgs.forEach(m => {
+    const L = Q[m.email] || [], k = lugar(m), ya = k && L.find(x => lugar(x) === k);
+    const x = Object.assign({}, m, { f: m.f || new Date(ahora).toISOString() });
+    if (ya && ya.body === 'Te agregaron a la banda.') return;   // dice más que "Cambiaron la banda."
+    Q[m.email] = L.filter(y => y !== ya).concat(x).slice(-PEND_MAX_);
+  });
+  Object.keys(Q).forEach(e => { Q[e] = Q[e].filter(x => pendVive_(x, ahora)); if (!Q[e].length) delete Q[e]; });
+  escribirJson_(d, 'pushpend.json', Q);
+}
+const pendVive_ = (x, ahora) => ahora - Date.parse(x.f) < PEND_DIAS_ * 864e5;
+/** Al registrarse un celular: sale lo guardado de esa cuenta, una sola vez (se saca antes de mandar; si vuelve a fallar, queda
+ *  con su fecha original). De una reunión que pasó, se borró o donde la persona ya no está, no sale. */
+function entregarPendientes_(ig, email) {
+  try {
+    const d = datos_(ig), Q = leerJson_(d, 'pushpend.json', {}), L = Q[email]; if (!L) return;
+    delete Q[email]; escribirJson_(d, 'pushpend.json', Q);
+    const ahora = Date.now(), R = {}; if (L.some(m => !m.tipo && m.rid)) reunionesTodas_(ig).forEach(r => { R[r.id] = r; });
+    const sirve = m => { if (!pendVive_(m, ahora)) return false; if (m.tipo || !m.rid) return true;
+      const r = R[m.rid]; return !!r && !r.borrada && r.fecha >= hoyInv_() && cuentasEnReunion_(r).includes(email); };
+    const M = L.filter(sirve); if (M.length) enviarPush_(ig, M);
+  } catch (e) { console.log('avisos guardados: ' + e.message); }
+}
+/** El envío a FCM. Cada anotación lleva m: a qué aviso (posición) corresponde. */
+function mandarFcm_(ig, msgs, solo) {
   const d = datos_(ig), P = leerJson_(d, 'push.json', {}), reqs = [], de = [], ahora = new Date().toISOString(), L = [];
-  const base = m => ({ f: ahora, a: m.email, tipo: m.tipo || 'reunion', txt: String(m.body || '').slice(0, 80) });
+  const base = m => Object.assign({ m: msgs.indexOf(m), f: ahora, a: m.email, tipo: m.tipo || 'reunion', txt: String(m.body || '').slice(0, 80) }, m.f ? { del: m.f } : {});   // del: estaba guardado desde
   msgs.forEach(m => {
     const T = (P[m.email] || []).filter(x => !solo || x.t === solo);
     if (!T.length) { L.push(Object.assign(base(m), { res: 'sin-token' })); return; }
@@ -161,8 +200,8 @@ function enviarPush_(ig, msgs, solo) {
   if (reqs.length) try { tok = tokenFcm_(); } catch (e) { de.forEach(([m, t]) => L.push(Object.assign(base(m), { tk: t.slice(-6), res: 'error', motivo: e.message }))); reqs.length = 0; }
   if (reqs.length) {
     reqs.forEach(q => { q.headers = { Authorization: 'Bearer ' + tok }; });
-    const R = UrlFetchApp.fetchAll(reqs);
-    let muertos = 0;
+    let R = [], muertos = 0;
+    try { R = UrlFetchApp.fetchAll(reqs); } catch (e) { de.forEach(([m, t]) => L.push(Object.assign(base(m), { tk: t.slice(-6), res: 'error', motivo: e.message }))); }
     R.forEach((x, n) => {
       const c = x.getResponseCode(), txt = x.getContentText(), [m, t] = de[n], mot = motivoFcm_(c, txt);
       const muerto = c === 404 || (c === 400 && /UNREGISTERED|registration token/i.test(txt));
@@ -172,7 +211,6 @@ function enviarPush_(ig, msgs, solo) {
     });
     if (muertos) escribirJson_(d, 'push.json', P);
   }
-  anotarPush_(d, L);
   return L;
 }
 

@@ -144,7 +144,7 @@ export class ApiDataSource {
   /** PDF en A4 para imprimir desde el celular (v233): { nombre, pdf (base64) }. */
   pdfImprimir(b) { return this._post('pdfImprimir', b); }
   /** Banda (fase 4): cuentas para elegir, sin emails → [{ c, nombre, instrumentos }]. Con la clave o sesión de admin. */
-  bandaOpciones(id, clave) { return this._post('bandaOpciones', { id, ...auth(clave) });
+  bandaOpciones(id, clave) { return this._post('bandaOpciones', { id, ...auth(clave), yo: this.yo?.() || undefined });
   }
   async deleteReunion(id, clave) { await this._post('borrarReunion', { id, ...auth(clave) }); }
   /** Admin: nueva clave y/o otro director; sin cambios devuelve solo el historial. → { reunion, historial } */

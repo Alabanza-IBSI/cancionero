@@ -75,7 +75,7 @@ const otros = (a, b) => {
   if (a === 'cuentasVincular') return [{ c: 'cf', nombre: 'Florencia' }, { c: 'cl', nombre: 'Camilo López' }];
   if (a === 'vincularDirector') { DIRS = DIRS.map(x => x.n === b.n ? { ...x, n: 'Florencia', cuenta: 'Florencia' } : x); return DIRS; }
   if (a === 'desvincularDirector') { DIRS = DIRS.map(x => x.n === b.n ? { n: x.n, reuniones: x.reuniones, registro: x.registro } : x); return DIRS; }
-  if (a === 'bandaOpciones') return [{ c: 'cm', nombre: 'Magdalena', instrumentos: ['Voz'], fuera: 1 }, { c: 'cf', nombre: 'Florencia', instrumentos: [] }, { c: 'co', nombre: 'Mario Oculto', instrumentos: [], fuera: 1 }];
+  if (a === 'bandaOpciones') return [{ c: 'cm', nombre: 'Magdalena', instrumentos: ['Voz'], fuera: 1 }, { c: 'cf', nombre: 'Florencia', instrumentos: ['Voz'] }, { c: 'ci', nombre: 'Sin Completar', instrumentos: [] }, { c: 'co', nombre: 'Mario Oculto', instrumentos: [], fuera: 1 }];
   if (/^(sesiones|avisos|pedidos|misPedidosLink|misNotas|misBorradores)$/.test(a)) return [];
   if (a === 'miRol') return { email: EMAIL, rol: ROL };
   return {};

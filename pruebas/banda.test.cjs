@@ -12,6 +12,7 @@ vm.runInContext(`
   function datos_(ig) { return ig.rootId; }
   function leerJson_(d, n, def) { return F[d + '/' + n] ? JSON.parse(F[d + '/' + n]) : def; }
   function escribirJson_(d, n, v) { F[d + '/' + n] = JSON.stringify(v); }
+  const sinAcentos_ = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   function duenioDe_(ig) { return ig.duenio; }
   var FILAS = { A: [{ email: 'ana@x', nombre: 'Ana G' }, { email: 'beto@x', nombre: 'Beto' }], B: [{ email: 'ana@x', nombre: 'Ana G' }] };
   function filasCuentas_(ig) { return FILAS[ig.rootId] || []; }
@@ -26,8 +27,15 @@ const t = (n, fn, err) => { try { fn(); if (err) { bad++; console.log('FALLA (no
 const eq = (n, a, b) => { if (JSON.stringify(a) === JSON.stringify(b)) ok++; else { bad++; console.log('FALLA', n, JSON.stringify(a), '≠', JSON.stringify(b)); } };
 
 run(`guardarPerfil_(A, 'ana@x', 'Ana G', { nombre: 'Anita', instrumentos: ['Voz', 'Piano'] })`);
-const O = run(`opcionesBanda_(A)`);
-eq('opciones: cuentas, dueño y admins, por nombre', O.map(x => x.nombre), ['admin', 'Anita', 'Beto', 'duenio']);
+eq('v292: sin completar el perfil no se ofrece (tampoco dueño ni admin)', run(`opcionesBanda_(A)`).map(x => x.nombre), ['Anita']);
+run(`guardarPerfil_(A, 'beto@x', 'Beto', { nombre: '', instrumentos: ['Bajo'] }); guardarPerfil_(A, 'admin@x', 'admin', { nombre: '', instrumentos: ['Voz'] }); guardarPerfil_(B, 'ana@x', 'Ana G', { nombre: '', instrumentos: ['Voz'] })`);
+const O = run(`opcionesBanda_(A, true)`);
+eq('opciones: cuentas, dueño y admins, por nombre', O.map(x => x.nombre), ['admin', 'Anita', 'Beto']);
+// v292: dos que se llaman igual (sin mirar tildes ni mayúsculas): el email, solo a Dueño y Admins
+run(`FILAS.D = [{ email: 'mari@x', nombre: 'Mariela Perez' }, { email: 'mary@x', nombre: 'mariela pérez' }, { email: 'ana@x', nombre: 'Ana' }, { email: 'inc@x', nombre: 'Ana' }]`);
+ctx.D = { rootId: 'D', duenio: 'mari@x' }; run(`['mari@x', 'mary@x', 'ana@x'].forEach((e, i) => guardarPerfil_(D, e, FILAS.D[i].nombre, { nombre: '', instrumentos: ['Voz'] }))`);
+eq('mismo nombre: con email para Dueño/Admin', run(`opcionesBanda_(D, true)`).map(x => x.email || ''), ['', 'mari@x', 'mary@x']);
+eq('mismo nombre: sin email para los demás', JSON.stringify(run(`opcionesBanda_(D)`)).includes('@'), false);
 eq('opciones sin emails', JSON.stringify(O).includes('@'), false);
 eq('opciones con el perfil', O.find(x => x.nombre === 'Anita').instrumentos, ['Voz', 'Piano']);
 const cAna = O.find(x => x.nombre === 'Anita').c, cBeto = O.find(x => x.nombre === 'Beto').c;

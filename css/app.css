@@ -1423,3 +1423,8 @@ button.ajrow:disabled { opacity: .6; }
 
 /* v289: la clave de 4 números se ve con puntos sin ser un campo de contraseña (así Chrome no ofrece llaves ni guardarla). */
 input.pin { -webkit-text-security: disc; text-security: disc; }
+/* v292: Dueño/Admin sin ningún celular con notificaciones: un renglón en Inicio, con su botón. */
+.npush { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin: 0 0 var(--s-4); font-size: 14px; }
+.npush span { min-width: 0; }
+.npush .primary { flex: none; margin: 0; padding: 0 var(--pad-btn-c); }
+.row-main .mail { overflow-wrap: anywhere; }

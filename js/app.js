@@ -1095,8 +1095,9 @@ function inicio() {
       <span class="next-go">Abrir la reunión ${ICON.chev}</span></button>` : '';
   // v157: sin los accesos (están en la barra de abajo). Abajo de la reunión, lo nuevo o actualizado (ver novedades).
   const nov = novedades().slice(0, 8);
-  app.innerHTML = !hero && !nov.length ? '<p class="vacio-ini">No hay nada que ver aquí.</p>' : `${hero}
-  ${nov.length ? `<h3 class="novh">Novedades</h3><ul class="nov">${nov.map(s => `<li><a href="#/cancion/${esc(s.id)}"><span><b>${esc(s.titulo)}</b><small>${s.nov.tipo === 'nueva' ? 'Canción nueva' : 'Canción actualizada'}</small></span><time>${esc(cuandoNov(s.nov.f))}</time></a></li>`).join('')}</ul>` : ''}`;
+  app.innerHTML = '<div id="npush"></div>' + (!hero && !nov.length ? '<p class="vacio-ini">No hay nada que ver aquí.</p>' : `${hero}
+  ${nov.length ? `<h3 class="novh">Novedades</h3><ul class="nov">${nov.map(s => `<li><a href="#/cancion/${esc(s.id)}"><span><b>${esc(s.titulo)}</b><small>${s.nov.tipo === 'nueva' ? 'Canción nueva' : 'Canción actualizada'}</small></span><time>${esc(cuandoNov(s.nov.f))}</time></a></li>`).join('')}</ul>` : ''}`);
+  avisoPush();
   $('#next') && ($('#next').onclick = () => { desdeInicio(next.id); go('#/reunion/' + next.id); });
 }
 
@@ -2465,9 +2466,9 @@ function bandaEd(r) {
   const buscar = () => {
     const q = $('#bpq'), ul = $('#bps'); if (!q || !ul || !pk) return;
     const t = q.value.replace(/\s+/g, ' ').trim(), nt = norm(t), ya = new Set(r.banda.map(p => p.c).filter(Boolean));
-    const L = (BANDA_OPC.L || []).filter(o => (ya.has(o.c) ? pk.k != null : !o.fuera) && (!nt || norm(o.nombre).includes(nt)));
+    const L = (BANDA_OPC.L || []).filter(o => o.instrumentos.length && (ya.has(o.c) ? pk.k != null : !o.fuera) && (!nt || norm(o.nombre).includes(nt)));
     const nuevo = pk.k == null && t && !L.some(o => norm(o.nombre) === nt);
-    ul.innerHTML = L.map(o => `<li><button type="button" class="row" data-pc="${esc(o.c)}"><span class="row-main"><b>${esc(o.nombre)}</b><small>${ya.has(o.c) ? 'Ya está en la banda: se unen' : esc(o.instrumentos.join(', ') || 'Perfil sin completar')}</small></span></button></li>`).join('')
+    ul.innerHTML = L.map(o => `<li><button type="button" class="row" data-pc="${esc(o.c)}"><span class="row-main"><b>${esc(o.nombre)}</b><small>${ya.has(o.c) ? 'Ya está en la banda: se unen' : esc(o.instrumentos.join(', '))}</small>${o.email ? `<small class="mail">${esc(o.email)}</small>` : ''}</span></button></li>`).join('')
       + (nuevo ? `<li><button type="button" class="row" data-pn><span class="row-main"><b>Agregar «${esc(t)}»</b><small>Sin cuenta: solo el nombre</small></span></button></li>` : '')
       + (!L.length && !nuevo ? `<li class="empty">${BANDA_OPC.L ? (t ? 'No hay cuentas con ese nombre.' : 'No hay cuentas para sumar.') : 'Cargando cuentas…'}</li>` : '');
     ul.querySelectorAll('[data-pc]').forEach(b => b.onclick = () => {
@@ -3158,7 +3159,7 @@ function datosCuenta(fuerza) {
     if (!ADMIN) return x;
     x.rolCambio = ADMIN.rol !== x.rol;
     ADMIN.rol = x.rol; ADMIN.email = x.email || ADMIN.email; if (x.sid) ADMIN.sid = x.sid; if (x.perfil) { ADMIN.nombre = x.perfil.nombre; ADMIN.perfilOk = x.perfil.ok !== false; } guardarAdmin();
-    CTA = { email: ADMIN.email, perfil: x.perfil, avisos: x.avisos, sesiones: x.sesiones }; guardarCta();
+    CTA = { email: ADMIN.email, perfil: x.perfil, avisos: x.avisos, sesiones: x.sesiones, celulares: x.celulares }; guardarCta(); avisoPush();
     // v237: las revisiones de la cuenta quedan guardadas para que Revisiones pendientes abra al instante (misma clave que alInstante).
     if (x.revisiones) try { localStorage.setItem('cancionero.v:revisiones:' + ADMIN.email, JSON.stringify(x.revisiones)); } catch (e) {}
     if (x.borradores) ponerBorradores(x.borradores);
@@ -3237,7 +3238,7 @@ async function pushPrender() {
   if (!token) throw new Error('No se pudo activar en este celular.');
   const x = await ds.push(ADMIN.token, token);
   localStorage.setItem(pushK(), token);
-  PUSH_OK = !!(x && x.activo);
+  PUSH_OK = !!(x && x.activo); if (PUSH_OK) celulares(1);
   if (!PUSH_OK) throw new Error('El servidor no la guardó. Probá de nuevo.');
 }
 /** Al abrir: si este celular las tenía activadas, se vuelve a mandar el token (puede haber cambiado o perdido). */
@@ -3248,6 +3249,7 @@ async function pushRenovar() {
     if (!token) throw new Error('sin token');
     const x = await ds.push(ADMIN.token, token); localStorage.setItem(pushK(), token); PUSH_OK = !!(x && x.activo);
   } catch (e) { PUSH_OK = false; }
+  avisoPush();
   if (enAjustes()) { pushPintar(); const f = document.querySelector('a[href="#/ajustes/avisos"] small'); if (f) f.textContent = resumenAj('avisos'); }
 }
 setTimeout(pushRenovar, 1500);
@@ -3263,12 +3265,22 @@ async function pushProbar() {
 /** Apaga los avisos de este celular (también al cerrar sesión: a: la sesión que se cierra). */
 async function pushApagar(a = ADMIN, callado) {
   const token = pushTok(a); if (!token) return;
-  localStorage.removeItem(pushK(a)); PUSH_OK = null;
+  localStorage.removeItem(pushK(a)); PUSH_OK = null; celulares(-1);
   try { if (a && ds.push) await ds.push(a.token, token, true); } catch (e) { if (!callado) throw e; }
   try { const { m, msg } = await fbMessaging(); await m.deleteToken(msg); } catch (e) {}
 }
 const pushActivas = () => !!pushTok() && Notification.permission === 'granted' && PUSH_OK !== false;
 const pushTxt = () => pushActivas() ? 'Notificaciones activadas' : pushTok() && PUSH_OK === false ? 'No están llegando: volvé a activarlas' : 'Activar notificaciones';
+// v292: Dueño y Admins sin ningún celular registrado: un renglón en Inicio, con el botón para activarlas acá mismo.
+const celulares = d => { const c = ctaMia(); if (c.celulares != null) { c.celulares = Math.max(0, c.celulares + d); guardarCta(); } };
+function avisoPush() { const box = $('#npush'); if (!box) return;
+  const va = !DEMO && ADMIN && esAdmin() && ctaMia().celulares === 0 && !pushActivas();
+  if (!va) { box.innerHTML = ''; return; }
+  if (box.firstChild) return;
+  box.innerHTML = '<div class="npush" role="status"><span>No te llegan notificaciones.</span><button type="button" class="primary">Activar</button></div>';
+  box.querySelector('button').onclick = async e => { const b = e.target; if (!pushSoporta()) return go('#/ajustes/avisos');   // ahí dice cómo
+    b.disabled = true; try { await pushPrender(); avisoPush(); toast('Notificaciones activadas.'); } catch (x) { b.disabled = false; toastError(x.message || 'No se pudo.'); } };
+}
 /** Pone el interruptor como dice el motor, sin tocar el mensaje de abajo. */
 function pushPintar() { const sw = $('#ntsw'); if (!sw || sw.disabled) return;
   sw.checked = pushActivas(); $('#ntsw-d').textContent = pushTxt(); $('.ntpr').hidden = !sw.checked; }
@@ -4170,7 +4182,7 @@ function directoresUI() {
       let C = null; try { C = JSON.parse(localStorage.getItem(KC)); } catch (e) {} if (!Array.isArray(C)) C = null;
       const a = abrir(b.dataset.mas, `<form class="askf" id="dvf" aria-labelledby="dvt"><div><p class="dlgt" id="dvt">Vincular a ${esc(x.n)}</p><p class="dlga">Elegí la cuenta de Google de esta persona.</p></div><label class="acn">Cuenta<select id="dvc"></select></label><p class="err" id="dve" role="alert"></p><div class="cbtn"><button type="button" class="neutro" id="dvx">Cancelar</button><button type="submit" class="primary" id="dvy">Vincular</button></div></form>`);
       const sel = a.querySelector('#dvc'), si = a.querySelector('#dvy');
-      const opciones = () => { const v = sel.value; sel.innerHTML = C ? `<option value="">Elegí una cuenta</option>${C.map(c => `<option value="${esc(c.c)}">${esc(c.nombre)}</option>`).join('')}` : '<option value="">Cargando cuentas…</option>';
+      const opciones = () => { const v = sel.value; sel.innerHTML = C ? `<option value="">Elegí una cuenta</option>${C.map(c => `<option value="${esc(c.c)}">${esc(c.nombre)}${c.email ? ` (${esc(c.email)})` : ''}</option>`).join('')}` : '<option value="">Cargando cuentas…</option>';
         if (C && C.some(c => c.c === v)) sel.value = v; sel.disabled = si.disabled = !C; };
       opciones(); sel.focus(); a.querySelector('#dvx').onclick = () => cerrarAviso(a);
       ds.cuentasVincular(ADMIN.token).then(N => { try { localStorage.setItem(KC, JSON.stringify(N)); } catch (e) {} if (!sel.isConnected) return; C = N; opciones(); })

@@ -50,4 +50,52 @@ eq('error 500: no se borra el token', [r.res, r.motivo, r.borrado, run(`(leerJso
 run(`anotarPush_('A', Array.from({ length: 250 }, (_, i) => ({ f: '', a: 'x', res: 'ok', n: i })))`);
 eq('el registro guarda los últimos 200', log().length, 200);
 eq('sin sesión no se puede probar', pedido('', 'pushPrueba', { token: T1 }).code, 'cuenta');
+
+// ---- v292: lo que no llega queda guardado 7 días y sale UNA vez cuando el celular se registra ----
+const T3 = 'tokAdmin_cccccccccccccccccccccc', T4 = 'tokMagali2_dddddddddddddddddddd', pend = () => run(`leerJson_('A', 'pushpend.json', {})`);
+const mandar = L => run(`enviarPush_(IG, ${JSON.stringify(L)})`), nFcm = () => run('FCM.length');
+const DIA = 864e5, union = (email, n) => ({ email, tipo: 'union', title: 'Cuenta nueva', body: n + ' se unió' });
+run(`F = {}; RESP = {}; FCM = []; CUENTAS = []`);
+conPerfil('admin@x', 'Vera'); conPerfil('duenio@x', 'Lau');  run(`delete F['A/pushpend.json']`);   // los avisos de sus propias altas
+eq('cuenta: el admin sin celular lo sabe', pedido('admin@x', 'cuenta').celulares, 0);
+eq('cuenta: a un usuario no se le dice', (pedido('mag@x', 'entrar'), 'celulares' in pedido('mag@x', 'cuenta')), false);
+// El caso real: alguien se une y ni el Dueño ni el Admin tienen token.
+mandar([union('admin@x', 'Mariela'), union('duenio@x', 'Mariela')]);
+eq('sin token: guardado para los dos', Object.keys(pend()).sort(), ['admin@x', 'duenio@x']);
+eq('pushlog sin el campo interno', 'm' in log()[0], false);
+pedido('admin@x', 'push', { token: T3 });
+eq('al registrarse sale', [nFcm(), run('FCM[0]'), log()[0].txt, log()[0].res, !!log()[0].del], [1, T3, 'Mariela se unió', 'ok', true]);
+eq('...y al otro le sigue guardado', Object.keys(pend()), ['duenio@x']);
+pedido('admin@x', 'push', { token: T3 }); eq('una sola vez: al volver a abrir no sale de nuevo', nFcm(), 1);
+eq('cuenta: ya tiene celular', pedido('admin@x', 'cuenta').celulares, 1);
+// Vencido a los 7 días
+run(`F['A/pushpend.json'] = JSON.stringify({ 'duenio@x': [Object.assign(${JSON.stringify(union('duenio@x', 'Vieja'))}, { f: new Date(Date.now() - ${7 * DIA + 1000}).toISOString() }), Object.assign(${JSON.stringify(union('duenio@x', 'Nueva'))}, { f: new Date(Date.now() - ${6 * DIA}).toISOString() })] })`);
+pedido('duenio@x', 'push', { token: T1 });
+eq('de más de 7 días no sale; de 6 sí', [nFcm(), log()[0].txt], [2, 'Nueva se unió']);
+// Token vencido (404): se borra y el aviso queda; sale al registrar el nuevo
+run(`RESP[${JSON.stringify(T3)}] = [404, '{"error":{"status":"NOT_FOUND"}}']`);
+mandar([union('admin@x', 'Pedro')]);
+eq('token vencido: guardado', [pend()['admin@x'].length, run(`'admin@x' in leerJson_('A', 'push.json', {})`)], [1, false]);
+pedido('admin@x', 'push', { token: T4 }); eq('...y sale con el token nuevo', [log()[0].txt, log()[0].res, pend()], ['Pedro se unió', 'ok', {}]);
+// Rechazo (500): queda, conserva la fecha, y sale la próxima vez que abre
+run(`RESP[${JSON.stringify(T4)}] = [500, '{"error":{"status":"INTERNAL"}}']`);
+mandar([union('admin@x', 'Juan')]); const f0 = pend()['admin@x'][0].f;
+pedido('admin@x', 'push', { token: T4 }); eq('rechazado otra vez: sigue, con su fecha', [pend()['admin@x'].length, pend()['admin@x'][0].f === f0], [1, true]);
+run(`RESP = {}`); pedido('admin@x', 'push', { token: T4 }); eq('...sale cuando FCM lo acepta', [log()[0].txt, log()[0].res, pend()], ['Juan se unió', 'ok', {}]);
+// FCM caído entero (fetchAll o la credencial fallan): tampoco se pierde
+run(`var _fa = UrlFetchApp.fetchAll; UrlFetchApp.fetchAll = () => { throw new Error('sin red'); }`);
+mandar([union('admin@x', 'Red')]); run(`UrlFetchApp.fetchAll = _fa`); eq('FCM caído: guardado', [pend()['admin@x'].length, log()[0].motivo], [1, 'sin red']);
+run(`delete F['A/pushpend.json']`);
+// Con un celular que lo recibió, no se guarda; la prueba tampoco
+run(`F['A/push.json'] = JSON.stringify({ 'admin@x': [{ t: '${T3}' }, { t: '${T4}' }] }); RESP['${T3}'] = [404, '{}']`);
+mandar([union('admin@x', 'Dos')]); eq('llegó a uno de sus celulares: no se guarda', pend(), {});
+run(`RESP['${T4}'] = [500, '{}']`); pedido('admin@x', 'pushPrueba', { token: T4 }); eq('la prueba no se guarda', pend(), {});
+// Reuniones: no sale si pasó, se borró o ya no está; la misma reunión no se repite
+run(`F['A/push.json'] = '{}'; RESP = {}; REUS = [{ id: 'ok', fecha: '2026-12-27', banda: [{ n: 'M', e: 'mag@x' }] }, { id: 'paso', fecha: '2026-12-20', banda: [{ n: 'M', e: 'mag@x' }] }, { id: 'nobanda', fecha: '2026-12-27', banda: [] }, { id: 'borrada', borrada: true, fecha: '2026-12-27', banda: [{ n: 'M', e: 'mag@x' }] }]`);
+const reu = (rid, body) => ({ email: 'mag@x', rid, title: rid, body });
+mandar(['ok', 'paso', 'nobanda', 'borrada', 'noexiste'].map(x => reu(x, 'Te agregaron a la banda.'))); mandar([reu('ok', 'Cambiaron la banda.')]);
+eq('la misma reunión: uno solo', pend()['mag@x'].length, 5);
+const n0 = nFcm(); pedido('mag@x', 'push', { token: T2 }); eq('reuniones: sale solo la que sirve', [nFcm() - n0, log()[0].txt, pend()], [1, 'Te agregaron a la banda.', {}]);
+// Apagar no entrega
+run(`F['A/push.json'] = '{}'`); mandar([union('admin@x', 'Off')]); const n1 = nFcm(); pedido('admin@x', 'push', { token: T4, quitar: true }); eq('apagar no entrega', [nFcm() - n1, pend()['admin@x'].length], [0, 1]);
 fin('push-registro');
