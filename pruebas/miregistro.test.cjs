@@ -60,6 +60,7 @@ const ctx = { console, Date, JSON, Math,
 vm.createContext(ctx);
 for (const f of ['Store', 'Directores', 'Perfiles', 'Banda', 'Cuentas', 'Borrar', 'Seguridad', 'Push', 'Vinculos', 'Api'])
   vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
+vm.runInContext(fs.readFileSync(M + 'Invitaciones.js', 'utf8') + '\nfunction exigirPerfil_() {}', ctx, { filename: 'Invitaciones' });   // v281: el perfil obligatorio se prueba en perfil-obligatorio.test.cjs
 // Después de cargar: lo que en Apps Script sale de Drive, caché, tokens de Google y el registro maestro.
 vm.runInContext(`
   function cacheGet_() { return null; } function cachePut_() {} function cacheDel_() {}

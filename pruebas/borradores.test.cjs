@@ -42,6 +42,7 @@ vm.runInContext(`
   function avisarRevision_() {} function quienAviso_() { return ''; }   // v260: avisos al celular (se prueban en revaviso.test.cjs)
 `, ctx);
 for (const f of ['Api', 'Cargas', 'Borrar']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
+vm.runInContext(fs.readFileSync(M + 'Invitaciones.js', 'utf8') + '\nfunction exigirPerfil_() {}', ctx, { filename: 'Invitaciones' });   // v281: el perfil obligatorio se prueba en perfil-obligatorio.test.cjs
 const run = s => vm.runInContext(s, ctx);
 let ok = 0, bad = 0;
 const eq = (n, a, b) => { if (JSON.stringify(a) === JSON.stringify(b)) ok++; else { bad++; console.log('FALLA', n, JSON.stringify(a), '≠', JSON.stringify(b)); } };

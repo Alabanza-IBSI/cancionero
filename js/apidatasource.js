@@ -9,7 +9,8 @@ const CLAVE_CODES = ['clave', 'bloqueo', 'formato', 'no-existe'];
 // Pedidos POST que no cambian canciones, reuniones, historial ni personas (v188): no cuentan como "escritura", así los
 // datos nuevos que llegan por detrás no se descartan (antes, a=cuenta al abrir con sesión hacía descartarlos siempre).
 const SIN_CAMBIO = new Set(['cuenta', 'miRol', 'perfil', 'guardarPerfil', 'sesiones', 'cerrarSesion', 'entrar', 'salir', 'verificarClave',
-  'revisiones', 'misCargas', 'cuentas', 'nombrarAdmin', 'directores', 'avisos', 'avisosLeidos', 'pedidos', 'misPedidosLink', 'bandaOpciones', 'push', 'misNotas', 'pdfImprimir', 'guardarBorrador', 'misBorradores', 'borrarBorrador', 'pedirSoy', 'cuentasVincular', 'ocultarCuenta', 'miRegistro']);
+  'revisiones', 'misCargas', 'cuentas', 'nombrarAdmin', 'directores', 'avisos', 'avisosLeidos', 'pedidos', 'misPedidosLink', 'bandaOpciones', 'push', 'misNotas', 'pdfImprimir', 'guardarBorrador', 'misBorradores', 'borrarBorrador', 'pedirSoy', 'cuentasVincular', 'ocultarCuenta', 'miRegistro',
+  'crearInvitacion', 'verInvitacion', 'usarInvitacion', 'invitaciones', 'anularInvitacion']);   // v281
 const auth = c => c && typeof c === 'object' ? { idToken: c.idToken } : { clave: c };
 
 export class ApiDataSource {
@@ -67,6 +68,7 @@ export class ApiDataSource {
     // v248: lo que no es una respuesta del motor (vacía, una página de Google) nunca cuenta como hecho.
     if (!j || typeof j !== 'object' || typeof j.ok !== 'boolean') throw new ClaveError('El servidor respondió algo inesperado: no se guardó nada. Probá de nuevo.', 'red');
     if (!j.ok && j.code === 'sesion') dispatchEvent(new Event('sesion-cerrada'));
+    if (!j.ok && j.code === 'perfil') dispatchEvent(new Event('perfil-falta'));   // v281: sin Mi perfil completo (js/app.js lleva a completarlo)
     // v203: "ocupado" = el motor no consiguió el lock y no escribió nada; se reintenta solo (2 veces) antes de mostrarlo.
     if (!j.ok && j.code === 'ocupado' && intento < 2) { await new Promise(ok => setTimeout(ok, 2000 + intento * 3000)); return this._post1(a, body, intento + 1); }
     if (!j.ok) throw CLAVE_CODES.includes(j.code) ? new ClaveError(j.error, j.code) : Object.assign(new Error(j.error), { code: j.code });
@@ -144,7 +146,13 @@ export class ApiDataSource {
   /** Todo lo de la cuenta en un pedido (v180): { email, rol, sid?, perfil, revisiones?, avisos?, sesiones? }. */
   cuenta(idToken, que) { return this._post('cuenta', { idToken, que }); }
   /** Sesión de 60 días (PLAN-usuarios.md, fase 1): ID token de Google → { llave, email, nombre, rol }. */
-  entrar(idToken, disp) { return this._post('entrar', { idToken, disp }); }
+  entrar(idToken, disp, inv) { return this._post('entrar', inv ? { idToken, disp, inv } : { idToken, disp }); }   // v281: inv = token del link de invitación
+  /** v281: invitaciones (motor/Invitaciones.js). */
+  crearInvitacion(idToken, reunion) { return this._post('crearInvitacion', reunion ? { idToken, reunion } : { idToken }); }
+  verInvitacion(token) { return this._post('verInvitacion', { token }); }
+  usarInvitacion(idToken, token) { return this._post('usarInvitacion', { idToken, token }); }
+  invitaciones(idToken) { return this._post('invitaciones', { idToken }); }
+  anularInvitacion(idToken, id) { return this._post('anularInvitacion', { idToken, id }); }
   salir(llave) { return this._post('salir', { idToken: llave }); }
   /** Solo Dueño: sesiones abiertas → [{ sid, email, nombre, creada, uso, disp }]; cerrar una por su sid. */
   sesiones(idToken) { return this._post('sesiones', { idToken }); }

@@ -21,6 +21,7 @@ function guardarPerfil_(ig, email, nombreGoogle, b) {
   if (nombre.length > 40) throw apiError_('El nombre puede tener hasta 40 letras.', 'formato');
   const L = Array.isArray(b.instrumentos) ? b.instrumentos.map(String) : [];
   if (L.some(x => !INSTRUMENTOS_.includes(x))) throw apiError_('Instrumento inválido.', 'formato');
+  if (!L.length) throw apiError_('Elegí al menos un instrumento (si cantás, elegí Voz).', 'formato');   // v281: perfil completo
   // v269: se mezcla con lo guardado (oculto, noSoy, pidio, preguntar los pone otra acción; guardar no los borra).
   const P = Object.assign({}, perfiles_(ig)), prev = P[email], antes = (prev && prev.nombre) || nombreGoogle || '';
   const x = Object.assign({}, prev || {}, { nombre: nombre && nombre !== nombreGoogle ? nombre : '', instrumentos: INSTRUMENTOS_.filter(x => L.includes(x)), act: new Date().toISOString() });
@@ -32,7 +33,11 @@ function guardarPerfil_(ig, email, nombreGoogle, b) {
   // Si la cuenta ya está vinculada a un director, el director sigue su nombre (si ya hay otro con ese nombre, no se toca).
   if (cambio && prev && ahora) { const f = personasFilas_(ig).find(p => p.cuenta === email && !p.borrada);
     if (f) try { renombrarDirector_(ig, f.n, ahora, false); } catch (e) { if (e.code !== 'existe') throw e; } }
-  return perfilDe_(ig, email, nombreGoogle);
+  // v281: cuenta nueva que completa el perfil por primera vez → banda de la invitación (si hay) y aviso "se unió", una vez.
+  let union = null;
+  if (x.nueva && !x.avisado && ahora) { union = alUnirse_(ig, email, { nombre: ahora, instrumentos: x.instrumentos, inv: x.inv });
+    cambiarPerfil_(ig, email, y => { y.avisado = 1; delete y.nueva; delete y.inv; }); }
+  return Object.assign(perfilDe_(ig, email, nombreGoogle), union ? { union } : {});
 }
 /** La cuenta verificada con el nombre de su perfil (si lo cambió). */
 function conPerfil_(ig, t) { const p = perfiles_(ig)[String(t.email || '').toLowerCase()] || {}; return p.nombre ? Object.assign({}, t, { nombre: p.nombre }) : t; }

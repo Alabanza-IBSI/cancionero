@@ -1,0 +1,97 @@
+// Invitaciones (v281, motor/Invitaciones.js) por doPost: crear con y sin reunión, ver sin cuenta, entrar por el link
+// (cuenta nueva → pendiente y sumada a la banda al completar el perfil; cuenta vieja → "ya"), vencida, 20 usos, topes de
+// 10 vivas y 20 por día, token falso, reunión pasada o borrada, anular (quien la creó o el Dueño), lista solo Dueño y
+// el email siempre de la cuenta (no del pedido). Correr: node pruebas/invitaciones.test.cjs
+const armar = require('./inv-comun.cjs');
+const { ctx, run, pedido, eq, fin, conPerfil } = armar();
+run(`REUS.push({ id: 'r1', nombre: 'Domingo', fecha: '2026-12-27', director: 'Ana', canciones: [], banda: [] },
+  { id: 'r0', nombre: 'Pasada', fecha: '2026-12-20', director: 'Ana', canciones: [] }, { id: 'rb', nombre: 'Borrada', fecha: '2026-12-30', borrada: true, canciones: [] })`);
+conPerfil('duenio@x', 'Lautaro'); conPerfil('ana@x', 'Ana', ['Piano']);
+
+// Crear
+const i1 = pedido('ana@x', 'crearInvitacion', { reunion: 'r1' });
+eq('token de 24', /^[0-9a-f]{24}$/.test(i1.token), true);
+eq('vence en 7 días', Math.round((Date.parse(i1.vence) - Date.now()) / 864e5), 7);
+eq('con reunión', i1.reunion, { id: 'r1', nombre: 'Domingo' });
+eq('sin reunión', pedido('ana@x', 'crearInvitacion').reunion, null);
+eq('reunión pasada: no', pedido('ana@x', 'crearInvitacion', { reunion: 'r0' }).code, 'formato');
+eq('reunión borrada: no', pedido('ana@x', 'crearInvitacion', { reunion: 'rb' }).code, 'no-existe');
+eq('sin cuenta: no', pedido('', 'crearInvitacion').code, 'cuenta');
+eq('el token no se guarda, solo su hash', ctx.F['A/invitaciones.json'].includes(i1.token), false);
+
+// Ver sin cuenta
+eq('ver: quién invita y la reunión', pedido('', 'verInvitacion', { token: i1.token }), { de: 'Ana', reunion: { id: 'r1', nombre: 'Domingo', fecha: '2026-12-27' } });
+eq('token falso', pedido('', 'verInvitacion', { token: 'f'.repeat(24) }).code, 'invitacion');
+eq('token con otra forma', pedido('', 'verInvitacion', { token: '<x>' }).code, 'invitacion');
+
+// Cuenta nueva entra por el link: pendiente, sin banda hasta completar el perfil
+const e1 = pedido('nico@x', 'entrar', { inv: i1.token });
+eq('nueva: pendiente y sin perfil', [e1.inv, e1.perfilOk], ['pendiente', false]);
+eq('todavía no está en la banda', run(`REUS[0].banda.length`), 0);
+eq('usar otra vez con sesión: sigue pendiente', pedido('nico@x', 'usarInvitacion', { token: i1.token }).inv, 'pendiente');
+const g1 = pedido('nico@x', 'guardarPerfil', { nombre: 'Nico', instrumentos: ['Bajo', 'Voz'] });
+eq('al completar: union con la reunión', g1.union, { reunion: { id: 'r1', nombre: 'Domingo' } });
+eq('perfil ok', g1.ok, true);
+eq('sumado a la banda con sus instrumentos', run(`REUS[0].banda.map(b => [b.n, b.e, b.i])`), [['Nico', 'nico@x', ['Voz', 'Bajo']]]);
+eq('guardar de nuevo: no se suma otra vez', [pedido('nico@x', 'guardarPerfil', { nombre: 'Nico', instrumentos: ['Bajo'] }).union, run(`REUS[0].banda.length`)], [undefined, 1]);
+
+// Cuenta que ya existía: no se suma
+const e2 = pedido('ana@x', 'entrar', { inv: i1.token });
+eq('ya tenía cuenta: ya + reunión', [e2.inv, e2.reunion], ['ya', 'r1']);
+eq('con sesión: ya', pedido('duenio@x', 'usarInvitacion', { token: i1.token }), { inv: 'ya', reunion: 'r1' });
+eq('ninguno de los dos entra a la banda', run(`REUS[0].banda.length`), 1);
+eq('entrar con link inválido no falla el ingreso', pedido('ana@x', 'entrar', { inv: 'f'.repeat(24) }).inv, 'invalida');
+
+// Email siempre de la cuenta: mandar otro email en el pedido no cambia nada
+pedido('pepe@x', 'entrar', { inv: i1.token, email: 'otro@x' });
+eq('pendiente a nombre de la cuenta', [!!run(`perfiles_(IG)['pepe@x'].inv`), !!run(`(perfiles_(IG)['otro@x'] || {}).inv`)], [true, false]);
+
+// Reunión que pasa antes de completar: cuenta creada, sin banda
+const i2 = pedido('ana@x', 'crearInvitacion', { reunion: 'r1' });
+pedido('lu@x', 'entrar', { inv: i2.token });
+ctx.HOY = '2026-12-28';
+eq('reunión pasada: union sin reunión', pedido('lu@x', 'guardarPerfil', { nombre: 'Lu', instrumentos: ['Voz'] }).union, { paso: 1 });
+eq('no se sumó', run(`REUS[0].banda.length`), 1);
+ctx.HOY = '2026-12-23';
+const i3 = pedido('ana@x', 'crearInvitacion', { reunion: 'r1' });
+pedido('mia@x', 'entrar', { inv: i3.token }); run(`REUS[0].borrada = true`);
+eq('reunión borrada: union sin reunión', pedido('mia@x', 'guardarPerfil', { nombre: 'Mia', instrumentos: ['Voz'] }).union, { paso: 1 });
+run(`REUS[0].borrada = false`);
+
+// Vencida
+const i4 = pedido('ana@x', 'crearInvitacion');
+run(`(() => { const L = invitaciones_(IG); L[L.length - 1].vence = new Date(Date.now() - 1000).toISOString(); guardarInvitaciones_(IG, L); })()`);
+eq('vencida: no sirve', pedido('', 'verInvitacion', { token: i4.token }).code, 'invitacion');
+eq('vencida al entrar: invalida', pedido('vale@x', 'entrar', { inv: i4.token }).inv, 'invalida');
+
+// 20 usos
+const i5 = pedido('ana@x', 'crearInvitacion');
+for (let k = 0; k < 20; k++) pedido('u' + k + '@x', 'entrar', { inv: i5.token });
+eq('uso 21: no sirve', pedido('u20@x', 'entrar', { inv: i5.token }).inv, 'invalida');
+
+// Anular
+const i6 = pedido('ana@x', 'crearInvitacion'), id6 = run(`invitaciones_(IG).slice(-1)[0].id`);
+eq('otro usuario no puede anular', pedido('nico@x', 'anularInvitacion', { id: id6 }).code, 'permiso');
+eq('quien la creó anula', pedido('ana@x', 'anularInvitacion', { id: id6 }), true);
+eq('anulada: no sirve', pedido('', 'verInvitacion', { token: i6.token }).code, 'invitacion');
+const i7 = pedido('nico@x', 'crearInvitacion'), id7 = run(`invitaciones_(IG).slice(-1)[0].id`);
+eq('el Dueño anula cualquiera (devuelve la lista)', Array.isArray(pedido('duenio@x', 'anularInvitacion', { id: id7 })), true);
+eq('anulada por el Dueño: no sirve', pedido('', 'verInvitacion', { token: i7.token }).code, 'invitacion');
+
+// Lista: solo el Dueño
+eq('lista: Admin no', pedido('admin@x', 'invitaciones').code, 'duenio');
+eq('lista: Usuario no', pedido('ana@x', 'invitaciones').code, 'duenio');
+const L = pedido('duenio@x', 'invitaciones'), x1 = L.find(x => x.reunion === 'Domingo' && x.usos.some(u => u.nombre === 'Nico'));
+eq('lista: quién, reunión, estado y quién entró', [x1.de, x1.estado, x1.usos.map(u => u.nombre)], ['Ana', 'activa', ['Nico', 'Pepe']]);
+eq('lista: sin tokens ni hashes ni emails', /"h"|@x|[0-9a-f]{24}/.test(JSON.stringify(L)), false);
+eq('lista: estados', ['activa', 'vencida', 'anulada'].every(e => L.some(x => x.estado === e)), true);
+
+// Topes: 10 vivas por persona y 20 creadas por día
+conPerfil('tope@x', 'Tope');
+for (let k = 0; k < 10; k++) pedido('tope@x', 'crearInvitacion');
+eq('la 11 viva: límite', pedido('tope@x', 'crearInvitacion').code, 'limite');
+run(`(() => { const L = invitaciones_(IG); L.filter(x => x.de === 'tope@x').forEach(x => { x.anulada = 'x'; }); guardarInvitaciones_(IG, L); })()`);
+for (let k = 0; k < 10; k++) pedido('tope@x', 'crearInvitacion');
+run(`(() => { const L = invitaciones_(IG); L.filter(x => x.de === 'tope@x').forEach(x => { x.anulada = 'x'; }); guardarInvitaciones_(IG, L); })()`);
+eq('la 21 del día: límite', pedido('tope@x', 'crearInvitacion').error, 'Llegaste al límite de invitaciones por hoy.');
+fin('invitaciones');

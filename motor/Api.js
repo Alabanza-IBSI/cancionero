@@ -36,6 +36,9 @@
 //   a=contestarParecido { idToken, n, si } · a=pedirSoy { idToken, n } → perfil · a=resolverPedidoSoy { idToken, pid, acepta } (Dueño/Admin)
 //   a=cuentasVincular { idToken } → [{ c, nombre }] · a=vincularDirector { idToken, n, c } · a=desvincularDirector { idToken, n } → directores (Dueño/Admin)
 //   a=ocultarCuenta  { idToken, email, oculto } → cuentas (solo Dueño)
+//   v281 (Invitaciones.js): a=crearInvitacion { idToken, reunion? } → { token, vence, reunion } · a=verInvitacion { token } → { de, reunion }
+//   a=usarInvitacion { idToken, token } → { inv: 'pendiente' | 'ya', reunion? } · a=invitaciones { idToken } (Dueño) · a=anularInvitacion { idToken, id }
+//   a=entrar acepta inv (token) y devuelve perfilOk e inv; a=guardarPerfil exige un instrumento y devuelve union al unirse.
 //   a=directores { idToken } · a=agregarDirector { idToken, nombre } · a=renombrarDirector { idToken, nombre, nuevo, unir? }
 //   a=borrarDirector { idToken, nombre, registro? } → [{ n, reuniones, registro }]  (Dueño/Admin; Directores.js)
 //   a=nombrarAdmin   { idToken, email, admin: bool } → cuentas  (solo Dueño; el Dueño no se puede quitar)
@@ -101,6 +104,7 @@ function doPost(e) {
       if (!r) throw apiError_('La reunión ya no existe.', 'no-existe');
       return r;
     };
+    exigirPerfil_(ig, b);   // v281: sin Mi perfil completo, las acciones con cuenta que escriben responden 'perfil' (Invitaciones.js)
     switch (b.a) {
       case 'crearReunion': return conLock_(() => {
         const fecha = String(b.fecha || ''), nombre = String(b.nombre || '').trim(), director = String(b.director || '').trim();
@@ -185,9 +189,14 @@ function doPost(e) {
       // Sesión (Sesiones.js): entrar con Google una vez → llave del motor; salir la borra; el Dueño ve y cierra las de otros.
       case 'entrar': { if (esLlave_(b.idToken)) throw apiError_('Para entrar hace falta Google.', 'cuenta');
         if (!b.idToken) throw apiError_('Esta acción necesita ingresar con Google.', 'cuenta');
-        const t = conPerfil_(ig, cuentaGoogle_(b.idToken, 'cuenta')); conLock_(() => anotarCuenta_(ig, t.email, t.nombre));
+        const t = conPerfil_(ig, cuentaGoogle_(b.idToken, 'cuenta'));
+        // v281: primera vez (no estaba en Cuentas) → marca nueva (aviso "se unió" al completar el perfil); con link, la invitación queda pendiente.
+        const inv = conLock_(() => { const nueva = anotarCuenta_(ig, t.email, t.nombre);
+          if (nueva) cambiarPerfil_(ig, t.email, p => { p.nueva = 1; });
+          if (!b.inv) return {};
+          try { return entrarConInvitacion_(ig, t.email, b.inv, nueva); } catch (e) { if (e.code === 'invitacion') return { inv: 'invalida' }; throw e; } });
         const llave = crearSesion_(ig, t, b.disp);
-        return { llave, sid: hashLlave_(llave).slice(0, 12), email: t.email, nombre: t.nombre, rol: rolDe_(ig, t.email) }; }
+        return Object.assign({ llave, sid: hashLlave_(llave).slice(0, 12), email: t.email, nombre: t.nombre, rol: rolDe_(ig, t.email), perfilOk: perfilCompleto_(ig, t.email, t.nombre) }, inv); }
       case 'misNotas': { const t = verificarCuenta_(b.idToken); return misNotas_(ig, t.email); }   // v209: notas "Solo para mí"
       case 'salir': if (esLlave_(b.idToken)) cerrarSesion_(ig, b.idToken); return true;
       case 'sesiones': verificarDuenio_(ig, b.idToken); return sesionesLista_(ig);
@@ -209,7 +218,7 @@ function doPost(e) {
         if (que.includes('notas')) r.notas = misNotas_(ig, t.email);
         if (que.includes('borradores')) r.borradores = misBorradores_(ig, t.email);   // v243: solo los de esta cuenta   // v226: las notas 'Solo para mí' en el mismo pedido que la cuenta
         return r; }
-      case 'miRol': { const t = verificarCuenta_(b.idToken); conLock_(() => anotarCuenta_(ig, t.email, t.nombre)); return Object.assign({ email: t.email, rol: rolDe_(ig, t.email) }, esLlave_(b.idToken) ? { sid: hashLlave_(b.idToken).slice(0, 12) } : {}); }
+      case 'miRol': { const t = verificarCuenta_(b.idToken); conLock_(() => anotarCuenta_(ig, t.email, t.nombre)); return Object.assign({ email: t.email, rol: rolDe_(ig, t.email), perfilOk: perfilCompleto_(ig, t.email, t.nombre) }, esLlave_(b.idToken) ? { sid: hashLlave_(b.idToken).slice(0, 12) } : {}); }
       case 'borrarCancion': {
         // Dueño o Administrador; o quien la cargó, mientras siga sin revisar (01-12-2026).
         const t = verificarCuenta_(b.idToken), adm = ['duenio', 'admin'].includes(rolDe_(ig, t.email));
@@ -246,7 +255,13 @@ function doPost(e) {
       case 'push': { const t = verificarCuenta_(b.idToken); return conLock_(() => guardarTokenPush_(ig, t.email, b.token, !!b.quitar)); }
       case 'perfil': { const t = verificarCuenta_(b.idToken), g = cuentaSinPerfil_(b.idToken); return conLock_(() => perfilVista_(ig, t.email, g.nombre)); }
       case 'guardarPerfil': { const t = verificarCuenta_(b.idToken), g = cuentaSinPerfil_(b.idToken);
-        return conLock_(() => { guardarPerfil_(ig, t.email, g.nombre, b); return perfilVista_(ig, t.email, g.nombre); }); }
+        return conLock_(() => { const x = guardarPerfil_(ig, t.email, g.nombre, b); return Object.assign(perfilVista_(ig, t.email, g.nombre), x.union ? { union: x.union } : {}); }); }
+      // v281: invitaciones (Invitaciones.js). Crear: cualquier cuenta con el perfil completo. Ver: sin cuenta (quién invita).
+      case 'crearInvitacion': { const t = verificarCuenta_(b.idToken); return conLock_(() => crearInvitacion_(ig, t.email, b.reunion ? String(b.reunion) : '')); }
+      case 'verInvitacion': return verInvitacion_(ig, b.token);
+      case 'usarInvitacion': { const t = verificarCuenta_(b.idToken); return conLock_(() => usarInvitacion_(ig, t.email, b.token)); }
+      case 'invitaciones': verificarDuenio_(ig, b.idToken); return invitacionesLista_(ig);
+      case 'anularInvitacion': { const t = verificarCuenta_(b.idToken), rol = rolDe_(ig, t.email); return conLock_(() => { anularInvitacion_(ig, t.email, rol, b.id); return rol === 'duenio' ? invitacionesLista_(ig) : true; }); }
       // v269: director ↔ cuenta (Vinculos.js). La pregunta la contesta la cuenta; Directores: Dueño y Administradores.
       case 'miRegistro': { const t = verificarCuenta_(b.idToken), g = cuentaSinPerfil_(b.idToken), rol = rolDe_(ig, t.email);   // v278
         return miRegistro_(ig, t.email, rol, b.persona, perfilDe_(ig, t.email, g.nombre).nombre); }

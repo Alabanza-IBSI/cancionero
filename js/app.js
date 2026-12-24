@@ -430,7 +430,7 @@ const padre = h => {
   if (p[0] === 'cancion') return DESDE_REV && DESDE_REV === p[1] ? '#/ajustes/revisiones' : '#/canciones';                                  // la canción y su vista: mismo nivel
   if (p[0] === 'canciones') return '#/canciones';                                // cargar canción
   // v277: las pantallas de Administración vuelven a Administración; las de Mi perfil, a Mi perfil; los apartados, a Ajustes.
-  if (p[0] === 'ajustes') return p.length === 2 ? (/^(revisiones|usuarios|directores|sesiones)$/.test(p[1]) ? '#/ajustes/admin' : /^(dispositivos|registro|cargadas|borradores)$/.test(p[1]) ? '#/ajustes/perfil' : '#/ajustes') : p[1] === 'registro' ? '#/ajustes/registro' : '#/ajustes/revisiones';
+  if (p[0] === 'ajustes') return p.length === 2 ? (/^(revisiones|usuarios|directores|sesiones|invitaciones)$/.test(p[1]) ? '#/ajustes/admin' : /^(dispositivos|registro|cargadas|borradores)$/.test(p[1]) ? '#/ajustes/perfil' : '#/ajustes') : p[1] === 'registro' ? '#/ajustes/registro' : '#/ajustes/revisiones';
   if (p[0] === 'reuniones') return '#/reuniones';                                // nueva reunión
   if (p[0] === 'reunion' && p.length === 2 && DESDE_MR === 'r:' + p[1]) return '#/ajustes/registro/reuniones';
   if (p[0] === 'reunion' && p.length === 2) return DESDE_INICIO === p[1] ? INICIO : esPasada(sesBy(p[1])) ? '#/historial' : '#/reuniones';
@@ -493,10 +493,17 @@ function compartido() {
 // Notificación tocada con la app cerrada (v187): sw.js abre "?r=<reunión>". Se va a esa reunión (o a Reuniones si ya no
 // existe) en vez de Inicio; el arranque espera los datos frescos si la reunión no estaba en lo guardado.
 const ABRIR_R = qs.get('r') || '', ABRIR_REV = !ABRIR_R && qs.get('v') === 'rev';   // v260: notificación de Revisiones
+// v281: link de invitación (?inv=<token>): el token queda en el teléfono hasta completar Mi perfil (o hasta saber que no sirve).
+const INV_K = 'cancionero.inv', ABRIR_INV = /^[0-9a-f]{24}$/.test(qs.get('inv') || '') ? qs.get('inv') : '';
+if (ABRIR_INV) try { localStorage.setItem(INV_K, ABRIR_INV); } catch (e) {}
+const invPend = () => { try { return localStorage.getItem(INV_K) || ''; } catch (e) { return ''; } };
+const invQuitar = () => { try { localStorage.removeItem(INV_K); } catch (e) {} };
 const destinoAviso = rid => sesBy(rid) ? '#/reunion/' + rid : '#/reuniones';
 function navInit() {
   const comp = compartido();
-  if (ABRIR_R) { const q = new URLSearchParams(location.search); q.delete('r'); desdeInicio(''); desdeRev('');
+  if (qs.has('inv')) { const q = new URLSearchParams(location.search); q.delete('inv'); desdeInicio(''); desdeRev('');
+    history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + (ABRIR_INV ? '#/invitacion' : INICIO)); }
+  else if (ABRIR_R) { const q = new URLSearchParams(location.search); q.delete('r'); desdeInicio(''); desdeRev('');
     history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + destinoAviso(ABRIR_R)); }
   else if (ABRIR_REV) { const q = new URLSearchParams(location.search); q.delete('v'); desdeInicio(''); desdeRev('');
     history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + '#/ajustes/revisiones'); }
@@ -964,6 +971,9 @@ function pantalla() {
     if (p[0] === 'ajustes' && p[1] === 'cargadas') return misCargadas();
     if (p[0] === 'ajustes' && p[1] === 'usuarios') return usuarios();
     if (p[0] === 'ajustes' && p[1] === 'directores') return directoresUI();
+    if (p[0] === 'ajustes' && p[1] === 'invitaciones') return invitacionesUI();   // v281
+    if (p[0] === 'invitacion') return invitacionUI();
+    if (p[0] === 'completar') return completarUI();
     if (p[0] === 'ajustes' && (p[1] === 'sesiones' || p[1] === 'dispositivos')) return pantallaSesiones(p[1] === 'dispositivos');
     if (p[0] === 'ajustes') return p[1] !== 'revisiones' ? settings() : p[2] === 'corregir' && CORRIGE ? cargar() : revisiones();
     if (p[0] === 'reuniones') return p[1] === 'nueva' ? newSes() : sesList();
@@ -2067,6 +2077,7 @@ function historial() {
 }
 
 function newSes() {
+  if (faltaPerfil()) { toast('Primero completá tu perfil.'); setTimeout(() => go('#/completar')); return; }   // v281
   setTabs(null);
   app.innerHTML = `${back()}<h2 class="title">Nueva reunión</h2>
   <form id="f" class="form solo" novalidate>
@@ -2377,7 +2388,8 @@ function bandaEd(r) {
     const nuevo = pk.k == null && t && !L.some(o => norm(o.nombre) === nt);
     ul.innerHTML = L.map(o => `<li><button type="button" class="row" data-pc="${esc(o.c)}"><span class="row-main"><b>${esc(o.nombre)}</b><small>${esc(o.instrumentos.join(', ') || 'Con cuenta')}</small></span></button></li>`).join('')
       + (nuevo ? `<li><button type="button" class="row" data-pn><span class="row-main"><b>Agregar «${esc(t)}»</b><small>Sin cuenta: solo el nombre</small></span></button></li>` : '')
-      + (!L.length && !nuevo ? `<li class="empty">${BANDA_OPC.L ? (t ? 'No hay cuentas con ese nombre.' : 'Escribí un nombre.') : 'Cargando cuentas…'}</li>` : '');
+      + (!L.length && !nuevo ? `<li class="empty">${BANDA_OPC.L ? (t ? 'No hay cuentas con ese nombre.' : 'Escribí un nombre.') : 'Cargando cuentas…'}</li>` : '')
+      + (pk.k == null && ADMIN && !DEMO && futura && ds.crearInvitacion ? '<li><button type="button" class="row" data-pinv><span class="row-main"><b>Invitar a la app</b><small>Link por 7 días</small></span></button></li>' : '');   // v281
     ul.querySelectorAll('[data-pc]').forEach(b => b.onclick = () => {
       const o = BANDA_OPC.L.find(x => x.c === b.dataset.pc);
       let k = pk.k;
@@ -2386,6 +2398,12 @@ function bandaEd(r) {
       conCuenta(k, o);
       pk = null; cambio(); (box.querySelector(`[data-bt="${k}"]`) || box.querySelector(`[data-ba="${k}"]`) || $('#bad'))?.focus();
     });
+    const iv = ul.querySelector('[data-pinv]');
+    if (iv) iv.onclick = () => { const a = $('#binv'); if (!a) return;
+      a.innerHTML = confirmHTML(`¿Crear invitación para la reunión <b>${esc(encabezadoSes(r))}</b>?`, 'Sí, crear'); abrirAviso(a); a.querySelector('#y').focus();
+      a.querySelector('#n').onclick = () => { cerrarAviso(a); iv.focus(); };
+      a.querySelector('#y').onclick = async e => { e.target.disabled = true;
+        try { await compartirInvitacion(r); cerrarAviso(a); } catch (x) { if (x.code === 'perfil') return; a.innerHTML = `<p class="err">${esc(x.message || 'No se pudo crear la invitación.')}</p>`; } }; };
     const n = ul.querySelector('[data-pn]');
     if (n) n.onclick = () => { r.banda.push({ n: t.slice(0, 40), c: '', i: [] }); abierta = r.banda.length - 1; pk = null; cambio(); box.querySelector(`[data-ba="${abierta}"]`)?.focus(); };
   };
@@ -2404,7 +2422,7 @@ function bandaEd(r) {
           <button type="button" class="ilisto" data-bl="${k}">Listo</button></div>`
           : `<div class="iopc">${faltan(p).map(o => `<button type="button" class="iop" data-bk="${k}" data-bn="${esc(o)}">${esc(o)}</button>`).join('')}</div>`) : ''}</li>`).join('')}</ul>
       ${pk ? `<div class="bpk"><label class="acn pfn">${pk.k != null ? 'Cuenta de ' + esc(B[pk.k].n) : 'Persona'}<input id="bpq" type="search" autocomplete="off" placeholder="${pk.k != null ? 'Buscar su cuenta' : 'Buscar una cuenta o escribir un nombre'}" value="${pk.k != null ? esc(B[pk.k].n) : ''}"></label>
-        <ul class="list sugg" id="bps"></ul><button type="button" id="bpc">Cancelar</button></div>`
+        <ul class="list sugg" id="bps"></ul><div class="askwrap" id="binv"></div><button type="button" id="bpc">Cancelar</button></div>`
         : `<button type="button" class="iadd bnda" id="bad"><span aria-hidden="true">+</span> Agregar persona</button>`}`;
     box.querySelectorAll('[data-bq]').forEach(b => b.onclick = () => { const k = +b.dataset.bq, p = r.banda[k];
       r.banda.splice(k, 1); abierta = -1; cambio(); avisoDeshacer(p.n + ' salió de la banda', () => { r.banda.splice(k, 0, p); cambio(); }); });
@@ -2954,11 +2972,22 @@ const dispositivo = () => { const u = navigator.userAgent;
 /** Cambia un ID token de Google (válido) por una llave del motor. Si el motor todavía no sabe (versión vieja), sigue con Google. */
 async function canjearGoogle(cred) {
   if (!ds.entrar) { setAdmin(cred); return; }
-  try { const x = await ds.entrar(cred, dispositivo());
-    ADMIN = { token: x.llave, llave: true, sid: x.sid || '', email: x.email, nombre: x.nombre || '', rol: x.rol, exp: Math.floor((Date.now() + LLAVE_MS) / 1000) };
-    guardarAdmin(); calcularMiHash(); NOTAS_T = 0; pedirNotas(); }
+  try { const x = await ds.entrar(cred, dispositivo(), invPend());
+    ADMIN = { token: x.llave, llave: true, sid: x.sid || '', email: x.email, nombre: x.nombre || '', rol: x.rol, perfilOk: x.perfilOk !== false, exp: Math.floor((Date.now() + LLAVE_MS) / 1000) };
+    guardarAdmin(); calcularMiHash(); NOTAS_T = 0; pedirNotas(); despuesDeEntrar(x); }
   catch (e) { if (e.code === 'accion') setAdmin(cred); else throw e; }   // 'accion': motor sin a=entrar
 }
+// v281: con el link, 'ya' = la cuenta ya existía (no se suma; abre la reunión si existe); 'invalida' = el link no sirve.
+// Sin Mi perfil completo (cuenta nueva), lo primero es completarlo.
+function despuesDeEntrar(x) {
+  if (x.inv === 'ya' || x.inv === 'invalida') invQuitar();
+  if (x.inv === 'invalida') toast('Esta invitación ya no sirve.');
+  if (x.perfilOk === false) { go('#/completar'); return; }
+  if (x.inv === 'ya') { toast('Ya tenés cuenta.'); if (x.reunion && sesBy(x.reunion)) go('#/reunion/' + x.reunion); else if (location.hash === '#/invitacion') go(INICIO); }
+}
+const faltaPerfil = () => !DEMO && !!ADMIN && ADMIN.perfilOk === false;
+// El motor frena una acción con la cuenta sin Mi perfil completo ('perfil'): se lleva a completarlo.
+addEventListener('perfil-falta', () => { if (!ADMIN) return; ADMIN.perfilOk = false; guardarAdmin(); toast('Primero completá tu perfil.'); if (location.hash !== '#/completar') go('#/completar'); });
 // Sesión de antes (token de Google todavía válido): se cambia sola por una llave. La llave vieja del motor queda igual.
 const migrarSesion = () => { if (DEMO || !ADMIN || ADMIN.llave || !navigator.onLine) return;
   canjearGoogle(ADMIN.token).catch(() => {}); };
@@ -2993,7 +3022,7 @@ function datosCuenta(fuerza) {
   const p = CTA_P = ds.cuenta(ADMIN.token, ['revisiones', 'avisos', 'sesiones', 'notas', 'borradores']).then(x => {
     if (!ADMIN) return x;
     x.rolCambio = ADMIN.rol !== x.rol;
-    ADMIN.rol = x.rol; ADMIN.email = x.email || ADMIN.email; if (x.sid) ADMIN.sid = x.sid; if (x.perfil) ADMIN.nombre = x.perfil.nombre; guardarAdmin();
+    ADMIN.rol = x.rol; ADMIN.email = x.email || ADMIN.email; if (x.sid) ADMIN.sid = x.sid; if (x.perfil) { ADMIN.nombre = x.perfil.nombre; ADMIN.perfilOk = x.perfil.ok !== false; } guardarAdmin();
     CTA = { email: ADMIN.email, perfil: x.perfil, avisos: x.avisos, sesiones: x.sesiones }; guardarCta();
     // v237: las revisiones de la cuenta quedan guardadas para que Revisiones pendientes abra al instante (misma clave que alInstante).
     if (x.revisiones) try { localStorage.setItem('cancionero.v:revisiones:' + ADMIN.email, JSON.stringify(x.revisiones)); } catch (e) {}
@@ -3029,7 +3058,7 @@ function botonGoogle(alEntrar) {
 /** Pide al motor el rol de la cuenta y lo guarda con la sesión. Si el token no sirve, cierra la sesión. */
 async function pedirRol() {
   if (!ADMIN || !ds.miRol) return;
-  try { const x = await ds.miRol(ADMIN.token); if (!ADMIN) return; ADMIN.rol = x.rol; ADMIN.email = x.email || ADMIN.email; if (x.sid) ADMIN.sid = x.sid; guardarAdmin(); }
+  try { const x = await ds.miRol(ADMIN.token); if (!ADMIN) return; ADMIN.rol = x.rol; ADMIN.email = x.email || ADMIN.email; if (x.sid) ADMIN.sid = x.sid; if (x.perfilOk != null) ADMIN.perfilOk = x.perfilOk; guardarAdmin(); }
   catch (x) { if (x.code === 'cuenta' || x.code === 'sesion') setAdmin(null, x.code === 'sesion'); else throw x; }
 }
 const GSI = 'https://accounts.google.com/gsi/client';
@@ -3138,8 +3167,10 @@ function settings() {
   const ks = [...(comoApp() ? [] : ['instalar']), 'perfil', 'avisos', 'pantalla', ...(esAdmin() ? ['admin'] : [])];
   app.innerHTML = `<h2 class="title">Ajustes</h2>
     <p class="meta">${esc(INFO.nombre || (DEMO ? 'Modo demo' : ''))}${INFO.actualizado ? ' · canciones importadas el ' + esc(fmt(INFO.actualizado.slice(0, 10))) : ''}</p>
-    <nav class="ajidx" aria-label="Apartados de Ajustes">${ks.map(k => `<a class="ajrow" href="#/ajustes/${k}"><span><b>${AJ_SEC[k]}</b><small>${esc(resumenAj(k))}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>`).join('')}</nav>
+    <nav class="ajidx" aria-label="Apartados de Ajustes">${ks.map(k => `<a class="ajrow" href="#/ajustes/${k}"><span><b>${AJ_SEC[k]}</b><small>${esc(resumenAj(k))}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>`).join('')}
+      ${ADMIN && !DEMO ? '<button type="button" class="ajrow" id="ajinv"><span><b>Invitar a la app</b><small>Link por 7 días</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></svg></button>' : ''}</nav>
     <p class="privl"><a href="privacidad.html">Política de privacidad</a></p>`;
+  $('#ajinv') && ($('#ajinv').onclick = e => invitarAjustes(e.currentTarget));   // v281
   if (!VER) versionApp().then(v => { VER = [v, CONFIG.versionMotor?.[CONFIG.entorno] && 'motor ' + CONFIG.versionMotor[CONFIG.entorno]].filter(Boolean).join(' · '); paintStatus(); });
 }
 /** Un apartado de Ajustes. */
@@ -3212,7 +3243,9 @@ function ajustesSec(k) {
     <button type="button" class="rvbtn" id="rvb">Revisiones pendientes${REV_N ? ` <span class="rvn">${REV_N}</span>` : ''}</button>
     ${ADMIN.rol === 'duenio' ? '<button type="button" class="rvbtn" id="usb">Usuarios</button>' : ''}
     ${ADMIN.rol === 'duenio' && ADMIN.llave ? '<button type="button" class="rvbtn" id="seb">Sesiones</button>' : ''}
-    <button type="button" class="rvbtn" id="drb">Directores</button>`;
+    <button type="button" class="rvbtn" id="drb">Directores</button>
+    ${ADMIN.rol === 'duenio' ? '<button type="button" class="rvbtn" id="ivb">Invitaciones</button>' : ''}`;
+  $('#ivb') && ($('#ivb').onclick = () => go('#/ajustes/invitaciones'));   // v281
   $('#rvb').onclick = () => go('#/ajustes/revisiones');
   $('#usb') && ($('#usb').onclick = () => go('#/ajustes/usuarios'));
   $('#drb').onclick = () => go('#/ajustes/directores');
@@ -3326,7 +3359,7 @@ function disponibleUI() {
 }
 
 // Mi perfil (fase 3, v174): nombre para mostrar e instrumentos; se guarda en el motor, por iglesia.
-function perfilUI() {
+function perfilUI(completar) {
   const box = $('#pf'); if (!box) return;
   // Instrumentos como aptitudes (v177): se ven solo los elegidos; "+" abre la lista de los que faltan.
   const pintar = p0 => {
@@ -3334,13 +3367,13 @@ function perfilUI() {
     box.innerHTML = `<label class="acn pfn">Nombre en la app<input id="pfn" value="${esc(p.nombre)}" maxlength="40" autocomplete="name" placeholder="${esc(p.google)}"></label>
       <p class="hint">Así te ven los demás.</p>${soyCorrigeHTML(p)}
       <div class="inst"><p class="instt" id="insth">Instrumentos</p><div class="instl" id="instl" aria-labelledby="insth"></div><div class="iopc" id="iopc" hidden></div></div>
-      <button type="button" class="primary" id="pfg" hidden>Guardar</button><p class="err" id="pfe" role="alert"></p>
+      <button type="button" class="primary" id="pfg" hidden>${completar ? 'Listo' : 'Guardar'}</button><p class="err" id="pfe" role="alert"></p>
       <div id="pfsoy" class="askwrap"></div>`;
     // v277: "Disponible para reuniones" está en el apartado Avisos y disponibilidad (disponibleUI).
     const L = $('#instl'), O = $('#iopc');
     // Guardar aparece solo si algo cambió respecto de lo guardado.
     const cambio = () => { const n = $('#pfn').value.replace(/\s+/g, ' ').trim();
-      $('#pfg').hidden = (n || p.google) === p.nombre && sel.join('|') === p.instrumentos.join('|'); };
+      $('#pfg').hidden = !completar && (n || p.google) === p.nombre && sel.join('|') === p.instrumentos.join('|'); };
     $('#pfn').oninput = cambio;
     const dibujar = foco => {
       const faltan = p.opciones.filter(o => !sel.includes(o));
@@ -3348,6 +3381,7 @@ function perfilUI() {
         + (faltan.length ? `<button type="button" class="iadd" id="iadd" aria-expanded="${abierta}" aria-controls="iopc">${sel.length ? '<span aria-hidden="true">+</span><span class="sr">Agregar instrumento</span>' : '<span aria-hidden="true">+</span> Agregar instrumento'}</button>` : '');
       O.hidden = !abierta || !faltan.length;
       O.innerHTML = faltan.map(o => `<button type="button" class="iop" data-a="${esc(o)}">${esc(o)}</button>`).join('');
+      if (sel.length && $('#pfe')?.textContent.startsWith('Elegí al menos')) $('#pfe').textContent = '';
       L.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { sel = sel.filter(x => x !== b.dataset.q); dibujar('#iadd'); });
       O.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { sel = p.opciones.filter(x => x === b.dataset.a || sel.includes(x)); abierta = false; dibujar('#iadd'); });
       const a = $('#iadd'); if (a) a.onclick = () => { abierta = !abierta; dibujar(abierta ? '.iop' : '#iadd'); };
@@ -3359,9 +3393,11 @@ function perfilUI() {
     // v269: la respuesta trae los directores parecidos (si cambió el nombre): recién ahí aparece "¿Sos Flor?".
     $('#pfg').onclick = () => {
       const nombre = $('#pfn').value.replace(/\s+/g, ' ').trim(), nuevo = Object.assign({}, p, { nombre: nombre || p.google, instrumentos: sel.slice() });
+      if (!sel.length) { $('#pfe').textContent = 'Elegí al menos un instrumento (si cantás, elegí Voz).'; $('#iadd')?.focus(); return; }   // v281
+      if (completar) return completar(nombre, sel.slice(), pintar);
       const antes = p; p = nuevo; $('#pfe').textContent = ''; cambio();
       CTA.perfil = nuevo; ADMIN.nombre = nuevo.nombre; guardarCta(); guardarAdmin(); listo(); toast('Perfil guardado.');
-      ds.guardarPerfil(ADMIN.token, { nombre, instrumentos: sel }).then(r => { CTA.perfil = r; guardarCta(); if ($('#pf') && !enEdicion()) pintar(r); })
+      ds.guardarPerfil(ADMIN.token, { nombre, instrumentos: sel }).then(r => { CTA.perfil = r; guardarCta(); ADMIN.perfilOk = r.ok !== false; guardarAdmin(); if ($('#pf') && !enEdicion()) pintar(r); })
         .catch(x => { p = antes; CTA.perfil = antes; guardarCta(); if ($('#pfe')) { $('#pfe').textContent = 'No se guardó: ' + x.message; cambio(); } });
     };
     // "Dijiste que no eras Flor. ¿Era un error?" → pedido a Revisiones.
@@ -3376,6 +3412,79 @@ function perfilUI() {
   if (mio) return;   // v277: con el perfil guardado, Mi perfil no pide nada al motor (datosCuenta lo trae al abrir la app y en Inicio)
   datosCuenta().then(x => { if ($('#pf') && !enEdicion() && JSON.stringify(x.perfil) !== JSON.stringify(mio)) pintar(x.perfil); })
     .catch(x => { if ($('#pf') && !mio) box.insertAdjacentHTML('beforeend', `<p class="err">${esc(x.message)}</p>`); });
+}
+
+// ---------- Invitaciones y primer ingreso (v281, motor/Invitaciones.js) ----------
+// Completá tu perfil: la primera vez que se entra (o cuando el motor frena una acción por falta de perfil). Sin ‹ volver.
+// Al guardar espera al motor: ahí se suma a la banda de la invitación y se avisa. "¿Sos Flor?" aparece después, como en Mi perfil.
+function completarUI() {
+  setTabs(null); document.body.dataset.screen = 'ajsec';
+  if (DEMO || !ADMIN) { setTimeout(() => go(DEMO ? INICIO : '#/ajustes/perfil')); return; }
+  app.innerHTML = `<h2 class="title">Completá tu perfil</h2><p class="hint">Antes de seguir: cómo te llamás y qué tocás. Si cantás, elegí Voz.</p>
+    <section class="adm"><div id="pf"></div></section><div id="cpfin" role="status"></div>`;
+  perfilUI(async (nombre, sel, pintar) => {
+    const b = $('#pfg'); b.disabled = true; b.textContent = 'Guardando…'; $('#pfe').textContent = '';
+    try { const r = await ds.guardarPerfil(ADMIN.token, { nombre, instrumentos: sel });
+      CTA.perfil = r; guardarCta(); ADMIN.nombre = r.nombre; ADMIN.perfilOk = r.ok !== false; guardarAdmin(); invQuitar();
+      const u = r.union, R = u && u.reunion, msg = R ? `Listo, quedaste en la banda de ${nombreSes(R)}.` : u && u.paso ? 'La reunión ya pasó, pero tu cuenta quedó creada.' : u ? 'Listo, ya sos parte.' : 'Perfil guardado.';
+      if (R) traer(true).then(d => aplicar(...d)).catch(() => {});
+      if (!$('#pf')) return toast(msg);
+      pintar(r); $('#pfg').hidden = true;
+      $('#cpfin').innerHTML = `<section class="adm"><p class="cpmsg">${esc(msg)}</p><button type="button" class="primary" id="cpseg">Seguir</button></section>`;
+      $('#cpseg').onclick = () => go(R ? '#/reunion/' + R.id : INICIO);
+      if (!(r.parecidos && r.parecidos.length)) $('#cpseg').focus();
+    } catch (x) { const e = $('#pfe'), g = $('#pfg'); if (g) { g.disabled = false; g.textContent = 'Listo'; } if (e) e.textContent = x.message; }
+  });
+}
+// Quien abre el link: sin sesión, quién invita y "Iniciar sesión"; con sesión, el motor dice si es la suya pendiente o "ya".
+function invitacionUI() {
+  setTabs(null); document.body.dataset.screen = 'ajsec';
+  app.innerHTML = `${back(INICIO)}<h2 class="title">Invitación</h2><section class="adm"><div id="ivx"><p class="hint">Revisando la invitación…</p></div></section>`;
+  const tok = invPend(), box = $('#ivx'), mal = m => { if ($('#ivx')) box.innerHTML = `<p class="err">${esc(m)}</p>`; };
+  if (DEMO || !ds.verInvitacion || !tok) return mal('Esta invitación ya no sirve.');
+  const falla = e => { if (e.code === 'invitacion') invQuitar(); mal(e.message || 'No se pudo revisar la invitación.'); };
+  if (ADMIN) { ds.usarInvitacion(ADMIN.token, tok).then(x => { if (location.hash !== '#/invitacion') return;
+    if (x.inv === 'pendiente') { go('#/completar'); return; }
+    despuesDeEntrar(Object.assign({}, x, { perfilOk: true })); }).catch(falla); return; }   // cuenta que ya existía: "Ya tenés cuenta"
+  ds.verInvitacion(tok).then(x => { if (!$('#ivx')) return;
+    box.innerHTML = `<p class="ivq"><b>${esc(x.de)}</b> te invitó al cancionero${x.reunion ? ` · banda de <b>${esc(nombreSes(x.reunion))}</b>` : ''}</p>
+      <p class="hint">Entrás una sola vez con tu cuenta de Google y quedás adentro.</p>${GLOG_HTML}`;
+    if (!CONFIG.googleClientId) { $('#er').textContent = 'El ingreso con Google todavía no está configurado.'; return; }
+    botonGoogle(() => {});   // despuesDeEntrar (en canjearGoogle) lleva a Completá tu perfil o a la reunión
+  }).catch(falla);
+}
+/** Crea el link y lo pasa al Compartir del celular; sin Compartir, lo copia. r: la reunión, o null (desde Ajustes). */
+async function compartirInvitacion(r) {
+  const x = await ds.crearInvitacion(ADMIN.token, r ? r.id : '');
+  const u = new URL(location.pathname, location.origin), c = qs.get('c'); if (c) u.searchParams.set('c', c); u.searchParams.set('inv', x.token);
+  const texto = r ? `Te invito al cancionero, a la banda de ${encabezadoSes(r)}:` : 'Te invito al cancionero:', url = u.toString();
+  if (navigator.share) try { await navigator.share({ text: texto + ' ' + url }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(texto + ' ' + url); toast('Link copiado'); }
+  catch (e) { toast('No se pudo copiar el link.'); }
+}
+const invitarAjustes = async b => { if (!ADMIN || DEMO) return; b.disabled = true;
+  try { await compartirInvitacion(null); } catch (x) { if (x.code !== 'perfil') toast(x.message || 'No se pudo crear la invitación.'); } finally { b.disabled = false; } };
+// Administración → Invitaciones (solo el Dueño): cada link con quién lo creó, la reunión, el vencimiento y quién entró.
+const fechaCorta = iso => { const d = new Date(iso); return `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`; };
+function invitacionesUI() {
+  setTabs(null); document.body.dataset.screen = 'directores';
+  app.innerHTML = `${back()}<h2 class="title">Invitaciones</h2><p class="meta">Links para entrar a la app. Duran 7 días y sirven hasta 20 veces.</p><div id="invs"><p class="hint">Cargando…</p></div>`;
+  if (DEMO || !ADMIN || ADMIN.rol !== 'duenio') { $('#invs').innerHTML = '<p class="hint">Solo el dueño ve las invitaciones. Iniciá sesión en Ajustes.</p>'; return; }
+  const box = $('#invs');
+  const pintar = L => { if (!$('#invs')) return;
+    box.innerHTML = L.length ? `<ul class="invl">${L.map(x => `<li data-iv="${esc(x.id)}"><div class="invh"><span><b>${esc(x.de)}</b><small>${esc(x.reunion || 'Sin reunión')}</small></span>
+      ${x.estado === 'activa' ? `<button type="button" class="neutro invan" data-anu="${esc(x.id)}">Anular</button>` : `<span class="invst">${x.estado === 'anulada' ? 'Anulada' : 'Vencida'}</span>`}</div>
+      <p class="invm">${x.estado === 'activa' ? 'Vence' : 'Venció'} el ${fechaCorta(x.vence)} · ${x.usos.length ? x.usos.length + (x.usos.length === 1 ? ' entró' : ' entraron') : 'Nadie entró todavía'}</p>
+      ${x.usos.length ? `<ul class="invu">${x.usos.map(u => `<li>${esc(u.nombre)} · ${fechaCorta(u.cuando)}</li>`).join('')}</ul>` : ''}<div class="askwrap" data-ivq="${esc(x.id)}"></div></li>`).join('')}</ul>`
+      : '<p class="hint">Todavía nadie creó invitaciones.</p>';
+    box.querySelectorAll('[data-anu]').forEach(b => b.onclick = () => { const a = box.querySelector(`[data-ivq="${CSS.escape(b.dataset.anu)}"]`);
+      a.innerHTML = confirmHTML('¿Anular esta invitación? El link deja de servir.', 'Sí, anular', true); abrirAviso(a); a.querySelector('#y').focus();
+      a.querySelector('#n').onclick = () => { cerrarAviso(a); b.focus(); };
+      a.querySelector('#y').onclick = async e => { e.target.disabled = true;
+        try { const L2 = await ds.anularInvitacion(ADMIN.token, b.dataset.anu); listo(); pintar(L2); }
+        catch (x) { a.innerHTML = `<p class="err">${esc(x.message)}</p>`; } }; });
+  };
+  alInstante('invitaciones', () => ds.invitaciones(ADMIN.token), pintar, x => { if ($('#invs')) box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
 }
 
 // ---------- Director ↔ cuenta (v269, motor/Vinculos.js) ----------
@@ -4113,6 +4222,7 @@ function tonoSugerido(C, todo) {
 
 let CG_TECLAS = () => {};   // Ctrl+Z / Ctrl+Y del editor de canciones (v210): se cambia en cada cargar()
 function cargar() {
+  if (faltaPerfil()) { toast('Primero completá tu perfil.'); setTimeout(() => go('#/completar')); return; }   // v281
   setTabs(null); document.body.dataset.screen = 'cargar';
   if (DEMO) { app.innerHTML = `${back()}<h2 class="title">Cargar canción</h2><p class="hint">En modo demo no se cargan canciones.</p>`; return; }
   if (ADMIN && ADMIN.exp * 1000 < Date.now() + 60000) setAdmin(null);

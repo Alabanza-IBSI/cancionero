@@ -53,6 +53,7 @@ const ctx = { console, Date, JSON, Math,
 vm.createContext(ctx);
 for (const f of ['Store', 'Directores', 'Perfiles', 'Banda', 'Cuentas', 'Borrar', 'Seguridad', 'Push', 'Vinculos', 'Api'])
   vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
+vm.runInContext(fs.readFileSync(M + 'Invitaciones.js', 'utf8') + '\nfunction exigirPerfil_() {}', ctx, { filename: 'Invitaciones' });   // v281: el perfil obligatorio se prueba en perfil-obligatorio.test.cjs
 // Después de cargar: lo que en Apps Script sale de Drive, caché, tokens de Google y el registro maestro.
 vm.runInContext(`
   function cacheGet_() { return null; } function cachePut_() {} function cacheDel_() {}
@@ -93,7 +94,7 @@ eq('Flor aparece en: dirigió Navidad; en Domingo, una canción', g1.parecidos[0
   { fecha: '2026-12-06', nombre: 'Domingo', dirigio: false, canciones: ['Rey de reyes'] }]);
 eq('se sigue preguntando hasta contestar (Mi perfil)', okp('perfil', { idToken: 'flo' }).parecidos.length, 2);
 // Magui nunca dirigió una reunión, pero sí un medley.
-const gm = okp('guardarPerfil', { idToken: 'mag', nombre: '', instrumentos: [] });
+const gm = okp('guardarPerfil', { idToken: 'mag', nombre: '', instrumentos: ['Voz'] });
 eq('Magui ↔ Magdalena: pregunta con el medley', gm.parecidos, [{ n: 'Magui', aparece: [{ fecha: '2026-12-13', nombre: 'Santa Cena', dirigio: false, canciones: ['Rey de reyes + Way Maker'] }] }]);
 
 // 4. "No soy yo" (confirmado en la app): se guarda y ese nombre no se vuelve a preguntar; el otro sí.
@@ -115,7 +116,7 @@ eq('Sí: banda escrita por nombre', reunion('r1').banda[0].n, 'Florencia Pérez'
 eq('Sí: Registro (tono por persona)', H.Registro.v[1][3], 'Florencia Pérez');
 eq('Sí: directores con la cuenta', okp('directores', { idToken: 'adm' }).find(x => x.n === 'Florencia Pérez').cuenta, 'Florencia Pérez');
 // Otra cuenta parecida ya no puede tomar ese nombre.
-const g2 = okp('guardarPerfil', { idToken: 'otra', nombre: 'Florencia Gómez', instrumentos: [] });
+const g2 = okp('guardarPerfil', { idToken: 'otra', nombre: 'Florencia Gómez', instrumentos: ['Voz'] });
 eq('otra Florencia: no le pregunta por un nombre vinculado', (g2.parecidos || []).map(x => x.n), ['Florián']);
 // Cambiar el nombre de una cuenta vinculada: el director la sigue.
 okp('guardarPerfil', { idToken: 'flo', nombre: 'Flor Pérez', instrumentos: ['Voz'] });
@@ -149,7 +150,7 @@ rechaza('una cuenta, un solo director', 'vincularDirector', { idToken: 'adm', n:
 
 // 7. Disponible para bandas y ocultar (solo el Dueño, también en el motor).
 const ops = () => okp('bandaOpciones', { id: 'r1', idToken: 'due' });
-okp('guardarPerfil', { idToken: 'mag', nombre: '', instrumentos: [], disponible: false });
+okp('guardarPerfil', { idToken: 'mag', nombre: '', instrumentos: ['Voz'], disponible: false });
 eq('no disponible: fuera', ops().find(x => x.nombre === 'Magdalena').fuera, 1);
 rechaza('admin no oculta', 'ocultarCuenta', { idToken: 'adm', email: 'otra@x.com', oculto: true }, 'duenio');
 eq('admin no oculta: sigue sin ocultar', !!(perfiles()['otra@x.com'] || {}).oculto, false);

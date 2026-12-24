@@ -31,7 +31,7 @@ vm.runInContext(`
   const GOOGLE_CLIENT_ID_ = 'cid';
   function personasFilas_() { return []; }   // v269: sin directores vinculados (Vinculos.js)
 `, ctx);
-for (const f of ['Seguridad', 'Sesiones', 'Perfiles']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
+for (const f of ['Seguridad', 'Sesiones', 'Perfiles', 'Invitaciones']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
 const run = s => vm.runInContext(s, ctx);
 const A = { rootId: 'A', duenio: 'duenio@x', admins: ['admin@x'] }, B = { rootId: 'B', duenio: 'otro@x' };
 ctx.A = A; ctx.B = B;
@@ -133,7 +133,7 @@ eq('por quien', run(`conNombres_(A, [{ quien: 'u@x' }], 'quien')[0].nombre`), 'J
 run(`IG_PEDIDO_ = A`); const kp = run(`crearSesion_(A, { email: 'u@x', nombre: 'Juan G' }, '')`); ctx.kp = kp;
 eq('lo anotado lleva el nombre del perfil', run(`verificarCuenta_(kp).nombre`), 'Juanchi');
 eq('sesiones abiertas con el nombre del perfil', run(`sesionesLista_(A).find(s => s.email === 'u@x').nombre`), 'Juanchi');
-eq('nombre vacío vuelve al de Google', run(`guardarPerfil_(A, 'u@x', 'Juan G', { nombre: '', instrumentos: [] })`), { nombre: 'Juan G', instrumentos: [], disponible: true, noSoy: [], pidio: [] });
+eq('nombre vacío vuelve al de Google', run(`guardarPerfil_(A, 'u@x', 'Juan G', { nombre: '', instrumentos: ['Voz'] })`), { nombre: 'Juan G', instrumentos: ['Voz'], disponible: true, noSoy: [], pidio: [] });
 eq('y deja de reemplazar', run(`verificarCuenta_(kp).nombre`), 'Juan G');
 eq('el rol no cambia', run(`rolDe_(A, 'u@x')`), 'usuario');
 

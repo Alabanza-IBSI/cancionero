@@ -11,10 +11,11 @@ function hojaCuentas_(ss, crear) {
   return sh;
 }
 
-/** Anota la cuenta (o actualiza su nombre y última vez). Una vez cada 10 minutos por cuenta, como mucho. */
+/** Anota la cuenta (o actualiza su nombre y última vez). Una vez cada 10 minutos por cuenta, como mucho.
+ *  v281: devuelve true si la cuenta no estaba (primera vez). */
 function anotarCuenta_(ig, email, nombre) {
   const c = CacheService.getScriptCache(), k = 'cta:' + ig.rootId + ':' + email;
-  if (c.get(k)) return;
+  if (c.get(k)) return false;
   respaldar_(ig);
   const sh = hojaCuentas_(planilla_(ig), true), n = sh.getLastRow(), ahora = new Date();
   const emails = n > 1 ? sh.getRange(2, 1, n - 1, 1).getValues().map(r => String(r[0]).toLowerCase()) : [];
@@ -23,6 +24,7 @@ function anotarCuenta_(ig, email, nombre) {
   else { if (nombre) sh.getRange(i + 2, 2).setValue(nombre); sh.getRange(i + 2, 4).setValue(ahora); }
   cacheDel_(ck_(ig, 'cuentas'));
   c.put(k, '1', 600);
+  return i < 0;
 }
 
 /** Suma 1 a "canciones cargadas" de la cuenta (fase 6). Si la cuenta no está en la pestaña, la agrega. */

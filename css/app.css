@@ -1365,3 +1365,21 @@ main:has(> .form.solo) { max-width: calc(480px + 2 * var(--gut)); }
 .calg button[aria-current="date"] { border-color: var(--acc); font-weight: 700; }
 .calg button[aria-selected="true"] { background: var(--sel); border-color: var(--sel); color: var(--on-sel); font-weight: 700; }
 .askf .soyt + p.soyr { margin-top: calc(var(--s-1) - var(--r-grupo)); }   /* "¿Estás seguro?": título → su texto, 4 px como en el molde */
+
+/* v281: invitaciones y primer ingreso. "Invitar a la app" es una fila del índice de Ajustes hecha botón. */
+button.ajrow { width: 100%; margin: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button.ajrow:disabled { opacity: .6; }
+.ivq { margin: 0 0 var(--s-3); font-size: var(--fs-md); line-height: 1.45; }
+.cpmsg { margin: 0 0 var(--s-3); font-weight: 600; }
+#cpfin .primary { width: 100%; }
+.invl { list-style: none; margin: var(--s-4) 0 0; padding: 0; border-top: 1px solid var(--line); }
+.invl > li { padding: var(--s-3) 0; border-bottom: 1px solid var(--line); }
+.invh { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 44px; }
+.invh > span { display: grid; gap: var(--s-05); min-width: 0; }
+.invh b { font-weight: 600; font-size: var(--t-fila, 16px); }
+.invh small, .invm, .invu, .invst { color: var(--mute); font-size: 13px; }
+.invh small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.invan { flex: none; min-height: 44px; padding: 0 var(--pad-btn); border: 1px solid var(--line); border-radius: var(--r-btn); background: var(--card); color: var(--ink); font: 600 var(--fs-md) var(--f-ui); }
+.invst { flex: none; }
+.invm { margin: var(--s-1, 4px) 0 0; }
+.invu { margin: var(--s-1, 4px) 0 0; padding-left: 1.1em; }

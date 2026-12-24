@@ -46,7 +46,7 @@ const APARECE = { Flor: [{ fecha: '2026-12-20', nombre: 'Navidad', dirigio: true
 // Motor simulado con estado, como motor/Vinculos.js: la pregunta sale solo después de guardar el nombre y sigue hasta contestar.
 let ROL, EMAIL, PERF, PEDIDOS, DIRS, CUENTAS;
 const reiniciar = (rol, email, nombre, google) => { ROL = rol; EMAIL = email; PEDIDOS = [];
-  PERF = { nombre, google, opciones: ['Voz', 'Bajo'], instrumentos: [], disponible: true, noSoy: [], pidio: [], preguntar: false };
+  PERF = { nombre, google, opciones: ['Voz', 'Bajo'], instrumentos: ['Voz'], disponible: true, noSoy: [], pidio: [], preguntar: false };
   DIRS = [{ n: 'Camilo', reuniones: 3, registro: 2, cuenta: 'Camilo López' }, { n: 'Flor', reuniones: 1, registro: 1 }];
   CUENTAS = [{ email: 'due@x.com', nombre: 'Dueño', rol: 'duenio', cargadas: 0 }, { email: 'flo@x.com', nombre: 'Florencia', rol: 'usuario', cargadas: 0, oculto: false }]; };
 reiniciar('usuario', 'x@x.com', 'X', 'X');
