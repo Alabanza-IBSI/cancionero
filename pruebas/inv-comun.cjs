@@ -36,6 +36,8 @@ module.exports = function armar() {
     function enviarPush_(ig, msgs) { msgs.forEach(m => ENVIOS.push(JSON.parse(JSON.stringify(m)))); return msgs.length; }
   `, ctx);
   for (const f of ['Api', 'Invitaciones', 'Perfiles', 'Banda', 'Vinculos', 'Push']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
+  // v290: editarReunion anota en el historial con anotarAdmin_ (el de verdad).
+  vm.runInContext(fs.readFileSync(M + 'Seguridad.js', 'utf8').match(/function anotarAdmin_[\s\S]*?\r?\n}\r?\n/)[0], ctx);
   // Push.js trae su enviarPush_ (FCM): se vuelve al falso.
   vm.runInContext(`function parecidos_() { return []; } function enviarPush_(ig, msgs) { msgs.forEach(m => ENVIOS.push(JSON.parse(JSON.stringify(m)))); return msgs.length; }`, ctx);
   const run = s => vm.runInContext(s, ctx);

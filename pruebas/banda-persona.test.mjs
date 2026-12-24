@@ -65,6 +65,9 @@ try {
     await tocar('#bnd [data-bt][data-bn="Voz"]'); await pausa(900);
     const isa = PEDIDOS.filter(p => p.a === 'editarReunion').slice(-1)[0]?.b.cambios.banda?.find(x => x.n === 'Isaac Garcia');
     ok(isa && isa.c === 'isaac0000000' && JSON.stringify(isa.i) === '["Voz"]', `${n}: guardado ${JSON.stringify(isa)}`);
+    // v290: con la banda va la base (lo último que dijo el motor), para que el motor junte y no pise lo de otro.
+    const ult = PEDIDOS.filter(p => p.a === 'editarReunion').slice(-1)[0]?.b.cambios;
+    ok(Array.isArray(ult?.bandaBase) && JSON.stringify(ult.bandaBase.find(x => x.n === 'Isaac Garcia')?.i) === '[]', `${n}: base de la banda ${JSON.stringify(ult?.bandaBase)}`);
     await tocar('#bnd [data-bl]'); await pausa(300);
     // 3. "Escribir otro nombre…": diálogo "Agregar un nombre" (con foco: es lo único que hay).
     await abrirHojaP(n); ok(!(await ev(`[...document.querySelectorAll('#bps [data-pc] b')].some(b => b.textContent === 'Isaac Garcia')`)), `${n}: Isaac sigue para elegir`);

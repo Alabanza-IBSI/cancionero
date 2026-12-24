@@ -15,8 +15,10 @@ const TOKENS_POR_CUENTA_ = 6;
 function guardarTokenPush_(ig, email, token, quitar) {
   token = String(token || '').trim();
   if (!/^[\w:.\-]{20,400}$/.test(token)) throw apiError_('Token de aviso inválido.', 'formato');
-  const d = datos_(ig), P = leerJson_(d, 'push.json', {});
+  const d = datos_(ig), P = leerJson_(d, 'push.json', {}), P0 = JSON.parse(JSON.stringify(P));
   Object.keys(P).forEach(e => { P[e] = P[e].filter(x => x.t !== token); if (!P[e].length) delete P[e]; });   // un celular, una cuenta
+  // v290: la app lo vuelve a mandar cada vez que abre; si ya está primero en esta cuenta, no se reescribe.
+  if (!quitar && (P0[email] || [])[0] && P0[email][0].t === token && Object.keys(P0).every(e => e === email || !P0[e].some(x => x.t === token))) return { activo: true };
   if (!quitar) { const L = P[email] || (P[email] = []); L.unshift({ t: token, d: new Date().toISOString() }); L.length = Math.min(L.length, TOKENS_POR_CUENTA_); }
   escribirJson_(d, 'push.json', P);
   return { activo: !quitar };
@@ -124,25 +126,66 @@ function avisarRevision_(ig, actor, linea) {
   } catch (e) { console.log('avisos revisiones: ' + e.message); }
 }
 
-/** Manda los avisos por la API HTTP v1 de FCM; saca los tokens que FCM da por muertos. */
-function enviarPush_(ig, msgs) {
-  const d = datos_(ig), P = leerJson_(d, 'push.json', {}), reqs = [], de = [];
-  msgs.forEach(m => (P[m.email] || []).forEach(x => {
-    de.push([m.email, x.t]);
-    reqs.push({ url: 'https://fcm.googleapis.com/v1/projects/' + FCM_PROYECTO_ + '/messages:send', method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-      payload: JSON.stringify({ message: { token: x.t, data: { rid: m.rid || '', tipo: m.tipo || '', tag: m.tag || '', title: m.title, body: m.body },
-        webpush: { headers: { Urgency: 'high', TTL: '86400' } } } }) });
-  }));
-  if (!reqs.length) return 0;
-  const tok = tokenFcm_();
-  reqs.forEach(q => { q.headers = { Authorization: 'Bearer ' + tok }; });
-  const R = UrlFetchApp.fetchAll(reqs);
-  let muertos = 0;
-  R.forEach((x, n) => { const c = x.getResponseCode(); if (c === 404 || (c === 400 && /UNREGISTERED|registration token/i.test(x.getContentText()))) {
-    const [e, t] = de[n]; P[e] = (P[e] || []).filter(y => y.t !== t); if (!P[e].length) delete P[e]; muertos++; }
-    else if (c !== 200) console.log('FCM ' + c + ': ' + x.getContentText().slice(0, 200)); });
-  if (muertos) escribirJson_(d, 'push.json', P);
-  return R.length;
+// v290: registro de envíos (Datos/pushlog.json, los últimos PUSHLOG_MAX_): a quién, qué, respuesta de FCM y tokens borrados.
+const PUSHLOG_MAX_ = 200;
+function anotarPush_(d, L) {
+  if (!L.length) return;
+  const G = leerJson_(d, 'pushlog.json', []);
+  escribirJson_(d, 'pushlog.json', L.concat(G).slice(0, PUSHLOG_MAX_));
+}
+/** Qué quiere decir la respuesta de FCM (para el registro y la prueba). */
+function motivoFcm_(c, txt) {
+  if (c === 200) return '';
+  const m = (String(txt).match(/"status":\s*"(\w+)"/) || [])[1] || '';
+  return m || ('HTTP ' + c);
+}
+
+/**
+ * Manda los avisos por la API HTTP v1 de FCM; saca los tokens que FCM da por muertos (y lo anota con el motivo).
+ * solo: manda únicamente a ese token (la prueba de un celular). Devuelve lo anotado en el registro.
+ */
+function enviarPush_(ig, msgs, solo) {
+  const d = datos_(ig), P = leerJson_(d, 'push.json', {}), reqs = [], de = [], ahora = new Date().toISOString(), L = [];
+  const base = m => ({ f: ahora, a: m.email, tipo: m.tipo || 'reunion', txt: String(m.body || '').slice(0, 80) });
+  msgs.forEach(m => {
+    const T = (P[m.email] || []).filter(x => !solo || x.t === solo);
+    if (!T.length) { L.push(Object.assign(base(m), { res: 'sin-token' })); return; }
+    T.forEach(x => {
+      de.push([m, x.t]);
+      reqs.push({ url: 'https://fcm.googleapis.com/v1/projects/' + FCM_PROYECTO_ + '/messages:send', method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+        payload: JSON.stringify({ message: { token: x.t, data: { rid: m.rid || '', tipo: m.tipo || '', tag: m.tag || '', title: m.title, body: m.body },
+          webpush: { headers: { Urgency: 'high', TTL: '86400' } } } }) });
+    });
+  });
+  let tok = null;
+  if (reqs.length) try { tok = tokenFcm_(); } catch (e) { de.forEach(([m, t]) => L.push(Object.assign(base(m), { tk: t.slice(-6), res: 'error', motivo: e.message }))); reqs.length = 0; }
+  if (reqs.length) {
+    reqs.forEach(q => { q.headers = { Authorization: 'Bearer ' + tok }; });
+    const R = UrlFetchApp.fetchAll(reqs);
+    let muertos = 0;
+    R.forEach((x, n) => {
+      const c = x.getResponseCode(), txt = x.getContentText(), [m, t] = de[n], mot = motivoFcm_(c, txt);
+      const muerto = c === 404 || (c === 400 && /UNREGISTERED|registration token/i.test(txt));
+      if (muerto) { P[m.email] = (P[m.email] || []).filter(y => y.t !== t); if (!P[m.email].length) delete P[m.email]; muertos++; }
+      else if (c !== 200) console.log('FCM ' + c + ': ' + txt.slice(0, 200));
+      L.push(Object.assign(base(m), { tk: t.slice(-6), res: c === 200 ? 'ok' : 'error', cod: c }, mot ? { motivo: mot } : {}, muerto ? { borrado: 'FCM lo da por vencido (' + mot + ')' } : {}));
+    });
+    if (muertos) escribirJson_(d, 'push.json', P);
+  }
+  anotarPush_(d, L);
+  return L;
+}
+
+/** "Enviar prueba" (v290): a ESTE celular de la cuenta. { registrado, res?, cod?, motivo?, borrado? } */
+function pushPrueba_(ig, email, token) {
+  token = String(token || '').trim();
+  const P = leerJson_(datos_(ig), 'push.json', {});
+  if (!(P[email] || []).some(x => x.t === token)) {
+    anotarPush_(datos_(ig), [{ f: new Date().toISOString(), a: email, tipo: 'prueba', txt: '', res: 'sin-token' }]);
+    return { registrado: false };
+  }
+  const x = enviarPush_(ig, [{ email, tipo: 'prueba', tag: 'prueba', title: 'Cancionero', body: 'Prueba: si ves esto, las notificaciones llegan a este celular.' }], token)[0] || {};
+  return { registrado: true, res: x.res, cod: x.cod || 0, motivo: x.motivo || '', borrado: !!x.borrado };
 }
 
 /** Token de acceso de la cuenta de servicio (JWT firmado RS256), guardado 50 minutos. */

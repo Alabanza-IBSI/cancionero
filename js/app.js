@@ -2371,10 +2371,17 @@ function playlistEd(r) {
   };
   [yt, sp].forEach(i => { i.onchange = guardar; i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); i.blur(); } }; });
 }
+// v290: con la banda va la base (lo último que dijo el motor): el motor aplica solo estos cambios y no pisa los de otro.
+const BANDA_BASE = new Map();
+const copiaBanda = b => JSON.parse(JSON.stringify(b || []));
 function persistBanda(r) {
   pendientes++;
+  const banda = copiaBanda(r.banda);
   colaGuardar = colaGuardar.then(async () => {
-    try { const s = await ds.updateReunion(r.id, { banda: r.banda }, unlocked[r.id]); if (pendientes === 1 && s && s.banda) r.banda = s.banda; listo(); }
+    try { const base = BANDA_BASE.has(r.id) ? BANDA_BASE.get(r.id) : undefined;
+      const s = await ds.updateReunion(r.id, { banda, bandaBase: base }, unlocked[r.id]);
+      if (s && s.banda) { BANDA_BASE.set(r.id, copiaBanda(s.banda)); if (pendientes === 1) r.banda = s.banda; }
+      listo(); }
     catch (x) { if (!BORRADAS.has(r.id)) toastError(x.message || 'No se pudo guardar.'); }
     finally { pendientes--; }
   });
@@ -2383,6 +2390,7 @@ function persistBanda(r) {
 function bandaEd(r) {
   const box = $('#bnd'); if (!box) return;
   r.banda = r.banda || [];
+  if (!pendientes || !BANDA_BASE.has(r.id)) BANDA_BASE.set(r.id, copiaBanda(r.banda));
   let abierta = -1, pk = null, otro = false;   // abierta: persona con la lista de instrumentos a la vista; pk: { k } eligiendo cuenta para la k, o { } agregando
   // v207: al agregar una cuenta, sus instrumentos del perfil son opciones para marcar (ninguno marcado; con uno solo, marcado).
   const perf = {};   // cuenta → instrumentos de su perfil (solo de las agregadas ahora)
@@ -3149,7 +3157,13 @@ addEventListener('appinstalled', () => { PEDIR_INSTALAR = null; const b = $('#in
 // ---------- Notificaciones (fase 5, v185) ----------
 // Firebase Cloud Messaging: el SDK (de gstatic, solo al activarlas) saca el token de este celular con nuestro sw.js;
 // el motor lo guarda por cuenta y avisa al cambiar una reunión donde estás. sw.js muestra el aviso y abre la reunión.
-const PUSH_K = 'cancionero.push', FB_V = '13.5.0';
+// v290: lo guardado en el celular es por iglesia y cuenta, y el interruptor muestra lo que dice el motor (PUSH_OK):
+// al abrir con sesión se vuelve a pedir el token a Firebase y se manda siempre (si se perdió o cambió, se arregla solo).
+const PUSH_V = 'cancionero.push', FB_V = '13.5.0';
+const pushK = (a = ADMIN) => a && a.email ? PUSH_V + ':' + (ds.c || '') + ':' + a.email.toLowerCase() : '';
+const pushTok = (a = ADMIN) => { const k = pushK(a); return k ? localStorage.getItem(k) : null; };
+let PUSH_OK = null;   // null: todavía no contestó el motor; true / false: el token de este celular está (o no) en el motor
+(() => { try { const v = localStorage.getItem(PUSH_V); if (v && pushK()) { localStorage.setItem(pushK(), v); } if (v) localStorage.removeItem(PUSH_V); } catch (e) {} })();
 const pushSoporta = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const esIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let FB_M = null;
@@ -3164,16 +3178,43 @@ async function pushPrender() {
   const { m, msg } = await fbMessaging();
   const token = await m.getToken(msg, { vapidKey: CONFIG.vapid, serviceWorkerRegistration: await navigator.serviceWorker.ready });
   if (!token) throw new Error('No se pudo activar en este celular.');
-  await ds.push(ADMIN.token, token);
-  localStorage.setItem(PUSH_K, token);
+  const x = await ds.push(ADMIN.token, token);
+  localStorage.setItem(pushK(), token);
+  PUSH_OK = !!(x && x.activo);
+  if (!PUSH_OK) throw new Error('El servidor no la guardó. Probá de nuevo.');
+}
+/** Al abrir: si este celular las tenía activadas, se vuelve a mandar el token (puede haber cambiado o perdido). */
+async function pushRenovar() {
+  if (DEMO || !ADMIN || !ds.push || !CONFIG.firebase || !pushSoporta() || !pushTok() || Notification.permission !== 'granted' || !navigator.onLine) return;
+  try { const { m, msg } = await fbMessaging();
+    const token = await m.getToken(msg, { vapidKey: CONFIG.vapid, serviceWorkerRegistration: await navigator.serviceWorker.ready });
+    if (!token) throw new Error('sin token');
+    const x = await ds.push(ADMIN.token, token); localStorage.setItem(pushK(), token); PUSH_OK = !!(x && x.activo);
+  } catch (e) { PUSH_OK = false; }
+  if (enAjustes()) { pushPintar(); const f = document.querySelector('a[href="#/ajustes/avisos"] small'); if (f) f.textContent = resumenAj('avisos'); }
+}
+setTimeout(pushRenovar, 1500);
+/** "Enviar prueba": en palabras simples, si llegó al motor y qué respondió FCM. */
+async function pushProbar() {
+  const t = pushTok(); if (!t) return 'Primero activalas.';
+  let x; try { x = await ds.pushPrueba(ADMIN.token, t); } catch (e) { return 'No llegó al servidor: ' + (e.message || 'sin conexión') + '.'; }
+  if (!x.registrado) { PUSH_OK = false; return 'Llegó al servidor, pero este celular no estaba anotado. Apagá y prendé el interruptor.'; }
+  if (x.res === 'ok') return 'Llegó al servidor y Firebase la aceptó: en unos segundos tiene que sonar este celular.';
+  if (x.borrado) { PUSH_OK = false; return `Firebase dice que este celular ya no sirve (${x.motivo}). Apagá y prendé el interruptor.`; }
+  return `Llegó al servidor, pero Firebase respondió un error (${x.motivo || x.cod}).`;
 }
 /** Apaga los avisos de este celular (también al cerrar sesión: a: la sesión que se cierra). */
 async function pushApagar(a = ADMIN, callado) {
-  const token = localStorage.getItem(PUSH_K); if (!token) return;
-  localStorage.removeItem(PUSH_K);
+  const token = pushTok(a); if (!token) return;
+  localStorage.removeItem(pushK(a)); PUSH_OK = null;
   try { if (a && ds.push) await ds.push(a.token, token, true); } catch (e) { if (!callado) throw e; }
   try { const { m, msg } = await fbMessaging(); await m.deleteToken(msg); } catch (e) {}
 }
+const pushActivas = () => !!pushTok() && Notification.permission === 'granted' && PUSH_OK !== false;
+const pushTxt = () => pushActivas() ? 'Notificaciones activadas' : pushTok() && PUSH_OK === false ? 'No están llegando: volvé a activarlas' : 'Activar notificaciones';
+/** Pone el interruptor como dice el motor, sin tocar el mensaje de abajo. */
+function pushPintar() { const sw = $('#ntsw'); if (!sw || sw.disabled) return;
+  sw.checked = pushActivas(); $('#ntsw-d').textContent = pushTxt(); $('.ntpr').hidden = !sw.checked; }
 function notifUI() {
   const box = $('#nt'); if (!box) return;
   // v270: sin interruptor, igual que una fila (título + ayuda), dentro de "Avisos y disponibilidad".
@@ -3181,15 +3222,19 @@ function notifUI() {
   if (DEMO || !ds.push || !CONFIG.firebase) return h('En modo demo no hay notificaciones.');
   if (!pushSoporta()) return h(esIOS() ? 'En iPhone hacen falta iOS 16.4 o más y la app agregada a la pantalla de inicio (abrila desde ese ícono).' : 'Este navegador no puede recibir notificaciones. En Android, usá la app instalada desde Chrome.');
   if (!ADMIN) return h('Entrá con tu cuenta en Ajustes → Mi perfil para recibirlas.');
-  const on = !!localStorage.getItem(PUSH_K) && Notification.permission === 'granted';
-  box.innerHTML = `<label class="fila-aj"><input type="checkbox" role="switch" id="ntsw" aria-labelledby="ntsw-t" aria-describedby="ntsw-d"${on ? ' checked' : ''}><span><b id="ntsw-t">Notificaciones</b><small id="ntsw-d">${on ? 'Notificaciones activadas' : 'Activar notificaciones'}</small></span></label><p class="hint" id="nth" role="status"></p>`;
-  const sw = $('#ntsw'), msg = $('#nth');
+  const on = pushActivas(), txt = pushTxt;
+  box.innerHTML = `<label class="fila-aj"><input type="checkbox" role="switch" id="ntsw" aria-labelledby="ntsw-t" aria-describedby="ntsw-d"${on ? ' checked' : ''}><span><b id="ntsw-t">Notificaciones</b><small id="ntsw-d">${txt()}</small></span></label>
+    <div class="cbtn ntpr"${on ? '' : ' hidden'}><button type="button" class="neutro" id="ntpr">Enviar prueba</button></div><p class="hint" id="nth" role="status"></p>`;
+  const sw = $('#ntsw'), msg = $('#nth'), pr = $('#ntpr');
   sw.onchange = async () => {
     sw.disabled = true; msg.textContent = sw.checked ? 'Activando…' : 'Desactivando…';
-    try { if (sw.checked) await pushPrender(); else await pushApagar(); msg.textContent = ''; $('#ntsw-d').textContent = sw.checked ? 'Notificaciones activadas' : 'Activar notificaciones'; }
+    try { if (sw.checked) await pushPrender(); else await pushApagar(); msg.textContent = ''; }
     catch (e) { sw.checked = !sw.checked; msg.textContent = e.message || 'No se pudo.'; }
-    finally { sw.disabled = false; }
+    finally { sw.disabled = false; $('#ntsw-d').textContent = txt(); pr.parentNode.hidden = !sw.checked; }
   };
+  pr.onclick = async () => { pr.disabled = true; msg.textContent = 'Enviando…';
+    msg.textContent = await pushProbar(); pr.disabled = false;
+    pushPintar(); };
 }
 function activarInstalar() {
   const b = $('#inst'); if (!b) return;
@@ -3222,7 +3267,7 @@ const enAjustes = () => /^#\/ajustes(\/(perfil|avisos|admin))?$/.test(location.h
 function resumenAj(k) {
   if (k === 'instalar') return 'Queda en la pantalla de inicio y abre sin internet.';
   if (k === 'perfil') return ADMIN && ADMIN.rol ? `${ADMIN.nombre || ADMIN.email} · ${ROLES[ADMIN.rol] || ADMIN.rol}` : DEMO ? 'Modo demo' : ADMIN ? ADMIN.email : 'Sin iniciar sesión';
-  if (k === 'avisos') { const r = [ADMIN && pushSoporta() && localStorage.getItem(PUSH_K) && Notification.permission === 'granted' ? 'Notificaciones activadas' : 'Notificaciones desactivadas'];
+  if (k === 'avisos') { const r = [ADMIN && pushSoporta() && pushActivas() ? 'Notificaciones activadas' : 'Notificaciones desactivadas'];
     const pf = ctaMia().perfil; if (ADMIN && pf && pf.disponible === false) r.push('No disponible para reuniones');
     const nv = esAdmin() ? (ctaMia().avisos || []).filter(a => !a.leido && Date.now() - Date.parse(a.fecha) < 7 * 24 * 36e5).length : 0; if (nv) r.push(`${nv} aviso${nv > 1 ? 's' : ''} nuevo${nv > 1 ? 's' : ''}`);
     return r.join(' · '); }

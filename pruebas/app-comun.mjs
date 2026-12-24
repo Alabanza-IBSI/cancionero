@@ -40,9 +40,15 @@ export async function arrancar(motor, nombre) {
   const PEDIDOS = [];
   await cdp('Page.enable', {}, S);
   await cdp('Page.addScriptToEvaluateOnNewDocument', { source: FALSOS }, S);
-  await cdp('Fetch.enable', { patterns: [{ urlPattern: '*script.google.com*' }] }, S);
+  await cdp('Fetch.enable', { patterns: [{ urlPattern: '*script.google.com*' }, { urlPattern: '*gstatic.com/firebasejs/*' }] }, S);
+  // v290: Firebase falso (getToken da window.__fcmTok o uno fijo y cuenta las veces en __fcmN).
+  const FB = { 'firebase-app.js': 'export const initializeApp = () => ({});',
+    'firebase-messaging.js': 'export const getMessaging = () => ({}); export const getToken = async () => { window.__fcmN = (window.__fcmN || 0) + 1; return window.__fcmTok || "tokFalso_aaaaaaaaaaaaaaaaaaaaaa"; }; export const deleteToken = async () => true;' };
   ws.addEventListener('message', async e => { const m = JSON.parse(e.data); if (m.method !== 'Fetch.requestPaused') return;
-    const q = m.params.request, u = new URL(q.url); let b = {}; try { b = q.postData ? JSON.parse(q.postData) : {}; } catch {}
+    const q = m.params.request, u = new URL(q.url); let b = {};
+    if (u.hostname.endsWith('gstatic.com')) { const f = FB[u.pathname.split('/').pop()] || '';
+      cdp('Fetch.fulfillRequest', { requestId: m.params.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'text/javascript' }, { name: 'Access-Control-Allow-Origin', value: '*' }],
+        body: Buffer.from(f).toString('base64') }, S); return; } try { b = q.postData ? JSON.parse(q.postData) : {}; } catch {}
     const a = b.a || u.searchParams.get('a'); PEDIDOS.push({ a, b });
     const d = await motor(a, b), j = d && d.__err ? { ok: false, error: d.__err.error, code: d.__err.code } : { ok: true, data: d };
     cdp('Fetch.fulfillRequest', { requestId: m.params.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'application/json' }, { name: 'Access-Control-Allow-Origin', value: '*' }],

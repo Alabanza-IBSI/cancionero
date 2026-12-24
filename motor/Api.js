@@ -123,7 +123,8 @@ function doPost(e) {
         const r = buscar(), c = b.cambios || {}, antes = JSON.parse(JSON.stringify(r));
         const pl = c.playlist !== undefined ? limpiarPlaylist_(c.playlist) : undefined;   // v189: valida antes de autorizar los cambios
         const datos = (pl !== undefined && textoDePlaylist_(pl) !== textoDePlaylist_(r.playlist)) || (c.nombre != null && String(c.nombre).trim() !== r.nombre) || (c.fecha != null && c.fecha !== r.fecha) || (c.director != null && String(c.director).trim() !== r.director);
-        const quien = autorizar_(ig, r, b, datos ? 'editó los datos' : Array.isArray(c.banda) && !Array.isArray(c.canciones) ? 'editó la banda' : 'editó las canciones');
+        const queEdit = datos ? 'editó los datos' : Array.isArray(c.banda) && !Array.isArray(c.canciones) ? 'editó la banda' : pl !== undefined ? 'editó la playlist' : 'editó las canciones';
+        const quien = autorizar_(ig, r, b, Array.isArray(c.banda) ? '' : queEdit);
         if (c.nombre != null) r.nombre = String(c.nombre).trim() || r.nombre;
         if (c.fecha != null && c.fecha !== r.fecha) {
           if (!/^\d{4}-\d{2}-\d{2}$/.test(c.fecha)) throw apiError_('Fecha inválida.', 'formato');
@@ -136,7 +137,13 @@ function doPost(e) {
         if (c.director != null) r.director = String(c.director).trim();
         let actor = quien; if (!actor && b.yo) try { actor = cuentaSinPerfil_(b.yo).email; } catch (e) {}
         if (Array.isArray(c.canciones)) { const prev = partesPorPid_(r), pids = {}; r.canciones = notasPrivadas_(r.canciones, c.canciones.map(x => limpiarItem_(x, prev, pids)), actor, !!c.privOk); sinBorradores_(ig, r.canciones); }
-        if (Array.isArray(c.banda)) r.banda = limpiarBanda_(ig, c.banda, r.banda);   // fase 4: quién toca
+        if (Array.isArray(c.banda)) {   // fase 4: quién toca. v290: se juntan los cambios (no pisa lo que guardó otro) y queda quién fue.
+          const nueva = Array.isArray(c.bandaBase) ? juntarBanda_(r.banda, c.bandaBase, c.banda) : c.banda;
+          const prev = r.banda || []; r.banda = limpiarBanda_(ig, nueva, prev);
+          const dif = difBanda_(prev, r.banda);
+          if (dif) anotarAdmin_(r, actor || 'clave sin sesión', 'banda: ' + dif);
+        }
+        if (!quien && !Array.isArray(c.banda)) anotarAdmin_(r, actor || 'clave sin sesión', queEdit);
         if (pl !== undefined) { if (pl) r.playlist = pl; else delete r.playlist; }   // v189: playlist de la reunión
         guardarReunion_(ig, r);
         agregarPersonas_(ig, [r.director].concat(itemsPlanos_(ig, r).map(x => x.quien)));
@@ -254,6 +261,8 @@ function doPost(e) {
       // Perfil (fase 3): nombre para mostrar e instrumentos. Cualquier cuenta, solo el suyo.
       // Fase 5: el token de avisos de este celular (Push.js). quitar: lo saca.
       case 'push': { const t = verificarCuenta_(b.idToken); return conLock_(() => guardarTokenPush_(ig, t.email, b.token, !!b.quitar)); }
+      // v290: "Enviar prueba": manda un aviso solo a este celular y devuelve lo que respondió FCM.
+      case 'pushPrueba': { const t = verificarCuenta_(b.idToken); return conLock_(() => pushPrueba_(ig, t.email, b.token)); }
       case 'perfil': { const t = verificarCuenta_(b.idToken), g = cuentaSinPerfil_(b.idToken); return conLock_(() => perfilVista_(ig, t.email, g.nombre)); }
       case 'guardarPerfil': { const t = verificarCuenta_(b.idToken), g = cuentaSinPerfil_(b.idToken);
         return conLock_(() => { const x = guardarPerfil_(ig, t.email, g.nombre, b); return Object.assign(perfilVista_(ig, t.email, g.nombre), x.union ? { union: x.union } : {}); }); }

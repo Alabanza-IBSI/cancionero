@@ -9,7 +9,7 @@ const CLAVE_CODES = ['clave', 'bloqueo', 'formato', 'no-existe'];
 // Pedidos POST que no cambian canciones, reuniones, historial ni personas (v188): no cuentan como "escritura", así los
 // datos nuevos que llegan por detrás no se descartan (antes, a=cuenta al abrir con sesión hacía descartarlos siempre).
 const SIN_CAMBIO = new Set(['cuenta', 'miRol', 'perfil', 'guardarPerfil', 'sesiones', 'cerrarSesion', 'entrar', 'salir', 'verificarClave',
-  'revisiones', 'misCargas', 'cuentas', 'nombrarAdmin', 'directores', 'avisos', 'avisosLeidos', 'pedidos', 'misPedidosLink', 'bandaOpciones', 'push', 'misNotas', 'pdfImprimir', 'guardarBorrador', 'misBorradores', 'borrarBorrador', 'pedirSoy', 'cuentasVincular', 'ocultarCuenta', 'miRegistro',
+  'revisiones', 'misCargas', 'cuentas', 'nombrarAdmin', 'directores', 'avisos', 'avisosLeidos', 'pedidos', 'misPedidosLink', 'bandaOpciones', 'push', 'pushPrueba', 'misNotas', 'pdfImprimir', 'guardarBorrador', 'misBorradores', 'borrarBorrador', 'pedirSoy', 'cuentasVincular', 'ocultarCuenta', 'miRegistro',
   'crearInvitacion', 'verInvitacion', 'usarInvitacion', 'invitaciones', 'anularInvitacion', 'borrarInvitacion']);   // v281
 const auth = c => c && typeof c === 'object' ? { idToken: c.idToken } : { clave: c };
 
@@ -122,8 +122,8 @@ export class ApiDataSource {
   // `clave`: los 4 números del director, o { idToken } con la sesión de admin (sin clave).
   async checkClave(id, clave) { await this._post('verificarClave', { id, ...auth(clave) }); }
   updateReunion(id, cambios, clave) {
-    const { nombre, fecha, director, canciones, banda, playlist, privOk } = cambios;
-    return this._post('editarReunion', { id, ...auth(clave), yo: this.yo?.() || undefined, cambios: { nombre, fecha, director, canciones, banda, playlist, privOk } });
+    const { nombre, fecha, director, canciones, banda, bandaBase, playlist, privOk } = cambios;
+    return this._post('editarReunion', { id, ...auth(clave), yo: this.yo?.() || undefined, cambios: { nombre, fecha, director, canciones, banda, bandaBase, playlist, privOk } });
   }
   /** Mis notas "Solo para mí" (v209) → { rid: [{ pid, nota, priv, tras }] }. */
   misNotas(idToken) { return this._post('misNotas', { idToken }); }
@@ -162,6 +162,7 @@ export class ApiDataSource {
   /** Perfil de la cuenta (fase 3): { nombre, instrumentos, opciones, google }. */
   /** Notificaciones (fase 5): guarda o saca el token de este celular. */
   push(idToken, token, quitar) { return this._post('push', { idToken, token, quitar: !!quitar }); }
+  pushPrueba(idToken, token) { return this._post('pushPrueba', { idToken, token }); }
   perfil(idToken) { return this._post('perfil', { idToken }); }
   guardarPerfil(idToken, p) { return this._post('guardarPerfil', { idToken, nombre: p.nombre, instrumentos: p.instrumentos, ...(p.disponible !== undefined ? { disponible: p.disponible } : {}) }); }
   /** v269: director ↔ cuenta (motor/Vinculos.js). Devuelven el perfil (contestar, pedir) o la lista de directores. */

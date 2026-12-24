@@ -54,6 +54,28 @@ function limpiarBanda_(ig, lista, prev) {
   }).filter(Boolean);
 }
 
+// v290: la app manda la banda entera y además la base (la que tenía al editar). Se aplican solo SUS cambios (sumó, sacó,
+// cambió instrumentos o nombre) sobre la banda guardada: dos personas editando casi juntas no se pisan.
+const claveBanda_ = x => x && x.c ? 'c:' + x.c : 'n:' + String((x && x.n) || '').trim().toLowerCase();
+function juntarBanda_(actual, base, nueva) {
+  const K = L => { const m = {}; (L || []).forEach(x => { if (x) m[claveBanda_(x)] = x; }); return m; };
+  const B = K(base), N = K(nueva), out = (actual || []).map(x => ({ n: x.n, c: x.c || '', i: (x.i || []).slice() }));
+  const A = K(out);
+  Object.keys(B).forEach(k => { if (!N[k] && A[k]) out.splice(out.indexOf(A[k]), 1); });   // sacó
+  (nueva || []).forEach(x => { if (!x) return; const k = claveBanda_(x);
+    if (!B[k]) { if (!A[k]) out.push({ n: x.n, c: x.c || '', i: (x.i || []).slice() }); else A[k].i = (x.i || []).slice(); return; }   // sumó
+    if (A[k] && JSON.stringify([B[k].n, B[k].i]) !== JSON.stringify([x.n, x.i])) { A[k].n = x.n; A[k].i = (x.i || []).slice(); } });   // cambió
+  return out;
+}
+/** "sumó Magali Miranda (Voz); sacó Juan" para el historial. '' si no cambió nada. */
+function difBanda_(antes, despues) {
+  const K = L => { const m = {}; (L || []).forEach(x => { m[claveBanda_(x)] = x; }); return m; }, A = K(antes), D = K(despues), Q = [];
+  (despues || []).forEach(x => { const k = claveBanda_(x); if (!A[k]) Q.push('sumó ' + x.n + (x.i.length ? ' (' + x.i.join(', ') + ')' : ''));
+    else if (JSON.stringify(A[k].i) !== JSON.stringify(x.i)) Q.push(x.n + ': ' + (x.i.join(', ') || 'sin instrumento')); });
+  (antes || []).forEach(x => { if (!D[claveBanda_(x)]) Q.push('sacó ' + x.n); });
+  return Q.join('; ').slice(0, 300);
+}
+
 /** Lo que ve la app de la banda (sin emails). */
 const bandaPublica_ = b => (b || []).map(x => ({ n: x.n, c: x.c || '', i: x.i || [] }));
 
