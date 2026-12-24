@@ -1690,7 +1690,7 @@ function hojaVariante(r, i, k) {
     cerrarHoja(w); document.removeEventListener('keydown', tecla); const y = scrollY; drawSheet(); scrollTo(0, y);
     try { const p = await ds.elegirVariante({ id: r.id, i, k, item: c.pid, parte: e.pid, src, label: nb.label });
       if (p) { e.src = p.src; e.label = p.label; if (p.variante) e.variante = p.variante; else delete e.variante; } listo(); }
-    catch (x) { Object.assign(e, antes); if (!antes.variante) delete e.variante; const y2 = scrollY; drawSheet(); scrollTo(0, y2); toast(x.message || 'No se pudo guardar.'); }
+    catch (x) { Object.assign(e, antes); if (!antes.variante) delete e.variante; const y2 = scrollY; drawSheet(); scrollTo(0, y2); toastError(x.message || 'No se pudo guardar.'); }
   });
   (w.querySelector('[aria-pressed="true"]') || w.querySelector('.ok')).focus({ preventScroll: true });
   abrirHoja(w);
@@ -2213,7 +2213,10 @@ function openSes(r) {
     const a = $('#ask');
     a.innerHTML = confirmHTML(`¿Borrar “${esc(nombreSes(r))}”?`, 'Sí, borrar', true);
     abrirAviso(a);
-    $('#y').onclick = async () => { try { await ds.deleteReunion(r.id, clave); SES = SES.filter(x => x !== r); go('#/reuniones', 'back'); } catch (x) { a.innerHTML = `<p class="err">${esc(x.message)}</p>`; } };
+    // v287: un solo toque (el segundo respondía "La reunión ya no existe."); antes, lo que quedaba por guardar de esta reunión.
+    $('#y').onclick = async e => { e.currentTarget.disabled = true;
+      try { await colaGuardar; await ds.deleteReunion(r.id, clave); reuBorrada(r.id); go('#/reuniones', 'back'); toast('Reunión borrada.'); }
+      catch (x) { a.innerHTML = `<p class="err">${esc(x.message)}</p>`; } };
     $('#n').onclick = () => cerrarAviso(a);
   }, true);
 }
@@ -2356,7 +2359,7 @@ function playlistEd(r) {
     pendientes++;
     colaGuardar = colaGuardar.then(async () => {
       try { await ds.updateReunion(r.id, { playlist: nueva }, unlocked[r.id]); listo(); }
-      catch (x) { fallo(x.message || 'No se pudo guardar.'); }
+      catch (x) { if (!BORRADAS.has(r.id)) fallo(x.message || 'No se pudo guardar.'); }
       finally { pendientes--; }
     });
   };
@@ -2366,7 +2369,7 @@ function persistBanda(r) {
   pendientes++;
   colaGuardar = colaGuardar.then(async () => {
     try { const s = await ds.updateReunion(r.id, { banda: r.banda }, unlocked[r.id]); if (pendientes === 1 && s && s.banda) r.banda = s.banda; listo(); }
-    catch (x) { toast(x.message || 'No se pudo guardar.'); }
+    catch (x) { if (!BORRADAS.has(r.id)) toastError(x.message || 'No se pudo guardar.'); }
     finally { pendientes--; }
   });
   return colaGuardar;
@@ -2474,12 +2477,18 @@ function bandaEd(r) {
   };
   dibujar();
 }
+// v287: la reunión borrada sale de todo lo que podría volver a abrirla: lista, posiciones guardadas, "volver a" y lo pendiente.
+const BORRADAS = new Set();
+const reuBorrada = id => { BORRADAS.add(id); SES = SES.filter(x => x.id !== id);
+  for (const k of Object.keys(SCROLLS)) if (k.startsWith('#/reunion/' + id)) delete SCROLLS[k];
+  if (DESDE_INICIO === id) desdeInicio(''); if (DESDE_MR === 'r:' + id) desdeMr(''); if (BANDA_IR === id) BANDA_IR = '';
+  try { if ((sessionStorage.getItem(RUTA_KEY) || '').startsWith('#/reunion/' + id)) sessionStorage.removeItem(RUTA_KEY); } catch (e) {} };
 function persist(r) {
   pendientes++;
   colaGuardar = colaGuardar.then(async () => {
     if (NOTAS_M) NOTAS_M[r.id] = privDe(r.canciones);
     try { const saved = await ds.updateReunion(r.id, { canciones: r.canciones, privOk: !ADMIN || !!NOTAS_M }, unlocked[r.id]); if (pendientes === 1) { tomarIds(r, saved); listo(); } }
-    catch (x) { toast(x.message || 'No se pudo guardar.'); }
+    catch (x) { if (!BORRADAS.has(r.id)) toastError(x.message || 'No se pudo guardar.'); }
     finally { pendientes--; }
   });
   return colaGuardar;
@@ -2487,15 +2496,37 @@ function persist(r) {
 // v225: el aviso de versión nueva (VER_NUEVA) vuelve apenas termina otro mensaje; queda hasta tocar Actualizar.
 let toastT, toastF, VER_NUEVA = null, INSTALAR = null;   // INSTALAR: activa la versión que espera (cartel o Actualizar)
 // v230: el aviso se va con un fundido corto (css .toast.va) y recién ahí se oculta; uno nuevo cancela la salida.
-const finToast = t => { const fin = () => { t.hidden = true; t.classList.remove('va'); if (VER_NUEVA) VER_NUEVA(); };
+// v287: un solo aviso a la vez (el nuevo reemplaza al anterior); se va solo a los ~4 s (hasta ~6 s si es largo); los de
+// error quedan hasta cerrarlos. Se cierra con "OK" o deslizándolo a un costado o hacia abajo. Va siempre arriba de lo que
+// está pegado abajo (barra de pestañas, barra de versión de Ajustes, botones flotantes, hojas): nunca los tapa.
+const finToast = t => { const fin = () => { t.hidden = true; t.classList.remove('va'); t.style.translate = t.style.opacity = ''; if (VER_NUEVA) VER_NUEVA(); };
   clearTimeout(toastF); if (reduced() || t.hidden) return fin(); t.classList.add('va'); toastF = setTimeout(fin, 180); };
-const verToast = t => { clearTimeout(toastF); t.classList.remove('va'); t.hidden = false; };
-function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; verToast(t); clearTimeout(toastT); toastT = setTimeout(() => finToast(t), 3500); }
+const ABAJO = '#tabbar, #status, .fab, .snav, .tsheet, .autop';
+const ubicarToast = () => { const t = document.getElementById('toast'); if (t.hidden) return; let top = innerHeight;
+  document.querySelectorAll(ABAJO).forEach(e => { const r = e.getBoundingClientRect();
+    if (r.height && r.top < top && r.top > innerHeight * .25 && r.top < innerHeight && r.bottom > innerHeight - 120) top = r.top; });
+  t.style.bottom = Math.max(innerHeight - top + 8, 20) + 'px'; };
+addEventListener('scroll', ubicarToast, { passive: true }); addEventListener('resize', ubicarToast);
+new MutationObserver(() => requestAnimationFrame(ubicarToast)).observe(document.body, { attributes: true, attributeFilter: ['data-screen'], childList: true });   // cambia la pantalla o se abre una hoja
+const cerrarToast = () => { const t = document.getElementById('toast'); clearTimeout(toastT); if (t.dataset.ver) { VER_NUEVA = null; delete t.dataset.ver; } finToast(t); };
+const verToast = (t, html, ms) => { clearTimeout(toastF); clearTimeout(toastT); t.classList.remove('va'); t.style.translate = t.style.opacity = ''; delete t.dataset.ver;
+  t.innerHTML = `<span class="tm">${html}</span><button type="button" class="tok" aria-label="Cerrar aviso">OK</button>`;
+  t.querySelector('.tok').onclick = cerrarToast; t.hidden = false; ubicarToast(); if (ms) toastT = setTimeout(() => finToast(t), ms); };
+const durToast = msg => Math.min(6000, 4000 + Math.max(0, String(msg).length - 60) * 40);
+function toast(msg, error) { verToast(document.getElementById('toast'), esc(msg), error ? 0 : durToast(msg)); }
+const toastError = msg => toast(msg, true);
+{ // deslizar: se sigue el dedo; pasado el umbral se cierra, si no vuelve a su lugar
+  const t = document.getElementById('toast'); let x0, y0, dx = 0, dy = 0, va = false;
+  t.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; x0 = e.clientX; y0 = e.clientY; dx = dy = 0; va = true; t.setPointerCapture(e.pointerId); });
+  t.addEventListener('pointermove', e => { if (!va) return; dx = e.clientX - x0; dy = Math.max(0, e.clientY - y0);
+    const h = Math.abs(dx) > dy; t.style.translate = h ? `${dx}px 0` : `0 ${dy}px`; t.style.opacity = String(1 - Math.min(.8, (h ? Math.abs(dx) / 160 : dy / 80))); });
+  const suelta = () => { if (!va) return; va = false; if (Math.abs(dx) > 60 || dy > 30) cerrarToast(); else t.style.translate = t.style.opacity = ''; };
+  t.addEventListener('pointerup', suelta); t.addEventListener('pointercancel', suelta);
+}
 /** Aviso con "Deshacer" (sin diálogo de confirmación): unos segundos para volver atrás. */
 function avisoDeshacer(msg, deshacer) {
-  const t = document.getElementById('toast'); t.innerHTML = `<span>${esc(msg)}</span> · <button type="button">Deshacer</button>`; verToast(t);
-  t.querySelector('button').onclick = () => { clearTimeout(toastT); finToast(t); deshacer(); };
-  clearTimeout(toastT); toastT = setTimeout(() => finToast(t), 5000);
+  const t = document.getElementById('toast'); verToast(t, `${esc(msg)} · <button type="button" class="tac">Deshacer</button>`, 5000);
+  t.querySelector('.tac').onclick = () => { cerrarToast(); deshacer(); };
 }
 
 /**
@@ -3526,10 +3557,10 @@ async function compartirInvitacion(r) {
   const texto = r ? `Te invito al cancionero, a la banda de ${encabezadoSes(r)}:` : 'Te invito al cancionero:', url = u.toString();
   if (navigator.share) try { await navigator.share({ text: texto + ' ' + url }); return; } catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(texto + ' ' + url); toast('Link copiado'); }
-  catch (e) { toast('No se pudo copiar el link.'); }
+  catch (e) { toastError('No se pudo copiar el link.'); }
 }
 const invitarAjustes = async b => { if (!ADMIN || DEMO) return; b.disabled = true;
-  try { await compartirInvitacion(null); } catch (x) { if (x.code !== 'perfil') toast(x.message || 'No se pudo crear la invitación.'); } finally { b.disabled = false; } };
+  try { await compartirInvitacion(null); } catch (x) { if (x.code !== 'perfil') toastError(x.message || 'No se pudo crear la invitación.'); } finally { b.disabled = false; } };
 // Administración → Invitaciones (solo el Dueño): cada link con quién lo creó, la reunión, el vencimiento y quién entró.
 const fechaCorta = iso => { const d = new Date(iso); return `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`; };
 function invitacionesUI() {
@@ -3622,7 +3653,7 @@ async function importarEnFondo() {
     toast(r.completo ? `Importación lista: ${r.reescritas != null ? r.reescritas + ' con cambios' : r.importadas + ' canciones'}.` : 'Importación sin terminar: tocá Importar de nuevo.');
   } catch (x) {
     if (x.code === 'admin') setAdmin(null);
-    IMP.fin = `<p class="err">${esc(x.message)}</p>`; toast('No se pudo importar: ' + x.message);
+    IMP.fin = `<p class="err">${esc(x.message)}</p>`; toastError('No se pudo importar: ' + x.message);
   } finally { IMP.corre = false; av.remove(); IMP.pintar && IMP.pintar(); }
 }
 
@@ -4487,7 +4518,7 @@ function cargar() {
   if ($('#cg-pegarbtn')) $('#cg-pegarbtn').onclick = async () => {
     try { const t = await navigator.clipboard.readText(); if (!t.trim()) return toast('No hay nada copiado.');
       todo.value = C.pegado = t; anotar(); guardarCarga(); $('#cg-comp').innerHTML = ''; $('#cg-rec').click(); }
-    catch (x) { toast('No pude leer lo copiado: mantené apretado el cuadro y elegí Pegar.'); }
+    catch (x) { toastError('No pude leer lo copiado: mantené apretado el cuadro y elegí Pegar.'); }
   };
   // Lo que llegó por "Compartir" (ver compartido()): si fue solo un link, se pide el texto. Nunca se abre el link.
   if (C.compartido) {
@@ -4888,7 +4919,7 @@ document.addEventListener('keydown', e => {
 });
 // Deslizar de costado (no en lo que ya se desplaza de costado, como un renglón largo de acordes).
 let TOQUE = null;
-document.addEventListener('touchstart', e => { TOQUE = enCancionReu() && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.target } : null; }, { passive: true });
+document.addEventListener('touchstart', e => { TOQUE = enCancionReu() && e.touches.length === 1 && !e.target.closest('#toast') ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.target } : null; }, { passive: true });
 document.addEventListener('touchend', e => {
   const t0 = TOQUE; TOQUE = null; if (!t0) return;
   const dx = e.changedTouches[0].clientX - t0.x, dy = e.changedTouches[0].clientY - t0.y;
@@ -4959,7 +4990,7 @@ document.addEventListener('touchstart', e => {
   PG = null; const i = pantIdx(), t = e.touches[0];
   if (i < 0 || e.touches.length !== 1 || document.querySelector('.tsheetw:not(.cierra), .askf, .acwrap')) return;
   if (t.clientX < BORDE_GESTO || t.clientX > innerWidth - BORDE_GESTO) return;
-  if (e.target.closest('input, textarea, select, [contenteditable], #tabbar') || desplazaCostado(e.target)) return;
+  if (e.target.closest('input, textarea, select, [contenteditable], #tabbar, #toast') || desplazaCostado(e.target)) return;
   PG = { i, x: t.clientX, y: t.clientY, t0: Date.now(), dir: 0, dx: 0 };
 }, { passive: true });
 document.addEventListener('touchmove', e => {
@@ -5096,10 +5127,10 @@ if (ds.info) {
       location.reload();
     });
     const avisarNueva = w => { VER_NUEVA = () => avisarNueva(w);
-      const t = document.getElementById('toast'); clearTimeout(toastT);
-      t.innerHTML = '<span>Hay una versión nueva</span> · <button type="button">Actualizar</button>'; verToast(t);
+      const t = document.getElementById('toast');
+      verToast(t, 'Hay una versión nueva · <button type="button" class="tac">Actualizar</button>', 0); t.dataset.ver = '1';
       INSTALAR = () => { VER_NUEVA = INSTALAR = null; t.hidden = true; pedida = true; w.postMessage('activar'); };
-      t.querySelector('button').onclick = INSTALAR;
+      t.querySelector('.tac').onclick = INSTALAR;
     };
     const vigilar = reg => {
       if (reg.waiting && navigator.serviceWorker.controller) avisarNueva(reg.waiting);

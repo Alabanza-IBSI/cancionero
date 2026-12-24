@@ -35,7 +35,7 @@ const motor = (a, b) => {
 const A = await arrancar(motor, 'invt'), { limpio, ev, hasta, pausa, abrir, foto, pantalla, sesion, txt, cred, PEDIDOS } = A;
 const fallas = [], ok = (c, m) => { if (!c) fallas.push(m); };
 const pidio = a => PEDIDOS.filter(p => p.a === a);
-const toast = () => ev(`document.querySelector('#toast').textContent`);
+const toast = () => ev(`document.querySelector('#toast .tm')?.textContent`);
 try {
   for (const [w, osc] of [[375, false], [375, true], [412, false], [412, true]]) {
     const n = `${w}-${osc ? 'oscuro' : 'claro'}`;

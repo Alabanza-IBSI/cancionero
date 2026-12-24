@@ -72,7 +72,7 @@ try {
     ok(/te lo volvemos a preguntar/.test(await ev(`document.querySelector('#cpfin')?.textContent || ''`)), `${n}: sin aviso de que vuelve a preguntar`);
     await abrir('#/inicio'); await hasta(`!!document.querySelector('.tocl')`, 10000).catch(() => fallas.push(`${n}: al abrir la app no volvió a preguntar`));
     await ev(`document.querySelector('[data-tc="Voz"]').click(); document.querySelector('[data-tc="Piano"]').click(); document.querySelector('#tcy').click(); true`);
-    await hasta(`/quedaste en la banda de Domingo/.test(document.querySelector('#toast').textContent)`).catch(() => fallas.push(`${n}: sin aviso al elegir desde Inicio`));
+    await hasta(`/quedaste en la banda de Domingo/.test(document.querySelector('#toast .tm')?.textContent)`).catch(() => fallas.push(`${n}: sin aviso al elegir desde Inicio`));
     ok(JSON.stringify(pidio('elegirBanda').slice(-1)[0]?.b.instrumentos) === '["Voz","Piano"]', `${n}: elegido desde Inicio`);
     await abrir('#/inicio'); await pausa(2500); ok(!(await ev(`!!document.querySelector('.tocl')`)), `${n}: preguntó otra vez después de contestar`);
     // 3b. El director la suma mientras tiene la hoja abierta: al tocar Listo, "Ya estás en la banda de Domingo." y se cierra.
@@ -85,7 +85,7 @@ try {
     ELEGIR = { reunion: { id: 'r1', nombre: 'Domingo', fecha: '2027-12-27' }, opciones: ['Voz', 'Piano'] };
     await abrir('#/inicio'); await hasta(`!!document.querySelector('.tocl')`, 10000);
     await ev(`document.querySelector('[data-tc="Piano"]').click(); document.querySelector('#tcy').click(); true`);
-    await hasta(`/^Ya estás en la banda de Domingo\.$/.test(document.querySelector('#toast').textContent.trim())`).catch(async () => fallas.push(`${n}: desde Inicio sin "Ya estás" (${await ev(`document.querySelector('#toast').textContent`)})`));
+    await hasta(`/^Ya estás en la banda de Domingo\.$/.test(document.querySelector('#toast .tm')?.textContent.trim())`).catch(async () => fallas.push(`${n}: desde Inicio sin "Ya estás" (${await ev(`document.querySelector('#toast .tm')?.textContent`)})`));
     await pausa(500); ok(!(await ev(`!!document.querySelector('.tocl')`)), `${n}: desde Inicio la hoja no se cerró`);
     YA = false;
     // 4. Aviso tocado: el Dueño cae en la banda para editar y cambia el instrumento de Mia.

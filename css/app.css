@@ -913,7 +913,7 @@ body:is([data-screen="inicio"], [data-screen="c"], [data-screen="r"], [data-scre
   padding: var(--s-05) max(var(--gut), env(safe-area-inset-left)) calc(var(--s-05) + env(safe-area-inset-bottom)); justify-content: center; }
 body:is([data-screen="inicio"], [data-screen="c"], [data-screen="r"], [data-screen="ajustes"]) { padding-bottom: calc(var(--h-tabbar) + env(safe-area-inset-bottom)); }
 /* Lo que flota abajo (Historial, avisos) va arriba de la barra. */
-body:is([data-screen="inicio"], [data-screen="c"], [data-screen="r"], [data-screen="ajustes"]) :is(.fab:not(.arriba), .toast) { bottom: calc(68px + env(safe-area-inset-bottom)); }
+body:is([data-screen="inicio"], [data-screen="c"], [data-screen="r"], [data-screen="ajustes"]) .fab:not(.arriba) { bottom: calc(68px + env(safe-area-inset-bottom)); }
 .tabbar a { flex: 1; max-width: 160px; display: grid; justify-items: center; gap: var(--s-05); padding: var(--s-1) 0; color: var(--mute); text-decoration: none; font-size: 11px; font-weight: 600; -webkit-tap-highlight-color: transparent; border-radius: var(--r-btn); }
 .tabbar svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .tabbar a:focus-visible { outline: 3px solid var(--acc); outline-offset: -3px; }
@@ -1402,3 +1402,9 @@ button.ajrow:disabled { opacity: .6; }
 .bandaf li b { font-weight: 600; }
 .bandaf li span { color: var(--mute); min-width: 0; overflow-wrap: anywhere; }
 .mrl .ajrow small.mrmk { color: var(--ink); font-weight: 500; white-space: normal; }
+
+/* v287: aviso con "OK" chico a la derecha; se desliza para cerrarlo (la altura la pone ubicarToast en js/app.js). */
+.toast { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4); touch-action: none; user-select: none; -webkit-user-select: none; }
+.toast[hidden] { display: none; }
+.toast .tm { flex: 1 1 auto; min-width: 0; }
+.toast button.tok { flex: none; text-decoration: none; font-size: 13px; color: var(--acc); min-width: 44px; min-height: 36px; padding: 0 var(--s-2); }

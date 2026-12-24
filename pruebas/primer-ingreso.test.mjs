@@ -79,7 +79,7 @@ try {
   PERFIL = { ...PERFIL, ok: true };   // la app cree que está completo; el motor dice que no
   await ev(`document.querySelector('#ajinv').click(); true`);
   await hasta(`location.hash === '#/completar'`).catch(async () => fallas.push(`motor 'perfil': no fue a Completá tu perfil (${await ev('location.hash')})`));
-  ok(/Primero completá tu perfil/.test(await ev(`document.querySelector('#toast').textContent`)), 'motor perfil: sin aviso');
+  ok(/Primero completá tu perfil/.test(await ev(`document.querySelector('#toast .tm')?.textContent`)), 'motor perfil: sin aviso');
 } catch (e) { fallas.push(String(e.stack || e)); }
 finally { await A.fin(); }
 if (fallas.length) { console.log('primer-ingreso: FALLA', fallas); process.exit(1); }

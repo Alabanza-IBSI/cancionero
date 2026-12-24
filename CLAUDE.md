@@ -9,3 +9,4 @@
 - Motor de PRUEBA: `clasp push` y `clasp create-deployment` SIEMPRE autorizados, aunque el pedido no lo diga. Después de desplegar, actualizar `versionMotor.prueba` y avisar a Lautaro el número.
 - Motor estable, planilla real, IBSI y la rama main: NUNCA sin un pedido explícito de Lautaro en ese mismo mensaje. Si hace falta tocarlos, frenar y preguntar.
 - IGLESIAS y FCM_SA: nunca.
+- Al terminar una tarea y frenar, la ÚLTIMA línea de la respuesta es exactamente `✅ TERMINADO — vXXX (commit xxxxxxx)`, o si frené sin publicar o necesito respuesta, `⏸️ FRENÉ — esperando tu respuesta`. En ese momento, mandar ese mismo texto por notificación push al celular (PushNotification).
