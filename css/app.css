@@ -1408,3 +1408,8 @@ button.ajrow:disabled { opacity: .6; }
 .toast[hidden] { display: none; }
 .toast .tm { flex: 1 1 auto; min-width: 0; }
 .toast button.tok { flex: none; text-decoration: none; font-size: 13px; color: var(--acc); min-width: 44px; min-height: 36px; padding: 0 var(--s-2); }
+
+/* v288: confirmación en la fila que se tocó, debajo del nombre (Sesiones, Borradores). */
+.ctas li:has(> .rowc) { flex-wrap: wrap; }
+.ctas li > .rowc { flex-basis: 100%; }
+.ctas li > .rowc .askf { margin: 0; }

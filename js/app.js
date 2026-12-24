@@ -872,6 +872,12 @@ function cerrarHoja(w) {
 }
 // Confirmaciones y clave (en la página, debajo de los botones): suben un poco y aparecen; al cerrar bajan un poco y se
 // van, más rápido. Igual que las hojas: se quedan en el último cuadro hasta que se vacían.
+// v288: confirmación dentro de la fila que se tocó (debajo del nombre); cierra la que hubiera abierta en otra fila.
+function confirmEnFila(li, html) {
+  document.querySelectorAll('.rowc').forEach(x => { if (x.parentElement !== li) x.remove(); });
+  let a = li.querySelector(':scope > .rowc'); if (!a) { a = document.createElement('div'); a.className = 'askwrap rowc'; li.append(a); }
+  a.innerHTML = html; abrirAviso(a); a.scrollIntoView({ block: 'nearest' }); return a;
+}
 function abrirAviso(a) {
   if (!a) return; a._cierre = (a._cierre || 0) + 1; a.classList.remove('cierra'); a.getAnimations().forEach(x => x.cancel());
   if (!reduced()) a.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: T.aviso, easing: EASE });
@@ -1343,7 +1349,7 @@ function pedirCambioLink(s, c) {
 }
 
 /** Confirmación única de la app: pregunta arriba; abajo, juntos y a la derecha, "No" (neutro) y el "Sí, …" (rojo si borra). */
-const confirmHTML = (preg, si, peligro) => `<div class="askf confirm${peligro ? ' peligro' : ''}" role="alertdialog" aria-label="Confirmar"><p class="cq">${preg}</p><div class="cbtn"><button type="button" class="neutro" id="n">No</button><button type="button" class="${peligro ? 'danger' : 'primary'}" id="y">${esc(si)}</button></div></div>`;
+const confirmHTML = (preg, si, peligro) => `<div class="askf confirm${peligro ? ' peligro' : ''}" role="alertdialog" aria-label="Confirmar"><p class="cq">${preg}</p><div class="cbtn"><button type="button" class="neutro" id="n">Cancelar</button><button type="button" class="${peligro ? 'danger' : 'primary'}" id="y">${esc(si)}</button></div></div>`;
 const stamp = (k, label) => `<div class="stamp" title="${esc(label)}"><span class="stamp-k">${esc(k)}</span><span class="stamp-l">${esc(label)}</span></div>`;
 
 // ---------- Hoja (músico / cantante) ----------
@@ -4081,22 +4087,21 @@ function sesionesDuenio(mias) {
     const cab = (x, i) => !mias && (i === 0 || L[i - 1].email !== x.email) ? `<li class="sesp"><b>${esc(x.nombre || x.email)}</b>${x.nombre ? `<span>${esc(x.email)}</span>` : ''}</li>` : '';
     box.innerHTML = L.length ? `<ul class="ctas">${L.map((x, i) => cab(x, i) + `<li${esta(x) ? ' class="sesyo"' : ''}><div class="ctan"><b>${esc(x.disp || 'Dispositivo sin nombre')}${esta(x) ? ' <span class="sesyo-t">Este dispositivo</span>' : ''}</b>
       <span>Usada ${esc(fechaHora(x.uso))}${x.v ? ` · <span class="sesv${numV(x.v) < numV(ds.v) ? ' vieja' : ''}">${esc(x.v)}${numV(x.v) < numV(ds.v) ? ' (vieja)' : ''}</span>` : ''}</span></div>
-      <button type="button" class="neutro" data-ses="${esc(x.sid)}" aria-label="Cerrar la sesión de ${esc(x.nombre || x.email)} en ${esc(esta(x) ? 'este dispositivo' : x.disp || 'ese dispositivo')}">Cerrar</button></li>`).join('')}</ul><div id="sesc"></div><p class="err" id="sese" role="alert"></p>`
+      <button type="button" class="neutro" data-ses="${esc(x.sid)}" aria-label="Cerrar la sesión de ${esc(x.nombre || x.email)} en ${esc(esta(x) ? 'este dispositivo' : x.disp || 'ese dispositivo')}">Cerrar</button></li>`).join('')}</ul><p class="err" id="sese" role="alert"></p>`
       : '<p class="hint">No hay sesiones abiertas.</p>';
     $$('[data-ses]').forEach(b => b.onclick = () => {
-      const x = L.find(y => y.sid === b.dataset.ses), mia = esta(x), z = $('#sesc');
-      // Confirmación en la página (como el resto de la app), no un cartel del navegador.
-      z.innerHTML = confirmHTML(mia ? 'Vas a cerrar la sesión de este dispositivo: tenés que volver a entrar con Google.'
+      const x = L.find(y => y.sid === b.dataset.ses), mia = esta(x);
+      // v288: en la misma fila de la sesión, no al final de la página.
+      const z = confirmEnFila(b.closest('li'), confirmHTML(mia ? 'Vas a cerrar la sesión de este dispositivo: tenés que volver a entrar con Google.'
         : x.email === ADMIN.email ? `¿Cerrar tu sesión en ${esc(x.disp || 'ese dispositivo')}? Ahí vas a tener que volver a entrar con Google.`
-        : `¿Cerrar la sesión de ${esc(x.nombre || x.email)} en ${esc(x.disp || 'ese dispositivo')}? La próxima vez que abra la app con internet tiene que volver a entrar con Google.`, 'Sí, cerrar', true);
-      z.querySelector('#n').onclick = () => { z.innerHTML = ''; };
+        : `¿Cerrar la sesión de ${esc(x.nombre || x.email)} en ${esc(x.disp || 'ese dispositivo')}? La próxima vez que abra la app con internet tiene que volver a entrar con Google.`, 'Sí, cerrar', true));
+      z.querySelector('#n').onclick = () => { z.remove(); b.focus(); };
       z.querySelector('#y').onclick = async e => {
         e.target.disabled = true; $$('[data-ses]').forEach(y => y.disabled = true);
         if (mia) { cerrarSesionMia(); go('#/ajustes'); return; }
         try { const L = await ds.cerrarSesion(ADMIN.token, x.sid); CTA.sesiones = L; guardarCta(); pintar(L); listo(); }
-        catch (er) { $$('[data-ses]').forEach(y => y.disabled = false); z.innerHTML = ''; const m = $('#sese'); if (m) m.textContent = er.message; }
+        catch (er) { $$('[data-ses]').forEach(y => y.disabled = false); z.remove(); const m = $('#sese'); if (m) m.textContent = er.message; }
       };
-      z.scrollIntoView({ block: 'nearest' });
     });
   };
   // Al instante lo guardado en el teléfono; el pedido combinado trae la lista nueva y el id de esta sesión.
@@ -4167,7 +4172,7 @@ function borradoresUI() {
   setTabs(null); document.body.dataset.screen = 'borradores';
   if (DEMO || !ADMIN) { go('#/canciones'); return; }
   app.innerHTML = `${back(padre(location.hash))}<h2 class="title">Borradores</h2><p class="hint">Solo los ves vos, desde cualquier dispositivo con tu cuenta. Nadie más los ve hasta que los publiques.</p>
-    <ul class="list ctas" id="bl"></ul><div id="blc"></div><p class="err" id="ble" role="alert"></p>`;
+    <ul class="list ctas" id="bl"></ul><p class="err" id="ble" role="alert"></p>`;
   const pintar = L => { const ul = $('#bl'); if (!ul) return;
     ul.innerHTML = L.length ? L.map(x => `<li><button type="button" class="borrb" data-b="${esc(x.id)}"><b>${esc(x.titulo)}</b><small>${x.interprete ? esc(x.interprete) + ' · ' : ''}guardado ${esc(fechaHora(x.fecha))}</small></button></li>`).join('')
       : '<li class="hint">No tenés borradores.</li>';
@@ -4178,8 +4183,8 @@ async function abrirBorrador(id, b) {
   const L = CARGA_LOCAL || leerCarga(), e = $('#ble');
   const sinGuardar = !L.borrador && (L.partes.length || String(L.pegado || '').trim());
   if (sinGuardar && !b._si) {   // v275: con el molde de la app, no el cartel del sistema
-    const a = $('#blc'); a.innerHTML = confirmHTML('Tenés una carga a medio escribir en este teléfono. ¿Reemplazarla por el borrador?', 'Sí, reemplazar'); abrirAviso(a);
-    a.querySelector('#n').onclick = () => cerrarAviso(a); a.querySelector('#y').onclick = () => { cerrarAviso(a); b._si = true; abrirBorrador(id, b); };
+    const a = confirmEnFila(b.closest('li'), confirmHTML('Tenés una carga a medio escribir en este teléfono. ¿Reemplazarla por el borrador?', 'Sí, reemplazar'));   // v288: en su fila
+    a.querySelector('#n').onclick = () => { a.remove(); b.focus(); }; a.querySelector('#y').onclick = () => { cerrarAviso(a); b._si = true; abrirBorrador(id, b); };
     a.querySelector('#y').focus(); return; }
   b._si = false;
   b.disabled = true;
