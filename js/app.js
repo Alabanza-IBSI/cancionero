@@ -1075,8 +1075,8 @@ const ICON = {
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const dateBlock = f => { const [y, m, d] = (f || '').split('-'); return f ? `<span class="dblock" aria-label="${esc(fmt(f))}"><b>${+d}</b><small>${MESES[+m - 1]}</small></span>` : '<span class="dblock"></span>'; };
 const modeChooser = () => `<div class="mode">
-  <button type="button" data-mode="c">${ICON.mic}<span class="mode-t">Cantante</span><small>Canto: solo la letra, grande</small></button>
-  <button type="button" data-mode="m">${ICON.piano}<span class="mode-t">Músico</span><small>Toco: acordes y cambio de tono</small></button></div>`;
+  <button type="button" data-mode="c">${ICON.mic}<span class="mode-t">Cantante</span><small data-1r>Solo la letra, grande</small></button>
+  <button type="button" data-mode="m">${ICON.piano}<span class="mode-t">Músico</span><small data-1r>Letra y acordes</small></button></div>`;
 
 // ---------- Inicio (nivel 0) ----------
 // La próxima reunión (se toca y entra directo) y, abajo, las novedades. Canciones y Reuniones están en la barra de abajo.
@@ -2177,7 +2177,7 @@ function openSes(r) {
   const head = `${back()}<h2 class="title">${esc(nombreSes(r))}</h2><p class="meta">Dirige ${esc(r.director)}</p>${botonPlaylist(r)}`;
   if (!P.modos[r.id]) {
     app.innerHTML = `${head}<p class="ask">¿Cómo vas a estar en esta reunión?</p>${modeChooser()}
-      <p class="hint">Se aplica a todas las canciones de la reunión. Lo podés cambiar después.</p>`;
+      <p class="hint" data-1r>Vale para toda la reunión.</p>`;
     $$('[data-mode]').forEach(b => b.onclick = () => { P.modos[r.id] = b.dataset.mode; savePrefs(); transition(() => openSes(r)); });
     return;
   }
@@ -2202,7 +2202,7 @@ function openSes(r) {
     // Admin con sesión de Google: edita cualquier reunión sin la clave (queda en el historial de la reunión).
     if (sinClave) { unlocked[r.id] = { idToken: ADMIN.token }; return run(unlocked[r.id]); }
     const a = $('#ask');
-    a.innerHTML = `<form class="askf" id="af" aria-labelledby="aft"><div><p class="dlgt" id="aft">Clave del director</p><p class="dlga">Los 4 números de esta reunión.</p></div>
+    a.innerHTML = `<form class="askf" id="af" aria-labelledby="aft"><div><p class="dlgt" id="aft">Clave del director</p><p class="dlga" data-1r>Los 4 números de esta reunión.</p></div>
       <label class="acn">Clave<input id="kk" type="text" class="pin" inputmode="numeric" maxlength="4" autocomplete="off" autocorrect="off" spellcheck="false"></label><span id="er" class="err" role="alert"></span>
       <div class="cbtn"><button type="button" class="neutro" id="cx">Cancelar</button><button class="primary">${what}</button></div></form>`;
     abrirAviso(a);
@@ -2521,7 +2521,7 @@ function bandaEd(r) {
     inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ok.click(); } else if (e.key === 'Escape') { e.preventDefault(); cx.click(); } }; };
   const dibujar = () => {
     const B = r.banda;
-    box.innerHTML = `${B.length ? '' : '<p class="hint">Quién toca en esta reunión. Se guarda sola.</p>'}
+    box.innerHTML = `${B.length ? '' : '<p class="hint" data-1r>Quién toca en esta reunión. Se guarda sola.</p>'}
       <ul class="bnd">${B.map((p, k) => `<li><div class="bndh"><b>${esc(p.n)}</b>${p.c ? '' : '<small>sin cuenta</small>'}<span class="sp"></span>
         ${p.c ? '' : `<button type="button" class="bndv" data-bv="${k}">Elegir su cuenta</button>`}
         <button type="button" class="bndx" data-bq="${k}" aria-label="Quitar a ${esc(p.n)} de la banda">×</button></div>
@@ -2633,7 +2633,7 @@ function editSes(r) {
   if (BANDA_VER === r.id) { BANDA_VER = ''; history.pushState(st(++NIVEL), '', rutaEd(r, 'banda')); guardarRuta(); PREV = location.hash; return edBanda(r); }
   setTabs(null);
   app.innerHTML = `${back()}<h2 class="title">Editar reunión</h2><p class="meta">${esc(nombreSes(r))}</p>
-    <nav class="ajidx" aria-label="Apartados de Editar reunión">${Object.keys(ED_SEC).map(k => `<a class="ajrow" href="${esc(rutaEd(r, k))}"><span><b>${ED_SEC[k]}</b><small data-re="${k}">${esc(resumenEd(r, k))}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>`).join('')}</nav>
+    <nav class="ajidx" aria-label="Apartados de Editar reunión">${Object.keys(ED_SEC).map(k => `<a class="ajrow" href="${esc(rutaEd(r, k))}"><span><b>${ED_SEC[k]}</b><small data-1r data-re="${k}">${esc(resumenEd(r, k))}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>`).join('')}</nav>
     <button type="button" class="primary edlisto" id="ok">Listo</button>`;
   const nav = $('.ajidx');   // si el motor no aceptó algo que todavía viajaba, el resumen queda como lo guardado
   colaGuardar.then(() => { if (nav.isConnected) nav.querySelectorAll('[data-re]').forEach(s => { s.textContent = resumenEd(r, s.dataset.re); }); });
@@ -3284,7 +3284,7 @@ function dialogoAvisos() {
     PREG_AVISOS = true;
     const w = document.createElement('div'), foco = document.activeElement; w.className = 'tsheetw';
     w.innerHTML = `<div class="veil"></div><div class="tsheet" role="dialog" aria-modal="true" aria-labelledby="av-t" aria-describedby="av-d"><div class="bar"></div>
-      <h3 id="av-t">¿Activar notificaciones?</h3><p id="av-d">Te avisamos cuando te sumen a una banda.</p>
+      <h3 id="av-t">¿Activar notificaciones?</h3><p id="av-d" data-1r>Te avisamos cuando te sumen a una banda.</p>
       <div class="cbtn"><button type="button" class="neutro" id="avno">Ahora no</button><button type="button" class="primary" id="avsi">Activar</button></div></div>`;
     document.body.append(w); abrirHoja(w);
     const cerrar = si => { PREG_AVISOS = false; avisosPreguntado();   // recién al contestar: si la app se recarga con el diálogo abierto, no se pierde
@@ -3432,8 +3432,8 @@ function settings() {
   const ks = [...(comoApp() ? [] : ['instalar']), 'perfil', 'avisos', 'pantalla', ...(esAdmin() ? ['admin'] : [])];
   app.innerHTML = `<h2 class="title">Ajustes</h2>
     <p class="meta">${esc(INFO.nombre || (DEMO ? 'Modo demo' : ''))}${INFO.actualizado ? ' · canciones importadas el ' + esc(fmt(INFO.actualizado.slice(0, 10))) : ''}</p>
-    <nav class="ajidx" aria-label="Apartados de Ajustes">${ks.map(k => `<a class="ajrow" href="#/ajustes/${k}"><span><b>${AJ_SEC[k]}</b><small>${esc(resumenAj(k))}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>`).join('')}
-      ${ADMIN && !DEMO ? '<button type="button" class="ajrow" id="ajinv"><span><b>Invitar a la app</b><small>Link por 7 días</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></svg></button>' : ''}</nav>
+    <nav class="ajidx" aria-label="Apartados de Ajustes">${ks.map(k => `<a class="ajrow" href="#/ajustes/${k}"><span><b>${AJ_SEC[k]}</b><small${k === 'instalar' || k === 'avisos' ? '' : ' data-1r'}>${esc(resumenAj(k))}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>`).join('')}
+      ${ADMIN && !DEMO ? '<button type="button" class="ajrow" id="ajinv"><span><b>Invitar a la app</b><small data-1r>Link por 7 días</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></svg></button>' : ''}</nav>
     <p class="privl"><a href="privacidad.html">Política de privacidad</a></p>`;
   $('#ajinv') && ($('#ajinv').onclick = e => invitarAjustes(e.currentTarget));   // v281
   if (!VER) versionApp().then(v => { VER = [v, CONFIG.versionMotor?.[CONFIG.entorno] && 'motor ' + CONFIG.versionMotor[CONFIG.entorno]].filter(Boolean).join(' · '); paintStatus(); });
@@ -3447,11 +3447,11 @@ function ajustesSec(k) {
   if (k === 'instalar') { app.innerHTML = cab + `<section class="adm"><p class="hint">Queda en la pantalla de inicio y abre sin internet.</p>
     <button type="button" class="primary" id="inst">Instalar en este dispositivo</button><p class="hint" id="insth" role="status"></p></section>`; activarInstalar(); return; }
   if (k === 'pantalla') {
-    app.innerHTML = cab + `<section class="adm"><p class="hint">Solo en este dispositivo.</p>
+    app.innerHTML = cab + `<section class="adm"><p class="hint" data-1r>Solo en este dispositivo.</p>
       ${'wakeLock' in navigator ? `<label class="fila-aj"><input type="checkbox" role="switch" id="encendida" aria-labelledby="encendida-t" aria-describedby="encendida-d"${P.encendida ? ' checked' : ''}><span><b id="encendida-t">Pantalla siempre encendida</b><small id="encendida-d">Mientras la app esté abierta, el teléfono no se apaga solo.</small></span></label>` : ''}
       <p class="aj-t" id="modot">Modo</p><div class="seg" role="radiogroup" aria-labelledby="modot">${Object.entries(MODOS).map(([v, t]) =>
         `<button type="button" role="radio" data-tema="${v}" aria-checked="${(P.tema || '') === v}">${t}</button>`).join('')}</div>
-      ${Object.keys(TEMAS).length ? `<p class="aj-t" id="temat">Tema</p><p class="hint">Al tocar otro, se ve antes de aplicarlo.</p>
+      ${Object.keys(TEMAS).length ? `<p class="aj-t" id="temat">Tema</p><p class="hint" data-1r>Al tocar otro, se ve antes de aplicarlo.</p>
       <div class="seg" role="radiogroup" aria-labelledby="temat">${[['', 'Zafiro'], ...Object.entries(TEMAS).map(([v, x]) => [v, x.nombre])].map(([v, t]) =>
         `<button type="button" role="radio" data-estilo="${v}" aria-checked="${(TEMAS[P.estilo] ? P.estilo : '') === v}">${esc(t)}</button>`).join('')}</div>` : ''}</section>`;
     $('#encendida') && ($('#encendida').onchange = e => { P.encendida = e.target.checked; savePrefs(); mantenerEncendida(); });
@@ -3576,7 +3576,7 @@ function miRegistro(sub) {
 function mrLista(sub) {
   const can = sub === 'canciones';
   app.innerHTML = `${back()}<h2 class="title">${can ? 'Canciones' : 'Reuniones'}</h2><p class="meta" id="mrm">Mi registro</p>
-    ${can ? `<div class="searchbox">${ICON.search}<input type="search" id="mrq" placeholder="Buscar canción" aria-label="Buscar canción" autocomplete="off"></div>` : '<p class="hint">Reuniones desde que se usa la app.</p>'}
+    ${can ? `<div class="searchbox">${ICON.search}<input type="search" id="mrq" placeholder="Buscar canción" aria-label="Buscar canción" autocomplete="off"></div>` : '<p class="hint" data-1r>Reuniones desde que se usa la app.</p>'}
     <nav class="ajidx mrl" id="mrl"></nav><p class="err" id="mre" role="alert"></p>`;
   if (DEMO || !ADMIN) { $('#mre').textContent = 'Iniciá sesión en Ajustes → Mi perfil.'; return; }
   let D = null, abierta = '';
@@ -3630,7 +3630,7 @@ function perfilUI(completar) {
   const pintar = p0 => {
     let p = p0, sel = p.instrumentos.slice(), abierta = false;
     box.innerHTML = `<label class="acn pfn">Nombre en la app<input id="pfn" value="${esc(p.nombre)}" maxlength="40" autocomplete="off" placeholder="${esc(p.google)}"></label>
-      <p class="hint">Así te ven los demás.</p>${soyCorrigeHTML(p)}
+      <p class="hint" data-1r>Así te ven los demás.</p>${soyCorrigeHTML(p)}
       <div class="inst"><p class="instt" id="insth">Instrumentos</p><div class="instl" id="instl" aria-labelledby="insth"></div><div class="iopc" id="iopc" hidden></div></div>
       <button type="button" class="primary" id="pfg" hidden>${completar ? 'Listo' : 'Guardar'}</button><p class="err" id="pfe" role="alert"></p>
       <div id="pfsoy" class="askwrap"></div>`;
@@ -4187,12 +4187,12 @@ const ctasGuardadas = () => { try { const L = JSON.parse(localStorage.getItem(CT
 /** Pantalla Usuarios (v178): las cuentas que entraron, con su rol; antes era una lista dentro de Ajustes. */
 function usuarios() {
   setTabs(null); document.body.dataset.screen = 'usuarios';
-  app.innerHTML = `${back()}<h2 class="title">Usuarios</h2><p class="meta">Tocá una cuenta para ver el detalle.</p><div id="ctas"><p class="hint">Cargando…</p></div>`;
+  app.innerHTML = `${back()}<h2 class="title">Usuarios</h2><p class="meta" data-1r>Tocá una cuenta para ver el detalle.</p><div id="ctas"><p class="hint">Cargando…</p></div>`;
   if (DEMO || !esAdmin()) { $('#ctas').innerHTML = '<p class="hint">Solo el dueño y los administradores ven los usuarios. Iniciá sesión en Ajustes.</p>'; return; }
   const box = $('#ctas'), duenio = ADMIN.rol === 'duenio';
   let pintar = L => {
     box.innerHTML = `<ul class="ctas usrs">${L.map(c => `<li><a class="ajrow" href="#/ajustes/usuarios/${esc(c.c)}"><span><b>${esc(c.nombre || c.email)}</b>${c.nombre ? `<small class="usin">${esc(c.email)}</small>` : ''}
-      <small class="usin">${c.instrumentos.length ? esc(c.instrumentos.join(', ')) : 'Sin instrumentos'}</small><small class="usre">${resumenCta(c)}</small></span>${CHEV}</a>
+      <small class="usin">${c.instrumentos.length ? esc(c.instrumentos.join(', ')) : 'Sin instrumentos'}</small><small class="usre" data-1r>${resumenCta(c)}</small></span>${CHEV}</a>
       ${!duenio ? (c.rol === 'usuario' ? '' : `<span class="ctas2"><span class="ctar">${esc(ROLES[c.rol])}</span></span>`) : `<span class="ctas2">${c.rol === 'duenio' ? '<span class="ctar">Dueño</span>' : `<label class="ctar"><input type="checkbox" data-cta="${esc(c.email)}"${c.rol === 'admin' ? ' checked' : ''}> Administrador</label>`}
       <label class="ctar"><input type="checkbox" data-oc="${esc(c.email)}"${c.oculto ? ' checked' : ''}> Ocultar en bandas</label></span>`}</li>`).join('')}</ul>
       <p class="err" id="ctae" role="alert"></p>`;
@@ -4270,7 +4270,7 @@ const usosDir = x => [x.reuniones ? x.reuniones + (x.reuniones === 1 ? ' reunió
 const lineaDir = x => `${x.reuniones || 0} ${x.reuniones === 1 ? 'reunión' : 'reuniones'} · ${x.registro || 0} en el Registro${x.cuenta ? ' · vinculado' : ''}`;
 function directoresUI() {
   setTabs(null); document.body.dataset.screen = 'directores';
-  app.innerHTML = `${back()}<h2 class="title">Directores</h2><p class="meta">Los nombres para elegir quién dirige.</p><div id="dirs"><p class="hint">Cargando…</p></div>`;
+  app.innerHTML = `${back()}<h2 class="title">Directores</h2><p class="meta" data-1r>Los nombres para elegir quién dirige.</p><div id="dirs"><p class="hint">Cargando…</p></div>`;
   if (DEMO || !esAdmin()) { $('#dirs').innerHTML = '<p class="hint">Solo el dueño y los administradores ven los directores. Iniciá sesión en Ajustes.</p>'; return; }
   const box = $('#dirs'), K = 'cancionero.directores';
   let L = null; try { L = JSON.parse(localStorage.getItem(K)); } catch (e) {}
@@ -4341,7 +4341,7 @@ const misSes = () => { const L = ctaMia().sesiones; return L ? L.filter(x => x.e
 /** Pantallas de sesiones (v215): "Sesiones" (Dueño, todas, agrupadas por persona) y "Mis dispositivos" (cualquiera, solo las suyas). */
 function pantallaSesiones(mias) {
   setTabs(null); document.body.dataset.screen = 'sesiones';
-  app.innerHTML = `${back()}<h2 class="title">${mias ? 'Mis dispositivos' : 'Sesiones'}</h2><p class="meta">${mias ? 'Donde entraste con tu cuenta.' : 'Cada dispositivo donde alguien entró, por persona.'}</p><div id="sess"><p class="hint">Cargando…</p></div>`;
+  app.innerHTML = `${back()}<h2 class="title">${mias ? 'Mis dispositivos' : 'Sesiones'}</h2><p class="meta"${mias ? ' data-1r' : ''}>${mias ? 'Donde entraste con tu cuenta.' : 'Cada dispositivo donde alguien entró, por persona.'}</p><div id="sess"><p class="hint">Cargando…</p></div>`;
   if (DEMO || !ADMIN || !ADMIN.llave || (!mias && ADMIN.rol !== 'duenio')) { $('#sess').innerHTML = `<p class="hint">${mias ? 'Entrá con tu cuenta en Ajustes.' : 'Solo el dueño ve las sesiones. Iniciá sesión en Ajustes.'}</p>`; return; }
   sesionesDuenio(mias);
 }
@@ -4632,7 +4632,7 @@ function cargar() {
         <label>BPM<input autocomplete="off" id="cg-bpm" value="${esc(d.bpm)}" inputmode="numeric" maxlength="3"></label></div>
       <p class="hint" id="cg-sug"></p>
       <label>Link (YouTube o Spotify)<input autocomplete="off" id="cg-link" value="${esc(d.link)}" type="url" inputmode="url"></label>
-      <p class="hint">Todo opcional.</p>
+      <p class="hint" data-1r>Todo opcional.</p>
     </form>
     <div class="seg cgforma" role="radiogroup" aria-label="Cómo cargarla">${[['pegar', 'Pegar todo'], ['armar', 'Armar por partes']].map(([v, t]) => `<button type="button" role="radio" data-forma="${v}" aria-checked="${(C.forma || 'pegar') === v}">${t}</button>`).join('')}</div>
     <div id="cg-pegar"${(C.forma || 'pegar') === 'pegar' ? '' : ' hidden'}>
