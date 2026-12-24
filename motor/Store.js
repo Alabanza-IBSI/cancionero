@@ -142,7 +142,7 @@ function personas_(ig) {
 }
 
 // ---------- Reuniones (pestaña creada por el motor) ----------
-const REU_HEAD = ['id', 'nombre', 'fecha', 'director', 'clave (sal:hash)', 'canciones (JSON)', 'borrada', 'registrada', 'actualizada', 'historial admin (JSON)', 'banda (JSON)', 'playlist'];
+const REU_HEAD = ['id', 'nombre', 'fecha', 'director', 'clave (sal:hash)', 'canciones (JSON)', 'borrada', 'registrada', 'actualizada', 'historial admin (JSON)', 'banda (JSON)', 'playlist', 'banda registrada (JSON)'];   // v286: la foto fija de la banda al registrar
 
 function hojaReuniones_(ss, crear) {
   let sh = ss.getSheetByName('Reuniones');
@@ -160,8 +160,9 @@ function filaAReunion_(r, i) {
   // Banda (fase 4, guardada en la planilla desde v188): [{ n, c, e, i }]; e (email) solo en el motor.
   let banda = []; try { banda = JSON.parse(r[10] || '[]'); } catch (e) {}
   const playlist = playlistDeTexto_(r[11]);
+  let foto = null; try { foto = r[12] ? JSON.parse(r[12]) : null; } catch (e) {}   // v286: [{ n, c, i }] tal como era al registrar
   return Object.assign(playlist ? { playlist } : {}, { _row: i + 2, id: String(r[0]), nombre, fecha, director: String(r[3]),
-           clave: String(r[4]), canciones, borrada: !!r[6], registrada: !!r[7], historial }, banda.length ? { banda } : {});
+           clave: String(r[4]), canciones, borrada: !!r[6], registrada: !!r[7], historial }, banda.length ? { banda } : {}, foto ? { bandaFoto: foto } : {});
 }
 function reunionesTodas_(ig) {
   const sh = hojaReuniones_(planilla_(ig), false);
@@ -172,7 +173,7 @@ function reunionesTodas_(ig) {
 // Notas "Solo para mí" (v209): { pid, nota, priv: true, de: email }. La lista pública no las lleva; la de su autor (email), sí (sin "de").
 const conPrivadas_ = (L, email) => (L || []).filter(x => !(x && x.priv) || (email && x.de === email)).map(x => x && x.priv ? { pid: x.pid, nota: x.nota, priv: true } : x);
 const publica_ = (r, email) => Object.assign({ id: r.id, nombre: r.nombre, fecha: r.fecha, director: r.director, canciones: conPrivadas_(r.canciones, email), registrada: r.registrada },
-  r.banda ? { banda: bandaPublica_(r.banda) } : {}, r.playlist ? { playlist: r.playlist } : {});   // banda: fase 4 (Banda.js), sin emails
+  r.banda ? { banda: bandaPublica_(r.banda) } : {}, r.playlist ? { playlist: r.playlist } : {}, r.bandaFoto ? { bandaFoto: r.bandaFoto } : {});   // banda: fase 4 (Banda.js), sin emails
 
 function reuniones_(ig) {
   const k = ck_(ig, 'reuniones'); const c = medir_('reuniones-cache', () => cacheGet_(k)); if (c) return c;
@@ -215,7 +216,7 @@ function agregarPersonas_(ig, nombres) {
 function guardarReunion_(ig, r) {
   respaldar_(ig);
   const sh = hojaReuniones_(planilla_(ig), true);
-  const fila = [r.id, r.nombre, r.fecha, r.director, r.clave, JSON.stringify(r.canciones || []), r.borrada ? new Date() : '', r.registrada ? 'sí' : '', new Date(), JSON.stringify(r.historial || []), (r.banda || []).length ? JSON.stringify(r.banda) : '', textoDePlaylist_(r.playlist)];
+  const fila = [r.id, r.nombre, r.fecha, r.director, r.clave, JSON.stringify(r.canciones || []), r.borrada ? new Date() : '', r.registrada ? 'sí' : '', new Date(), JSON.stringify(r.historial || []), (r.banda || []).length ? JSON.stringify(r.banda) : '', textoDePlaylist_(r.playlist), r.bandaFoto ? JSON.stringify(r.bandaFoto) : ''];
   // Hojas creadas antes de la columna del historial: se agrega el encabezado.
   if (sh.getLastColumn() < REU_HEAD.length) for (let k = Math.max(sh.getLastColumn(), 9); k < REU_HEAD.length; k++) sh.getRange(1, k + 1).setValue(REU_HEAD[k]);
   // Texto plano ANTES de escribir: si no, Hojas convierte "2026-11-29" o "Domingo 29-11-2026" en fecha con hora.
@@ -249,6 +250,27 @@ function registrarUso_(ig, r) {
   return filas.length;
 }
 
+/** v286: al registrar, la foto fija de la banda (SPEC §0): nombre visible de ese momento (el del perfil si tiene cuenta),
+ *  la cuenta (para encontrarla aunque después cambie de nombre) e instrumentos. Va en la misma fila de Reuniones
+ *  ("banda registrada (JSON)"): se escribe junto con "registrada" y nadie la edita después. */
+function fotoBanda_(ig, r) {
+  return (r.banda || []).map(x => ({ n: x.e ? (nombreInv_(ig, x.e) || x.n) : x.n, c: x.c || '', i: (x.i || []).slice() }));
+}
+function marcarRegistrada_(ig, r) { r.registrada = true; if (!r.bandaFoto) r.bandaFoto = fotoBanda_(ig, r); guardarReunion_(ig, r); }
+/** v286, una sola vez por iglesia: las reuniones ya registradas sin foto la toman de la banda que tienen hoy. Antes, copia
+ *  de la planilla en Datos/Respaldos. Queda anotado (propiedad fotosBanda:<raíz> con la cantidad) y no se repite. */
+function completarFotosBanda_(ig) {
+  const P = PropertiesService.getScriptProperties(), k = 'fotosBanda:' + ig.rootId;
+  if (P.getProperty(k)) return;
+  const L = reunionesTodas_(ig).filter(r => r.registrada && !r.bandaFoto && !r.borrada);
+  if (L.length) {
+    const f = DriveApp.getFileById(ig.planillaId), fecha = Utilities.formatDate(new Date(), 'America/Argentina/Buenos_Aires', 'dd-MM-yyyy HH.mm');
+    f.makeCopy('Respaldo ' + f.getName() + ' antes de fotos de banda ' + fecha, subcarpeta_(datos_(ig), 'Respaldos'));
+    L.forEach(r => { r.bandaFoto = fotoBanda_(ig, r); guardarReunion_(ig, r); });
+  }
+  P.setProperty(k, JSON.stringify({ n: L.length, conBanda: L.filter(r => r.bandaFoto.length).length, cuando: new Date().toISOString() }));
+}
+
 /** Reuniones cuya fecha ya pasó (hasta ayer) y todavía no están en Registro: se anotan solas,
  *  con la última versión guardada de la lista. Se llama en las lecturas; nunca hace fallar la lectura. */
 function anotarPasadas_(ig) { return medir_('pasadas', () => anotarPasadas0_(ig)); }
@@ -256,11 +278,13 @@ function anotarPasadas0_(ig) {
   try {
     const hoy = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
     const pend = l => l.filter(r => !r.borrada && !r.registrada && (r.canciones || []).length && r.fecha < hoy);
+    if (!PropertiesService.getScriptProperties().getProperty('fotosBanda:' + ig.rootId)) {   // v286: una sola vez
+      const l = LockService.getScriptLock(); if (l.tryLock(5000)) try { completarFotosBanda_(ig); } finally { l.releaseLock(); } }
     if (!pend(reuniones_(ig)).length) return;          // chequeo barato contra la caché
     const lock = LockService.getScriptLock();
     if (!lock.tryLock(5000)) return;                    // otro pedido ya lo está haciendo
     try {
-      pend(reunionesTodas_(ig)).forEach(r => { registrarUso_(ig, r); r.registrada = true; guardarReunion_(ig, r); encolarPdf_(ig, r); });
+      pend(reunionesTodas_(ig)).forEach(r => { registrarUso_(ig, r); marcarRegistrada_(ig, r); encolarPdf_(ig, r); });
     } finally { lock.releaseLock(); }
   } catch (e) { console.error(e && e.stack || e); }
 }

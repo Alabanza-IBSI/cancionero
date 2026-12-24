@@ -181,7 +181,7 @@ function doPost(e) {
       case 'registrarUso': return conLock_(() => {
         const r = buscar(); autorizar_(ig, r, b);
         if (r.registrada) return 0;
-        const n = registrarUso_(ig, r); r.registrada = true; guardarReunion_(ig, r); encolarPdf_(ig, r); return n;
+        const n = registrarUso_(ig, r); marcarRegistrada_(ig, r); encolarPdf_(ig, r); return n;
       });
       // PDF de la reunión en el Drive (PdfReunion.js): armarlo ya, sin registrar (director o admin). Lento: sin el candado.
       case 'pdfReunion': { const r = buscar(); autorizar_(ig, r, b); return pdfDeReunion_(ig, r); }

@@ -1383,3 +1383,22 @@ button.ajrow:disabled { opacity: .6; }
 .invst { flex: none; }
 .invm { margin: var(--s-1, 4px) 0 0; }
 .invu { margin: var(--s-1, 4px) 0 0; padding-left: 1.1em; }
+
+/* v285: Banda → Agregar persona en una hoja: buscador arriba (sin foco al abrir), lista de cuentas, y al final
+   "Escribir otro nombre…" e "Invitar a la app". */
+.bpkh .bpq { margin-top: var(--s-3); background: var(--bg); }
+.bpkh .bpl { margin: var(--s-2) 0 0; }
+.bpkh .bpl .empty { padding: var(--s-3) 0; color: var(--mute); font-size: 14px; }
+.bpkh .bpx { margin-top: var(--s-3); }
+.bpkh .bpx button { display: grid; gap: 2px; justify-items: start; text-align: left; padding: var(--s-2) var(--s-3); border-style: dashed; }
+.tsheet.bpkh .bpx button small { font: 500 12.5px var(--f-ui); color: var(--mute); }
+.bpkh .askwrap:not(:empty) { margin-top: var(--s-3); }
+
+/* v286: banda de una reunión registrada (la foto de ese día) y las marcas de Mi registro → Reuniones. */
+.bandaf { margin: var(--s-1) 0 var(--s-4); padding: var(--s-3); border-radius: var(--r-card); background: color-mix(in srgb, var(--ink) 4%, var(--card)); }
+.bandaf h3 { margin: 0 0 var(--s-2); font-size: 12px; font-weight: 600; color: var(--mute); text-transform: uppercase; letter-spacing: .04em; }
+.bandaf ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-1); font-size: 14px; }
+.bandaf li { display: flex; flex-wrap: wrap; gap: 0 var(--s-2); align-items: baseline; }
+.bandaf li b { font-weight: 600; }
+.bandaf li span { color: var(--mute); min-width: 0; overflow-wrap: anywhere; }
+.mrl .ajrow small.mrmk { color: var(--ink); font-weight: 500; white-space: normal; }

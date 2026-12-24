@@ -46,7 +46,7 @@ try {
     ok(await ev('innerWidth') === w, `${n}: ancho ${await ev('innerWidth')}`);
     await ev(`document.querySelector('#ed').click(); true`); await hasta(`!!document.querySelector('#bad')`, 8000);
     await ev(`document.querySelector('#bad').click(); true`); await hasta(`!!document.querySelector('[data-pinv]') && !!document.querySelector('[data-pc]')`);
-    ok(await ev(`(() => { const L = [...document.querySelectorAll('#bps > li')]; return L[L.length - 1].querySelector('[data-pinv]') !== null; })()`), `${n}: "Invitar a la app" no es el último`);
+    ok(await ev(`(() => { const b = document.querySelector('.bpx'); return !!b && b.lastElementChild.matches('[data-pinv]') && !!(document.querySelector('#bps').compareDocumentPosition(b) & 4); })()`), `${n}: "Invitar a la app" no está al final`);   // v285: en la hoja, debajo de la lista
     ok((await txt('[data-pinv]'))[0] === 'Invitar a la app Link por 7 días', `${n}: fila ${await txt('[data-pinv]')}`);
     await ev(`document.querySelector('[data-pinv]').click(); true`); await hasta(`!!document.querySelector('#binv .confirm')`);
     ok((await txt('#binv .cq'))[0] === '¿Crear invitación para la reunión Domingo - 27-12-2027?', `${n}: confirmación ${await txt('#binv .cq')}`);

@@ -89,7 +89,7 @@ eq('una canción por renglón, la más reciente primero', f.canciones.map(c => [
   ['Cordero de Dios (en vivo)', null, '2025-07-01', 'E'], ['Cordero de Dios', null, '2025-05-01', 'D']]);
 eq('Más info: un tono distinto por línea (B dos veces = una)', fila(f, 'Rey de reyes').tonos, [{ t: 'C', f: '2026-01-04', veces: 1 }, { t: 'B', f: '2025-06-01', veces: 2 }]);
 eq('nada de otros (Camilo en Rey de reyes, Magui en Cordero)', f.canciones.some(c => c.tonos.some(t => t.t === 'A' || t.t === 'F')), false);
-eq('reuniones: solo director principal, sin borradas', f.reuniones, [{ id: 'r3', nombre: 'Navidad', fecha: '2026-12-20' }, { id: 'r1', nombre: 'Domingo', fecha: '2026-02-01' }]);
+eq('reuniones: solo director principal, sin borradas', f.reuniones, [{ id: 'r3', nombre: 'Navidad', fecha: '2026-12-20', dirigio: true }, { id: 'r1', nombre: 'Domingo', fecha: '2026-02-01', dirigio: true }]);
 
 // 2. Pedir lo de otro.
 rechaza('Usuario pide lo de otro', 'miRegistro', { idToken: 'flo', persona: 'Camilo' }, 'permiso');

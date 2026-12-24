@@ -174,7 +174,11 @@ function miRegistro_(ig, email, rol, persona, nombre) {
   const canciones = Object.keys(por).map(i => { const c = por[i];
     c.tonos = Object.keys(c.tonos).map(t => c.tonos[t]).sort((a, b) => b.f.localeCompare(a.f)); return c; })
     .sort((a, b) => b.f.localeCompare(a.f) || a.titulo.localeCompare(b.titulo));
-  const reuniones = reunionesTodas_(ig).filter(r => !r.borrada && clavePer_(r.director) === k)
-    .map(r => ({ id: r.id, nombre: r.nombre || '', fecha: r.fecha || '' })).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+  // v286: también las que TOCÓ, según la foto de la banda al registrar: por su cuenta (aunque haya cambiado de nombre) o por nombre.
+  const fp = personasFilas_(ig).find(p => clavePer_(p.n) === k && p.cuenta && !p.borrada), cid = fp ? cuentaId_(ig, fp.cuenta) : '';
+  const reuniones = reunionesTodas_(ig).filter(r => !r.borrada).map(r => {
+    const dirigio = clavePer_(r.director) === k, x = (r.bandaFoto || []).find(b => (cid && b.c === cid) || clavePer_(b.n) === k);
+    return dirigio || x ? Object.assign({ id: r.id, nombre: r.nombre || '', fecha: r.fecha || '', dirigio }, x ? { toco: x.i.slice() } : {}) : null; })
+    .filter(Boolean).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
   return { persona: n, canciones, reuniones };
 }

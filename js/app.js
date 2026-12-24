@@ -2117,6 +2117,8 @@ function newSes() {
 
 /** Banda de la reunión, compacta (fase 4): Voces (nombres) e Instrumentos (nombre · instrumento). Sin banda, nada. */
 function bandaVista(r) {
+  // v286: registrada con foto → la banda tal como fue (no cambia aunque después cambien nombres o la banda).
+  if (r.bandaFoto) return r.bandaFoto.length ? `<section class="bandaf" aria-labelledby="bft"><h3 id="bft">Banda</h3><ul>${r.bandaFoto.map(p => `<li><b>${esc(p.n)}</b><span>${esc(p.i.join(', ') || '—')}</span></li>`).join('')}</ul></section>` : '';
   const B = r.banda || []; if (!B.length) return '';
   const sinVoz = p => p.i.filter(x => x !== 'Voz');
   const voces = B.filter(p => p.i.includes('Voz')), inst = B.filter(p => sinVoz(p).length || !p.i.length);
@@ -2386,32 +2388,61 @@ function bandaEd(r) {
   // v269: no disponible u oculta: no se puede elegir; si ya estaba, sigue, y en una reunión que no pasó se le avisa al director.
   const fuera = c => !!c && !!(BANDA_OPC.L || []).find(o => o.c === c && o.fuera), futura = r.fecha >= isoOf(new Date());
   const cambio = () => { persistBanda(r); dibujar(); };
+  // v285: elegir persona en una hoja (como Dirige): la lista a la vista y el buscador SIN foco (el teclado, solo si se toca).
+  // Al final, "Escribir otro nombre…" (diálogo "Agregar un nombre") e "Invitar a la app". pk.k: eligiendo la cuenta de esa persona.
+  let hojaP = null;
   const buscar = () => {
-    const q = $('#bpq'), ul = $('#bps'); if (!q || !ul) return;
+    const q = $('#bpq'), ul = $('#bps'); if (!q || !ul || !pk) return;
     const t = q.value.replace(/\s+/g, ' ').trim(), nt = norm(t), ya = new Set(r.banda.map(p => p.c).filter(Boolean));
-    const L = (BANDA_OPC.L || []).filter(o => !o.fuera && !ya.has(o.c) && (!nt || norm(o.nombre).includes(nt))).slice(0, 8);
+    const L = (BANDA_OPC.L || []).filter(o => !o.fuera && !ya.has(o.c) && (!nt || norm(o.nombre).includes(nt)));
     const nuevo = pk.k == null && t && !L.some(o => norm(o.nombre) === nt);
     ul.innerHTML = L.map(o => `<li><button type="button" class="row" data-pc="${esc(o.c)}"><span class="row-main"><b>${esc(o.nombre)}</b><small>${esc(o.instrumentos.join(', ') || 'Con cuenta')}</small></span></button></li>`).join('')
       + (nuevo ? `<li><button type="button" class="row" data-pn><span class="row-main"><b>Agregar «${esc(t)}»</b><small>Sin cuenta: solo el nombre</small></span></button></li>` : '')
-      + (!L.length && !nuevo ? `<li class="empty">${BANDA_OPC.L ? (t ? 'No hay cuentas con ese nombre.' : 'Escribí un nombre.') : 'Cargando cuentas…'}</li>` : '')
-      + (pk.k == null && ADMIN && !DEMO && futura && ds.crearInvitacion ? '<li><button type="button" class="row" data-pinv><span class="row-main"><b>Invitar a la app</b><small>Link por 7 días</small></span></button></li>' : '');   // v281
+      + (!L.length && !nuevo ? `<li class="empty">${BANDA_OPC.L ? (t ? 'No hay cuentas con ese nombre.' : 'No hay cuentas para sumar.') : 'Cargando cuentas…'}</li>` : '');
     ul.querySelectorAll('[data-pc]').forEach(b => b.onclick = () => {
       const o = BANDA_OPC.L.find(x => x.c === b.dataset.pc);
       let k = pk.k;
       if (k != null) { const p = r.banda[k]; r.banda[k] = { n: o.nombre, c: o.c, i: p.i }; }
       else { r.banda.push({ n: o.nombre, c: o.c, i: [] }); k = r.banda.length - 1; }
       conCuenta(k, o);
-      pk = null; cambio(); (box.querySelector(`[data-bt="${k}"]`) || box.querySelector(`[data-ba="${k}"]`) || $('#bad'))?.focus();
+      cerrarP(true); cambio(); (box.querySelector(`[data-bt="${k}"]`) || box.querySelector(`[data-ba="${k}"]`) || $('#bad'))?.focus();
     });
-    const iv = ul.querySelector('[data-pinv]');
+    const n = ul.querySelector('[data-pn]');
+    if (n) n.onclick = () => { sumarNombre(t); };
+  };
+  const sumarNombre = t => { r.banda.push({ n: t.slice(0, 40), c: '', i: [] }); abierta = r.banda.length - 1; cerrarP(true); cambio(); box.querySelector(`[data-ba="${abierta}"]`)?.focus(); };
+  const cerrarP = sinFoco => { if (!hojaP) return; const w = hojaP; hojaP = null; pk = null; cerrarHoja(w); document.removeEventListener('keydown', teclaP, true); if (!sinFoco) $('#bad')?.focus({ preventScroll: true }); };
+  const teclaP = ev => { if (ev.key === 'Escape' && !ev.target.closest?.('#binv .cbtn')) { ev.preventDefault(); ev.stopImmediatePropagation(); cerrarP(); } };
+  const hojaPersona = k => {
+    if (hojaP) return; pk = k == null ? {} : { k }; abierta = -1;
+    const inv = k == null && ADMIN && !DEMO && futura && ds.crearInvitacion, w = document.createElement('div'); w.className = 'tsheetw';
+    w.innerHTML = `<div class="veil"></div><div class="tsheet elegirh bpkh" role="dialog" aria-modal="true" aria-labelledby="bp-t"><div class="bar"></div>
+      <h3 id="bp-t">${k != null ? 'Cuenta de ' + esc(r.banda[k].n) : 'Persona'}</h3>
+      <input id="bpq" class="bpq" type="search" autocomplete="off" placeholder="Buscar…" aria-label="Buscar una cuenta" value="">
+      <ul class="list bpl" id="bps"></ul>
+      ${k == null ? `<div class="vars elegirl bpx"><button type="button" data-pon>Escribir otro nombre…</button>${inv ? '<button type="button" data-pinv>Invitar a la app<small>Link por 7 días</small></button>' : ''}</div>` : ''}
+      <div class="askwrap" id="binv"></div><button type="button" class="ok">Cancelar</button></div>`;
+    app.append(w); hojaP = w; abrirHoja(w); document.addEventListener('keydown', teclaP, true);
+    w.querySelector('.veil').onclick = () => cerrarP(); w.querySelector('.ok').onclick = () => cerrarP();
+    $('#bpq').oninput = buscar; buscar();
+    const on = w.querySelector('[data-pon]');
+    if (on) on.onclick = () => { cerrarP(true); otroNombre(); };
+    const iv = w.querySelector('[data-pinv]');
     if (iv) iv.onclick = () => { const a = $('#binv'); if (!a) return;
-      a.innerHTML = confirmHTML(`¿Crear invitación para la reunión <b>${esc(encabezadoSes(r))}</b>?`, 'Sí, crear'); abrirAviso(a); a.querySelector('#y').focus();
+      a.innerHTML = confirmHTML(`¿Crear invitación para la reunión <b>${esc(encabezadoSes(r))}</b>?`, 'Sí, crear'); abrirAviso(a); a.querySelector('#y').focus({ preventScroll: true }); a.scrollIntoView({ block: 'nearest' });
       a.querySelector('#n').onclick = () => { cerrarAviso(a); iv.focus(); };
       a.querySelector('#y').onclick = async e => { e.target.disabled = true;
-        try { await compartirInvitacion(r); cerrarAviso(a); } catch (x) { if (x.code === 'perfil') return; a.innerHTML = `<p class="err">${esc(x.message || 'No se pudo crear la invitación.')}</p>`; } }; };
-    const n = ul.querySelector('[data-pn]');
-    if (n) n.onclick = () => { r.banda.push({ n: t.slice(0, 40), c: '', i: [] }); abierta = r.banda.length - 1; pk = null; cambio(); box.querySelector(`[data-ba="${abierta}"]`)?.focus(); };
+        try { await compartirInvitacion(r); cerrarAviso(a); cerrarP(); } catch (x) { if (x.code === 'perfil') return; a.innerHTML = `<p class="err">${esc(x.message || 'No se pudo crear la invitación.')}</p>`; } }; };
+    (w.querySelector('#bps [data-pc]') || w.querySelector('[data-pon]') || w.querySelector('.ok')).focus({ preventScroll: true });   // nunca el buscador: abriría el teclado
   };
+  // "Agregar un nombre" (molde de diálogos, como Dirige): acá sí el campo se enfoca, es lo único que hay.
+  const otroNombre = () => { const ad = $('#bad'); if (!ad) return;
+    const d = document.createElement('div'); d.className = 'askf newp'; d.setAttribute('role', 'group'); d.setAttribute('aria-label', 'Agregar un nombre');
+    d.innerHTML = '<p class="dlgt">Agregar un nombre</p><span class="acn">Nombre<input autocomplete="off" aria-label="Nombre nuevo" maxlength="40"></span><div class="cbtn"><button type="button" class="neutro">Cancelar</button><button type="button" class="primary">Agregar</button></div>';
+    ad.replaceWith(d); const inp = d.querySelector('input'), [cx, ok] = d.querySelectorAll('.cbtn button'); inp.focus();
+    const volver = () => { dibujar(); $('#bad')?.focus(); };
+    cx.onclick = volver; ok.onclick = () => { const t = inp.value.replace(/\s+/g, ' ').trim(); if (t) sumarNombre(t); else volver(); };
+    inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ok.click(); } else if (e.key === 'Escape') { e.preventDefault(); cx.click(); } }; };
   const dibujar = () => {
     const B = r.banda;
     box.innerHTML = `<h3 id="bndt">Banda</h3>${B.length ? '' : '<p class="hint">Quién toca en esta reunión. Se guarda sola.</p>'}
@@ -2426,9 +2457,7 @@ function bandaEd(r) {
           ${otro ? faltan(p).filter(o => !perf[p.c].includes(o)).map(o => `<button type="button" class="iop" data-bk="${k}" data-bn="${esc(o)}">${esc(o)}</button>`).join('') : `<button type="button" class="iop iotro" data-bo2="${k}">Otro</button>`}
           <button type="button" class="ilisto" data-bl="${k}">Listo</button></div>`
           : `<div class="iopc">${faltan(p).map(o => `<button type="button" class="iop" data-bk="${k}" data-bn="${esc(o)}">${esc(o)}</button>`).join('')}</div>`) : ''}</li>`).join('')}</ul>
-      ${pk ? `<div class="bpk"><label class="acn pfn">${pk.k != null ? 'Cuenta de ' + esc(B[pk.k].n) : 'Persona'}<input id="bpq" type="search" autocomplete="off" placeholder="${pk.k != null ? 'Buscar su cuenta' : 'Buscar una cuenta o escribir un nombre'}" value="${pk.k != null ? esc(B[pk.k].n) : ''}"></label>
-        <ul class="list sugg" id="bps"></ul><div class="askwrap" id="binv"></div><button type="button" id="bpc">Cancelar</button></div>`
-        : `<button type="button" class="iadd bnda" id="bad"><span aria-hidden="true">+</span> Agregar persona</button>`}`;
+      <button type="button" class="iadd bnda" id="bad" aria-haspopup="dialog"><span aria-hidden="true">+</span> Agregar persona</button>`;
     box.querySelectorAll('[data-bq]').forEach(b => b.onclick = () => { const k = +b.dataset.bq, p = r.banda[k];
       r.banda.splice(k, 1); abierta = -1; cambio(); avisoDeshacer(p.n + ' salió de la banda', () => { r.banda.splice(k, 0, p); cambio(); }); });
     box.querySelectorAll('[data-bo]').forEach(b => b.onclick = () => { const p = r.banda[+b.dataset.bk]; p.i = p.i.filter(x => x !== b.dataset.bo); cambio(); box.querySelector(`[data-ba="${b.dataset.bk}"]`)?.focus(); });
@@ -2440,10 +2469,8 @@ function bandaEd(r) {
       p.i = p.i.includes(o) ? p.i.filter(x => x !== o) : orden(p.i.concat(o)); cambio(); box.querySelector(`[data-bt="${k}"][data-bn="${CSS.escape(o)}"]`)?.focus(); });
     box.querySelectorAll('[data-bo2]').forEach(b => b.onclick = () => { otro = true; dibujar(); box.querySelector(`[data-bk="${b.dataset.bo2}"][data-bn]`)?.focus(); });
     box.querySelectorAll('[data-bl]').forEach(b => b.onclick = () => { const k = +b.dataset.bl; abierta = -1; otro = false; dibujar(); box.querySelector(`[data-ba="${k}"]`)?.focus(); });
-    box.querySelectorAll('[data-bv]').forEach(b => b.onclick = () => { pk = { k: +b.dataset.bv }; abierta = -1; dibujar(); $('#bpq').focus(); buscar(); });
-    const ad = $('#bad'); if (ad) ad.onclick = () => { pk = {}; abierta = -1; dibujar(); $('#bpq').focus(); buscar(); };
-    const q = $('#bpq'); if (q) { q.oninput = buscar; q.onkeydown = e => { if (e.key === 'Escape') { pk = null; dibujar(); $('#bad')?.focus(); } }; buscar(); }
-    const c = $('#bpc'); if (c) c.onclick = () => { pk = null; dibujar(); $('#bad')?.focus(); };
+    box.querySelectorAll('[data-bv]').forEach(b => b.onclick = () => { if (abierta !== -1) { abierta = -1; dibujar(); } hojaPersona(+b.dataset.bv); });
+    const ad = $('#bad'); if (ad) ad.onclick = () => { if (abierta !== -1) { abierta = -1; dibujar(); } hojaPersona(null); };
   };
   dibujar();
 }
@@ -2520,7 +2547,7 @@ function hojaDatos(r) {
       cerrar(); toast(k ? 'Datos y clave guardados.' : 'Datos de la reunión guardados.'); listo(); const y = scrollY; editSes(r); scrollTo(0, y);
     } catch (x) { er.textContent = x.message || 'No se pudo guardar.'; }
   };
-  drn.focus({ preventScroll: true });
+  w.querySelector('[role="dialog"]').tabIndex = -1; w.querySelector('[role="dialog"]').focus({ preventScroll: true });   // v285: varios campos, el teclado solo si se toca uno
   abrirHoja(w);
 }
 
@@ -2627,7 +2654,7 @@ function editSes(r) {
     if (!tonoElegido) { const t = med[0] ? ((tonoPersona(r, med[0].id, r.director) || {}).t || tonoInicial(med[0])) : ''; mbt.innerHTML = KEYS.map(k => `<option${k === t ? ' selected' : ''}>${k}</option>`).join(''); }
     $('#mbok').disabled = med.length < 2;
   };
-  $('#mb').onclick = () => { const abre = mbx.hidden; mbx.hidden = !abre; $('#mb').setAttribute('aria-expanded', String(abre)); if (abre) { pintaMed(); mbq.focus(); } };
+  $('#mb').onclick = () => { const abre = mbx.hidden; mbx.hidden = !abre; $('#mb').setAttribute('aria-expanded', String(abre)); if (abre) pintaMed(); };   // v285: sin foco en el buscador (el teclado, solo si se toca)
   $('#mbc').onclick = () => { med.length = 0; tonoElegido = false; mbq.value = ''; mbs.innerHTML = ''; mbx.hidden = true; $('#mb').setAttribute('aria-expanded', 'false'); };
   mbt.onchange = () => { tonoElegido = true; };
   const showMb = () => {
@@ -3291,7 +3318,7 @@ function calentarAjustes() {
 addEventListener('load', () => setTimeout(() => (window.requestIdleCallback || setTimeout)(calentarAjustes, { timeout: 4000 }), 2500));
 // ---------- Mi registro (v278, motor a=miRegistro) ----------
 // Lo propio junto: canciones del Registro a nombre de la persona (la última vez; ⋯ → cada tono distinto) y las reuniones
-// que dirigió como director principal. Lo guardado al instante y lo nuevo por detrás (alInstante). El Dueño elige persona.
+// que dirigió como director principal o en las que tocó (v286, foto de la banda: "Dirigiste" / "Tocaste: Piano"). Lo guardado al instante y lo nuevo por detrás (alInstante). El Dueño elige persona.
 let MR_PER = (() => { try { return sessionStorage.getItem('cancionero:mrPer') || ''; } catch (e) { return ''; } })();
 const mrDatos = pintar => alInstante('miRegistro:' + MR_PER, () => ds.miRegistro(ADMIN.token, MR_PER), pintar,
   x => { const e = $('#mre'); if (e) e.textContent = x.message; });
@@ -3325,8 +3352,8 @@ function mrLista(sub) {
   const pinta = () => { const L = $('#mrl'); if (!L || !D) return;
     if (D.sinVincular) { L.innerHTML = '<p class="hint">Tu cuenta todavía no está vinculada a ningún director.</p>'; return; }
     $('#mrm').textContent = 'Mi registro' + (MR_PER ? ' · ' + D.persona : '');
-    if (!can) { L.innerHTML = D.reuniones.length ? D.reuniones.map(r => `<a class="ajrow" href="#/reunion/${esc(r.id)}" data-mr="${esc(r.id)}"><span><b>${esc(r.nombre || fechaLarga(r.fecha))}</b><small>${esc(fechaLarga(r.fecha))}</small></span>${CHEV}</a>`).join('')
-        : '<p class="hint">Todavía no dirigiste ninguna reunión.</p>'; return; }
+    if (!can) { L.innerHTML = D.reuniones.length ? D.reuniones.map(r => `<a class="ajrow" href="#/reunion/${esc(r.id)}" data-mr="${esc(r.id)}"><span><b>${esc(r.nombre || fechaLarga(r.fecha))}</b><small>${esc(fechaLarga(r.fecha))}</small><small class="mrmk">${esc([r.dirigio !== false ? 'Dirigiste' : '', r.toco ? 'Tocaste' + (r.toco.length ? ': ' + r.toco.join(', ') : '') : ''].filter(Boolean).join(' · '))}</small></span>${CHEV}</a>`).join('')
+        : '<p class="hint">Todavía no dirigiste ni tocaste en ninguna reunión.</p>'; return; }
     const w = norm($('#mrq').value).split(' ').filter(Boolean), C = D.canciones.filter(c => w.every(x => norm(c.titulo).includes(x)));
     L.innerHTML = C.length ? C.map((c, i) => { const k = c.id || 't:' + c.titulo, ab = abierta === k, ii = 'mri' + i;
       const txt = `<span><b>${esc(c.titulo)}</b><small>${mrTono(c.t)} · ${esc(fmt(c.f))}</small></span>`;
@@ -3642,7 +3669,7 @@ function activarBorrar(s) {
     a.innerHTML = `<div class="askf confirm" role="dialog" aria-label="Pedir que la borren"><p class="cq">Se lo pedimos a los administradores.</p>
       <label class="acn">¿Por qué habría que borrarla? (opcional)<textarea id="bzm" rows="2" maxlength="300" placeholder="Por ejemplo: está repetida"></textarea></label>
       <div class="cbtn"><button type="button" class="neutro" id="n">Cancelar</button><button type="button" class="primary" id="y">Enviar pedido</button></div></div>`;
-    abrirAviso(a); $('#bzm').focus();
+    abrirAviso(a); $('#y').focus({ preventScroll: true });   // v285: el motivo es opcional; el teclado, solo si se toca
     a.querySelector('#n').onclick = () => cerrarAviso(a);
     a.querySelector('#y').onclick = async e => {
       e.target.disabled = true;
@@ -3747,7 +3774,7 @@ function revisiones() {
       a.innerHTML = `<div class="askf confirm peligro" role="dialog" aria-label="Rechazar"><p class="cq">¿Rechazar “${esc(c.titulo)}”? Deja de verse en la app.</p>
         <label class="acn">¿Por qué? (opcional; lo ve quien la cargó)<textarea id="rvm" rows="2" maxlength="300" placeholder="Por ejemplo: ya estaba cargada"></textarea></label>
         <div class="cbtn"><button type="button" class="neutro" id="n">Cancelar</button><button type="button" class="danger" id="y">Rechazar</button></div></div>`;
-      abrirAviso(a); $('#rvm').focus();
+      abrirAviso(a); a.querySelector('#y').focus({ preventScroll: true });   // v285: motivo opcional
       a.querySelector('#n').onclick = () => cerrarAviso(a);
       a.querySelector('#y').onclick = async e => {
         e.target.disabled = true;
