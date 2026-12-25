@@ -864,7 +864,13 @@ function hojaCalendario(m) {
     f.tabIndex = 0; return f; };
   const ir = (iso, enfocar) => { [y, mo] = iso.split('-').map(Number); const f = pinta(iso); if (enfocar) f.focus({ preventScroll: true }); };
   const mover = (iso, dias) => { const d = new Date(iso + 'T12:00'); d.setDate(d.getDate() + dias); return isoOf(d); };
-  w.querySelectorAll('[data-mes]').forEach(x => x.onclick = () => { const d = new Date(y, mo - 1 + +x.dataset.mes, 1); y = d.getFullYear(); mo = d.getMonth() + 1; pinta(); });
+  const pasarMes = n => { const d = new Date(y, mo - 1 + n, 1); y = d.getFullYear(); mo = d.getMonth() + 1; pinta(); };
+  w.querySelectorAll('[data-mes]').forEach(x => x.onclick = () => pasarMes(+x.dataset.mes));
+  // v306: deslizar de costado también cambia de mes (hacia la izquierda, el siguiente).
+  const h = w.querySelector('.calh'); let t0 = null;
+  h.addEventListener('touchstart', ev => { t0 = ev.touches.length === 1 ? ev.touches[0] : null; }, { passive: true });
+  h.addEventListener('touchend', ev => { if (!t0) return; const t = ev.changedTouches[0], dx = t.clientX - t0.clientX, dy = t.clientY - t0.clientY; t0 = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > 2 * Math.abs(dy)) pasarMes(dx < 0 ? 1 : -1); }, { passive: true });
   g.onclick = ev => { const x = ev.target.closest('[data-dia]'); if (!x) return; cerrar(); if (x.dataset.dia !== m.value) elegirValor(m, x.dataset.dia); };
   g.onkeydown = ev => { const x = ev.target.closest('[data-dia]'); if (!x) return;
     const k = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[ev.key];
