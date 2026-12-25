@@ -2,7 +2,8 @@
 // el detalle, lo asociado; Admin ve y no puede cambiar nada; el Dueño quita un instrumento (las bandas no cambian) y elimina
 // la cuenta: respaldo antes, en las bandas queda la persona sin cuenta, cargas e historial con el nombre como texto, sin
 // perfil, token, avisos, invitaciones activas ni sesiones; si vuelve a entrar, empieza de cero. Nunca la propia ni la del
-// Dueño. Datos inventados. Correr: node pruebas/cuentas-eliminar.test.cjs
+// Dueño. v300: los archivos del Drive se leen y se escriben juntos (contados), y si eso falla, uno por uno (se corre también
+// así, con "uno"); la lista trae el detalle de cada cuenta. Datos inventados. Correr: node pruebas/cuentas-eliminar.test.cjs
 const fs = require('fs'), vm = require('vm'), crypto = require('crypto');
 const M = require('path').join(__dirname, '..', 'motor') + '/';
 class Hoja {
@@ -47,10 +48,14 @@ const F = { Datos: {
   'avisos.json': J([{ id: 'a1', quien: PAB, que: 'dato', titulo: 'Uno', leidos: [] }]), 'datos-canciones.json': J({ a: { duenos: { link: { e: PAB, n: 'Pablo' } } } }),
 }, Respaldos: {} };
 const carpeta = n => ({ getId: () => n, getFoldersByName: x => { let u = false; return { hasNext: () => !u && x in F, next: () => { u = true; return carpeta(x); } }; },
-  getFilesByName: f => { let u = false; return { hasNext: () => !u && f in F[n], next: () => { u = true; return { getBlob: () => ({ getDataAsString: () => F[n][f] }), setContent: s => { F[n][f] = s; } }; } }; },
+  getFilesByName: f => { N.porNombre.push(f); let u = false; return { hasNext: () => !u && f in F[n], next: () => { u = true; return { getBlob: () => ({ getDataAsString: () => F[n][f] }), setContent: s => { F[n][f] = s; } }; } }; },
   createFile: (f, s) => { F[n][f] = s; } });
-const CACHE = new Map(), copias = [];
-const ctx = { console, Date, JSON, Math, __carpeta: carpeta('Datos'), __J: F,
+const CACHE = new Map(), copias = [], UNO = process.argv[2] === 'uno', N = { porNombre: [], juntas: [] };
+const resp = (c, s) => ({ getResponseCode: () => c, getContentText: () => s });
+// El Drive de a varios. La escritura junta de cargas.json falla a propósito: tiene que ir por el camino de siempre.
+const JUNTOS = UNO ? {} : { ScriptApp: { getOAuthToken: () => 't' }, Drive: { Files: { list: ({ q }) => ({ files: Object.keys(F.Datos).filter(f => q.includes(`'${f}'`)).map(f => ({ id: 'id-' + f, name: f })) }) } },
+  UrlFetchApp: { fetchAll: L => { N.juntas.push(L.map(x => (x.method || 'get') + ' ' + /id-([\w.-]+)/.exec(x.url)[1])); return L.map(x => { const f = /id-([\w.-]+)/.exec(x.url)[1]; if (x.method !== 'patch') return resp(200, F.Datos[f]); if (f === 'cargas.json') return resp(500, ''); F.Datos[f] = x.payload; return resp(200, '{}'); }); } } };
+const ctx = { console: { ...console, error() {} }, ...JUNTOS, Date, JSON, Math, __carpeta: carpeta('Datos'), __J: F,
   SpreadsheetApp: { flush() {}, openById: () => ({ getSheetByName: n => H[n] || null }) },
   DriveApp: { getFileById: () => ({ getName: () => 'Planilla', makeCopy: n => copias.push([n, H.Reuniones.v[2][10], F.Datos['perfiles.json']]) }) },
   CacheService: { getScriptCache: () => ({ get: k => CACHE.has(k) ? CACHE.get(k) : null, put: (k, v) => { CACHE.set(k, String(v)); }, putAll: m => Object.keys(m).forEach(k => CACHE.set(k, m[k])), getAll: L => Object.fromEntries(L.filter(k => CACHE.has(k)).map(k => [k, CACHE.get(k)])), remove: k => CACHE.delete(k) }) },
@@ -77,6 +82,7 @@ eq('detalle: reuniones', d.reuniones.map(r => [r.nombre, r.dirigio, r.toca]), [[
 eq('detalle: cargas y borradores, sin el texto', [d.cargas.map(x => [x.titulo, x.estado]), J(d).includes('SECRETO')], [[['Canción nueva', 'aprobada'], ['A medias', 'borrador']], false]);
 eq('detalle: canciones que dirigió', d.canciones.map(x => [x.titulo, x.t]), [['Uno', 'G']]);
 eq('detalle: invitaciones', d.invitaciones.map(x => [x.reunion, x.estado, x.usos]), [['Futura', 'activa', 0], ['', 'vencida', 1]]);
+eq('la lista ya trae el mismo detalle', post(ADM, 'cuentas').find(x => x.c === C), d);
 eq('detalle: cuenta que no existe', post(DUE, 'cuentaDetalle', { c: 'nada' }).code, 'no-existe');
 
 // 2. Admin (y Usuario) no cambian nada.
@@ -96,8 +102,13 @@ eq('ya no lo tiene', post(DUE, 'quitarInstrumento', { c: C, instrumento: 'Voz' }
 
 // 5. Eliminar.
 CACHE.set('cta:A:' + PAB, '1');
+CACHE.clear(); CACHE.set('cta:A:' + PAB, '1'); N.porNombre = []; N.juntas = [];
+const planAntes = JSON.parse(J(H)), perfAntes = F.Datos['perfiles.json'];
 const L = post(DUE, 'eliminarCuenta', { c: C });
-eq('sale de la lista', Array.isArray(L) && L.map(x => x.email).sort(), [ADM, DUE, EVA]);
+if (!UNO) { eq('una sola lectura y una sola escritura juntas', N.juntas.map(x => [x[0].split(' ')[0], x.length > 5]), [['get', true], ['patch', true]]);
+  eq('por nombre, solo la que falló', N.porNombre, ['cargas.json']); }
+eq('responde que la eliminó', L, true); eq('otra vez: ya no está', post(DUE, 'eliminarCuenta', { c: C }).code, 'no-existe');
+eq('sale de la lista', post(DUE, 'cuentas').map(x => x.email).sort(), [ADM, DUE, EVA]);
 eq('banda: sin cuenta, mismo nombre e instrumentos', [bandas('r1')[0], bandas('r2')[0]], [{ n: 'Pablo Prueba', c: '', i: ['Voz'] }, { n: 'Pablo Prueba', c: '', i: ['Piano', 'Voz'] }]);
 eq('banda: los demás igual', [bandas('r1')[1], bandas('r2')[1], bandas('r3')], [enBanda('Eva', EVA, ['Bajo']), { n: 'Suelto', c: '', i: [] }, [enBanda('Eva', EVA, ['Voz'])]]);
 eq('foto de la banda: el nombre de ese día, sin cuenta', JSON.parse(H.Reuniones.v[1][12]), [{ n: 'Pablito', c: '', i: ['Voz'] }]);
@@ -113,8 +124,13 @@ eq('invitaciones: se ven con el nombre', post(DUE, 'invitaciones').map(x => [x.d
 eq('lo de los demás sigue', [Object.keys(D('push.json')), Object.keys(D('pushpend.json')), Object.keys(D('pushcola.json').r2.p), D('sesiones.json').map(x => x.email), Object.keys(D('perfiles.json')).length], [[EVA], [ADM], [EVA], [EVA], 3]);
 eq('el email no queda en ningún lado', J([F.Datos, H]).includes(PAB), false);
 // Respaldo: antes de tocar nada.
-eq('respaldo de la planilla', copias.length === 1 && [/antes de eliminar la cuenta de Pablo Prueba/.test(copias[0][0]), copias[0][1].includes(PAB), copias[0][2].includes(PAB)], [true, true, true]);
+eq('sin copiar la planilla entera', copias.length, 0);
 const res = Object.keys(F.Respaldos); const RJ = res.length === 1 ? JSON.parse(F.Respaldos[res[0]]) : {};
+eq('respaldo: nombre', /antes de eliminar la cuenta de Pablo Prueba/.test(res[0]), true);
+// Con el respaldo se puede volver atrás: cada fila de la planilla que cambió está entera, como era.
+for (const h of ['Reuniones', 'Personas', 'Cuentas']) { const a = planAntes[h].v, hoy = H[h].v.map(f => J(f)), cambio = a.map((f, i) => hoy.includes(J(f)) ? 0 : i + 1).filter(Boolean);
+  eq('respaldo: filas de ' + h, [RJ.planilla[h].map(x => x.fila), RJ.planilla[h].every(x => J(x.valores.slice(0, a[x.fila - 1].length)) === J(a[x.fila - 1]))], [cambio, true]); }
+eq('respaldo: el perfil como era', RJ.perfil, JSON.parse(perfAntes)[PAB]);
 eq('respaldo de Datos', [RJ.cuenta.email, RJ.perfil.instrumentos, RJ.pendientes.length, RJ.archivos['cargas.json'].length], [PAB, ['Piano'], 1, 3]);
 eq('sin llaves ni tokens en el respaldo', /sesiones|push\.json/.test(F.Respaldos[res[0]]), false);
 
@@ -123,4 +139,5 @@ const e = post(PAB, 'entrar'); eq('de cero: perfil obligatorio', [e.rol, e.perfi
 const n = post(DUE, 'cuentaDetalle', { c: C });
 eq('de cero: sin nada asociado', [n.instrumentos, n.bandas, n.reuniones, n.cargas, n.canciones, n.invitaciones], [[], 0, [], [], [], []]);
 eq('de cero: sin sus borradores', post(PAB, 'misBorradores'), []);
-console.log(`cuentas-eliminar: ${ok} bien, ${bad} mal`); process.exit(bad ? 1 : 0);
+if (!UNO) try { require('child_process').execFileSync(process.execPath, [__filename, 'uno'], { stdio: 'inherit' }); } catch (e) { bad++; }
+console.log(`cuentas-eliminar${UNO ? ' (de a uno)' : ''}: ${ok} bien, ${bad} mal`); process.exit(bad ? 1 : 0);

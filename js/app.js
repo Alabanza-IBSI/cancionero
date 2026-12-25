@@ -4188,6 +4188,21 @@ function avisosDuenio() {
 const resumenCta = c => { const n = c.cargadas || 0, L = [c.bandas ? (c.bandas === 1 ? 'en 1 banda' : `en ${c.bandas} bandas`) : '', n ? (n === 1 ? 'cargó 1 canción' : `cargó ${n} canciones`) : ''].filter(Boolean).join(' · ');
   return L ? L[0].toUpperCase() + L.slice(1) : 'Sin bandas ni canciones'; };
 const CTAS_K = 'cancionero.cuentas', guardarCtas = L => { try { localStorage.setItem(CTAS_K, JSON.stringify(L)); } catch (e) {} return L; };
+// v300: una lista pedida antes de eliminar una cuenta y contestada después no la vuelve a mostrar.
+let CTAS_BORRE = 0;
+const guardarCta1 = d => { const L = ctasGuardadas(); if (L) guardarCtas(L.map(x => x.c === d.c ? d : x)); };
+/** Elimina la cuenta y dice qué pasó de verdad (v300): si la respuesta se corta o tarda más de 12 s, le pregunta al motor si la
+ *  cuenta sigue. "Ya no está" cuenta como hecho. Error, solo si el motor lo dice o si después de medio minuto la cuenta sigue. */
+async function eliminarCta(c) {
+  const espera = ms => new Promise(r => setTimeout(r, ms));
+  const seFue = async () => { for (let n = 0, fin = Date.now() + 30000; ; n++) { const L = await ds.cuentas(ADMIN.token).catch(() => null);
+    if (L && !L.some(x => x.c === c)) return;
+    if (n > 2 && Date.now() > fin) throw new Error(L ? /*1r E*/'No se eliminó. Probá de nuevo.' : /*1r E*/'Sin conexión: fijate si sigue en la lista'); await espera(2000); } };
+  const p = ds.eliminarCuenta(ADMIN.token, c).then(() => 1, x => { if (x.code === 'no-existe') return 1; if (x.code === 'red') return seFue(); throw x; });
+  let sigue = true; p.catch(() => {}).then(() => { sigue = false; });
+  await Promise.race([p, espera(12000).then(async () => { if (sigue) await seFue().catch(() => p); else await p; })]);
+  CTAS_BORRE = Date.now(); guardarCtas((ctasGuardadas() || []).filter(x => x.c !== c));
+}
 const ctasGuardadas = () => { try { const L = JSON.parse(localStorage.getItem(CTAS_K)); return Array.isArray(L) && L.every(x => x.c) ? L : null; } catch (e) { return null; } };   // las de antes de v295 no traen c
 /** Pantalla Usuarios (v178): las cuentas que entraron, con su rol; antes era una lista dentro de Ajustes. */
 function usuarios() {
@@ -4215,19 +4230,19 @@ function usuarios() {
     });
   };
   // Rapidez: se muestra al instante la última lista guardada en el teléfono y se pide la nueva por detrás.
-  const guardar = guardarCtas, viejo = ctasGuardadas();
+  const guardar = guardarCtas, viejo = ctasGuardadas(), pedida = Date.now();
   if (viejo) pintar(viejo);
   const pintar0 = pintar; pintar = L => pintar0(guardar(L));
-  ds.cuentas(ADMIN.token).then(L => { if ($('#ctas') && JSON.stringify(L) !== JSON.stringify(viejo)) pintar(L); else guardar(L); })
+  ds.cuentas(ADMIN.token).then(L => { if (CTAS_BORRE > pedida) return; if ($('#ctas') && JSON.stringify(L) !== JSON.stringify(viejo)) pintar(L); else guardar(L); })
     .catch(x => { if (!viejo) box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
 }
 /** Detalle de una cuenta (v295, motor a=cuentaDetalle): reuniones, canciones y borradores que cargó, canciones que dirigió e
  *  invitaciones. El Dueño además quita instrumentos y elimina la cuenta (el motor lo vuelve a revisar). */
 function usuario(id) {
   setTabs(null); document.body.dataset.screen = 'usuario';
-  const g = (ctasGuardadas() || []).find(x => x.c === id);
+  const g = (ctasGuardadas() || []).find(x => x.c === id), lleno = !!(g && g.reuniones);   // v300: la lista trae el detalle; las guardadas de antes, no
   app.innerHTML = `${back()}<h2 class="title" id="ust">${esc(g ? g.nombre || g.email : 'Usuario')}</h2><p class="meta" id="usm">${g ? esc(g.email) + ' · ' + esc(ROLES[g.rol]) : ''}</p><div id="us"><p class="hint">Cargando…</p></div>`;
-  const box = $('#us'); if (DEMO || !esAdmin()) { box.innerHTML = '<p class="hint" data-1r>Solo para el Dueño y Administradores</p>'; return; }
+  const pedida = Date.now(), box = $('#us'); if (DEMO || !esAdmin()) { box.innerHTML = '<p class="hint" data-1r>Solo para el Dueño y Administradores</p>'; return; }
   const duenio = ADMIN.rol === 'duenio';
   const lista = (t, L, fila, nada) => { const li = x => { const [a, b] = fila(x); return `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`; };
     return `<section class="usd"><h3>${t}${L.length ? ` (${L.length})` : ''}</h3>${!L.length ? `<p class="hint">${nada}</p>` : `<ul>${L.slice(0, 5).map(li).join('')}</ul>`
@@ -4247,8 +4262,8 @@ function usuario(id) {
       try { await fn(); } catch (x) { B.forEach(b => b.disabled = false); y.textContent = antes; a.querySelector('.err').textContent = x.message || 'No se pudo.'; } };
     $$('[data-qi]').forEach(b => b.onclick = () => { const i = b.dataset.qi, a = $('#usi');
       a.innerHTML = confirmHTML(`<span data-1r="Q">¿Quitar <b>${esc(i)}</b> del perfil de <b>${esc(quien)}</b>?</span>${d.instrumentos.length === 1 ? ' Es el único: la app le va a pedir que elija otro.' : ''}`, 'Sí, quitar', true).replace(/<\/div>$/, '<p class="err" role="alert"></p></div>');
-      abrirAviso(a); a.querySelector('#n').onclick = () => { cerrarAviso(a); b.focus(); }; a.querySelector('#n').focus();
-      a.querySelector('#y').onclick = e => enviar(a, e.target, 'Quitando…', async () => { const n = await ds.quitarInstrumento(ADMIN.token, d.c, i); guardarV(n); pintar(n); toast(/*1r T*/'Instrumento quitado'); }); });
+      abrirAviso(a); a.querySelector('#n').onclick = () => { cerrarAviso(a); if (!alDia()) b.focus(); }; a.querySelector('#n').focus();
+      a.querySelector('#y').onclick = e => enviar(a, e.target, 'Quitando…', async () => { const n = await ds.quitarInstrumento(ADMIN.token, d.c, i); guardarCta1(n); pintar(n); toast(/*1r T*/'Instrumento quitado'); }); });
     if ($('#usx')) $('#usx').onclick = () => { const a = $('#usq'), b = d.cargas.filter(c => c.estado === 'borrador').length, inv = d.invitaciones.filter(i => i.estado === 'activa').length, n = d.canciones.length;
       const T = [d.bandas ? `está en ${d.bandas === 1 ? '1 banda' : d.bandas + ' bandas'}` : '', d.cargadas ? `cargó ${d.cargadas === 1 ? '1 canción' : d.cargadas + ' canciones'}` : '', b ? `tiene ${b === 1 ? '1 borrador' : b + ' borradores'}` : '',
         n ? `dirigió ${n === 1 ? '1 canción' : n + ' canciones'}` : '', inv ? `tiene ${inv === 1 ? '1 invitación activa' : inv + ' invitaciones activas'}` : ''].filter(Boolean);
@@ -4258,12 +4273,17 @@ function usuario(id) {
         <p class="usxn" id="usxn">Se elimina la cuenta de <b>${esc(quien)}</b>. En las reuniones queda con su nombre, sin cuenta, y lo que cargó queda. Se borran su perfil, sus avisos y sus invitaciones activas. Si vuelve a entrar, empieza de cero.</p>
         <div class="cbtn"><button type="button" class="neutro" id="n">Cancelar</button><button type="button" class="danger" id="y">Sí, eliminar</button></div><p class="err" role="alert"></p></div>`;
       abrirAviso(a); a.querySelector('#usxt').focus(); a.scrollIntoView({ block: 'nearest' });
-      a.querySelector('#n').onclick = () => { cerrarAviso(a); $('#usx').focus(); };
-      a.querySelector('#y').onclick = e => enviar(a, e.target, 'Eliminando…', async () => { guardarCtas(await ds.eliminarCuenta(ADMIN.token, d.c)); localStorage.removeItem(KV);
+      a.querySelector('#n').onclick = () => { cerrarAviso(a); alDia(); $('#usx')?.focus(); };
+      a.querySelector('#y').onclick = e => enviar(a, e.target, 'Eliminando…', async () => { await eliminarCta(d.c);
         toast('Cuenta eliminada: ' + quien); if (box.isConnected) go('#/ajustes/usuarios', 'back'); traer(true).then(r => aplicar(...r)).catch(() => {}); }); };
   };
-  const K = 'usuario:' + id, KV = 'cancionero.v:' + K + ':' + ADMIN.email, guardarV = d => { try { localStorage.setItem(KV, JSON.stringify(d)); } catch (e) {} };   // la misma clave que alInstante
-  alInstante(K, () => ds.cuentaDetalle(ADMIN.token, id), pintar, x => { if (box.isConnected) box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
+  // v300: al instante con lo que trajo la lista (si es de antes, los instrumentos y el resumen) y por detrás lo de hoy. Con una
+  // pregunta abierta no se vuelve a dibujar: espera a que se cierre.
+  let nuevo = null; const alDia = () => { if (!nuevo) return false; const d = nuevo; nuevo = null; pintar(d); return true; };
+  if (lleno) pintar(g); else if (g) box.innerHTML = `<section class="usd"><h3>Instrumentos</h3>${(g.instrumentos || []).length ? `<div class="instl">${g.instrumentos.map(i => `<span class="ichip solo">${esc(i)}</span>`).join('')}</div>` : '<p class="hint">Todavía no eligió ninguno.</p>'}</section>
+    <p class="hint">${resumenCta(g)}</p><p class="hint" role="status">Cargando el detalle…</p>`;
+  ds.cuentaDetalle(ADMIN.token, id).then(d => { if (CTAS_BORRE > pedida || JSON.stringify(d) === JSON.stringify(g)) return; guardarCta1(d); if (!box.isConnected) return; nuevo = d; if (!$('#us .askf')) alDia(); })
+    .catch(x => { if (!lleno && box.isConnected) box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
 }
 
 // ---------- Directores (v264, Dueño y Administradores; motor/Directores.js) ----------

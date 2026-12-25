@@ -938,7 +938,7 @@ Todas llevan `iglesia=<id de carpeta raíz>`. "Cualquiera" = sin cuenta ni clave
 | `cuentas` | `idToken` | `[{ c, email, nombre, rol, primera, ultima, cargadas, instrumentos, bandas }]` | Dueño y Admin |
 | `cuentaDetalle` | `idToken, c` | la cuenta más `director, reuniones, cargas, canciones, invitaciones` | Dueño y Admin |
 | `quitarInstrumento` | `idToken, c, instrumento` | el detalle nuevo (las bandas no cambian) | Dueño |
-| `eliminarCuenta` | `idToken, c` | la lista de cuentas; respalda antes en Datos/Respaldos (`motor/Cuentas.js`) | Dueño |
+| `eliminarCuenta` | `idToken, c` | `true`; respalda antes en Datos/Respaldos lo que cambia (`motor/Cuentas.js`, v300: unos 6 s) | Dueño |
 | `nombrarAdmin` | `idToken`, `email`, `admin` (bool) | cuentas | Dueño (el Dueño no se puede quitar) |
 | `avisos` / `avisosLeidos` | `idToken` | avisos | Dueño |
 | `borrarCancion` | `idToken`, `id` | — | Dueño/Admin, o quien la cargó mientras esté sin revisar |

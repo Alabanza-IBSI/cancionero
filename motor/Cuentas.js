@@ -89,17 +89,25 @@ function cuentaPorId_(ig, c) {
   if (!x) throw apiError_('Esa cuenta ya no está.', 'no-existe');
   return conNombres_(ig, [x])[0];
 }
-/** Lo que tiene asociado una cuenta. De los borradores, solo título y fecha (el texto lo ve únicamente quien lo cargó). */
+/** La lista de Usuarios, cada cuenta con lo que tiene asociado (v300: de una vez para todas; el detalle se abre al instante).
+ *  De los borradores, solo título y fecha (el texto lo ve únicamente quien lo cargó). */
+function detallesCuentas_(ig) {
+  const d = datos_(ig); precargarJson_(d, ['perfiles.json', 'cargas.json', 'invitaciones.json']);
+  const L = conNombres_(ig, cuentas_(ig)), P = personasFilas_(ig), R = reuniones_(ig), C = cargasTodas_(ig), tit = titulosPorId_(ig);
+  const de = {}, I = invitacionesLista_(ig); invitaciones_(ig).forEach(y => { de[y.id] = y.de; });
+  return L.map(x => { const e = x.email, fila = P.find(p => p.cuenta === e && !p.borrada), k = fila ? clavePer_(fila.n) : '';
+    const reuniones = R.map(r => { const b = (r.banda || []).find(y => y.c === x.c), dirigio = !!k && clavePer_(r.director) === k;
+      return b || dirigio ? Object.assign({ id: r.id, nombre: r.nombre || '', fecha: r.fecha || '', dirigio }, b ? { toca: b.i || [] } : {}) : null; })
+      .filter(Boolean).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+    const cargas = C.filter(y => y.email === e).map(y => ({ titulo: (y.datos || {}).titulo || '', estado: y.estado, fecha: y.fecha }));
+    const canciones = fila ? cancionesRegistro_(ig, fila.n, tit).map(y => ({ titulo: y.titulo, f: y.f, t: y.t })) : [];
+    const invitaciones = I.filter(y => de[y.id] === e).map(y => ({ reunion: y.reunion, creada: y.creada, vence: y.vence, estado: y.estado, usos: y.usos.length }));
+    return Object.assign({}, x, { director: fila ? fila.n : '', reuniones, cargas, canciones, invitaciones }); });
+}
 function detalleCuenta_(ig, c) {
-  const x = cuentaPorId_(ig, c), e = x.email, fila = personasFilas_(ig).find(p => p.cuenta === e && !p.borrada), k = fila ? clavePer_(fila.n) : '';
-  const reuniones = reuniones_(ig).map(r => { const b = (r.banda || []).find(y => y.c === x.c), dirigio = !!k && clavePer_(r.director) === k;
-    return b || dirigio ? Object.assign({ id: r.id, nombre: r.nombre || '', fecha: r.fecha || '', dirigio }, b ? { toca: b.i || [] } : {}) : null; })
-    .filter(Boolean).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
-  const cargas = cargasTodas_(ig).filter(y => y.email === e).map(y => ({ titulo: (y.datos || {}).titulo || '', estado: y.estado, fecha: y.fecha }));
-  const canciones = fila ? miRegistro_(ig, e, 'duenio', fila.n).canciones.map(y => ({ titulo: y.titulo, f: y.f, t: y.t })) : [];
-  const mias = invitaciones_(ig).filter(y => y.de === e).map(y => y.id);
-  const invitaciones = invitacionesLista_(ig).filter(y => mias.includes(y.id)).map(y => ({ reunion: y.reunion, creada: y.creada, vence: y.vence, estado: y.estado, usos: y.usos.length }));
-  return Object.assign({}, x, { director: fila ? fila.n : '', reuniones, cargas, canciones, invitaciones });
+  const x = detallesCuentas_(ig).find(y => y.c === String(c || ''));
+  if (!x) throw apiError_('Esa cuenta ya no está.', 'no-existe');
+  return x;
 }
 /** Saca un instrumento del perfil. Las bandas ya armadas no cambian. */
 function quitarInstrumento_(ig, c, inst) {
@@ -116,52 +124,58 @@ const JSON_CON_EMAIL_ = ['cargas.json', 'pedidos.json', 'sugerencias.json', 'edi
  * bandas, persona sin cuenta; en cargas, pedidos, historial y avisos, el nombre en lugar del email. Se borran el perfil, los
  * celulares, los avisos sin entregar, las invitaciones activas, las sesiones y la fila de Cuentas: si vuelve a entrar, empieza
  * de cero. La fila de Cuentas va última: si algo se corta, la cuenta sigue en la lista y se puede repetir.
+ * v300: tardaba 25-30 s (16 lecturas y 6 escrituras del Drive una por una, más la copia de la planilla). Ahora lee y escribe los
+ * archivos a la vez, y el respaldo es un solo JSON con los archivos y las filas de la planilla que cambian, tal como estaban.
  */
 function eliminarCuenta_(ig, quien, c) {
-  const x = cuentaPorId_(ig, c), e = x.email;
+  const d = datos_(ig); medir_('leer', () => precargarJson_(d, JSON_CON_EMAIL_.concat(['perfiles.json', 'push.json', 'pushpend.json', 'pushcola.json', 'sesiones.json']), true));
+  // Directo de la pestaña (y los Admins que no entraron): armar la lista entera acá eran 2-3 s más.
+  const x = filasCuentas_(ig).concat((ig.admins || []).concat(duenioDe_(ig)).map(a => ({ email: String(a).toLowerCase() }))).find(y => cuentaId_(ig, y.email) === String(c || ''));
+  if (!x) throw apiError_('Esa cuenta ya no está.', 'no-existe');
+  const e = x.email, rol = rolDe_(ig, e);
   if (e === String(quien).toLowerCase()) throw apiError_('No podés eliminar tu propia cuenta.', 'propia');
-  if (x.rol === 'duenio') throw apiError_('La cuenta del Dueño no se puede eliminar.', 'duenio');
-  if (x.rol === 'admin') throw apiError_('Es Administrador. Primero destildá “Administrador” en Usuarios.', 'es-admin');   // los roles viven en el registro maestro: acá no se toca
-  const d = datos_(ig), nombre = nombreInv_(ig, e), comi = '"' + e + '"', tiene = v => JSON.stringify(v).includes(comi);
+  if (rol === 'duenio') throw apiError_('La cuenta del Dueño no se puede eliminar.', 'duenio');
+  if (rol === 'admin') throw apiError_('Es Administrador. Primero destildá “Administrador” en Usuarios.', 'es-admin');   // los roles viven en el registro maestro: acá no se toca
+  const nombre = nombreInv_(ig, e), comi = '"' + e + '"', tiene = v => JSON.stringify(v).includes(comi);
   const sinEmail = v => JSON.parse(JSON.stringify(v).split(comi).join(JSON.stringify(nombre)));
 
-  // 1. Respaldo: la planilla entera y, en un JSON, lo de Datos/ que se va a cambiar o borrar.
+  // 1. Respaldo: lo que se va a cambiar o borrar, de Datos/ y de la planilla (la fila entera, con su número).
   const J = {}; JSON_CON_EMAIL_.forEach(f => { const v = leerJson_(d, f, null); if (v && tiene(v)) J[f] = v; });
-  const P = Object.assign({}, perfiles_(ig)), pend = leerJson_(d, 'pushpend.json', {});
-  const motivo = 'antes de eliminar la cuenta de ' + nombre;
-  respaldoAhora_(ig, motivo);
-  subcarpeta_(d, 'Respaldos').createFile('Respaldo Datos ' + new Date().toISOString().slice(0, 16).replace(':', '.') + ' (' + motivo + ').json',
-    JSON.stringify({ cuenta: x, perfil: P[e] || null, pendientes: pend[e] || [], archivos: J }), 'application/json');
+  const P = Object.assign({}, perfiles_(ig)), pend = leerJson_(d, 'pushpend.json', {}), ss = planilla_(ig);
+  const suya = b => b.c === c || b.e === e, sh = hojaReuniones_(ss, false), filaDe = (h, n) => ({ fila: n, valores: h.getRange(n, 1, 1, h.getLastColumn()).getValues()[0] });
+  const R = !sh ? [] : reunionesTodas_(ig).filter(r => (r.banda || []).some(suya) || (r.bandaFoto || []).some(suya) || tiene(r.historial) || tiene(r.canciones));
+  const filas = personasFilas_(ig).filter(p => p.cuenta === e), hp = filas.length ? hojaPersonas_(ig) : null;
+  const hc = hojaCuentas_(ss, false), VC = hc ? hc.getDataRange().getValues() : [];
+  const enCuentas = VC.map((v, i) => i && String(v[0]).trim().toLowerCase() === e ? i + 1 : 0).filter(Boolean);
+  medir_('respaldo', () => subcarpeta_(d, 'Respaldos').createFile('Respaldo Datos ' + new Date().toISOString().slice(0, 16).replace(':', '.') + ' (antes de eliminar la cuenta de ' + nombre + ').json',
+    JSON.stringify({ cuenta: x, perfil: P[e] || null, pendientes: pend[e] || [], archivos: J,
+      planilla: { Reuniones: R.map(r => filaDe(sh, r._row)), Personas: filas.map(p => filaDe(hp, p.fila)), Cuentas: enCuentas.map(n => ({ fila: n, valores: VC[n - 1] })) } }), 'application/json'));
 
   // 2. Reuniones (también las borradas): sin cuenta, con el mismo nombre e instrumentos. "actualizada" no cambia.
-  const sh = hojaReuniones_(planilla_(ig), false);
-  if (sh) reunionesTodas_(ig).forEach(r => {
-    const suya = b => b.c === x.c || b.e === e;
+  R.forEach(r => {
     if ((r.banda || []).some(suya)) sh.getRange(r._row, 11).setValue(JSON.stringify(r.banda.map(b => suya(b) ? { n: nombre, c: '', i: b.i || [] } : b)));
     if ((r.bandaFoto || []).some(suya)) sh.getRange(r._row, 13).setValue(JSON.stringify(r.bandaFoto.map(b => suya(b) ? { n: b.n, c: '', i: b.i || [] } : b)));
     if (tiene(r.historial)) sh.getRange(r._row, 10).setValue(JSON.stringify(sinEmail(r.historial)));
     if (tiene(r.canciones)) sh.getRange(r._row, 6).setValue(JSON.stringify(sinEmail(r.canciones)));   // notas "Solo para mí": quedan guardadas, no las ve nadie
   });
-  const filas = personasFilas_(ig).filter(p => p.cuenta === e);
-  if (filas.length) { const hp = hojaPersonas_(ig); filas.forEach(p => ponerCuenta_(hp, p.fila, '')); }
+  filas.forEach(p => ponerCuenta_(hp, p.fila, ''));
 
   // 3. Datos/: el nombre en lugar del email. Sus invitaciones activas se borran; su pedido "soy tal director" se cierra.
-  const ahora = Date.now();
+  const ahora = Date.now(), N = {};   // N: los archivos nuevos, que se escriben juntos
   Object.keys(J).forEach(f => { let v = J[f];
     if (f === 'invitaciones.json') v = v.filter(i => !(i.de === e && invViva_(i, ahora)));
     if (f === 'pedidos.json') v = v.map(p => p.tipo === 'soy' && p.quien === e && !p.resuelto ? Object.assign({}, p, { resuelto: 'cuenta eliminada', por: quien }) : p);
-    escribirJson_(d, f, sinEmail(v)); });
+    N[f] = sinEmail(v); });
 
   // 4. Lo suyo: perfil, celulares, avisos que esperaban, sesiones y la fila de Cuentas.
-  delete P[e]; escribirJson_(d, 'perfiles.json', P);
-  const T = leerJson_(d, 'push.json', {}); if (T[e]) { delete T[e]; escribirJson_(d, 'push.json', T); }
-  if (pend[e]) { delete pend[e]; escribirJson_(d, 'pushpend.json', pend); }
-  const cola = leerJson_(d, 'pushcola.json', {}); if (Object.keys(cola).some(r => cola[r].p[e])) { Object.keys(cola).forEach(r => { delete cola[r].p[e]; }); escribirJson_(d, 'pushcola.json', cola); }
-  sesionesGuardar_(ig, sesionesLeer_(ig).filter(s => s.email !== e));
-  const hc = hojaCuentas_(planilla_(ig), false);
-  if (hc) for (let i = hc.getLastRow(); i > 1; i--) if (String(hc.getRange(i, 1).getValue()).trim().toLowerCase() === e) hc.deleteRow(i);
-  SpreadsheetApp.flush();
-  ['cuentas', 'perfiles', 'personas', 'reuniones', 'cargas', 'datos-canciones'].forEach(k => cacheDel_(ck_(ig, k)));
+  if (P[e]) { delete P[e]; N['perfiles.json'] = P; }
+  const T = leerJson_(d, 'push.json', {}); if (T[e]) { delete T[e]; N['push.json'] = T; }
+  if (pend[e]) { delete pend[e]; N['pushpend.json'] = pend; }
+  const cola = leerJson_(d, 'pushcola.json', {}); if (Object.keys(cola).some(r => cola[r].p[e])) { Object.keys(cola).forEach(r => { delete cola[r].p[e]; }); N['pushcola.json'] = cola; }
+  const ses = leerJson_(d, 'sesiones.json', []); if (ses.some(s => s.email === e)) N['sesiones.json'] = ses.filter(s => s.email !== e);
+  medir_('escribir', () => escribirJuntos_(d, N));
+  medir_('planilla', () => { enCuentas.reverse().forEach(n => hc.deleteRow(n)); SpreadsheetApp.flush(); });
+  ['cuentas', 'perfiles', 'personas', 'reuniones', 'cargas', 'datos-canciones', 'sesiones'].forEach(k => cacheDel_(ck_(ig, k)));
   CacheService.getScriptCache().remove('cta:' + ig.rootId + ':' + e);   // si vuelve a entrar enseguida, cuenta como nueva
-  return conNombres_(ig, cuentas_(ig));
+  return true;   // la app la saca de su lista y la vuelve a pedir por detrás
 }

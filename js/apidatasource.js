@@ -72,6 +72,7 @@ export class ApiDataSource {
     if (!j.ok && j.code === 'perfil') dispatchEvent(new Event('perfil-falta'));   // v281: sin Mi perfil completo (js/app.js lleva a completarlo)
     // v203: "ocupado" = el motor no consiguió el lock y no escribió nada; se reintenta solo (2 veces) antes de mostrarlo.
     if (!j.ok && j.code === 'ocupado' && intento < 2) { await new Promise(ok => setTimeout(ok, 2000 + intento * 3000)); return this._post1(a, body, intento + 1); }
+    if (j.ms != null) dispatchEvent(new CustomEvent('motor-ms', { detail: { a, ms: j.ms, t: j.t } }));   // para el medidor TEMPORAL
     if (!j.ok) throw CLAVE_CODES.includes(j.code) ? new ClaveError(j.error, j.code) : Object.assign(new Error(j.error), { code: j.code });
     return j.data;
   }

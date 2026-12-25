@@ -2,11 +2,13 @@
 // un renglón a 360 px; el detalle con lo asociado; Admin ve y no tiene cómo cambiar nada; el Dueño quita un instrumento y
 // elimina una cuenta (aviso en rojo con lo que tiene asociado; Cancelar no hace nada) y la banda queda con la persona sin
 // cuenta; ni la propia, ni la del Dueño, ni la de un Administrador traen el botón. A 375 y 412 reales, claro y oscuro.
+// v300: el detalle se abre en menos de 300 ms con la CPU 6 veces más lenta y el motor sin contestar; si la respuesta de eliminar
+// se corta, tarda o dice que ya no está, termina bien y sin error; si de verdad no se eliminó, lo dice.
 // Correr: node pruebas/usuarios-app.test.mjs   (CAPTURAS=carpeta guarda capturas)
 import { arrancar } from './app-comun.mjs';
-let ROL, CTAS, BANDA, FALLA = false;
+let ROL, CTAS, BANDA, FALLA = false, ELIM = '', FRENO = null, VIEJA = false;   // ELIM: qué pasa con la respuesta de eliminar · FRENO: cuentaDetalle espera · VIEJA: la lista sin el detalle, como la de antes de v300
 const cta = (c, email, nombre, rol, instrumentos, bandas, cargadas) => ({ c, email, nombre, rol, instrumentos, bandas, cargadas, oculto: false });
-const reiniciar = rol => { ROL = rol; FALLA = false; BANDA = [{ n: 'Pablo Prueba', c: 'cpab', i: ['Voz', 'Piano'] }];
+const reiniciar = rol => { ROL = rol; FALLA = false; ELIM = ''; FRENO = null; VIEJA = false; BANDA = [{ n: 'Pablo Prueba', c: 'cpab', i: ['Voz', 'Piano'] }];
   CTAS = [cta('cdue', 'due@x.com', 'Dora Dueña', 'duenio', ['Voz'], 1, 0), cta('cadm', 'adm@x.com', 'Ada Admin', 'admin', ['Bajo'], 0, 0),
     cta('cpab', 'pablo@x.com', 'Pablo Prueba', 'usuario', ['Voz', 'Piano'], 2, 1), cta('clar', 'una.cuenta.con.un.email.bien.largo.de.prueba@ejemplo-inventado.com', 'María de los Ángeles Fernández Inventada', 'usuario', ['Voz', 'Piano', 'Teclado', 'Guitarra acústica', 'Guitarra eléctrica'], 112, 128),
     cta('cnad', 'nadie@x.com', '', 'usuario', [], 0, 0)]; };
@@ -20,14 +22,15 @@ const YO = { duenio: 'due@x.com', admin: 'adm@x.com' };
 const motor = (a, b) => {
   if (a === 'todo') return { info: { nombre: 'Iglesia' }, canciones: [], historial: [], reuniones: [{ id: 'r1', nombre: 'Domingo especial', fecha: '2027-01-03', director: 'Eva', canciones: [], banda: BANDA }], personas: ['Eva'] };
   if (a === 'cuenta') return { email: YO[ROL], rol: ROL, sid: 'a', celulares: 1, perfil: { nombre: 'Yo', ok: true, opciones: ['Voz'], instrumentos: ['Voz'], google: 'Yo', disponible: true }, revisiones: { cargas: [], pedidos: [], sugerencias: [] }, avisos: [], sesiones: [], borradores: [] };
-  if (a === 'cuentas') return CTAS;
-  if (a === 'cuentaDetalle') return detalle(b.c);
+  if (a === 'cuentas') return VIEJA ? CTAS : CTAS.map(x => detalle(x.c));
+  if (a === 'cuentaDetalle') return FRENO ? FRENO.then(() => detalle(b.c)) : detalle(b.c);
   if (a === 'quitarInstrumento') return solo(() => { const x = CTAS.find(y => y.c === b.c); x.instrumentos = x.instrumentos.filter(i => i !== b.instrumento); return detalle(b.c); });
-  if (a === 'eliminarCuenta') return solo(() => { if (FALLA) return { __err: { code: 'ocupado', error: 'El motor está ocupado.' } }; CTAS = CTAS.filter(y => y.c !== b.c); BANDA = BANDA.map(p => p.c === b.c ? { ...p, c: '' } : p); return CTAS; });
+  if (a === 'eliminarCuenta') return solo(() => { if (ELIM === 'nada') return { __corta: 1 }; if (FALLA) return { __err: { code: 'ocupado', error: 'El motor está ocupado.' } }; CTAS = CTAS.filter(y => y.c !== b.c); BANDA = BANDA.map(p => p.c === b.c ? { ...p, c: '' } : p);
+    return ELIM === 'corta' ? { __corta: 1 } : ELIM === 'ya' ? { __err: { code: 'no-existe', error: 'Esa cuenta ya no está.' } } : ELIM === 'colgada' ? new Promise(() => {}) : true; });
   if (/^(sesiones|avisos|pedidos|misPedidosLink|misBorradores|directores|bandaOpciones)$/.test(a)) return [];
   return {};
 };
-const { limpio, ev, hasta, abrir, foto, pantalla, sesion, txt, PEDIDOS, fin } = await arrancar(motor, 'usuarios');
+const { limpio, cdp, S, ev, hasta, abrir, foto, pantalla, sesion, txt, PEDIDOS, fin } = await arrancar(motor, 'usuarios');
 let bien = 0; const fallas = [], ok = (c, n) => { if (c) bien++; else fallas.push(n); };
 const clic = s => ev(`(() => { const e = document.querySelector(${JSON.stringify(s)}); if (!e) throw new Error('no está ' + ${JSON.stringify(s)}); e.click(); return true; })()`), hay = s => ev(`!!document.querySelector(${JSON.stringify(s)})`);
 const pedidos = a => PEDIDOS.filter(p => p.a === a).map(p => p.b), llego = async (a, n = 1) => { for (const t = Date.now(); pedidos(a).length < n;) { if (Date.now() - t > 8000) throw new Error('no llegó el pedido ' + a); await ev('new Promise(r => setTimeout(r, 50, true))'); } };
@@ -83,6 +86,33 @@ try {
   await hasta(`Object.keys(localStorage).some(k => /reuniones$/.test(k) && localStorage[k].includes('Pablo Prueba') && !localStorage[k].includes('cpab'))`);   // la app ya tiene la banda nueva
   await ev(`localStorage.setItem('cancionero:prefs', JSON.stringify({ modos: { r1: 'm' } })); true`);
   await abrir('?r=r1&b=1'); await hasta(`!!document.querySelector('.bnd li')`).catch(async () => { throw new Error('sin banda: ' + await ev('location.hash + document.body.innerText.slice(0, 300)')); }); ok((await txt('.bnd .bndh'))[0].startsWith('Pablo Prueba sin cuenta') && (await txt('.bnd .ichip')).length === 2, 'en la banda: ' + (await txt('.bnd li'))[0]); await foto('usuario-banda-375');
+  // v300: la respuesta de eliminar se corta, llega tarde (nunca) o dice que ya no está, con la cuenta eliminada: termina bien.
+  for (const [w, osc, como] of [[375, false, 'corta'], [412, true, 'corta'], [375, true, 'ya'], [412, false, 'colgada']]) {
+    reiniciar('duenio'); await limpio(); await pantalla(w, osc); await sesion('duenio', { email: 'due@x.com' }); await abrir('#/ajustes/usuarios'); await hasta(`document.querySelectorAll('.usrs li').length === 5`);
+    ELIM = como; await clic('a[href="#/ajustes/usuarios/cpab"]'); await hasta(`!!document.querySelector('#usx')`); await clic('#usx'); await hasta(`!!document.querySelector('#usq #y')`);
+    await ev(`window.__err = []; new MutationObserver(() => document.querySelectorAll('.err').forEach(e => e.textContent && window.__err.push(e.textContent))).observe(document.body, { childList: true, subtree: true, characterData: true }); true`);
+    await clic('#usq #y'); await hasta(`location.hash === '#/ajustes/usuarios' && document.querySelectorAll('.usrs li').length === 4 && !document.querySelector('#usq')`, 25000);
+    ok(!(await txt('.usrs b')).includes('Pablo Prueba'), `${como} ${w}: sigue en la lista`); ok((await ev('window.__err')).length === 0, `${como} ${w}: mostró un error ` + await ev('window.__err.join()')); await foto(`usuario-eliminada-${como}-${w}`); }
+  // Se cortó y el motor no la eliminó: pasado el tope, lo dice y se puede repetir.
+  reiniciar('duenio'); await limpio(); await pantalla(375, false); await sesion('duenio', { email: 'due@x.com' }); await abrir('#/ajustes/usuarios'); await hasta(`document.querySelectorAll('.usrs li').length === 5`);
+  ELIM = 'nada'; await clic('a[href="#/ajustes/usuarios/cpab"]'); await hasta(`!!document.querySelector('#usx')`); await clic('#usx'); await hasta(`!!document.querySelector('#usq #y')`); await clic('#usq #y');
+  await hasta(`document.querySelector('#usq .err').textContent === 'No se eliminó. Probá de nuevo.'`, 45000); ok(await ev(`!document.querySelector('#usq #y').disabled`), 'no se eliminó: se puede repetir');
+
+  // v300: el detalle al instante: CPU 6 veces más lenta y el motor sin contestar. Desde el toque hasta que se pintó.
+  const abre = async (c, listo) => ev(`(async () => { const a = document.querySelector('a[href="#/ajustes/usuarios/${c}"]'), t = performance.now(); a.click(); while (!(${listo})) await new Promise(r => requestAnimationFrame(r)); await new Promise(r => requestAnimationFrame(() => setTimeout(r))); return Math.round(performance.now() - t); })()`);
+  for (const [w, osc] of [[375, false], [412, true]]) { reiniciar('duenio'); await limpio(); await pantalla(w, osc); await sesion('duenio', { email: 'due@x.com' }); await abrir('#/ajustes/usuarios'); await hasta(`document.querySelectorAll('.usrs li').length === 5`);
+    let soltar; FRENO = new Promise(r => { soltar = r; }); await cdp('Emulation.setCPUThrottlingRate', { rate: 6 }, S);
+    for (const c of ['cpab', 'clar']) { const ms = await abre(c, `document.querySelectorAll('.usd').length === 6`); console.log(`  detalle ${c} a ${w} px, CPU 6x: ${ms} ms`); ok(ms < 300, `detalle ${c} ${w}: ${ms} ms`);
+      await clic('.back'); await hasta(`!!document.querySelector('.usrs')`); }
+    // Lo nuevo llega con la pregunta abierta: no la cierra; al cancelar, se ve.
+    await cdp('Emulation.setCPUThrottlingRate', { rate: 1 }, S); await clic('a[href="#/ajustes/usuarios/cpab"]'); await hasta(`!!document.querySelector('#usx')`); await clic('#usx'); await hasta(`!!document.querySelector('#usq #y')`);
+    CTAS = CTAS.map(x => x.c === 'cpab' ? { ...x, instrumentos: ['Saxo'] } : x); soltar(); await hasta(`localStorage['cancionero.cuentas'].includes('Saxo')`);
+    ok(await hay('#usq #y') && !(await hay('[data-qi="Saxo"]')), `${w}: la pregunta sigue abierta`); await clic('#usq #n'); await hasta(`!!document.querySelector('[data-qi="Saxo"]') && !document.querySelector('#usq #y')`); }
+  // Con la lista guardada de antes (sin el detalle): al instante, instrumentos y resumen; después, el resto.
+  reiniciar('duenio'); VIEJA = true; await limpio(); await pantalla(375, false); await sesion('duenio', { email: 'due@x.com' }); await abrir('#/ajustes/usuarios'); await hasta(`document.querySelectorAll('.usrs li').length === 5`);
+  let soltar; FRENO = new Promise(r => { soltar = r; }); await clic('a[href="#/ajustes/usuarios/cpab"]'); await hasta(`document.querySelector('#us .ichip')?.textContent === 'Voz' && document.querySelector('#us').innerText.includes('En 2 bandas · cargó 1 canción')`); await foto('usuario-parcial-375');
+  soltar(); await hasta(`document.querySelectorAll('.usd').length === 6`); VIEJA = false;
+
   // Sin perfil ni nada: se ve igual.
   await abrir('#/ajustes/usuarios/cnad'); await hasta(`document.querySelectorAll('.usd').length === 6`); ok((await txt('#us'))[0].includes('Todavía no eligió ninguno.'), 'cuenta vacía');
 } catch (e) { fallas.push(String(e.message || e)); } finally { await fin(); }

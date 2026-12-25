@@ -133,6 +133,23 @@ function ocultarCuenta_(ig, email, oculto) {
   return {};
 }
 
+/** Canciones del Registro que dirigió `n`: [{ id|null, titulo, f, t, tonos }]. tit: títulos por id, si ya los tiene quien llama. */
+function cancionesRegistro_(ig, n, tit) {
+  if (!tit) tit = titulosPorId_(ig);
+  const k = clavePer_(n), por = {};
+  registro_(ig).forEach(r => {
+    if (clavePer_(r.q) !== k) return;
+    const c = por[r.id] || (por[r.id] = { id: tit[r.id] ? r.id : null, titulo: tit[r.id] || r.id, f: '', t: '', tonos: {} });
+    const tono = String(r.t || '').trim(), x = c.tonos[tono] || (c.tonos[tono] = { t: tono, f: '', veces: 0 });
+    x.veces++; if (String(r.f) >= x.f) x.f = String(r.f || '');
+    if (String(r.f) >= c.f) { c.f = String(r.f || ''); c.t = tono; }
+  });
+  return Object.keys(por).map(i => { const c = por[i];
+    c.tonos = Object.keys(c.tonos).map(t => c.tonos[t]).sort((a, b) => b.f.localeCompare(a.f)); return c; })
+    .sort((a, b) => b.f.localeCompare(a.f) || a.titulo.localeCompare(b.titulo));
+}
+function titulosPorId_(ig) { const tit = {}; try { cancionero_(ig).forEach(s => { tit[s.id] = s.titulo; }); } catch (e) {} return tit; }
+
 /** El perfil como lo ve la app: con los parecidos solo mientras falte contestar (lee la planilla solo entonces). */
 function perfilVista_(ig, email, google) {
   const v = Object.assign({ opciones: INSTRUMENTOS_, google: google || '', ok: perfilCompleto_(ig, email, google) }, perfilDe_(ig, email, google));   // v281: ok = perfil completo
@@ -162,19 +179,7 @@ function miRegistro_(ig, email, rol, persona, nombre) {
     if (!f) return { sinVincular: true, parecidos: parecidos_(ig, email, nombre).map(p => ({ n: p.n, aparece: p.aparece })) };
     n = f.n;
   }
-  const k = clavePer_(n), tit = {};
-  try { cancionero_(ig).forEach(s => { tit[s.id] = s.titulo; }); } catch (e) {}
-  const por = {};
-  registro_(ig).forEach(r => {
-    if (clavePer_(r.q) !== k) return;
-    const c = por[r.id] || (por[r.id] = { id: tit[r.id] ? r.id : null, titulo: tit[r.id] || r.id, f: '', t: '', tonos: {} });
-    const tono = String(r.t || '').trim(), x = c.tonos[tono] || (c.tonos[tono] = { t: tono, f: '', veces: 0 });
-    x.veces++; if (String(r.f) >= x.f) x.f = String(r.f || '');
-    if (String(r.f) >= c.f) { c.f = String(r.f || ''); c.t = tono; }
-  });
-  const canciones = Object.keys(por).map(i => { const c = por[i];
-    c.tonos = Object.keys(c.tonos).map(t => c.tonos[t]).sort((a, b) => b.f.localeCompare(a.f)); return c; })
-    .sort((a, b) => b.f.localeCompare(a.f) || a.titulo.localeCompare(b.titulo));
+  const k = clavePer_(n), canciones = cancionesRegistro_(ig, n);
   // v286: también las que TOCÓ, según la foto de la banda al registrar: por su cuenta (aunque haya cambiado de nombre) o por nombre.
   const fp = personasFilas_(ig).find(p => clavePer_(p.n) === k && p.cuenta && !p.borrada), cid = fp ? cuentaId_(ig, fp.cuenta) : '';
   const reuniones = reunionesTodas_(ig).filter(r => !r.borrada).map(r => {

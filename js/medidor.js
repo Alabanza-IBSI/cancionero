@@ -58,7 +58,7 @@ function animaciones() { try { return document.getAnimations().filter(a => a.pla
 /** v273: la app avisa cuánto tardó una parte de una pantalla (por ejemplo el armado de la lista de Canciones). */
 export function medidorMarca(q, ms) { if (nav && puesto) nav.marcas.push(q + ' ' + Math.round(ms) + ' ms'); }
 function pedidosDe(a) { return [...hechos.filter(x => x.t1 >= a.t0), ...[...enVuelo].map(x => ({ ...x, t1: null }))].map(x => x.a + ' '
-  + (x.t >= a.t0 ? 'a los ' + Math.round(x.t - a.t0) : 'desde antes') + (x.t1 != null ? ', tardó ' + Math.round(x.t1 - x.t) + ' ms' : ', sin terminar')); }
+  + (x.t >= a.t0 ? 'a los ' + Math.round(x.t - a.t0) : 'desde antes') + (x.t1 != null ? ', tardó ' + Math.round(x.t1 - x.t) + ' ms' + (x.motor || '') : ', sin terminar')); }
 function accion(e) {
   const b = e.target.closest && e.target.closest('.pop.menu button, .askf button, .cbtn button, .tsheet button'); if (!b || !prendido()) return;
   if (acc) terminarAcc();
@@ -111,6 +111,9 @@ function poner() {
     enVuelo.add(x); return f0.apply(this, arguments).finally(() => { enVuelo.delete(x); x.t1 = ahora(); hechos.push(x); if (hechos.length > 30) hechos.shift(); if (nav) nav.fin = ahora();
       if (acc && !enVuelo.size) { clearTimeout(acc.calma); acc.calma = setTimeout(terminarAcc, 1500); } });
   };
+  // v300: de lo que tardó un pedido, cuánto fue el motor y en qué (sus pasos de más de 100 ms).
+  addEventListener('motor-ms', e => { const d = e.detail, x = hechos.filter(y => y.a === d.a && !y.motor).pop(), T = Object.entries(d.t || {}).filter(([, n]) => n > 100).map(([k, n]) => k + ' ' + n);
+    if (x) x.motor = ' (motor ' + d.ms + (T.length ? ': ' + T.join(', ') : '') + ')'; });
   for (const m of ['pushState', 'replaceState']) { const h0 = history[m];
     history[m] = function (s, t, url) { const de = location.hash; const r = h0.apply(this, arguments); if (url != null) empezar(de, location.hash); return r; }; }
   let prev = location.hash;

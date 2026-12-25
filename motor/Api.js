@@ -27,7 +27,7 @@
 //                    (además anota la cuenta en la pestaña Cuentas de la planilla: primera y última vez)
 //   a=entrar         { idToken (Google), disp } → { llave, sid, email, nombre, rol }  (sesión de 60 días, Sesiones.js; idToken en el resto puede ser la llave)
 //   a=salir          { idToken: llave } · a=sesiones { idToken } (Dueño) · a=cerrarSesion { idToken, sid } (Dueño)
-//   a=cuentas        { idToken } → [{ email, nombre, rol, primera, ultima, cargadas }]  (solo Dueño; nombre del perfil si lo tiene)
+//   a=cuentas        { idToken } → [{ c, email, nombre, rol, primera, ultima, cargadas, instrumentos, bandas, oculto, director, reuniones, cargas, canciones, invitaciones }]  (Dueño/Admin; v300: con el detalle)
 //   a=cuenta         { idToken, que: ['revisiones','avisos','sesiones'] } → { email, rol, sid?, perfil, revisiones?, avisos?, sesiones? }  (un solo pedido para Ajustes y al abrir)
 //   a=perfil         { idToken } → { nombre, instrumentos, opciones, google }  (Perfiles.js)
 //   a=guardarPerfil  { idToken, nombre, instrumentos, disponible? } → igual que a=perfil
@@ -64,7 +64,7 @@ function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).se
 let T_ = {};
 function medir_(k, fn) { const t = Date.now(); try { return fn(); } finally { T_[k] = (T_[k] || 0) + Date.now() - t; } }
 function responder_(fn) {
-  T_ = {}; const t0 = Date.now();
+  T_ = {}; JSON_PRE_ = {}; JSON_ID_ = {}; const t0 = Date.now();
   try {
     const data = fn(), tj = Date.now(), s = JSON.stringify(data); T_.json = Date.now() - tj;
     return ContentService.createTextOutput('{"ok":true,"ms":' + (Date.now() - t0) + ',"t":' + JSON.stringify(T_) + ',"data":' + s + '}').setMimeType(ContentService.MimeType.JSON);
@@ -262,7 +262,7 @@ function doPost(e) {
       case 'borrarBorrador': { const t = verificarCuenta_(b.idToken); return conLock_(() => borrarBorrador_(ig, t.email, b.id)); }
       case 'publicarBorrador': { const t = verificarCuenta_(b.idToken), rol = rolDe_(ig, t.email); return conLock_(() => publicarBorrador_(ig, t.email, t.nombre, rol, b)); }
       // v295: la lista y el detalle, Dueño y Administradores; quitar un instrumento o eliminar la cuenta, solo el Dueño.
-      case 'cuentas': verificarAdmin_(ig, b.idToken); return conNombres_(ig, cuentas_(ig));
+      case 'cuentas': verificarAdmin_(ig, b.idToken); return detallesCuentas_(ig);   // v300: cada una con su detalle
       case 'cuentaDetalle': verificarAdmin_(ig, b.idToken); return detalleCuenta_(ig, b.c);
       case 'quitarInstrumento': verificarDuenio_(ig, b.idToken); return conLock_(() => quitarInstrumento_(ig, b.c, String(b.instrumento || '')));
       case 'eliminarCuenta': { const e = verificarDuenio_(ig, b.idToken); return conLock_(() => eliminarCuenta_(ig, e, b.c)); }

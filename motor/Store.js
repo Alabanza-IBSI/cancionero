@@ -34,8 +34,10 @@ function cacheDel_(key) { const c = CacheService.getScriptCache(); c.put(key + '
 const ck_ = (ig, what) => 'v6:' + ig.rootId + ':' + what; // v6 (v216): descarta las reuniones guardadas con partes viejas
 
 // ---------- Datos/ ----------
+let DATOS_ = {};   // v300: la carpeta se abre una vez por pedido (~0,2 s cada vez)
 function datos_(ig) {
-  if (ig.datosId) { try { return DriveApp.getFolderById(ig.datosId); } catch (e) {} }
+  if (ig.datosId && DATOS_[ig.datosId]) return DATOS_[ig.datosId];
+  if (ig.datosId) { try { return DATOS_[ig.datosId] = DriveApp.getFolderById(ig.datosId); } catch (e) {} }
   const root = DriveApp.getFolderById(ig.rootId);
   const d = buscarSubcarpeta_(root, 'Datos') || root.createFolder('Datos');
   registrarIglesia_(ig.rootId, { datosId: d.getId() }); ig.datosId = d.getId();
@@ -59,8 +61,33 @@ function strGet_(key) {
   const [, n0, n] = h.split(':'), keys = []; for (let i = 0; i < +n; i++) keys.push(key + ':' + n0 + ':' + i);
   const parts = c.getAll(keys); return keys.every(k => parts[k] != null) ? keys.map(k => parts[k]).join('') : null;
 }
+// v300: varios archivos de Datos/ a la vez (uno por uno son ~0,7 s cada uno). Lo leído vale solo para este pedido y no va a la
+// caché: si otro guardó en el medio, la caché tiene lo nuevo y gana. Si la lectura junta falla, leerJson_ los lee uno por uno.
+let JSON_PRE_ = {}, JSON_ID_ = {};   // clave → texto (null: el archivo no existe) · clave → id del archivo
+const driveReq_ = (id, o) => Object.assign({ url: 'https://www.googleapis.com/drive/v3/files/' + id + '?alt=media&supportsAllDrives=true', headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true }, o || {});
+/** conIds: busca también los ids de los que ya están en la caché, para escribirJuntos_. */
+function precargarJson_(folder, nombres, conIds) {
+  try {
+    const faltan = nombres.filter(f => { const k = jsonK_(folder, f); return !(k in JSON_PRE_) && strGet_(k) == null; });
+    if (!faltan.length && !conIds) return;
+    const ids = {}; Drive.Files.list({ q: "'" + folder.getId() + "' in parents and trashed = false and (" + (conIds ? nombres : faltan).map(f => "name = '" + f + "'").join(' or ') + ')', fields: 'files(id,name)', pageSize: 100, supportsAllDrives: true, includeItemsFromAllDrives: true })
+      .files.forEach(x => { if (!ids[x.name]) { ids[x.name] = x.id; JSON_ID_[jsonK_(folder, x.name)] = x.id; } });
+    const hay = faltan.filter(f => ids[f]), R = hay.length ? UrlFetchApp.fetchAll(hay.map(f => driveReq_(ids[f]))) : [];
+    faltan.filter(f => !ids[f]).forEach(f => { JSON_PRE_[jsonK_(folder, f)] = null; });
+    hay.forEach((f, i) => { const k = jsonK_(folder, f); if (R[i].getResponseCode() !== 200) return; JSON_PRE_[k] = R[i].getContentText('UTF-8'); });
+  } catch (e) { console.error('precargarJson_: ' + (e && e.message)); }
+}
+/** Escribe varios { archivo: datos } a la vez. El que no se pudo (o no estaba precargado) va por escribirJson_, que tira el error. */
+function escribirJuntos_(folder, D) {
+  const L = Object.keys(D), con = L.filter(f => JSON_ID_[jsonK_(folder, f)]); let R = [];
+  if (con.length) try { R = UrlFetchApp.fetchAll(con.map(f => driveReq_('', { url: 'https://www.googleapis.com/upload/drive/v3/files/' + JSON_ID_[jsonK_(folder, f)] + '?uploadType=media&supportsAllDrives=true', method: 'patch', contentType: 'application/json', payload: JSON.stringify(D[f]) }))); }
+    catch (e) { console.error('escribirJuntos_: ' + (e && e.message)); }
+  L.forEach(f => { const i = con.indexOf(f); if (i >= 0 && R[i] && R[i].getResponseCode() === 200) enCache_(folder, f, JSON.stringify(D[f])); else escribirJson_(folder, f, D[f]); });
+}
 function leerJson_(folder, nombre, def) {
   try { const s = strGet_(jsonK_(folder, nombre)); if (s != null) return JSON.parse(s); } catch (e) {}
+  const pre = JSON_PRE_[jsonK_(folder, nombre)]; if (pre === null) return def;
+  if (pre !== undefined) try { return JSON.parse(pre); } catch (e) { return def; }
   const it = folder.getFilesByName(nombre);
   if (!it.hasNext()) return def;
   try { return JSON.parse(it.next().getBlob().getDataAsString('UTF-8')); } catch (e) { return def; }
@@ -69,8 +96,11 @@ function escribirJson_(folder, nombre, data) {
   const s = JSON.stringify(data), it = folder.getFilesByName(nombre);
   if (it.hasNext()) it.next().setContent(s);
   else folder.createFile(nombre, s, 'application/json');
+  enCache_(folder, nombre, s);
+}
+function enCache_(folder, nombre, s) {
   // shortcut: los JSON de más de 1,5 MB (import-parrafos) no van a la caché; se releen del Drive.
-  const k = jsonK_(folder, nombre); try { if (s.length > 1.5e6) throw 0; strPut_(k, s, JSON_TTL_); } catch (e) { CacheService.getScriptCache().remove(k); }
+  const k = jsonK_(folder, nombre); delete JSON_PRE_[k]; try { if (s.length > 1.5e6) throw 0; strPut_(k, s, JSON_TTL_); } catch (e) { CacheService.getScriptCache().remove(k); }
 }
 
 // ---------- Canciones ----------
