@@ -21,6 +21,7 @@
 - [ ] `clasp create-version "v1.x"` y `clasp create-deployment -i <ID estable> -V <versión>` (capítulo 9.4). La app de `desarrollo` necesita el motor **@93 o más nuevo** (PENDIENTES.md: a=cuenta @90, a=todo @91, banda @92, grupos de notas @93, conversor 19 @94, avisos @95, agrupado @96, banda en planilla @97, playlist @98, Actualizar rápido @99; y lo posterior: mismo Word @101, orden propio @103, notas privadas @104).
 - [ ] Importar los Word de IBSI desde la app (Ajustes → Importar, con la cuenta Dueño/Admin) hasta que termine. Revisar `Datos/import-log.json` (fallidas y dudas).
 - [ ] Correr `activarRegistroDiario` (el activador recorre todas las iglesias registradas; si ya existe, no se duplica).
+- [ ] Activador de la caché, `calentarCache` cada 4 h (v302): se instala solo al tocar Actualizar. Mirar en Activadores que esté y que corra un código con `SOLO_PRUEBA = false` y el mismo `CACHE_V_`; si no, saltea IBSI.
 
 ## App estable
 

@@ -6,7 +6,7 @@
 const fs = require('fs'), vm = require('vm'), crypto = require('crypto');
 const M = require('path').join(__dirname, '..', 'motor') + '/', J = JSON.stringify;
 let AHORA = Date.parse('2026-12-20T12:00:00Z'), MODP = 1000;
-const V = { abrir: 0, juntas: [], porNombre: [], list: 0, hoja: [], lock: 0, disp: 0, push: [] }, cero = () => { Object.assign(V, { abrir: 0, juntas: [], porNombre: [], list: 0, hoja: [], lock: 0, disp: 0, push: [] }); };
+const V = { abrir: 0, juntas: [], porNombre: [], list: 0, hoja: [], lock: 0, disp: 0, push: [], carpeta: 0, cache: 0 }, cero = () => { Object.assign(V, { abrir: 0, juntas: [], porNombre: [], list: 0, hoja: [], lock: 0, disp: 0, push: [], carpeta: 0, cache: 0 }); };
 const hoja = (n, v) => { const h = { v, getLastRow: () => v.length, getLastColumn: () => Math.max(...v.map(f => f.length)), setFrozenRows() {}, appendRow: f => v.push(f), getDataRange: () => h.getRange(1, 1, v.length, h.getLastColumn()),
   getRange: (r, c, nr = 1, nc = 1) => { const fila = i => { while (v.length < r + i) v.push([]); return v[r - 1 + i]; }, val = (i, j) => { const x = fila(i)[c - 1 + j]; return x === undefined ? '' : x; };
     const R = { setNumberFormat: () => R, getValue: () => val(0, 0), setValue: x => { fila(0)[c - 1] = x; return R; }, getFormulas: () => R.getValues().map(f => f.map(String)),
@@ -28,8 +28,8 @@ const vivos = n => Object.keys(ARCH).filter(i => ARCH[i].n === n && !ARCH[i].pap
 const archivo = i => ({ getId: () => i, getBlob: () => ({ getDataAsString: () => ARCH[i].s }), setContent: s => { ARCH[i].s = s; } });
 const DATOS = { getId: () => 'Datos', getFilesByName: n => { V.porNombre.push(n); const L = vivos(n); return { hasNext: () => L.length > 0, next: () => archivo(L.shift()) }; }, createFile: (n, s) => archivo(crear(n, s)) };
 const C = new Map(), viva = k => { const x = C.get(k); return x && x.v > AHORA ? x.s : null; }, poner = (k, s, t) => C.set(k, { s: String(s), v: AHORA + t * 1000 });
-const cache = { get: viva, put: poner, putAll: (m, t) => Object.keys(m).forEach(k => poner(k, m[k], t)), getAll: L => Object.fromEntries(L.filter(k => viva(k) != null).map(k => [k, viva(k)])), remove: k => C.delete(k) };
-let DISP = [], AL_ESPERAR = null, tiene = false, FALLA_PATCH = 0; const PROP = { 'fotosBanda:A': '1' }, resp = (c, s) => ({ getResponseCode: () => c, getContentText: () => s });
+const cache = { get: k => { V.cache++; return viva(k); }, put: poner, putAll: (m, t) => Object.keys(m).forEach(k => poner(k, m[k], t)), getAll: L => { V.cache++; if (AL_JUNTAR) { const f = AL_JUNTAR; AL_JUNTAR = null; DESPUES = f; } const o = Object.fromEntries(L.filter(k => viva(k) != null).map(k => [k, viva(k)])); if (DESPUES) { const f = DESPUES; DESPUES = null; f(); } return o; }, remove: k => C.delete(k) };
+let AL_JUNTAR = null, DESPUES = null, DISP = [], AL_ESPERAR = null, tiene = false, FALLA_PATCH = 0; const PROP = { 'fotosBanda:A': '1' }, resp = (c, s) => ({ getResponseCode: () => c, getContentText: () => s });
 const red = L => { V.juntas.push(L.map(x => x.url.includes('fcm') ? 'fcm' : (x.method || 'get') + ' ' + (ARCH[(/files\/(f\d+)/.exec(x.url) || [])[1]] || { n: 'planilla' }).n));
   return L.map(x => { if (x.url.includes('fcm')) { V.push.push(JSON.parse(x.payload).message.data.body); return resp(200, '{}'); } const i = (/files\/(f\d+)/.exec(x.url) || [])[1], a = ARCH[i];
     if (!i) return resp(200, J({ modifiedTime: new Date(MODP).toISOString() })); if (!a) return resp(404, ''); if (x.method !== 'patch') return resp(200, a.s);
@@ -38,7 +38,7 @@ class Fecha extends Date { constructor(...a) { a.length ? super(...a) : super(AH
 const ctx = { console: { ...console, error: (...a) => { ERR.push(a.join(' ')); } }, Date: Fecha, ScriptApp: { getOAuthToken: () => 't', getProjectTriggers: () => DISP.map(f => ({ getHandlerFunction: () => f })), deleteTrigger: t => { DISP = DISP.filter(f => f !== t.getHandlerFunction()); },
     newTrigger: f => { const T = { timeBased: () => T, after: () => T, everyHours: () => T, create: () => { V.disp++; DISP.push(f); } }; return T; } },
   Drive: { Files: { list: ({ q }) => { V.list++; return { files: Object.keys(ARCH).filter(i => !ARCH[i].papelera && q.includes(`'${ARCH[i].n}'`)).map(i => ({ id: i, name: ARCH[i].n })) }; } } }, UrlFetchApp: { fetchAll: red, fetch: u => red([{ url: u }])[0] },
-  SpreadsheetApp: { flush() {}, openById: () => { V.abrir++; return { getSheetByName: n => H[n] || null }; } }, DriveApp: { getFileById: () => ({ getLastUpdated: () => new Date(MODP) }), getFolderById: () => DATOS },
+  SpreadsheetApp: { flush() {}, openById: () => { V.abrir++; return { getSheetByName: n => H[n] || null }; } }, DriveApp: { getFileById: () => ({ getLastUpdated: () => new Date(MODP) }), getFolderById: () => { V.carpeta++; return DATOS; } },
   CacheService: { getScriptCache: () => cache }, PropertiesService: { getScriptProperties: () => ({ getProperty: k => PROP[k] || null, setProperty: (k, v) => { PROP[k] = v; } }) },
   LockService: { getScriptLock: () => ({ hasLock: () => tiene, tryLock: () => { V.lock++; if (AL_ESPERAR) { const f = AL_ESPERAR; AL_ESPERAR = null; f(); } return tiene = true; }, releaseLock: () => { tiene = false; } }) },
   Session: { getScriptTimeZone: () => 'UTC' }, ContentService: { createTextOutput: s => ({ s, setMimeType() { return this; } }), MimeType: { JSON: 1 } },
@@ -60,6 +60,8 @@ eq('todo frío: un viaje para los archivos', [V.list, V.juntas.length, V.juntas[
 eq('todo frío: cada pestaña, una vez', ['Reuniones', 'Registro', 'Personas', 'Cuentas'].map(n => V.hoja.filter(x => x === n).length), [1, 1, 1, 1]);
 eq('se instala el activador que mantiene la caché, uno solo', DISP, ['calentarCache']);
 cero(); eq('todo caliente: igual', get(), T1); eq('todo caliente: sin Drive ni planilla', [V.list, V.juntas.length, V.abrir, V.porNombre.length], [0, 0, 0, 0]);
+// v303: es el caso más común; antes abría la carpeta para nada y pedía cada clave por separado.
+eq('todo caliente: sin abrir la carpeta', V.carpeta, 0); eq('todo caliente: pocos viajes a la caché (' + V.cache + ')', V.cache <= 4, true);
 // A los 10 minutos: solo pregunta si la planilla cambió. Si cambió a mano, la relee.
 pasan(11); cero(); eq('a los 11 min: igual', get(), T1); eq('a los 11 min: una pregunta, sin leer la pestaña', [V.juntas, V.abrir], [[['get planilla']], 0]);
 H.Canciones.v[1][1] = 'Otro Grupo'; MODP += 5000; pasan(11); eq('cambio a mano en Canciones: entra solo', get().canciones[0].interprete, 'Otro Grupo');
@@ -105,6 +107,8 @@ post(DUE, 'guardarPerfil', { nombre: 'Dora', instrumentos: ['Piano'] }); eq('dos
 get(); post(DUE, 'cuenta', { que: QUE }); post(DUE, 'cuentas'); const T7 = get(), DR = J(ARCH), PL = J(Object.values(H).map(h => h.v));
 pasan(290); disparar('calentarCache'); eq('no escribe ningún dato', [J(ARCH) === DR, J(Object.values(H).map(h => h.v)) === PL], [true, true]);
 pasan(300); cero(); eq('10 h después: igual', get(), T7); eq('10 h después: sin leer archivos ni pestañas', [V.list, V.juntas, V.abrir], [0, [['get planilla']], 0]);
+// v303: si alguien guarda justo mientras calentarCache lee, no queda la copia vieja por 6 h.
+AL_JUNTAR = () => { H.Reuniones.v[1][1] = 'Guardada recién'; run(`cacheDel_(ck_(IG, 'reuniones'))`); }; disparar('calentarCache'); eq('guardado en medio de calentarCache: se ve', get().reuniones[0].nombre, 'Guardada recién');
 // La caché de un Word nuevo: al cambiar el cancionero se olvida también lo armado con él.
 run(`cacheDel_(ck_(IG, 'cancionero'))`); eq('cancionero nuevo: planilla-filas y word-ids se rearman', [viva('v7:A:planilla-filas'), viva('v7:A:word-ids')], [null, null]);
 eq('sin errores en el motor', ERR, []);

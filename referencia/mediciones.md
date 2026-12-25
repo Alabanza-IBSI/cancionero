@@ -37,3 +37,11 @@ Medido por partes en un despliegue temporal de PRUEBA con datos inventados (borr
 | Usuarios, al día | 1,6 / 3,4 s | 0,8-0,9 / 2,4 s |
 | Usuarios, vencida | 3,1 / 7,3 s | 1,7 / 5,8 s |
 | Usuarios, sin nada en caché | 14,0 / 19,6 s | 3,9 s |
+
+**v303, `todo` con la caché al día.** Los tres motores a la vez, turnándose, contra PRUEBA (mediana de 26 pedidos cada uno en dos tandas; el número suelto varía mucho según el momento: de 0,12 a 1,2 s):
+
+| | Motor | Espera total |
+|---|---|---|
+| Antes de v302 (@167) | 0,31-0,32 s | 2,01-2,11 s |
+| v302 (@179) | 0,46-0,48 s | 2,10-2,16 s |
+| v303 | 0,25-0,27 s | 2,01-2,05 s |

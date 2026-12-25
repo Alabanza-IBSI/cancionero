@@ -100,12 +100,21 @@ const PRECARGA_ = {
   editarReunion: ['sesiones.json', 'perfiles.json', 'cancionero.json', 'cargas.json', 'pushcola.json'],
   avisos: ['push.json', 'pushpend.json', 'pushlog.json'] };   // al mandar avisos (enviarPush_)
 const ESCRIBE_JSON_ = { editarReunion: ['pushcola.json'], avisos: ['pushpend.json', 'pushlog.json'] };   // hacen falta sus ids (se recuerdan 6 h)
+// v303: lo ya armado que usa cada pedido se trae de la caché en dos viajes (las claves y sus trozos) y no de a una.
+const ADELANTA_ = { todo: ['cancionero', 'cargas', 'datos-canciones', 'novedades', 'reuniones', 'registro', 'personas', 'planilla-filas'] };
+function adelantar_(c, claves, hay) {
+  const T = {}; claves.forEach(k => { const m = /^chunks:(\d+)$/.exec(hay[k] || ''); if (m) T[k] = Array.from({ length: +m[1] }, (_, i) => k + ':' + i); else if (hay[k]) MEM_[k] = hay[k]; });
+  const Q = [].concat.apply([], Object.keys(T).map(k => T[k])), R = Q.length ? c.getAll(Q) : {};
+  Object.keys(T).forEach(k => { if (T[k].every(x => R[x] != null)) MEM_[k] = T[k].map(x => R[x]).join(''); });
+}
 function precargar_(ig, accion, fresco) {
   const L = PRECARGA_[accion]; if (!L) return;
   medir_('precarga', () => { try {
-    const d = datos_(ig), K = f => [jsonK_(d, f)].concat(ARMADO_[f] ? ck_(ig, ARMADO_[f]) : []), rev = ck_(ig, 'planilla-rev'), ids = (ESCRIBE_JSON_[accion] || []).map(f => 'id:' + jsonK_(d, f));
-    const hay = CacheService.getScriptCache().getAll([].concat.apply([rev].concat(ids), L.map(K))), conIds = ids.some(k => !hay[k]);
+    // v303: alcanza con el id; abrir la carpeta son ~0,2 s, también cuando no hay nada para leer del Drive.
+    const c = CacheService.getScriptCache(), d = ig.datosId ? { getId: () => ig.datosId } : datos_(ig), A = (ADELANTA_[accion] || []).map(x => ck_(ig, x)), K = f => [jsonK_(d, f)].concat(ARMADO_[f] ? ck_(ig, ARMADO_[f]) : []), rev = ck_(ig, 'planilla-rev'), ids = (ESCRIBE_JSON_[accion] || []).map(f => 'id:' + jsonK_(d, f));
+    const hay = c.getAll([].concat.apply([rev].concat(ids, A), L.map(K))), conIds = ids.some(k => !hay[k]);
     precargarJson_(d, conIds ? L : L.filter(f => !K(f).some(k => hay[k] != null)), conIds, accion === 'todo' && (fresco || !hay[rev]) ? ig.planillaId : '');
+    adelantar_(c, A, hay);
   } catch (e) { console.error('precargar_: ' + (e && e.message)); } });
 }
 /** Id del archivo, si ya se sabe (de este pedido o recordado 6 h): escribir por id evita buscarlo por nombre. */
@@ -157,7 +166,7 @@ function enCache_(folder, nombre, s) {
 function calentarCache() {
   Object.keys(iglesias_()).forEach(id => { try {
     const ig = iglesia_(id); MEM_ = {}; JSON_PRE_ = {}; MOD_ = {};
-    precargar_(ig, 'todo', true); revisarPlanilla_(ig);
+    precargar_(ig, 'todo', true); MEM_ = {}; revisarPlanilla_(ig);   // MEM_: abajo se lee la generación ANTES que el valor
     ['cancionero', 'cargas', 'datos-canciones', 'novedades', 'perfiles', 'sesiones', 'cuentas', 'personas', 'registro', 'reuniones', 'notas', 'planilla-filas', 'word-ids', 'personas-filas'].forEach(x => {
       const k = ck_(ig, x), g = genDe_(CacheService.getScriptCache(), k), v = cacheGet_(k);
       if (v) { GEN_LEIDA_[k] = g; cachePut_(k, v); } });
