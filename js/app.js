@@ -2528,7 +2528,7 @@ function bandaEd(r) {
     if (iv) iv.onclick = () => { const a = $('#binv'); if (!a) return;
       a.innerHTML = confirmHTML(/*1r Q*/`¿Invitar ${alSes(r)} <b>${esc(encabezadoSes(r))}</b>?`, 'Sí, crear'); abrirAviso(a); a.querySelector('#y').focus({ preventScroll: true }); a.scrollIntoView({ block: 'nearest' });
       a.querySelector('#n').onclick = () => { cerrarAviso(a); iv.focus(); };
-      a.querySelector('#y').onclick = async e => { e.target.disabled = true;
+      a.querySelector('#y').onclick = async e => { e.target.disabled = true; e.target.textContent = 'Creando…';
         try { await compartirInvitacion(r); cerrarAviso(a); cerrarP(); } catch (x) { if (x.code === 'perfil') return; a.innerHTML = `<p class="err">${esc(x.message || 'No se pudo crear la invitación.')}</p>`; } }; };
     (w.querySelector('#bps [data-pc]') || w.querySelector('[data-pon]') || w.querySelector('.ok')).focus({ preventScroll: true });   // nunca el buscador: abriría el teclado
   };
@@ -3771,17 +3771,42 @@ function invitacionUI() {
     botonGoogle(() => {});   // despuesDeEntrar (en canjearGoogle) lleva a Completá tu perfil o a la reunión
   }).catch(falla);
 }
-/** Crea el link y lo pasa al Compartir del celular; sin Compartir, lo copia. r: la reunión, o null (desde Ajustes). */
-async function compartirInvitacion(r) {
-  const x = await ds.crearInvitacion(ADMIN.token, r ? r.id : '');
-  const u = new URL(location.pathname, location.origin), c = qs.get('c'); if (c) u.searchParams.set('c', c); u.searchParams.set('inv', x.token);
-  const texto = r ? `Te invito a unirte a la reunión del ${encabezadoSes(r, ' ')} en el Cancionero.` : 'Te invito a unirte al Cancionero.', url = u.toString();
-  if (navigator.share) try { await navigator.share({ text: texto + ' ' + url }); return; } catch (e) { if (e.name === 'AbortError') return; }
-  try { await navigator.clipboard.writeText(texto + ' ' + url); toast('Link copiado'); }
-  catch (e) { toastError('No se pudo copiar el link.'); }
+const textoInvitacion = (r, token) => { const u = new URL(location.pathname, location.origin), c = qs.get('c'); if (c) u.searchParams.set('c', c); u.searchParams.set('inv', token);
+  return (r ? `Te invito a unirte a la reunión del ${encabezadoSes(r, ' ')} en el Cancionero.` : 'Te invito a unirte al Cancionero.') + ' ' + u; };
+/** Abre el menú de Compartir del sistema (la excepción a "ningún control nativo", SPEC §0 v304); si no hay, copia. false: se
+ *  cerró sin mandar. El sistema solo lo permite unos segundos después de un toque (iPhone y Android: 5 s): si el motor tardó
+ *  más, una hoja con un botón lo abre con un toque nuevo. */
+async function pasarInvitacion(texto, yaTocado) {
+  if (navigator.share) try { await navigator.share({ text: texto }); return true; }
+    catch (e) { if (e.name === 'AbortError' || e.name === 'InvalidStateError') return false;   // InvalidStateError: ya hay un menú abierto
+      if (e.name === 'NotAllowedError' && !yaTocado) return hojaCompartir(texto); }
+  try { await navigator.clipboard.writeText(texto); toast('Link copiado'); return true; }
+  catch (e) { if (!yaTocado) return hojaCompartir(texto); toastError('No se pudo copiar el link.'); return false; }
 }
-const invitarAjustes = async b => { if (!ADMIN || DEMO) return; b.disabled = true;
-  try { await compartirInvitacion(null); } catch (x) { if (x.code !== 'perfil') toastError(x.message || 'No se pudo crear la invitación.'); } finally { b.disabled = false; } };
+function hojaCompartir(texto) {
+  return new Promise(fin => {
+    const w = document.createElement('div'), foco = document.activeElement; w.className = 'tsheetw';
+    w.innerHTML = `<div class="veil"></div><div class="tsheet" role="dialog" aria-modal="true" aria-labelledby="ci-t"><div class="bar"></div>
+      <h3 id="ci-t">La invitación está lista</h3><div class="cbtn"><button type="button" class="neutro" id="cin">Ahora no</button><button type="button" class="primary" id="ciy">${navigator.share ? 'Compartir' : 'Copiar'}</button></div></div>`;
+    document.body.append(w); abrirHoja(w);
+    const cerrar = r => { cerrarHoja(w); document.removeEventListener('keydown', tecla, true); if (foco && foco.isConnected) foco.focus({ preventScroll: true }); fin(r); };
+    const tecla = ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); cerrar(false); } };
+    document.addEventListener('keydown', tecla, true);
+    w.querySelector('.veil').onclick = () => cerrar(false); w.querySelector('#cin').onclick = () => cerrar(false);
+    w.querySelector('#ciy').onclick = () => { const p = pasarInvitacion(texto, true); p.then(cerrar); };   // directo en el toque
+    w.querySelector('#ciy').focus({ preventScroll: true });
+  });
+}
+/** Crea el link y abre Compartir apenas el motor confirma. r: la reunión, o null (desde Ajustes). Si se cerró el menú sin mandar,
+ *  volver a tocar "Invitar" usa esa misma invitación (10 minutos; el Dueño, además, la tiene en Invitaciones). */
+const INV_SIN = {};
+async function compartirInvitacion(r) {
+  const k = ADMIN.email + '|' + (r ? r.id : ''), ya = INV_SIN[k];
+  const x = ya && ya.hasta > Date.now() ? ya : INV_SIN[k] = { token: (await ds.crearInvitacion(ADMIN.token, r ? r.id : '')).token, hasta: Date.now() + 6e5 };
+  if (await pasarInvitacion(textoInvitacion(r, x.token))) delete INV_SIN[k];
+}
+const invitarAjustes = async b => { if (!ADMIN || DEMO) return; const s = b.querySelector('small'), t = s.textContent; b.disabled = true; s.textContent = 'Creando…';
+  try { await compartirInvitacion(null); } catch (x) { if (x.code !== 'perfil') toastError(x.message || 'No se pudo crear la invitación.'); } finally { b.disabled = false; s.textContent = t; } };
 // Administración → Invitaciones (solo el Dueño): cada link con quién lo creó, la reunión, el vencimiento y quién entró.
 const fechaCorta = iso => { const d = new Date(iso); return `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`; };
 function invitacionesUI() {
@@ -3797,7 +3822,7 @@ function invitacionesUI() {
     + ` · ${x.usos.length ? x.usos.length + (x.usos.length === 1 ? ' entró' : ' entraron') : 'Nadie entró todavía'}`;
   const fila = x => `<li data-iv="${esc(x.id)}"><div class="invh"><span><b>${esc(x.de)}</b><small>${esc(x.reunion || 'Sin reunión')}</small></span>
       ${viva(x) ? `<button type="button" class="neutro invan" data-anu="${esc(x.id)}">Anular</button>` : `<span class="invst">${x.estado === 'anulada' ? 'Anulada' : 'Vencida'}</span><button type="button" class="neutro invan invbo" data-bor="${esc(x.id)}">Borrar</button>`}</div>
-      <p class="invm">${linea(x)}</p>
+      <p class="invm">${linea(x)}</p>${viva(x) && x.token ? `<button type="button" class="neutro invan invco" data-com="${esc(x.id)}">Compartir</button>` : ''}
       ${x.usos.length ? `<ul class="invu">${x.usos.map(u => `<li>${esc(u.nombre)} · ${fechaCorta(u.cuando)}</li>`).join('')}</ul>` : ''}<div class="askwrap" data-ivq="${esc(x.id)}"></div></li>`;
   // Solo cambia lo que cambió: cada fila se reemplaza si su HTML es otro; las que siguen igual quedan como están (y una
   // confirmación abierta en ellas, también).
@@ -3824,9 +3849,10 @@ function invitacionesUI() {
     a.querySelector('#n').onclick = () => { cerrarAviso(a); b.focus(); };
     a.querySelector('#y').onclick = () => { a.innerHTML = ''; si(); }; };
   const activar = () => {
+    box.querySelectorAll('[data-com]').forEach(b => b.onclick = () => { const x = L.find(y => y.id === b.dataset.com); if (x) pasarInvitacion(textoInvitacion(x.rid && sesBy(x.rid), x.token)); });
     box.querySelectorAll('[data-anu]').forEach(b => b.onclick = () => { const id = b.dataset.anu;
       confirmar(box.querySelector(`[data-ivq="${CSS.escape(id)}"]`), b, confirmHTML(/*1r Q*/'¿Anular? El link deja de servir.', 'Sí, anular', true), () =>
-        hacer(L.map(x => x.id === id ? { ...x, estado: 'anulada', anulada: new Date().toISOString() } : x), () => ds.anularInvitacion(ADMIN.token, id), 'Invitación anulada.')); });
+        hacer(L.map(x => x.id === id ? { ...x, estado: 'anulada', anulada: new Date().toISOString() } : x), () => { Object.keys(INV_SIN).forEach(k => delete INV_SIN[k]); return ds.anularInvitacion(ADMIN.token, id); }, 'Invitación anulada.')); });
     box.querySelectorAll('[data-bor]').forEach(b => b.onclick = () => { const id = b.dataset.bor;
       confirmar(box.querySelector(`[data-ivq="${CSS.escape(id)}"]`), b, confirmHTML(/*1r Q*/'¿Borrar? No se puede deshacer.', 'Sí, borrar', true), () =>
         hacer(L.filter(x => x.id !== id), () => ds.borrarInvitacion(ADMIN.token, id), 'Invitación borrada.')); });

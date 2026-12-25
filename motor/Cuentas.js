@@ -141,7 +141,7 @@ function eliminarCuenta_(ig, quien, c) {
   const sinEmail = v => JSON.parse(JSON.stringify(v).split(comi).join(JSON.stringify(nombre)));
 
   // 1. Respaldo: lo que se va a cambiar o borrar, de Datos/ y de la planilla (la fila entera, con su número).
-  const J = {}; JSON_CON_EMAIL_.forEach(f => { const v = leerJson_(d, f, null); if (v && tiene(v)) J[f] = v; });
+  const J = {}; JSON_CON_EMAIL_.forEach(f => { const v = f === 'invitaciones.json' ? invitaciones_(ig) : leerJson_(d, f, null); if (v && tiene(v)) J[f] = v; });   // v304: con las recién creadas, que esperan en las Propiedades
   const P = Object.assign({}, perfiles_(ig)), pend = leerJson_(d, 'pushpend.json', {}), ss = planilla_(ig);
   const suya = b => b.c === c || b.e === e, sh = hojaReuniones_(ss, false), filaDe = (h, n) => ({ fila: n, valores: h.getRange(n, 1, 1, h.getLastColumn()).getValues()[0] });
   const R = !sh ? [] : reunionesTodas_(ig).filter(r => (r.banda || []).some(suya) || (r.bandaFoto || []).some(suya) || tiene(r.historial) || tiene(r.canciones));
@@ -175,6 +175,7 @@ function eliminarCuenta_(ig, quien, c) {
   const cola = leerJson_(d, 'pushcola.json', {}); if (Object.keys(cola).some(r => cola[r].p[e])) { Object.keys(cola).forEach(r => { delete cola[r].p[e]; }); N['pushcola.json'] = cola; }
   const ses = leerJson_(d, 'sesiones.json', []); if (ses.some(s => s.email === e)) N['sesiones.json'] = ses.filter(s => s.email !== e);
   medir_('escribir', () => escribirJuntos_(d, N));
+  if (N['invitaciones.json']) PropertiesService.getScriptProperties().deleteProperty(invNuevasK_(ig));
   medir_('planilla', () => { enCuentas.reverse().forEach(n => hc.deleteRow(n)); SpreadsheetApp.flush(); });
   ['cuentas', 'perfiles', 'personas', 'reuniones', 'cargas', 'datos-canciones', 'sesiones'].forEach(k => cacheDel_(ck_(ig, k)));
   CacheService.getScriptCache().remove('cta:' + ig.rootId + ':' + e);   // si vuelve a entrar enseguida, cuenta como nueva

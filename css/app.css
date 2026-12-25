@@ -1388,6 +1388,7 @@ button.ajrow:disabled { opacity: .6; }
 .invh small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .invan { flex: none; min-height: 44px; padding: 0 var(--pad-btn); border: 1px solid var(--line); border-radius: var(--r-btn); background: var(--card); color: var(--ink); font: 600 var(--fs-md) var(--f-ui); }
 .invst { flex: none; }
+.invco { margin-top: var(--s-2); }
 .invm { margin: var(--s-1, 4px) 0 0; }
 .invu { margin: var(--s-1, 4px) 0 0; padding-left: 1.1em; }
 

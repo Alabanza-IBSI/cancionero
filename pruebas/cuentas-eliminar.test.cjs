@@ -55,13 +55,14 @@ const resp = (c, s) => ({ getResponseCode: () => c, getContentText: () => s });
 // El Drive de a varios. La escritura junta de cargas.json falla a propósito: tiene que ir por el camino de siempre.
 const JUNTOS = UNO ? {} : { ScriptApp: { getOAuthToken: () => 't' }, Drive: { Files: { list: ({ q }) => ({ files: Object.keys(F.Datos).filter(f => q.includes(`'${f}'`)).map(f => ({ id: 'id-' + f, name: f })) }) } },
   UrlFetchApp: { fetchAll: L => { N.juntas.push(L.map(x => (x.method || 'get') + ' ' + /id-([\w.-]+)/.exec(x.url)[1])); return L.map(x => { const f = /id-([\w.-]+)/.exec(x.url)[1]; if (x.method !== 'patch') return resp(200, F.Datos[f]); if (f === 'cargas.json') return resp(500, ''); F.Datos[f] = x.payload; return resp(200, '{}'); }); } } };
-const ctx = { console: { ...console, error() {} }, ...JUNTOS, Date, JSON, Math, __carpeta: carpeta('Datos'), __J: F,
+const PROPS = {};
+const ctx = { PROPS, PropertiesService: { getScriptProperties: () => ({ getProperty: k => PROPS[k] || null, setProperty: (k, v) => { PROPS[k] = v; }, deleteProperty: k => { delete PROPS[k]; } }) }, console: { ...console, error() {} }, ...JUNTOS, Date, JSON, Math, __carpeta: carpeta('Datos'), __J: F,
   SpreadsheetApp: { flush() {}, openById: () => ({ getSheetByName: n => H[n] || null }) },
   DriveApp: { getFileById: () => ({ getName: () => 'Planilla', makeCopy: n => copias.push([n, H.Reuniones.v[2][10], F.Datos['perfiles.json']]) }) },
   CacheService: { getScriptCache: () => ({ get: k => CACHE.has(k) ? CACHE.get(k) : null, put: (k, v) => { CACHE.set(k, String(v)); }, putAll: m => Object.keys(m).forEach(k => CACHE.set(k, m[k])), getAll: L => Object.fromEntries(L.filter(k => CACHE.has(k)).map(k => [k, CACHE.get(k)])), remove: k => CACHE.delete(k) }) },
   LockService: { getScriptLock: () => ({ hasLock: () => true, tryLock: () => true, releaseLock() {} }) },
   Session: { getScriptTimeZone: () => 'UTC' }, ContentService: { createTextOutput: s => ({ s, setMimeType() { return this; } }), MimeType: { JSON: 1 } },
-  Utilities: { formatDate: d => new Date(d).toISOString().slice(0, 10), DigestAlgorithm: {}, Charset: {}, getUuid: () => crypto.randomUUID(), computeDigest: (a, s) => [...crypto.createHash('sha256').update(String(s)).digest()].map(x => x > 127 ? x - 256 : x) } };
+  Utilities: { computeHmacSha256Signature: (v, k) => [...crypto.createHmac('sha256', k).update(v).digest()].map(x => x > 127 ? x - 256 : x), formatDate: d => new Date(d).toISOString().slice(0, 10), DigestAlgorithm: {}, Charset: {}, getUuid: () => crypto.randomUUID(), computeDigest: (a, s) => [...crypto.createHash('sha256').update(String(s)).digest()].map(x => x > 127 ? x - 256 : x) } };
 vm.createContext(ctx);
 for (const f of ['Store', 'Tonos', 'Directores', 'Perfiles', 'Banda', 'Cuentas', 'Cargas', 'Borrar', 'Avisos', 'Seguridad', 'Push', 'Sesiones', 'Vinculos', 'Invitaciones', 'Api']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
 vm.runInContext(`function datos_() { return __carpeta; } function respaldar_() {} function iglesia_() { return IG; } function enviarPush_() {}
@@ -102,6 +103,8 @@ eq('ya no lo tiene', post(DUE, 'quitarInstrumento', { c: C, instrumento: 'Voz' }
 
 // 5. Eliminar.
 CACHE.set('cta:A:' + PAB, '1');
+// v304: una invitación recién creada espera en las Propiedades: tampoco puede quedar ahí con el email.
+PROPS['invNuevas:A'] = J([{ id: 'i4', k: 1, h: 'h', de: PAB, reunion: null, rnombre: '', creada: en(0), vence: en(7), usos: [] }, { id: 'i5', k: 1, h: 'h', de: EVA, reunion: null, rnombre: '', creada: en(0), vence: en(7), usos: [] }]);
 CACHE.clear(); CACHE.set('cta:A:' + PAB, '1'); N.porNombre = []; N.juntas = [];
 const planAntes = JSON.parse(J(H)), perfAntes = F.Datos['perfiles.json'];
 const L = post(DUE, 'eliminarCuenta', { c: C });
@@ -119,8 +122,9 @@ eq('director: sigue en la lista, sin cuenta', H.Personas.v[1], ['Pablo Prueba', 
 eq('Registro igual', H.Registro.v[1][3], 'Pablo Prueba');
 eq('cargas y borradores quedan', D('cargas.json').map(x => [x.id, x.estado, x.email]), [['n-1', 'aprobada', 'Pablo Prueba'], ['n-2', 'borrador', 'Pablo Prueba'], ['n-3', 'aprobada', EVA]]);
 eq('pedidos: quedan; el "soy" se cierra', D('pedidos.json').map(x => [x.quien, x.resuelto || '']), [['Pablo Prueba', ''], ['Pablo Prueba', 'cuenta eliminada']]);
-eq('invitaciones: la activa no; la vencida y las de otros sí', D('invitaciones.json').map(x => [x.id, x.de, x.usos.map(u => u.email)]), [['i2', 'Pablo Prueba', [EVA]], ['i3', EVA, ['Pablo Prueba']]]);
-eq('invitaciones: se ven con el nombre', post(DUE, 'invitaciones').map(x => [x.de, x.usos.map(u => u.nombre)]), [['Eva', ['Pablo Prueba']], ['Pablo Prueba', ['Eva']]]);
+eq('invitaciones: la activa no; la vencida y las de otros sí', D('invitaciones.json').map(x => [x.id, x.de, x.usos.map(u => u.email)]), [['i2', 'Pablo Prueba', [EVA]], ['i3', EVA, ['Pablo Prueba']], ['i5', EVA, []]]);
+eq('invitaciones recién creadas: nada con el email en las Propiedades', J(PROPS).includes(PAB), false);
+eq('invitaciones: se ven con el nombre', post(DUE, 'invitaciones').map(x => [x.de, x.usos.map(u => u.nombre)]), [['Eva', []], ['Eva', ['Pablo Prueba']], ['Pablo Prueba', ['Eva']]]);
 eq('lo de los demás sigue', [Object.keys(D('push.json')), Object.keys(D('pushpend.json')), Object.keys(D('pushcola.json').r2.p), D('sesiones.json').map(x => x.email), Object.keys(D('perfiles.json')).length], [[EVA], [ADM], [EVA], [EVA], 3]);
 eq('el email no queda en ningún lado', J([F.Datos, H]).includes(PAB), false);
 // Respaldo: antes de tocar nada.

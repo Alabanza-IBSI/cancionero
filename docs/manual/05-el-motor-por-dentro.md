@@ -175,6 +175,8 @@ Editor de Apps Script → **Configuración del proyecto** → **Propiedades del 
 |---|---|---|
 | `IGLESIAS` | JSON: `{ "<rootId>": { nombre, planillaId, letrasId, datosId, duenio?, admins: [emails], version, prueba, respaldada } }`. Es el **registro maestro** (roles incluidos). | Con `crearIglesiaPrueba`, `registrarIBSI`, `nombrarDuenio`, `nombrarAdmin` (desde la app) o editándola a mano con cuidado (JSON válido). `verIglesias` la muestra en el registro. |
 | `FCM_SA` | JSON de la **clave de la cuenta de servicio** de Firebase (incluye una clave privada). **Secreto.** | Se genera en Firebase/Google Cloud (capítulo 10) y se pega entera como valor. Si falta: `Falta FCM_SA en las Propiedades del script.` |
+| `invNuevas:<iglesia>` (v304) | Invitaciones recién creadas (hasta 15) que todavía no pasaron a `invitaciones.json`: escribir acá es inmediato. | La maneja el motor. |
+| `invSecreto` (v304) | Secreto con el que se arma el link de cada invitación a partir de su id. **Secreto.** Si se borra, los links ya mandados siguen sirviendo, pero "Compartir" en la lista daría un link que no sirve. | Se crea solo. |
 | `GOOGLE_CLIENT_ID` (opcional) | ID de cliente OAuth (público). Si existe, gana sobre `GOOGLE_CLIENT_ID_` del código. | `configurarClientId('<id>')` |
 
 ## 5.9 Servicio avanzado Drive API v3

@@ -1,16 +1,32 @@
 // Invitaciones a la app (v281, SPEC §0). Link ?inv=<token> que dura 7 días y sirve hasta 20 veces; con reunión (desde la
 // banda) o sin reunión (desde Ajustes). Datos/invitaciones.json = [{ id, h, de, reunion, rnombre, creada, vence, anulada?,
-// usos: [{ email, cuando }] }]: del token se guarda solo su hash (h). El email sale siempre de la cuenta verificada.
+// usos: [{ email, cuando }] }]: del token se guarda solo su hash (h);
+// desde v304 sale del id con un secreto (tokenInv_), así el Dueño lo puede volver a compartir desde la lista (k: 1). El email sale siempre de la cuenta verificada.
 // Quien entra por el link con una cuenta NUEVA queda con la invitación pendiente en su perfil (inv); al completar Mi perfil
 // (nombre + un instrumento) se suma a la banda (si la reunión no pasó ni se borró) y se avisa. Una cuenta que ya existía
 // no se suma a nada: "Ya tenés cuenta".
 
 const INV_DIAS_ = 7, INV_USOS_ = 20, INV_VIVOS_ = 10, INV_DIA_ = 20, INV_GUARDA_DIAS_ = 30;
 
-function invitaciones_(ig) { return leerJson_(datos_(ig), 'invitaciones.json', []); }
-function guardarInvitaciones_(ig, L) { escribirJson_(datos_(ig), 'invitaciones.json', L); }
+// v304: las recién creadas esperan en las Propiedades del script (se guardan en el acto; escribir en el Drive es ~1 s, a veces 2,5)
+// y pasan a invitaciones.json con la próxima escritura. Quien lee ve siempre las dos juntas.
+const INV_NUEVAS_ = 15, invNuevasK_ = ig => 'invNuevas:' + ig.rootId;   // tope: una propiedad admite 9 KB
+const invNuevas_ = ig => JSON.parse(PropertiesService.getScriptProperties().getProperty(invNuevasK_(ig)) || '[]');
+function invitaciones_(ig) { const L = leerJson_(datos_(ig), 'invitaciones.json', []); return L.concat(invNuevas_(ig).filter(x => !L.some(y => y.id === x.id))); }
+function guardarInvitaciones_(ig, L) { escribirJson_(datos_(ig), 'invitaciones.json', L); PropertiesService.getScriptProperties().deleteProperty(invNuevasK_(ig)); }
+function agregarInvitacion_(ig, x, L) {
+  const N = invNuevas_(ig).concat(x);
+  if (N.length <= INV_NUEVAS_) try { PropertiesService.getScriptProperties().setProperty(invNuevasK_(ig), JSON.stringify(N)); return; } catch (e) { console.error('agregarInvitacion_: ' + (e && e.message)); }
+  guardarInvitaciones_(ig, L.concat(x));
+}
 const hashInv_ = t => Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'inv:' + String(t), Utilities.Charset.UTF_8)
   .map(x => ((x + 256) % 256).toString(16).padStart(2, '0')).join('');
+/** v304: el token de una invitación, siempre el mismo para su id. El secreto vive en las Propiedades del script; se crea solo. */
+function tokenInv_(id) {
+  const P = PropertiesService.getScriptProperties(); let s = P.getProperty('invSecreto');
+  if (!s) conLock_(() => { s = P.getProperty('invSecreto'); if (!s) P.setProperty('invSecreto', s = Utilities.getUuid() + Utilities.getUuid()); });
+  return Utilities.computeHmacSha256Signature(String(id), s).map(x => ((x + 256) % 256).toString(16).padStart(2, '0')).join('').slice(0, 24);
+}
 const hoyInv_ = () => Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
 /** Nombre para mostrar: el del perfil, o el de Google (pestaña Cuentas), o el principio del email. */
 function nombreInv_(ig, email) { if (!String(email || '').includes('@')) return String(email || '');   // v295: cuenta eliminada: ya es el nombre
@@ -32,13 +48,13 @@ function crearInvitacion_(ig, email, reunion) {
   if (mias.filter(x => invViva_(x, ahora)).length >= INV_VIVOS_) throw apiError_('Ya tenés ' + INV_VIVOS_ + ' invitaciones activas. Esperá a que venzan o pedile al Dueño que anule alguna.', 'limite');
   if (mias.filter(x => ahora - Date.parse(x.creada) < 864e5).length >= INV_DIA_) throw apiError_('Llegaste al límite de invitaciones por hoy.', 'limite');
   let r = null;
-  if (reunion) { r = reunionesTodas_(ig).find(y => y.id === String(reunion) && !y.borrada);
+  if (reunion) { r = reuniones_(ig).find(y => y.id === String(reunion));   // v304: la lista ya armada (sin las borradas), sin abrir la planilla
     if (!r) throw apiError_('La reunión ya no existe.', 'no-existe');
     if (r.fecha < hoyInv_()) throw apiError_('Esa reunión ya pasó.', 'formato'); }
-  const token = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '').slice(0, 24);
-  const x = { id: 'i' + ahora.toString(36) + Math.random().toString(36).slice(2, 5), h: hashInv_(token), de: email, reunion: r ? r.id : null,
+  const id = 'i' + ahora.toString(36) + Math.random().toString(36).slice(2, 5), token = tokenInv_(id);
+  const x = { id, k: 1, h: hashInv_(token), de: email, reunion: r ? r.id : null,
     rnombre: r ? r.nombre : '', creada: new Date(ahora).toISOString(), vence: new Date(ahora + INV_DIAS_ * 864e5).toISOString(), usos: [] };
-  L.push(x); guardarInvitaciones_(ig, L);
+  agregarInvitacion_(ig, x, L);
   return { token, vence: x.vence, reunion: r ? { id: r.id, nombre: r.nombre } : null };
 }
 /** La invitación de un token que todavía sirve, o error (el mismo para inválido, vencido, anulado o sin usos). */
@@ -125,10 +141,11 @@ function avisar_(ig, M) {
 
 /** Solo el Dueño: todas, con quién la creó, la reunión, el vencimiento y quién entró (con el nombre de su perfil). */
 // v289: vigentes primero (más nuevas arriba), después anuladas y vencidas. La anulada lleva su fecha (anulada).
-function invitacionesLista_(ig) {
+// v304 conToken: las vigentes llevan su token y la reunión, para volver a compartirlas (solo las respuestas al Dueño).
+function invitacionesLista_(ig, conToken) {
   const nom = e => nombreInv_(ig, e), ahora = Date.now();
   return invitaciones_(ig).slice().sort((a, b) => invViva_(b, ahora) - invViva_(a, ahora) || b.creada.localeCompare(a.creada)).map(x => ({ id: x.id, de: nom(x.de), reunion: x.rnombre || '',
-    creada: x.creada, vence: x.vence, estado: x.anulada ? 'anulada' : invViva_(x, ahora) ? 'activa' : 'vencida', ...(x.anulada ? { anulada: x.anulada } : {}),
+    creada: x.creada, vence: x.vence, estado: x.anulada ? 'anulada' : invViva_(x, ahora) ? 'activa' : 'vencida', ...(x.anulada ? { anulada: x.anulada } : {}), ...(conToken && x.k && invViva_(x, ahora) ? { token: tokenInv_(x.id), rid: x.reunion || '' } : {}),
     usos: (x.usos || []).map(u => ({ nombre: nom(u.email), cuando: u.cuando })) }));
 }
 /** Anular: quien la creó o el Dueño. */

@@ -39,10 +39,10 @@ const ctx = { console: { ...console, error: (...a) => { ERR.push(a.join(' ')); }
     newTrigger: f => { const T = { timeBased: () => T, after: () => T, everyHours: () => T, create: () => { V.disp++; DISP.push(f); } }; return T; } },
   Drive: { Files: { list: ({ q }) => { V.list++; return { files: Object.keys(ARCH).filter(i => !ARCH[i].papelera && q.includes(`'${ARCH[i].n}'`)).map(i => ({ id: i, name: ARCH[i].n })) }; } } }, UrlFetchApp: { fetchAll: red, fetch: u => red([{ url: u }])[0] },
   SpreadsheetApp: { flush() {}, openById: () => { V.abrir++; return { getSheetByName: n => H[n] || null }; } }, DriveApp: { getFileById: () => ({ getLastUpdated: () => new Date(MODP) }), getFolderById: () => { V.carpeta++; return DATOS; } },
-  CacheService: { getScriptCache: () => cache }, PropertiesService: { getScriptProperties: () => ({ getProperty: k => PROP[k] || null, setProperty: (k, v) => { PROP[k] = v; } }) },
+  CacheService: { getScriptCache: () => cache }, PropertiesService: { getScriptProperties: () => ({ getProperty: k => PROP[k] || null, setProperty: (k, v) => { PROP[k] = v; }, deleteProperty: k => { delete PROP[k]; } }) },
   LockService: { getScriptLock: () => ({ hasLock: () => tiene, tryLock: () => { V.lock++; if (AL_ESPERAR) { const f = AL_ESPERAR; AL_ESPERAR = null; f(); } return tiene = true; }, releaseLock: () => { tiene = false; } }) },
   Session: { getScriptTimeZone: () => 'UTC' }, ContentService: { createTextOutput: s => ({ s, setMimeType() { return this; } }), MimeType: { JSON: 1 } },
-  Utilities: { formatDate: d => new Date(d).toISOString().slice(0, 10), DigestAlgorithm: {}, Charset: {}, getUuid: () => crypto.randomUUID(), computeDigest: (a, s) => [...crypto.createHash('sha256').update(String(s)).digest()].map(x => x > 127 ? x - 256 : x) } };
+  Utilities: { computeHmacSha256Signature: (v, k) => [...crypto.createHmac('sha256', k).update(v).digest()].map(x => x > 127 ? x - 256 : x), formatDate: d => new Date(d).toISOString().slice(0, 10), DigestAlgorithm: {}, Charset: {}, getUuid: () => crypto.randomUUID(), computeDigest: (a, s) => [...crypto.createHash('sha256').update(String(s)).digest()].map(x => x > 127 ? x - 256 : x) } };
 const ERR = []; vm.createContext(ctx);
 for (const f of ['Store', 'Tonos', 'Directores', 'Perfiles', 'Banda', 'Cuentas', 'Cargas', 'Borrar', 'Avisos', 'Seguridad', 'Push', 'Sesiones', 'Vinculos', 'Invitaciones', 'Editar', 'Api']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
 vm.runInContext(`const IG = { rootId: 'A', planillaId: 'P', datosId: 'Datos', duenio: 'due@x.com', admins: [] }; function respaldar_() {} function iglesias_() { return { A: IG }; } function iglesia_() { return IG; } function tokenFcm_() { return 'tk'; }`, ctx);
@@ -109,6 +109,10 @@ pasan(290); disparar('calentarCache'); eq('no escribe ningún dato', [J(ARCH) ==
 pasan(300); cero(); eq('10 h después: igual', get(), T7); eq('10 h después: sin leer archivos ni pestañas', [V.list, V.juntas, V.abrir], [0, [['get planilla']], 0]);
 // v303: si alguien guarda justo mientras calentarCache lee, no queda la copia vieja por 6 h.
 AL_JUNTAR = () => { H.Reuniones.v[1][1] = 'Guardada recién'; run(`cacheDel_(ck_(IG, 'reuniones'))`); }; disparar('calentarCache'); eq('guardado en medio de calentarCache: se ve', get().reuniones[0].nombre, 'Guardada recién');
+// v304: crear una invitación no escribe en el Drive ni abre la planilla, y queda guardada (la ve otro pedido).
+C.delete('json:Datos:invitaciones.json'); cero(); const I1 = post(EVA, 'crearInvitacion', { reunion: 'r1' });
+eq('invitación: creada', [/^[0-9a-f]{24}$/.test(I1.token), I1.reunion.id], [true, 'r1']); eq('invitación: un viaje de lectura, nada escrito en el Drive, sin planilla', [V.juntas, V.porNombre, V.abrir], [[['get invitaciones.json']], [], 0]);
+C.clear(); eq('invitación: guardada aunque se borre la caché', post(DUE, 'verInvitacion', { token: I1.token }).reunion.id, 'r1');
 // La caché de un Word nuevo: al cambiar el cancionero se olvida también lo armado con él.
 run(`cacheDel_(ck_(IG, 'cancionero'))`); eq('cancionero nuevo: planilla-filas y word-ids se rearman', [viva('v7:A:planilla-filas'), viva('v7:A:word-ids')], [null, null]);
 eq('sin errores en el motor', ERR, []);

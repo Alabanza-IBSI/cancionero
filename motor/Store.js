@@ -98,6 +98,7 @@ const PRECARGA_ = {
   cuenta: ['sesiones.json', 'perfiles.json', 'push.json', 'cargas.json', 'pedidos.json', 'sugerencias.json', 'avisos.json'],
   cuentas: ['sesiones.json', 'perfiles.json', 'cargas.json', 'invitaciones.json', 'cancionero.json'],
   editarReunion: ['sesiones.json', 'perfiles.json', 'cancionero.json', 'cargas.json', 'pushcola.json'],
+  crearInvitacion: ['sesiones.json', 'perfiles.json', 'invitaciones.json'],
   avisos: ['push.json', 'pushpend.json', 'pushlog.json'] };   // al mandar avisos (enviarPush_)
 const ESCRIBE_JSON_ = { editarReunion: ['pushcola.json'], avisos: ['pushpend.json', 'pushlog.json'] };   // hacen falta sus ids (se recuerdan 6 h)
 // v303: lo ya armado que usa cada pedido se trae de la caché en dos viajes (las claves y sus trozos) y no de a una.

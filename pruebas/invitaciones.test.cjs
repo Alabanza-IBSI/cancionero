@@ -17,7 +17,7 @@ eq('sin reunión', pedido('ana@x', 'crearInvitacion').reunion, null);
 eq('reunión pasada: no', pedido('ana@x', 'crearInvitacion', { reunion: 'r0' }).code, 'formato');
 eq('reunión borrada: no', pedido('ana@x', 'crearInvitacion', { reunion: 'rb' }).code, 'no-existe');
 eq('sin cuenta: no', pedido('', 'crearInvitacion').code, 'cuenta');
-eq('el token no se guarda, solo su hash', ctx.F['A/invitaciones.json'].includes(i1.token), false);
+eq('el token no se guarda, solo su hash', JSON.stringify([ctx.F, ctx.PROPS]).includes(i1.token), false);
 
 // Ver sin cuenta
 eq('ver: quién invita y la reunión', pedido('', 'verInvitacion', { token: i1.token }), { de: 'Ana', reunion: { id: 'r1', nombre: 'Domingo', fecha: '2026-12-27' } });
@@ -83,7 +83,22 @@ eq('lista: Admin no', pedido('admin@x', 'invitaciones').code, 'duenio');
 eq('lista: Usuario no', pedido('ana@x', 'invitaciones').code, 'duenio');
 const L = pedido('duenio@x', 'invitaciones'), x1 = L.find(x => x.reunion === 'Domingo' && x.usos.some(u => u.nombre === 'Nico'));
 eq('lista: quién, reunión, estado y quién entró', [x1.de, x1.estado, x1.usos.map(u => u.nombre)], ['Ana', 'activa', ['Nico', 'Pepe']]);
-eq('lista: sin tokens ni hashes ni emails', /"h"|@x|[0-9a-f]{24}/.test(JSON.stringify(L)), false);
+eq('lista: sin hashes ni emails', /"h"|@x|[0-9a-f]{64}/.test(JSON.stringify(L)), false);
+// v304: volver a compartir. Las vigentes traen su mismo token; las demás, no; las de antes de v304 (sin k) tampoco.
+eq('lista: el mismo token y la reunión', [x1.token, x1.rid], [i1.token, 'r1']);
+eq('lista: anuladas y vencidas sin token', L.filter(x => x.estado !== 'activa').some(x => x.token), false);
+eq('el token no va en el detalle de Usuarios (lo ven los Admins)', run(`invitacionesLista_(IG).some(x => x.token)`), false);
+run(`(() => { const L = invitaciones_(IG); L.push({ id: 'ivieja', h: hashInv_('c'.repeat(24)), de: 'ana@x', reunion: null, rnombre: '', creada: new Date(Date.now() - 2 * 864e5).toISOString(), vence: new Date(Date.now() + 864e5).toISOString(), usos: [] }); guardarInvitaciones_(IG, L); })()`);
+eq('una de antes: sirve y no trae token', [pedido('', 'verInvitacion', { token: 'c'.repeat(24) }).de, pedido('duenio@x', 'invitaciones').find(x => x.id === 'ivieja').token], ['Ana', undefined]);
+// v304: las recién creadas esperan en las Propiedades (hasta 15) y nadie las pierde al pasar a invitaciones.json.
+{ const cuantas = () => run(`invitaciones_(IG).length`), enProp = () => JSON.parse(ctx.PROPS['invNuevas:A'] || '[]').length, arch = () => JSON.parse(ctx.F['A/invitaciones.json']).length;
+  conPerfil('p1@x', 'Pe'); conPerfil('p2@x', 'Pi'); const antes = cuantas(), enArch = arch(), T = [];
+  for (let k = 0; k < 15; k++) T.push(pedido(k < 9 ? 'p1@x' : 'p2@x', 'crearInvitacion').token);
+  eq('15 en las Propiedades, el archivo igual', [enProp(), arch(), cuantas()], [15, enArch, antes + 15]);
+  T.push(pedido('p2@x', 'crearInvitacion').token); eq('la 16: pasan todas al archivo', [enProp(), arch()], [0, antes + 16]);
+  eq('las 16 sirven', T.every(t => pedido('', 'verInvitacion', { token: t }).de), true);
+  const t17 = pedido('p2@x', 'crearInvitacion').token; pedido('zoe@x', 'entrar', { inv: t17 }); eq('usar una recién creada la pasa al archivo con su uso', [enProp(), JSON.parse(ctx.F['A/invitaciones.json']).slice(-1)[0].usos.map(u => u.email)], [0, ['zoe@x']]);
+  ctx.PROPS['invNuevas:A'] = JSON.stringify(JSON.parse(ctx.F['A/invitaciones.json']).slice(-1)); eq('si se cortó antes de vaciar las Propiedades: no se duplica', cuantas(), antes + 17); delete ctx.PROPS['invNuevas:A']; }
 eq('lista: estados', ['activa', 'vencida', 'anulada'].every(e => L.some(x => x.estado === e)), true);
 
 // Topes: 10 vivas por persona y 20 creadas por día

@@ -45,3 +45,12 @@ Medido por partes en un despliegue temporal de PRUEBA con datos inventados (borr
 | Antes de v302 (@167) | 0,31-0,32 s | 2,01-2,11 s |
 | v302 (@179) | 0,46-0,48 s | 2,10-2,16 s |
 | v303 | 0,25-0,27 s | 2,01-2,05 s |
+
+**v304, crear una invitación.** El pedido entero de la app, con una cuenta inventada, turnando el motor de antes (@184) y el nuevo (motor / espera total):
+
+| | Antes | v304 |
+|---|---|---|
+| Al día (8 y 8 pedidos) | 1,1-2,7 / 2,6-5,2 s | 0,4-0,7 / 1,8-2,3 s |
+| Archivos sin leer hace 15 min (4 y 4) | 2,1-3,2 / 3,5-4,9 s | 0,9-1,4 / 2,7-3,7 s |
+
+Lo caro era escribir `invitaciones.json` en el Drive (0,6-2,6 s) y abrir la planilla para mirar la reunión (0,2-0,5 s).
