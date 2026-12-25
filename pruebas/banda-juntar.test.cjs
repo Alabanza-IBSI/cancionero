@@ -71,6 +71,17 @@ eq('una borra y otra suma: quedan los dos cambios', guardada(), ['Noelia Cabral'
 const nH = run(`REUS.find(r => r.id === 'r27').historial.length`); editar('celia@x', [NT], [NY, NT]);
 eq('el mismo borrado repetido no cambia nada', [guardada(), run(`REUS.find(r => r.id === 'r27').historial.length`)], [['Noelia Cabral', 'Darío Medina'], nH]);
 
+// v305: Editar guarda todo en un pedido. Dos personas a la vez: una cambia nombre y banda, la otra canciones y banda; queda todo.
+{ poner([NY]); const n0 = run(`REUS.find(r => r.id === 'r27').historial.length`);
+  run(`function limpiarItem_(x) { return x; } function partesPorPid_() { return {}; } function notasPrivadas_(a, b) { return b; } function sinBorradores_() {} function limpiarPlaylist_(p) { return p; } function textoDePlaylist_(p) { return p ? JSON.stringify(p) : ''; } function nuevaClave_(k) { if (!/^\\d{4}$/.test(k)) throw apiError_('x', 'formato'); return 'hash' + k; }`);
+  pedido('', 'editarReunion', { id: 'r27', clave: '1234', yo: 'g:celia@x', cambios: { nombre: 'Culto', banda: [NY, L], bandaBase: [NY] } });
+  const z = pedido('', 'editarReunion', { id: 'r27', clave: '1234', yo: 'g:lau@x', cambios: { canciones: [{ id: 'c1' }], privOk: true, banda: [NY, D], bandaBase: [NY] } });
+  eq('todo junto, dos personas: quedan los cambios de las dos', [run(`REUS.find(r => r.id === 'r27').nombre`), run(`REUS.find(r => r.id === 'r27').canciones.length`), guardada()], ['Culto', 1, ['Noe Cabral', 'Leandro Arana', 'Darío Medina']]);
+  eq('historial de cada pedido', run(`REUS.find(r => r.id === 'r27').historial.slice(0, REUS.find(r => r.id === 'r27').historial.length - ${n0}).map(h => h.quien + ' ' + h.que)`), ['lau@x editó las canciones', 'lau@x banda: sumó Darío Medina (Saxo)', 'celia@x editó los datos', 'celia@x banda: sumó Leandro Arana (Piano)']);
+  eq('clave nueva sin ser admin: no', pedido('', 'editarReunion', { id: 'r27', clave: '1234', yo: 'g:celia@x', cambios: { clave: '9999' } }).code, 'permiso');
+  conPerfil('admin@x', 'Ada'); pedido('admin@x', 'editarReunion', { id: 'r27', cambios: { director: 'Benito', clave: '4321', canciones: [], playlist: null } });
+  eq('admin: director y clave en el mismo pedido', run(`(r => [r.director, r.clave, r.historial.slice(0, 3).map(h => h.que)])(REUS.find(r => r.id === 'r27'))`), ['Benito', 'hash4321', ['reasignó la reunión de Celia a Benito', 'cambió la clave', 'editó los datos y las canciones']]); }
+
 // v291: Store.js: lo escrito baja a la planilla antes de vaciar la caché y antes de soltar el lock.
 const S = fs.readFileSync(M + 'Store.js', 'utf8').replace(/\r/g, ''), orden = [], vm = require('vm');
 const cx = vm.createContext({ LockService: { getScriptLock: () => ({ hasLock: () => false, tryLock: () => true, releaseLock: () => orden.push('soltar') }) }, SpreadsheetApp: { flush: () => orden.push('bajar') },

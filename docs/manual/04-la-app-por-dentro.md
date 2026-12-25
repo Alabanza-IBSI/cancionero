@@ -85,7 +85,7 @@ La navegación es por **hash** (`#/…`), en `pantalla()` y `padre()` (`js/app.j
 - `load()` muestra lo guardado al instante; `porDetras()` pide `a=todo` y, si `ds.cambio`, `aplicarNuevos()` redibuja la pantalla abierta **en el mismo lugar** y resalta lo que cambió (`resaltarCambios`).
 - Si hay algo a medio hacer (`ocupada()`: escribiendo, hoja abierta, editando, guardando, copia para imprimir), los datos esperan. Si mientras tanto se guardó algo (`ds.escrituras`), lo de fondo se descarta.
 - Lo que guardó el usuario se recuerda (`recordarDatos`, `ponerDatosLocales`, clave `cancionero.datosLocales`) hasta que el motor lo devuelve igual o más nuevo (v139).
-- Guardados de la reunión: cola en orden (`colaGuardar`), la pantalla cambia al instante.
+- Editar reunión: nada se guarda solo; un pedido al tocar Guardar en el índice (`guardarEd`, v305).
 - **F5 y "Actualizar"** piden todo fresco (`fresco=1`): el motor relee la planilla solo si Drive dice que cambió (v192).
 
 ## 4.7 Modo demo
@@ -207,8 +207,8 @@ Generado de los comentarios de sección (`// ---------- … ----------`) y de ca
 | Editar la canción desde la lista (v143) | `puedeEditarWord`, `lineasConCambios`, `hojaParteW`, `editarConCarga`, `guardarEdicion`, `anchorMixes`, `fixChords`, `NO_CORTAR`, `cortarAcordes`, `tokenPx`, `TAM`, `TOPE`, `topesTam`, `marcarTopes`, `fitSheet`, `fitSinger` |
 | Reuniones | `filaSes`, `sesList`, `historial`, `newSes`, `bandaVista`, `sesHTML`, `openSes` |
 | Imprimir / PDF | `encabezadoSes`, `hojaImpresa`, `HOJA_MM`, `IMPRESION_GRANDE`, `PT_MAX`, `ajustarHojas`, `desbordes`, `tituloPrevio`, `limpiarImpresion`, `imprimir`, `FUENTES_HOJA`, `fuentesHoja`, `openAnim`, `openSesSong` |
-| Editar reunión | `colaGuardar`, `tomarIds` |
-| Banda de la reunión (fase 4, v182) | `BANDA_OPC`, `playlistEd`, `persistBanda`, `bandaEd`, `persist`, `avisoDeshacer`, `hojaDatos`, `esAdmin`, `editSes` |
+| Editar reunión | `ED`, `ED_DATOS`, `difEd`, `edSucio`, `frenaEd`, `retenerEd`, `editarSec`, `activarPieEd`, `guardarEd`, `tomarIds` |
+| Banda de la reunión (fase 4, v182) | `BANDA_OPC`, `playlistEd`, `bandaEd`, `avisoDeshacer`, `hojaDatos`, `esAdmin`, `editSes` |
 | Arrastre de grupos | `deslizar`, `arrastrar` |
 | Partes | `parts` |
 | Ajustes (cuenta de Google y administración) | `ADM_KEY`, `jwtDe`, `ADMIN`, `MI_H`, `calcularMiHash`, `guardarAdmin`, `setAdmin`, `dispositivo`, `canjearGoogle`, `migrarSesion`, `alInstante` |

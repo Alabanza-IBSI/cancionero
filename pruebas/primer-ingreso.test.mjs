@@ -29,10 +29,10 @@ try {
     const n = `${w}-${osc ? 'oscuro' : 'claro'}`;
     await pantalla(w, osc); await limpio(); PEDIDOS.length = 0;
     PERFIL = { nombre: 'Nuevo', instrumentos: [], opciones: ['Voz', 'Piano', 'Bajo'], google: 'Nuevo', disponible: true, ok: false };
-    await abrir('#/ajustes/perfil'); await hasta(`location.hash === '#/inicio' || location.hash === '#/ajustes/perfil'`);
+    await abrir('#/ajustes/perfil'); await hasta(`location.hash === '#/inicio' || location.hash === '#/ajustes'`);
     ok(await ev('innerWidth') === w, `${n}: ancho ${await ev('innerWidth')}`);
     // Entrar con Google desde Ajustes → Mi perfil (el ingreso falso de Google).
-    await ev(`location.hash = '#/ajustes/perfil'; true`); await hasta(`typeof window.__gcb === 'function'`, 10000);
+    await ev(`location.hash = '#/ajustes'; true`); await hasta(`!!document.querySelector('#ajgl') && typeof window.__gcb === 'function'`, 10000);
     await ev(`window.__gcb({ credential: ${JSON.stringify(cred('nuevo@x.com'))} }); true`);
     await hasta(`location.hash === '#/completar' && !!document.querySelector('#pfg')`, 8000).catch(async () => fallas.push(`${n}: no fue a Completá tu perfil (${await ev('location.hash')})`));
     ok((await txt('#app .title'))[0] === 'Completá tu perfil', `${n}: título ${await txt('#app .title')}`);

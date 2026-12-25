@@ -714,7 +714,7 @@ La navegación es por **hash** (`#/…`), en `pantalla()` y `padre()` (`js/app.j
 - `load()` muestra lo guardado al instante; `porDetras()` pide `a=todo` y, si `ds.cambio`, `aplicarNuevos()` redibuja la pantalla abierta **en el mismo lugar** y resalta lo que cambió (`resaltarCambios`).
 - Si hay algo a medio hacer (`ocupada()`: escribiendo, hoja abierta, editando, guardando, copia para imprimir), los datos esperan. Si mientras tanto se guardó algo (`ds.escrituras`), lo de fondo se descarta.
 - Lo que guardó el usuario se recuerda (`recordarDatos`, `ponerDatosLocales`, clave `cancionero.datosLocales`) hasta que el motor lo devuelve igual o más nuevo (v139).
-- Guardados de la reunión: cola en orden (`colaGuardar`), la pantalla cambia al instante.
+- Editar reunión: nada se guarda solo; un pedido al tocar Guardar en el índice (`guardarEd`, v305).
 - **F5 y "Actualizar"** piden todo fresco (`fresco=1`): el motor relee la planilla solo si Drive dice que cambió (v192).
 
 ## 4.7 Modo demo
@@ -836,8 +836,8 @@ Generado de los comentarios de sección (`// ---------- … ----------`) y de ca
 | Editar la canción desde la lista (v143) | `puedeEditarWord`, `lineasConCambios`, `hojaParteW`, `editarConCarga`, `guardarEdicion`, `anchorMixes`, `fixChords`, `NO_CORTAR`, `cortarAcordes`, `tokenPx`, `TAM`, `TOPE`, `topesTam`, `marcarTopes`, `fitSheet`, `fitSinger` |
 | Reuniones | `filaSes`, `sesList`, `historial`, `newSes`, `bandaVista`, `sesHTML`, `openSes` |
 | Imprimir / PDF | `encabezadoSes`, `hojaImpresa`, `HOJA_MM`, `IMPRESION_GRANDE`, `PT_MAX`, `ajustarHojas`, `desbordes`, `tituloPrevio`, `limpiarImpresion`, `imprimir`, `FUENTES_HOJA`, `fuentesHoja`, `openAnim`, `openSesSong` |
-| Editar reunión | `colaGuardar`, `tomarIds` |
-| Banda de la reunión (fase 4, v182) | `BANDA_OPC`, `playlistEd`, `persistBanda`, `bandaEd`, `persist`, `avisoDeshacer`, `hojaDatos`, `esAdmin`, `editSes` |
+| Editar reunión | `ED`, `ED_DATOS`, `difEd`, `edSucio`, `frenaEd`, `retenerEd`, `editarSec`, `activarPieEd`, `guardarEd`, `tomarIds` |
+| Banda de la reunión (fase 4, v182) | `BANDA_OPC`, `playlistEd`, `bandaEd`, `avisoDeshacer`, `hojaDatos`, `esAdmin`, `editSes` |
 | Arrastre de grupos | `deslizar`, `arrastrar` |
 | Partes | `parts` |
 | Ajustes (cuenta de Google y administración) | `ADM_KEY`, `jwtDe`, `ADMIN`, `MI_H`, `calcularMiHash`, `guardarAdmin`, `setAdmin`, `dispositivo`, `canjearGoogle`, `migrarSesion`, `alInstante` |
@@ -913,7 +913,7 @@ Todas llevan `iglesia=<id de carpeta raíz>`. "Cualquiera" = sin cuenta ni clave
 |---|---|---|---|
 | `crearReunion` | `nombre`, `fecha` (AAAA-MM-DD), `director`, `clave` (4 números) | reunión pública | Cualquiera |
 | `verificarClave` | `id`, `clave` \| `idToken` | `true` | Clave de la reunión o Dueño/Admin |
-| `editarReunion` | `id`, `clave` \| `idToken`, `yo?` (sesión de quien edita con clave), `cambios: { nombre?, fecha?, director?, canciones?, banda?, playlist?, privOk? }` | reunión pública (con las notas privadas de quien edita) | Clave o Dueño/Admin. No cambia la fecha si ya está en Registro (`registrada`) ni a una fecha ocupada (`fecha-ocupada`). Dispara avisos. |
+| `editarReunion` | `id`, `clave` \| `idToken`, `yo?` (sesión de quien edita con clave), `cambios: { nombre?, fecha?, director?, canciones?, banda?, playlist?, privOk?, clave? }` (v305: todo junto; `clave` nueva, solo Dueño/Admin) | reunión pública (con las notas privadas de quien edita) | Clave o Dueño/Admin. No cambia la fecha si ya está en Registro (`registrada`) ni a una fecha ocupada (`fecha-ocupada`). Dispara avisos. |
 | `bandaOpciones` | `id`, `clave` \| `idToken` | `[{ c, nombre, instrumentos }]` | Clave o Dueño/Admin |
 | `adminReunion` | `id`, `idToken`, `clave?` (nueva), `director?` | `{ reunion, historial }` | Dueño/Admin |
 | `borrarReunion` | `id`, `clave` \| `idToken` | `true` (borrado lógico) | Clave, o **solo el Dueño** sin clave |
@@ -937,6 +937,7 @@ Todas llevan `iglesia=<id de carpeta raíz>`. "Cualquiera" = sin cuenta ni clave
 | `push` | `idToken`, `token`, `quitar?` | — | Cuenta |
 | `cuentas` | `idToken` | `[{ c, email, nombre, rol, primera, ultima, cargadas, instrumentos, bandas }]` | Dueño y Admin |
 | `cuentaDetalle` | `idToken, c` | la cuenta más `director, reuniones, cargas, canciones, invitaciones` | Dueño y Admin |
+| `misInvitaciones` (v305) | `idToken` | invitaciones que creó la cuenta, con el link de las vigentes (`invitaciones`: las de todos, solo el Dueño) | Usuario |
 | `quitarInstrumento` | `idToken, c, instrumento` | el detalle nuevo (las bandas no cambian) | Dueño |
 | `eliminarCuenta` | `idToken, c` | `true`; respalda antes en Datos/Respaldos lo que cambia (`motor/Cuentas.js`, v300: unos 6 s) | Dueño |
 | `nombrarAdmin` | `idToken`, `email`, `admin` (bool) | cuentas | Dueño (el Dueño no se puede quitar) |
@@ -1019,7 +1020,7 @@ El prefijo (`CACHE_V_`, hoy v7) se sube si cambia el formato de lo guardado en c
 |---|---|---|---|
 | `anotarReunionesPasadas` | Todos los días entre las 3 y las 4 (zona `America/Argentina/Buenos_Aires`) | Correr **una vez** `activarRegistroDiario` desde el editor (repetirlo no duplica) | Anota en Registro las reuniones ya pasadas de todas las iglesias. Si falla, se anotan igual en la primera lectura de la app (`anotarPasadas_`). |
 | `avisosPendientes` | Uno solo, ~3 min y 15 s después del primer cambio de una reunión | Lo crea solo `programarAvisos_` al editar una reunión | Manda los avisos agrupados de `pushcola.json` de las reuniones que llevan 3 min sin cambios; si queda algo, se reprograma a 1 min. |
-| `calentarCache` (v302) | Cada 4 h | Solo: `activarCalentar_`, con la caché vacía o al Actualizar | Renueva la caché de todas las iglesias. No escribe datos. |
+| `calentarCache` (v302) | Cada 4 h | Solo: `activarCalentar_`, con la caché vacía o al Actualizar | Renueva la caché de todas las iglesias. Pasa a `invitaciones.json` las invitaciones que esperaban en las Propiedades (v305); no escribe nada más. |
 
 Para verlos: editor de Apps Script → **Activadores** (reloj). [SIN VERIFICAR que hoy estén creados en el proyecto: no se puede ver desde el repo.]
 
@@ -1031,7 +1032,7 @@ Editor de Apps Script → **Configuración del proyecto** → **Propiedades del 
 |---|---|---|
 | `IGLESIAS` | JSON: `{ "<rootId>": { nombre, planillaId, letrasId, datosId, duenio?, admins: [emails], version, prueba, respaldada } }`. Es el **registro maestro** (roles incluidos). | Con `crearIglesiaPrueba`, `registrarIBSI`, `nombrarDuenio`, `nombrarAdmin` (desde la app) o editándola a mano con cuidado (JSON válido). `verIglesias` la muestra en el registro. |
 | `FCM_SA` | JSON de la **clave de la cuenta de servicio** de Firebase (incluye una clave privada). **Secreto.** | Se genera en Firebase/Google Cloud (capítulo 10) y se pega entera como valor. Si falta: `Falta FCM_SA en las Propiedades del script.` |
-| `invNuevas:<iglesia>` (v304) | Invitaciones recién creadas (hasta 15) que todavía no pasaron a `invitaciones.json`: escribir acá es inmediato. | La maneja el motor. |
+| `invNuevas:<iglesia>` (v304) | Invitaciones recién creadas (hasta 15) que todavía no pasaron a `invitaciones.json`: escribir acá es inmediato. No vence: pasan con la próxima escritura o con `calentarCache` (v305). | La maneja el motor. |
 | `invSecreto` (v304) | Secreto con el que se arma el link de cada invitación a partir de su id. **Secreto.** Si se borra, los links ya mandados siguen sirviendo, pero "Compartir" en la lista daría un link que no sirve. | Se crea solo. |
 | `GOOGLE_CLIENT_ID` (opcional) | ID de cliente OAuth (público). Si existe, gana sobre `GOOGLE_CLIENT_ID_` del código. | `configurarClientId('<id>')` |
 
@@ -1335,8 +1336,8 @@ Pantalla `#/canciones/cargar`, función `cargar()` (sección "Cargar canción: a
 
 Pantallas `sesList`, `newSes`, `openSes`, `openSesSong`, `editSes`, `parts`, `historial`. Crear con nombre, fecha, director y clave (`createReunion` → `crearReunion`; el botón se desactiva mientras crea para no duplicar, v90).
 
-- **Editar en apartados** (v294): `editSes` es el índice (como Ajustes: Datos, Canciones, Banda, Playlist, con `resumenEd` por fila) y `editarSec` abre cada uno. Datos (`edDatos`) se guarda con Guardar y, si se vuelve sin guardar, lo escrito queda en `DATOS_BORR`; lo demás se guarda solo.
-- **Orden y partes**: `edCanciones` y `parts` (arrastrar con `arrastrar`/`deslizar`, ▲▼, ✕, duplicar ⧉). Guardado en orden con `colaGuardar`.
+- **Editar en apartados** (v294): `editSes` es el índice (como Ajustes: Datos, Canciones, Banda, Playlist, con `resumenEd` por fila) y `editarSec` abre cada uno. **Se guarda en dos niveles** (v305): se trabaja sobre copias en `ED` (`base`, `r` y la del apartado abierto, `sec.r`); el Guardar del apartado (`activarPieEd`) la pasa a `ED.r` y el del índice (`guardarEd`) manda un solo pedido con lo que cambió (`difEd`). El atrás con cambios lo frenan `go` y `popstate` (`frenaEd`, `retenerEd`).
+- **Orden y partes**: `edCanciones` y `parts` (arrastrar con `arrastrar`/`deslizar`, ▲▼, ✕, duplicar ⧉). Se guarda con el Guardar del índice.
 - **Tonos**: tono de inicio por ítem; Modulante y tono por parte (`tonosDelItem`). En la reunión, el recuadro "X · Reunión" / "Y · ↺ Volver a X".
 - **Tono sugerido por persona** (v124-v125): al agregar una canción, el tono de la última vez que quien dirige la hizo ("Última vez en G (23-08-2026)"): `tonoPersona`, `txtPersona`, `historyOf`.
 - **Como la última vez** y **Variantes**: `hojaComoUltima`, `ultimaVezItem`, `ultimaVezParte`, `hojaVariante` (`elegirVariante_`).
@@ -1344,7 +1345,7 @@ Pantallas `sesList`, `newSes`, `openSes`, `openSesSong`, `editSes`, `parts`, `hi
 - **Dinámicas** (en el título de una parte, renglones antes o al final): `dinH`, `dlH`, campos `din`, `dinAntes`, `dinFin`. Se ven siempre y se imprimen.
 - **Notas públicas** (renglones 📝 entre canciones, `{ pid, nota }`): se agregan, mueven y quitan en Editar; ojito 👁 para ocultarlas (`P.verNotas`); `notaPlegada`, `tituloNota`, `esNota`. No se imprimen (v190).
 - **Notas "Solo para mí"** (v209, motor @104): `{ pid, nota, priv: true, de: email }`. Hace falta haber entrado con la cuenta (con la clave sola no se puede elegir). Solo su autor la ve, en cualquier dispositivo: la app las pide con `a=misNotas` (`pedirNotas`, `ponerNotasMias`, `privDe`) y las muestra con candado (`CANDADO`). La lista pública y la caché no las llevan (`conPrivadas_`); al guardar, una privada ajena no cambia ni se pierde (`notasPrivadas_`). No avisan ni se imprimen. Test: `pruebas/notas.test.cjs`.
-- **Banda** (v182, v207): `bandaEd`, `bandaVista`, `persistBanda`, `BANDA_OPC` → `bandaOpciones` y `limpiarBanda_` (`Banda.js`). Cuentas con id opaco (sin emails) o nombres sueltos; instrumentos del perfil para elegir (ninguno marcado; con uno solo, directo).
+- **Banda** (v182, v207): `bandaEd`, `bandaVista`, `BANDA_OPC` → `bandaOpciones` y `limpiarBanda_` (`Banda.js`). Cuentas con id opaco (sin emails) o nombres sueltos; instrumentos del perfil para elegir (ninguno marcado; con uno solo, directo).
 - **Playlist** (v189): apartado de Editar (YouTube video o playlist; Spotify canción, álbum o playlist) y botón "▶ Playlist": `playlistEd`, `botonPlaylist`, `linksPlaylist` → `limpiarPlaylist_`.
 - **"orden modificado"** (v206): cada canción guarda `ordenPropio` cuando se cambia la estructura a propósito en "Orden de las partes"; "Volver al orden original" lo quita. Sin `ordenPropio`, la reunión sigue al Word de hoy (`arrAlDia_` en `Tonos.js`; `ordenCambiado`, `mismaEstructura` en `songs.js`).
 - **Canción borrada o rechazada** en una reunión: se quita y aparece un aviso cerrable (`avisoFaltan`, `cancionero.faltanX`).
@@ -1365,7 +1366,7 @@ Pantallas `sesList`, `newSes`, `openSes`, `openSesSong`, `editSes`, `parts`, `hi
 
 ## Sesión, perfil, usuarios y sesiones abiertas
 
-- **Iniciar sesión**: botón propio "Iniciar sesión" en Ajustes (`botonGoogle`, `loadGsi`, `GLOG_HTML`) → token de Google → `canjearGoogle` → `a=entrar` → **llave** de 60 días guardada en `cancionero.admin`. `migrarSesion` pasa a llave las sesiones viejas (transición hasta el 24-12-2026). `revisarSesion`, `cerrarSesionMia`, evento `sesion-cerrada`.
+- **Iniciar sesión**: sin sesión, la fila Mi perfil de Ajustes abre Google directo (`perfilGoogle`, v305); en Cargar canción y al abrir una invitación, botón propio "Iniciar sesión" (`botonGoogle`, `loadGsi`, `GLOG_HTML`) → token de Google → `canjearGoogle` → `a=entrar` → **llave** de 60 días guardada en `cancionero.admin`. `migrarSesion` pasa a llave las sesiones viejas (transición hasta el 24-12-2026). `revisarSesion`, `cerrarSesionMia`, evento `sesion-cerrada`.
 - **Rol**: `pedirRol`, `ROLES`, `esAdmin`; un pedido `a=cuenta` trae rol, perfil, revisiones, avisos y sesiones (`datosCuenta`, `guardarCta`).
 - **Perfil** (Ajustes → Mi perfil): nombre e instrumentos (`perfilUI` → `guardarPerfil_`). Lista de instrumentos: `INSTRUMENTOS_` (Voz, Piano, Teclado, Guitarra acústica, Guitarra eléctrica, Bajo, Batería, Saxo, Trompeta, Otro).
 - **Usuarios** (`#/ajustes/usuarios`, Dueño y Admin): `usuarios` → `cuentas`; el Dueño además marca Administrador (`nombrarAdmin`) y oculta. Detalle (`usuario`, v295) → `cuentaDetalle`; solo el Dueño quita un instrumento (`quitarInstrumento`) o elimina la cuenta (`eliminarCuenta`: respaldo, la persona queda en las bandas sin cuenta; no la propia, ni la del Dueño, ni la de un Admin sin destildarlo antes). La persona tiene que haber iniciado sesión una vez.

@@ -69,8 +69,10 @@ export async function arrancar(motor, nombre) {
   await pantalla(375, false);
   await cdp('Page.navigate', { url: URL0 }, S); await hasta('!!document.body');
   const sesion = (rol, extra = {}) => ev(`localStorage.setItem('cancionero.admin', JSON.stringify(${JSON.stringify(Object.assign({ token: 's1.x', llave: true, sid: 'a', email: 'yo@x.com', nombre: 'Yo', rol: 'usuario', exp: 9999999999 }, { rol }, extra))})); true`);
+  // v305: también el historial de la pestaña. Chrome guarda 50 entradas y, llena, tira las que la app agregó sin un toque (las de abajo
+  // de un aviso): el atrás siguiente se iba de la app. Una pestaña de prueba junta esas 50; un celular que recién abre la app, no.
   // Borra todo lo del teléfono con la app cerrada (si no, la app abierta vuelve a guardar lo suyo al irse).
-  const limpio = async () => { await cdp('Page.navigate', { url: URL0 + 'privacidad.html' }, S); await pausa(300); await ev('localStorage.clear(), sessionStorage.clear(), true'); };
+  const limpio = async () => { await cdp('Page.navigate', { url: URL0 + 'privacidad.html' }, S); await pausa(300); await cdp('Page.resetNavigationHistory', {}, S); await ev('localStorage.clear(), sessionStorage.clear(), true'); };
   const sinSesion = () => ev(`localStorage.removeItem('cancionero.admin'); localStorage.removeItem('cancionero.cta'); true`);
   const txt = s => ev(`[...document.querySelectorAll(${JSON.stringify(s)})].map(e => e.innerText.replace(/\\s+/g, ' ').trim())`);
   const cred = email => 'x.' + Buffer.from(JSON.stringify({ email, exp: 9999999999 })).toString('base64url') + '.y';

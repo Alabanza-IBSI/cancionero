@@ -57,7 +57,7 @@ Todas llevan `iglesia=<id de carpeta raíz>`. "Cualquiera" = sin cuenta ni clave
 |---|---|---|---|
 | `crearReunion` | `nombre`, `fecha` (AAAA-MM-DD), `director`, `clave` (4 números) | reunión pública | Cualquiera |
 | `verificarClave` | `id`, `clave` \| `idToken` | `true` | Clave de la reunión o Dueño/Admin |
-| `editarReunion` | `id`, `clave` \| `idToken`, `yo?` (sesión de quien edita con clave), `cambios: { nombre?, fecha?, director?, canciones?, banda?, playlist?, privOk? }` | reunión pública (con las notas privadas de quien edita) | Clave o Dueño/Admin. No cambia la fecha si ya está en Registro (`registrada`) ni a una fecha ocupada (`fecha-ocupada`). Dispara avisos. |
+| `editarReunion` | `id`, `clave` \| `idToken`, `yo?` (sesión de quien edita con clave), `cambios: { nombre?, fecha?, director?, canciones?, banda?, playlist?, privOk?, clave? }` (v305: todo junto; `clave` nueva, solo Dueño/Admin) | reunión pública (con las notas privadas de quien edita) | Clave o Dueño/Admin. No cambia la fecha si ya está en Registro (`registrada`) ni a una fecha ocupada (`fecha-ocupada`). Dispara avisos. |
 | `bandaOpciones` | `id`, `clave` \| `idToken` | `[{ c, nombre, instrumentos }]` | Clave o Dueño/Admin |
 | `adminReunion` | `id`, `idToken`, `clave?` (nueva), `director?` | `{ reunion, historial }` | Dueño/Admin |
 | `borrarReunion` | `id`, `clave` \| `idToken` | `true` (borrado lógico) | Clave, o **solo el Dueño** sin clave |
@@ -81,6 +81,7 @@ Todas llevan `iglesia=<id de carpeta raíz>`. "Cualquiera" = sin cuenta ni clave
 | `push` | `idToken`, `token`, `quitar?` | — | Cuenta |
 | `cuentas` | `idToken` | `[{ c, email, nombre, rol, primera, ultima, cargadas, instrumentos, bandas }]` | Dueño y Admin |
 | `cuentaDetalle` | `idToken, c` | la cuenta más `director, reuniones, cargas, canciones, invitaciones` | Dueño y Admin |
+| `misInvitaciones` (v305) | `idToken` | invitaciones que creó la cuenta, con el link de las vigentes (`invitaciones`: las de todos, solo el Dueño) | Usuario |
 | `quitarInstrumento` | `idToken, c, instrumento` | el detalle nuevo (las bandas no cambian) | Dueño |
 | `eliminarCuenta` | `idToken, c` | `true`; respalda antes en Datos/Respaldos lo que cambia (`motor/Cuentas.js`, v300: unos 6 s) | Dueño |
 | `nombrarAdmin` | `idToken`, `email`, `admin` (bool) | cuentas | Dueño (el Dueño no se puede quitar) |
@@ -163,7 +164,7 @@ El prefijo (`CACHE_V_`, hoy v7) se sube si cambia el formato de lo guardado en c
 |---|---|---|---|
 | `anotarReunionesPasadas` | Todos los días entre las 3 y las 4 (zona `America/Argentina/Buenos_Aires`) | Correr **una vez** `activarRegistroDiario` desde el editor (repetirlo no duplica) | Anota en Registro las reuniones ya pasadas de todas las iglesias. Si falla, se anotan igual en la primera lectura de la app (`anotarPasadas_`). |
 | `avisosPendientes` | Uno solo, ~3 min y 15 s después del primer cambio de una reunión | Lo crea solo `programarAvisos_` al editar una reunión | Manda los avisos agrupados de `pushcola.json` de las reuniones que llevan 3 min sin cambios; si queda algo, se reprograma a 1 min. |
-| `calentarCache` (v302) | Cada 4 h | Solo: `activarCalentar_`, con la caché vacía o al Actualizar | Renueva la caché de todas las iglesias. No escribe datos. |
+| `calentarCache` (v302) | Cada 4 h | Solo: `activarCalentar_`, con la caché vacía o al Actualizar | Renueva la caché de todas las iglesias. Pasa a `invitaciones.json` las invitaciones que esperaban en las Propiedades (v305); no escribe nada más. |
 
 Para verlos: editor de Apps Script → **Activadores** (reloj). [SIN VERIFICAR que hoy estén creados en el proyecto: no se puede ver desde el repo.]
 
@@ -175,7 +176,7 @@ Editor de Apps Script → **Configuración del proyecto** → **Propiedades del 
 |---|---|---|
 | `IGLESIAS` | JSON: `{ "<rootId>": { nombre, planillaId, letrasId, datosId, duenio?, admins: [emails], version, prueba, respaldada } }`. Es el **registro maestro** (roles incluidos). | Con `crearIglesiaPrueba`, `registrarIBSI`, `nombrarDuenio`, `nombrarAdmin` (desde la app) o editándola a mano con cuidado (JSON válido). `verIglesias` la muestra en el registro. |
 | `FCM_SA` | JSON de la **clave de la cuenta de servicio** de Firebase (incluye una clave privada). **Secreto.** | Se genera en Firebase/Google Cloud (capítulo 10) y se pega entera como valor. Si falta: `Falta FCM_SA en las Propiedades del script.` |
-| `invNuevas:<iglesia>` (v304) | Invitaciones recién creadas (hasta 15) que todavía no pasaron a `invitaciones.json`: escribir acá es inmediato. | La maneja el motor. |
+| `invNuevas:<iglesia>` (v304) | Invitaciones recién creadas (hasta 15) que todavía no pasaron a `invitaciones.json`: escribir acá es inmediato. No vence: pasan con la próxima escritura o con `calentarCache` (v305). | La maneja el motor. |
 | `invSecreto` (v304) | Secreto con el que se arma el link de cada invitación a partir de su id. **Secreto.** Si se borra, los links ya mandados siguen sirviendo, pero "Compartir" en la lista daría un link que no sirve. | Se crea solo. |
 | `GOOGLE_CLIENT_ID` (opcional) | ID de cliente OAuth (público). Si existe, gana sobre `GOOGLE_CLIENT_ID_` del código. | `configurarClientId('<id>')` |
 

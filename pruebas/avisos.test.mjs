@@ -16,7 +16,7 @@ const motor = (a, b) => {
   if (a === 'todo' || a === 'reuniones') { const d = { info: { nombre: 'Iglesia' }, canciones: SONGS, historial: [], reuniones: REUS.filter(r => !r.borrada), personas: ['Ana'] }; return a === 'todo' ? d : d.reuniones; }
   if (a === 'cuenta') return { email: 'yo@x.com', rol: 'duenio', sid: 'a', perfil: { nombre: 'Yo', instrumentos: ['Voz'], opciones: ['Voz'], google: 'Yo', ok: true }, revisiones: { cargas: [], pedidos: [], sugerencias: [] }, avisos: [], sesiones: [], borradores: [] };
   if (a === 'crearInvitacion') return FALLA_INV ? { __err: { code: 'x', error: 'No se pudo crear la invitación.' } } : { token: 'a'.repeat(24), vence: '2026-12-30T10:00:00Z', reunion: null };
-  if (a === 'borrarReunion') { const r = REUS.find(x => x.id === b.id && !x.borrada); if (!r) return { __err: { code: 'no-existe', error: 'La reunión ya no existe.' } }; r.borrada = true; return true; }
+  if (a === 'borrarReunion') { const r = REUS.find(x => x.id === b.id && !x.borrada); if (!r) return { __err: { code: 'no-existe', error: 'La reunión ya no existe.' } }; r.borrada = true; return new Promise(ok => setTimeout(() => ok(true), 400)); }   // como el de verdad, contesta después del segundo toque (si no, ese toque caía en la lista)
   if (/^(sesiones|misNotas|misBorradores|directores|avisos|pedidos|misPedidosLink|cuentas)$/.test(a)) return [];
   return null;
 };

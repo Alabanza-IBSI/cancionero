@@ -113,6 +113,15 @@ AL_JUNTAR = () => { H.Reuniones.v[1][1] = 'Guardada recién'; run(`cacheDel_(ck_
 C.delete('json:Datos:invitaciones.json'); cero(); const I1 = post(EVA, 'crearInvitacion', { reunion: 'r1' });
 eq('invitación: creada', [/^[0-9a-f]{24}$/.test(I1.token), I1.reunion.id], [true, 'r1']); eq('invitación: un viaje de lectura, nada escrito en el Drive, sin planilla', [V.juntas, V.porNombre, V.abrir], [[['get invitaciones.json']], [], 0]);
 C.clear(); eq('invitación: guardada aunque se borre la caché', post(DUE, 'verInvitacion', { token: I1.token }).reunion.id, 'r1');
+// v305: si no hay otra escritura después, la pasa al archivo el activador; el link sirve antes, durante y después, aunque el Drive falle.
+{ const enArch = () => D('invitaciones.json').filter(x => x.reunion === 'r1').length, sirve = () => post(DUE, 'verInvitacion', { token: I1.token }).reunion.id, prop = () => JSON.parse(PROP['invNuevas:A'] || '[]').length;
+  eq('pendiente: no está en el archivo y el link sirve', [enArch(), prop(), sirve()], [0, 1, 'r1']);
+  pasan(3 * 24 * 60); C.clear(); eq('3 días después, sin ninguna escritura: sigue y sirve', [prop(), sirve()], [1, 'r1']);
+  const err = ERR.length, get0 = DATOS.getFilesByName; FALLA_PATCH = 500; DATOS.getFilesByName = () => { throw new Error('Drive caído'); }; disparar('calentarCache'); FALLA_PATCH = 0; DATOS.getFilesByName = get0;
+  eq('el Drive falla al pasarla: no se pierde', [enArch(), prop()], [0, 1]); ERR.length = err; C.clear(); eq('y el link sigue', sirve(), 'r1');
+  disparar('calentarCache'); eq('el activador la pasa sola', [enArch(), prop(), sirve()], [1, 0, 'r1']); C.clear(); eq('y sirve leyendo el archivo', sirve(), 'r1'); disparar('calentarCache'); eq('otra vuelta no la repite', enArch(), 1);
+  // Justo entre que un pedido mira un lado y el otro, el activador la pasa: se ve igual.
+  const I2 = post(EVA, 'crearInvitacion', {}); C.clear(); run(`var __l = leerJson_; leerJson_ = (d, n, x) => { if (n === 'invitaciones.json') { leerJson_ = __l; pasarInvitaciones_(IG); } return __l(d, n, x); };`); eq('pasando de un lado al otro: el link sirve', post(DUE, 'verInvitacion', { token: I2.token }).de, 'Eva Cambió'); }
 // La caché de un Word nuevo: al cambiar el cancionero se olvida también lo armado con él.
 run(`cacheDel_(ck_(IG, 'cancionero'))`); eq('cancionero nuevo: planilla-filas y word-ids se rearman', [viva('v7:A:planilla-filas'), viva('v7:A:word-ids')], [null, null]);
 eq('sin errores en el motor', ERR, []);

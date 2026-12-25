@@ -9,16 +9,20 @@
 const INV_DIAS_ = 7, INV_USOS_ = 20, INV_VIVOS_ = 10, INV_DIA_ = 20, INV_GUARDA_DIAS_ = 30;
 
 // v304: las recién creadas esperan en las Propiedades del script (se guardan en el acto; escribir en el Drive es ~1 s, a veces 2,5)
-// y pasan a invitaciones.json con la próxima escritura. Quien lee ve siempre las dos juntas.
+// y pasan a invitaciones.json con la próxima escritura o, si no hay otra, con el activador calentarCache (v305, cada 4 h). Las
+// Propiedades no vencen: mientras tanto nada se pierde. Quien lee ve siempre las dos juntas.
 const INV_NUEVAS_ = 15, invNuevasK_ = ig => 'invNuevas:' + ig.rootId;   // tope: una propiedad admite 9 KB
 const invNuevas_ = ig => JSON.parse(PropertiesService.getScriptProperties().getProperty(invNuevasK_(ig)) || '[]');
-function invitaciones_(ig) { const L = leerJson_(datos_(ig), 'invitaciones.json', []); return L.concat(invNuevas_(ig).filter(x => !L.some(y => y.id === x.id))); }
+// Primero las Propiedades y después el archivo: si justo pasan de un lado al otro, en alguno de los dos está.
+function invitaciones_(ig) { const N = invNuevas_(ig), L = leerJson_(datos_(ig), 'invitaciones.json', []); return L.concat(N.filter(x => !L.some(y => y.id === x.id))); }
 function guardarInvitaciones_(ig, L) { escribirJson_(datos_(ig), 'invitaciones.json', L); PropertiesService.getScriptProperties().deleteProperty(invNuevasK_(ig)); }
 function agregarInvitacion_(ig, x, L) {
   const N = invNuevas_(ig).concat(x);
   if (N.length <= INV_NUEVAS_) try { PropertiesService.getScriptProperties().setProperty(invNuevasK_(ig), JSON.stringify(N)); return; } catch (e) { console.error('agregarInvitacion_: ' + (e && e.message)); }
   guardarInvitaciones_(ig, L.concat(x));
 }
+/** Las que esperan pasan al archivo (calentarCache). Si escribir falla, siguen en las Propiedades. */
+function pasarInvitaciones_(ig) { if (invNuevas_(ig).length) conLock_(() => { if (invNuevas_(ig).length) guardarInvitaciones_(ig, invitaciones_(ig)); }); }
 const hashInv_ = t => Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'inv:' + String(t), Utilities.Charset.UTF_8)
   .map(x => ((x + 256) % 256).toString(16).padStart(2, '0')).join('');
 /** v304: el token de una invitación, siempre el mismo para su id. El secreto vive en las Propiedades del script; se crea solo. */
@@ -142,9 +146,10 @@ function avisar_(ig, M) {
 /** Solo el Dueño: todas, con quién la creó, la reunión, el vencimiento y quién entró (con el nombre de su perfil). */
 // v289: vigentes primero (más nuevas arriba), después anuladas y vencidas. La anulada lleva su fecha (anulada).
 // v304 conToken: las vigentes llevan su token y la reunión, para volver a compartirlas (solo las respuestas al Dueño).
-function invitacionesLista_(ig, conToken) {
+// v305 de: solo las que creó esa cuenta ("Mis invitaciones").
+function invitacionesLista_(ig, conToken, de) {
   const nom = e => nombreInv_(ig, e), ahora = Date.now();
-  return invitaciones_(ig).slice().sort((a, b) => invViva_(b, ahora) - invViva_(a, ahora) || b.creada.localeCompare(a.creada)).map(x => ({ id: x.id, de: nom(x.de), reunion: x.rnombre || '',
+  return invitaciones_(ig).filter(x => !de || x.de === String(de).toLowerCase()).sort((a, b) => invViva_(b, ahora) - invViva_(a, ahora) || b.creada.localeCompare(a.creada)).map(x => ({ id: x.id, de: nom(x.de), reunion: x.rnombre || '',
     creada: x.creada, vence: x.vence, estado: x.anulada ? 'anulada' : invViva_(x, ahora) ? 'activa' : 'vencida', ...(x.anulada ? { anulada: x.anulada } : {}), ...(conToken && x.k && invViva_(x, ahora) ? { token: tokenInv_(x.id), rid: x.reunion || '' } : {}),
     usos: (x.usos || []).map(u => ({ nombre: nom(u.email), cuando: u.cuando })) }));
 }

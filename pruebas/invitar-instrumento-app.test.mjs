@@ -98,8 +98,8 @@ try {
     ok(k >= 0, `${n}: Mia no está en la banda`);
     await ev(`document.querySelector('[data-bk="${k}"][data-bo="Voz"]').click(); true`); await pausa(300);
     await ev(`document.querySelector('[data-ba="${k}"]').click(); true`); await hasta(`!!document.querySelector('[data-bk="${k}"][data-bn="Bajo"]')`);
-    await ev(`document.querySelector('[data-bk="${k}"][data-bn="Bajo"]').click(); true`);
-    await pausa(800);
+    await ev(`document.querySelector('[data-bk="${k}"][data-bn="Bajo"]').click(); true`); await pausa(300);
+    await ev(`document.querySelector('#edsi').click(); true`); await hasta(`!!document.querySelector('[data-re="banda"]')`); await ev(`document.querySelector('#edsi').click(); true`); await hasta(`location.hash === '#/reunion/r1'`);
     const ult = pidio('editarReunion').slice(-1)[0]?.b.cambios.banda.find(x => x.n === 'Mia');
     ok(ult && JSON.stringify(ult.i) === '["Piano","Bajo"]', `${n}: el director no cambió el instrumento (${JSON.stringify(ult)})`);
     // El director con clave (Usuario): la clave.

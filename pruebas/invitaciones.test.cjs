@@ -99,6 +99,14 @@ eq('una de antes: sirve y no trae token', [pedido('', 'verInvitacion', { token: 
   eq('las 16 sirven', T.every(t => pedido('', 'verInvitacion', { token: t }).de), true);
   const t17 = pedido('p2@x', 'crearInvitacion').token; pedido('zoe@x', 'entrar', { inv: t17 }); eq('usar una recién creada la pasa al archivo con su uso', [enProp(), JSON.parse(ctx.F['A/invitaciones.json']).slice(-1)[0].usos.map(u => u.email)], [0, ['zoe@x']]);
   ctx.PROPS['invNuevas:A'] = JSON.stringify(JSON.parse(ctx.F['A/invitaciones.json']).slice(-1)); eq('si se cortó antes de vaciar las Propiedades: no se duplica', cuantas(), antes + 17); delete ctx.PROPS['invNuevas:A']; }
+// v305: Mis invitaciones: solo las propias (también las hechas desde una banda), con su estado y el token de las vigentes; el Dueño, además, ve todas.
+{ conPerfil('mia@x', 'Mia'); conPerfil('otro@x', 'Otto'); const a = pedido('mia@x', 'crearInvitacion', { reunion: 'r1' }), b = pedido('mia@x', 'crearInvitacion'), c = pedido('mia@x', 'crearInvitacion'); pedido('otro@x', 'crearInvitacion'); pedido('nueva1@x', 'entrar', { inv: a.token });
+  const M0 = pedido('mia@x', 'misInvitaciones'), de = t => M0.find(x => x.token === t);
+  eq('mías: las tres, y ninguna ajena', [M0.length, M0.every(x => x.de === 'Mia')], [3, true]); eq('mías: reunión, usos, estado y token', [de(a.token).rid, de(a.token).usos.length, de(a.token).estado, de(b.token).reunion], ['r1', 1, 'activa', '']);
+  run(`(() => { const L = invitaciones_(IG); L.find(x => x.id === '${de(c.token).id}').vence = new Date(Date.now() - 1000).toISOString(); guardarInvitaciones_(IG, L); })()`);
+  eq('mías: anular devuelve solo las propias', pedido('mia@x', 'anularInvitacion', { id: de(b.token).id, mias: 1 }).map(x => [x.estado, !!x.token]).sort(), [['activa', true], ['anulada', false], ['vencida', false]]);
+  eq('anular una ajena: no', pedido('otro@x', 'anularInvitacion', { id: de(a.token).id, mias: 1 }).code, 'permiso'); eq('sin sesión: no', pedido('', 'misInvitaciones').code, 'cuenta');
+  const T = pedido('duenio@x', 'invitaciones').map(x => x.de); eq('el Dueño ve las de todos, y en las suyas solo las suyas', [T.includes('Mia'), T.includes('Otto'), pedido('duenio@x', 'misInvitaciones').every(x => x.de === run(`nombreInv_(IG, 'duenio@x')`))], [true, true, true]); eq('una cuenta común no ve todas', pedido('mia@x', 'invitaciones').code, 'duenio'); }
 eq('lista: estados', ['activa', 'vencida', 'anulada'].every(e => L.some(x => x.estado === e)), true);
 
 // Topes: 10 vivas por persona y 20 creadas por día

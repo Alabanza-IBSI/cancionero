@@ -1,6 +1,7 @@
 // v291: la banda en la app, con toques reales a 375 y 412 px (claro y oscuro). El motor simulado junta con el código de verdad.
-// - Un borrado se aplica una vez y no vuelve: recargar (con el guardado en viaje, sin conexión con el motor, o con una lectura
-//   vieja que llegó después) no muestra al borrado en NINGÚN momento: un observador mira cada cambio de la pantalla desde el primero.
+// - Nada se guarda solo: Guardar del apartado y Guardar del índice, un pedido (v305). Si el motor falla, no se pierde nada.
+// - Lo borrado no vuelve: ni al recargar ni con una lectura vieja que llegó después (un observador mira cada cambio de la pantalla).
+// - Dos personas a la vez: quedan los cambios de las dos.
 // - Varios borrados seguidos quedan todos. - "Elegir su cuenta": si la cuenta ya está, se unen; si no, la fila pasa a ser la cuenta.
 // CAPTURAS=<carpeta>. Correr: node pruebas/banda-borrar-app.test.mjs
 import { readFile } from 'node:fs/promises';
@@ -14,10 +15,10 @@ const juntar = (...a) => JSON.parse(vm.runInContext(`JSON.stringify(juntarBanda_
 const SONGS = Object.values(JSON.parse(await readFile(join(RAIZ, 'pruebas/canciones-prueba.json'), 'utf8'))).slice(0, 5).map((s, i) => ({ ...s, id: 'c' + i }));
 const espera = ms => new Promise(ok => setTimeout(ok, ms)), copia = x => JSON.parse(JSON.stringify(x));
 const NAT = { c: 'nat000000000', nombre: 'Noelia Cabral', instrumentos: ['Voz'] };
-let REUS, LENTO = 0, LENTO_T = 0, CAIDO = false;
+let REUS, TODO = null, LENTO = 0, LENTO_T = 0, CAIDO = false;
 const reiniciar = banda => { REUS = [{ id: 'r1', nombre: 'Domingo', fecha: '2027-12-27', director: 'Ana', canciones: [{ pid: 'p1', id: 'c0', tono: 'C', quien: 'Ana', arr: [] }], banda }]; LENTO = LENTO_T = 0; CAIDO = false; };
 const motor = async (a, b) => {
-  if (a === 'todo') { const d = copia({ info: { nombre: 'Iglesia' }, canciones: SONGS, historial: [], reuniones: REUS, personas: ['Ana'] }); if (LENTO_T) await espera(LENTO_T); return d; }   // la foto es de cuando se pidió
+  if (a === 'todo') { const d = copia({ info: { nombre: 'Iglesia' }, canciones: SONGS, historial: [], reuniones: REUS, personas: ['Ana'] }); if (LENTO_T && !TODO) await new Promise(ok => { TODO = ok; }); return d; }   // la foto es de cuando se pidió
   if (a === 'cuenta') return { email: 'yo@x.com', rol: 'duenio', sid: 'a', perfil: { nombre: 'Yo', instrumentos: ['Voz'], opciones: ['Voz'], google: 'Yo', ok: true }, revisiones: { cargas: [], pedidos: [], sugerencias: [] }, avisos: [], sesiones: [], borradores: [] };
   if (a === 'bandaOpciones') return [NAT];
   if (a === 'editarReunion') { if (CAIDO) return { __err: { code: 'red', error: 'No se pudo conectar.' } };
@@ -38,6 +39,10 @@ const quitar = async n => { await tocar(`[aria-label="Quitar a ${n} de la banda"
 // Hasta que la pantalla deja de moverse (al abrir, el editor baja solo hasta la banda).
 const quieta = async () => { let a = '', k = 0; while (k < 4) { const b = await ev(`(e => e ? e.getBoundingClientRect().top + '|' + scrollY : '')(document.querySelector('#bad'))`); k = b && b === a ? k + 1 : 0; a = b; await pausa(100); } };
 const editar = async () => { await cdp('Page.navigate', { url: URL0 + '?r=r1&b=1' }, S); await pausa(400); await hasta(`!!document.querySelector('#bad')`, 15000); if (!process.env.SIN_ESPERA) await quieta(); };
+const quieto = () => hasta(`!document.getAnimations().some(a => a.playState === 'running')`, 4000).catch(() => {}), hasta2 = async f => { for (const t0 = Date.now(); Date.now() - t0 < 8000; await pausa(50)) if (f()) return; throw new Error('no llegó'); };
+// v305: Guardar del apartado (vuelve al índice) y Guardar del índice (al motor, y vuelve a la reunión).
+const enReunion = `location.hash === '#/reunion/r1' && !!document.querySelector('#ed')`;
+const guardarTodo = async () => { await quieto(); await tocar('#edsi'); await hasta(`!!document.querySelector('[data-re="banda"]')`); await quieto(); await tocar('#edsi'); await hasta(enReunion); };
 // Recarga en la vista de la reunión y mira desde el primer cambio de la pantalla si aparece alguno de los nombres.
 const recargar = async () => { await cdp('Page.navigate', { url: URL0 + '?r=r1' }, S); await pausa(300); await hasta(`/#\\/reunion\\/r1$/.test(location.hash) && document.querySelector('#app').innerText.includes('Joel Arana')`, 15000); };
 const vistos = () => ev(`window.__vistos.filter(x => !/Joel/.test(x))`);
@@ -48,43 +53,39 @@ try {
   for (const [w, osc] of [[375, false], [375, true], [412, false], [412, true]]) {
     const n = `${w}-${osc ? 'oscuro' : 'claro'}`; await pantalla(w, osc);
     const empezar = async b => { reiniciar(b); await limpio(); await sesion('duenio', { perfilOk: true }); await ev(`localStorage.setItem('cancionero:prefs', JSON.stringify({ modos: { r1: 'm' } })); true`); await editar(); };
-    // 1. Tres borrados seguidos con el motor lento y recarga enseguida, con el guardado en viaje.
-    await empezar(banda0()); ok(await ev('innerWidth') === w, `${n}: ancho`);
-    LENTO = 1500; for (const x of ['Benito Ojeda', 'Darío Medina', 'Axel Correa']) await quitar(x);
-    await recargar(); await pausa(4500);
-    ok(!(await vistos()).length, `${n}: al recargar aparecieron ${await vistos()}`);
+    // 1. Tres borrados: nada va al motor hasta los dos Guardar; después no vuelven (ni al recargar).
+    await empezar(banda0()); ok(await ev('innerWidth') === w, `${n}: ancho`); PEDIDOS.length = 0;
+    for (const x of ['Benito Ojeda', 'Darío Medina', 'Axel Correa']) await quitar(x);
+    ok(nombres().length === 4 && !PEDIDOS.some(p => p.a === 'editarReunion'), `${n}: se guardó sola`);
+    LENTO = 1500; await guardarTodo(); LENTO = 0; ok(PEDIDOS.filter(p => p.a === 'editarReunion').length === 1, `${n}: más de un pedido`);
     ok(JSON.stringify(nombres()) === '["Joel Arana"]', `${n}: en el motor quedaron ${nombres()}`);
-    LENTO = 0; await recargar(); await pausa(800); ok(!(await vistos()).length, `${n}: segunda recarga: ${await vistos()}`);
-    ok(await ev(`Object.keys(JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => k.startsWith('cancionero.bandaPend'))) || '{}')).length`) === 0, `${n}: quedó un cambio pendiente`);
-    // 2. El motor no contesta: el borrado no vuelve al recargar y se guarda solo cuando contesta.
-    await empezar(banda0()); CAIDO = true; await quitar('Darío Medina'); await pausa(500);
-    ok(nombres().includes('Darío Medina'), `${n}: la prueba no simuló la caída`);
-    CAIDO = false; await recargar(); await pausa(2500);
-    ok(!(await vistos()).includes('Darío Medina'), `${n}: tras una caída reapareció`);
-    ok(!nombres().includes('Darío Medina'), `${n}: tras una caída no se guardó`);
-    // 3. Lectura vieja: salió antes del borrado y llega después. Ni la pantalla ni la copia del celular lo traen de vuelta.
-    await empezar(banda0()); await pausa(500); LENTO_T = 2500; await editar(); await quitar('Darío Medina'); await pausa(3200);
+    await recargar(); await pausa(800); ok(!(await vistos()).length, `${n}: al recargar aparecieron ${await vistos()}`);
+    // 2. El motor no contesta: avisa, la banda editada sigue ahí y el mismo Guardar, después, la guarda.
+    await empezar(banda0()); CAIDO = true; await quitar('Darío Medina'); await tocar('#edsi'); await hasta(`!!document.querySelector('[data-re="banda"]')`); await quieto(); await tocar('#edsi');
+    await hasta(`document.querySelector('#ede')?.textContent === 'No se pudo conectar.'`); ok(nombres().includes('Darío Medina'), `${n}: la prueba no simuló la caída`); ok((await txt('[data-re="banda"]'))[0] === '3 integrantes', `${n}: tras fallar ${await txt('[data-re="banda"]')}`);
+    CAIDO = false; await tocar('#edsi'); await hasta(enReunion); ok(!nombres().includes('Darío Medina'), `${n}: no se guardó al volver a tocar`);
+    // 3. Lectura vieja: salió antes del guardado y llega después. Ni la pantalla ni la copia del celular lo traen de vuelta.
+    await empezar(banda0()); await pausa(500); LENTO_T = 1; TODO = null; await editar(); await quitar('Darío Medina'); await guardarTodo(); await ev('window.__vistos = []; true'); await hasta2(() => !!TODO); TODO(); await pausa(800);
     ok(!(await ev(`document.querySelector('#app').innerText.includes('Darío Medina')`)), `${n}: la lectura vieja lo trajo a la pantalla`);
-    await recargar(); await pausa(3000); ok(!(await vistos()).includes('Darío Medina'), `${n}: la lectura vieja quedó en la copia del celular`);
-    // 4. Mientras borro, otro suma a alguien: quedan los dos cambios.
-    await empezar(banda0()); REUS[0].banda.push(P('Lu', 'Piano')); await quitar('Darío Medina'); await pausa(700);
-    ok(nombres().includes('Lu') && !nombres().includes('Darío Medina'), `${n}: borrar y sumar a la vez: ${nombres()}`);
-    ok((await txt('#bnd .bndh b')).includes('Lu'), `${n}: el editor no muestra lo que sumó el otro`);
-    await quitar('Joel Arana'); await pausa(500); ok(JSON.stringify(nombres()) === '["Benito Ojeda","Axel Correa","Lu"]', `${n}: el siguiente borrado sacó a otro: ${nombres()}`);
+    LENTO_T = 0; await recargar(); await pausa(1000); ok(!(await vistos()).includes('Darío Medina'), `${n}: la lectura vieja quedó en la copia del celular`);
+    // 4. Mientras borro, otra persona suma a alguien y guarda: quedan los cambios de las dos, y la pantalla los muestra.
+    await empezar(banda0()); await quitar('Darío Medina'); REUS[0].banda.push(P('Lu', 'Piano')); await guardarTodo();
+    ok(JSON.stringify(nombres()) === '["Benito Ojeda","Axel Correa","Joel Arana","Lu"]', `${n}: borrar y sumar a la vez: ${nombres()}`);
+    ok(await ev(`(t => t.includes('Lu') && !t.includes('Darío'))(document.querySelector('.bandav').textContent)`), `${n}: la reunión no muestra lo que sumó la otra persona`);
     // 5. Elegir su cuenta: la cuenta ya está → se unen (instrumentos sin repetir).
     const noe = { n: 'Noe Cabral', c: '', i: ['Voz', 'Saxo'] };
     await empezar([noe, P('Joel Arana', 'Bajo'), { n: 'Noelia Cabral', c: NAT.c, i: ['Voz'] }]);
     await tocar('[data-bv="0"]'); await hasta(`!!document.querySelector('#bps [data-pc]')`); await pausa(400);
     ok((await txt('#bps [data-pc]'))[0] === 'Noelia Cabral Ya está en la banda: se unen', `${n}: opción ${await txt('#bps [data-pc]')}`); await foto('unir-' + n);
-    await tocar('#bps [data-pc]'); await pausa(900);
+    await tocar('#bps [data-pc]'); await hasta(`!document.querySelector('.bpkh')`);
+    ok(JSON.stringify(await txt('#bnd .bndh b')) === '["Joel Arana","Noelia Cabral"]', `${n}: editor ${await txt('#bnd .bndh b')}`); await guardarTodo();
     ok(JSON.stringify(REUS[0].banda) === JSON.stringify([P('Joel Arana', 'Bajo'), { n: 'Noelia Cabral', c: NAT.c, i: ['Voz', 'Saxo'] }]), `${n}: unir → ${JSON.stringify(REUS[0].banda)}`);
-    ok(JSON.stringify(await txt('#bnd .bndh b')) === '["Joel Arana","Noelia Cabral"]', `${n}: editor ${await txt('#bnd .bndh b')}`);
     // 6. La cuenta no estaba: la fila pasa a ser esa cuenta.
-    await empezar([noe]); await tocar('[data-bv="0"]'); await hasta(`!!document.querySelector('#bps [data-pc]')`); await pausa(400); await tocar('#bps [data-pc]'); await pausa(900);
+    await empezar([noe]); await tocar('[data-bv="0"]'); await hasta(`!!document.querySelector('#bps [data-pc]')`); await pausa(400); await tocar('#bps [data-pc]'); await hasta(`!document.querySelector('.bpkh')`); ok(await ev(`document.documentElement.scrollWidth <= innerWidth`), `${n}: se ensancha`); await guardarTodo();
     ok(JSON.stringify(REUS[0].banda) === JSON.stringify([{ n: 'Noelia Cabral', c: NAT.c, i: ['Voz', 'Saxo'] }]), `${n}: vincular → ${JSON.stringify(REUS[0].banda)}`);
-    ok(await ev(`document.documentElement.scrollWidth <= innerWidth`), `${n}: se ensancha`);
   }
 } catch (e) { fallas.push('error: ' + e.message + ' ' + JSON.stringify(PEDIDOS.slice(-6).map(p => p.a))); }
 await A.fin();
 if (fallas.length) { console.log('FALLAS:\n' + fallas.join('\n')); process.exit(1); }
 console.log('banda-borrar-app: todo bien (375/412, claro/oscuro, toques reales)');
+process.exit(0);

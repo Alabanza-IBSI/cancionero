@@ -48,8 +48,10 @@ try {
     ok(PEDIDOS.filter(p => p.a === 'bandaOpciones').at(-1).b.yo === 's1.x', `${n}: bandaOpciones sin quién pide`);
     ok(await entra(), `${n}: la hoja ensancha`); await foto(`cuentas-${n}`);
     await tocar('[data-pc="maria0000000"]'); await hasta(`!document.querySelector('.bpkh')`); await pausa(500);
+    await tocar('#edsi'); await hasta(`!!document.querySelector('[data-re="banda"]')`); await pausa(400); await tocar('#edsi'); await hasta(`location.hash === '#/reunion/r1' && !!document.querySelector('#ed')`); await pausa(400);
     ok(REUS[0].banda.length === 1 && REUS[0].banda[0].c === 'maria0000000', `${n}: vinculó ${JSON.stringify(REUS[0].banda)}`);
     ok(!JSON.stringify(REUS[0].banda).includes('@'), `${n}: el email viajó en la banda`);
+    await tocar('#ed'); await hasta(`!!document.querySelector('[data-re="banda"]')`); await pausa(400); await tocar('[data-re="banda"]'); await hasta(`!!document.querySelector('#bad')`); await pausa(400);
     await tocar('#bad'); await hasta(`!!document.querySelector('#bps [data-pc]')`); await pausa(400);
     ok(!/Incompleta/.test((await txt('#bps')).join()), `${n}: Agregar persona ofrece una incompleta`);
     await abrir('#/ajustes/directores'); await hasta(`!!document.querySelector('[data-mas]')`, 15000); await pausa(500);

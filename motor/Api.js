@@ -11,7 +11,7 @@
 // POST body (text/plain con JSON, evita el preflight de CORS): { iglesia, a, ... }
 //   a=crearReunion   { nombre, fecha, director, clave }
 //   a=verificarClave { id, clave }
-//   a=editarReunion  { id, clave | idToken, cambios: { nombre?, fecha?, director?, canciones?, banda?, playlist?: { yt?, sp? } | null } }  (idToken: admin, sin clave; banda: [{ n, c, i }], Banda.js)
+//   a=editarReunion  { id, clave | idToken, cambios: { nombre?, fecha?, director?, canciones?, banda?, playlist?: { yt?, sp? } | null, clave? (nueva, solo admin) } }  (v305: todo junto en un pedido)  (idToken: admin, sin clave; banda: [{ n, c, i }], Banda.js)
 //   a=bandaOpciones  { id, clave | idToken, yo? } → [{ c, nombre, instrumentos, email? }]  (cuentas con el perfil completo; email: solo a Dueño/Admin y si dos se llaman igual, v292)
 //   a=push  { idToken, token, quitar? }  (fase 5: token de avisos de este celular, Push.js). editarReunion acepta yo: sesión de quien edita con clave.
 //   a=adminReunion   { id, idToken, clave?, director? } → { reunion, historial }  (admin: nueva clave / otro director; sin cambios, solo lee el historial)
@@ -37,7 +37,7 @@
 //   a=cuentasVincular { idToken } → [{ c, nombre }] · a=vincularDirector { idToken, n, c } · a=desvincularDirector { idToken, n } → directores (Dueño/Admin)
 //   a=ocultarCuenta  { idToken, email, oculto } → cuentas (solo Dueño)
 //   v281 (Invitaciones.js): a=crearInvitacion { idToken, reunion? } → { token, vence, reunion } (v304: a=invitaciones trae el token de las vigentes, para volver a compartir) · a=verInvitacion { token } → { de, reunion }
-//   a=usarInvitacion { idToken, token } → { inv: 'pendiente' | 'ya', reunion? } · a=invitaciones { idToken } (Dueño) · a=anularInvitacion { idToken, id } · a=borrarInvitacion { idToken, id | '*' } (Dueño, v289: anuladas y vencidas)
+//   a=usarInvitacion { idToken, token } → { inv: 'pendiente' | 'ya', reunion? } · a=invitaciones { idToken } (Dueño) · a=misInvitaciones { idToken } (v305: las que creó la cuenta) · a=anularInvitacion { idToken, id, mias? } · a=borrarInvitacion { idToken, id | '*' } (Dueño, v289: anuladas y vencidas)
 //   v282: a=elegirBanda { idToken, instrumentos } → { reunion } (con varios instrumentos, qué toca en la reunión de la invitación; el perfil trae elegir)
 //   v293: a=avisosPreguntado { idToken } → { ok } (ya vio "¿Activar notificaciones?"; hasta entonces el perfil trae preguntarAvisos)
 //   a=entrar acepta inv (token) y devuelve perfilOk e inv; a=guardarPerfil exige un instrumento y devuelve union al unirse.
@@ -129,8 +129,11 @@ function doPost(e) {
         const r = buscar(), c = b.cambios || {}, antes = JSON.parse(JSON.stringify(r));
         const pl = c.playlist !== undefined ? limpiarPlaylist_(c.playlist) : undefined;   // v189: valida antes de autorizar los cambios
         const datos = (pl !== undefined && textoDePlaylist_(pl) !== textoDePlaylist_(r.playlist)) || (c.nombre != null && String(c.nombre).trim() !== r.nombre) || (c.fecha != null && c.fecha !== r.fecha) || (c.director != null && String(c.director).trim() !== r.director);
-        const queEdit = datos ? 'editó los datos' : Array.isArray(c.banda) && !Array.isArray(c.canciones) ? 'editó la banda' : pl !== undefined ? 'editó la playlist' : 'editó las canciones';
-        const quien = autorizar_(ig, r, b, Array.isArray(c.banda) ? '' : queEdit);
+        // v305: un pedido puede traer todo. La banda se anota aparte (qué cambió).
+        const partes = [datos ? 'los datos' : '', Array.isArray(c.canciones) ? 'las canciones' : '', !datos && pl !== undefined ? 'la playlist' : ''].filter(Boolean), queEdit = partes.length ? 'editó ' + listaY_(partes) : '';
+        const quien = autorizar_(ig, r, b, queEdit);
+        if (c.clave) { if (!quien) throw apiError_('Solo un administrador puede cambiar la clave.', 'permiso'); r.clave = nuevaClave_(c.clave); anotarAdmin_(r, quien, 'cambió la clave'); }
+        if (quien && c.director != null && String(c.director).trim() && String(c.director).trim() !== r.director) anotarAdmin_(r, quien, 'reasignó la reunión de ' + r.director + ' a ' + String(c.director).trim());
         if (c.nombre != null) r.nombre = String(c.nombre).trim() || r.nombre;
         if (c.fecha != null && c.fecha !== r.fecha) {
           if (!/^\d{4}-\d{2}-\d{2}$/.test(c.fecha)) throw apiError_('Fecha inválida.', 'formato');
@@ -149,7 +152,7 @@ function doPost(e) {
           const dif = difBanda_(prev, r.banda);
           if (dif) anotarAdmin_(r, actor || 'clave sin sesión', 'banda: ' + dif);
         }
-        if (!quien && !Array.isArray(c.banda)) anotarAdmin_(r, actor || 'clave sin sesión', queEdit);
+        if (!quien && queEdit) anotarAdmin_(r, actor || 'clave sin sesión', queEdit);
         if (pl !== undefined) { if (pl) r.playlist = pl; else delete r.playlist; }   // v189: playlist de la reunión
         guardarReunion_(ig, r);
         agregarPersonas_(ig, [r.director].concat(itemsPlanos_(ig, r).map(x => x.quien)));
@@ -286,7 +289,8 @@ function doPost(e) {
       case 'usarInvitacion': { const t = verificarCuenta_(b.idToken); return conLock_(() => usarInvitacion_(ig, t.email, b.token)); }
       case 'invitaciones': verificarDuenio_(ig, b.idToken); return conLock_(() => { limpiarInvitaciones_(ig); return invitacionesLista_(ig, true); });
       case 'borrarInvitacion': verificarDuenio_(ig, b.idToken); return conLock_(() => { borrarInvitacion_(ig, String(b.id || '')); limpiarInvitaciones_(ig); return invitacionesLista_(ig, true); });
-      case 'anularInvitacion': { const t = verificarCuenta_(b.idToken), rol = rolDe_(ig, t.email); return conLock_(() => { anularInvitacion_(ig, t.email, rol, b.id); return rol === 'duenio' ? invitacionesLista_(ig, true) : true; }); }
+      case 'anularInvitacion': { const t = verificarCuenta_(b.idToken), rol = rolDe_(ig, t.email); return conLock_(() => { anularInvitacion_(ig, t.email, rol, b.id); return b.mias ? invitacionesLista_(ig, true, t.email) : rol === 'duenio' ? invitacionesLista_(ig, true) : true; }); }
+      case 'misInvitaciones': { const t = verificarCuenta_(b.idToken); return invitacionesLista_(ig, true, t.email); }
       // v269: director ↔ cuenta (Vinculos.js). La pregunta la contesta la cuenta; Directores: Dueño y Administradores.
       case 'miRegistro': { const t = verificarCuenta_(b.idToken), g = cuentaSinPerfil_(b.idToken), rol = rolDe_(ig, t.email);   // v278
         return miRegistro_(ig, t.email, rol, b.persona, perfilDe_(ig, t.email, g.nombre).nombre); }

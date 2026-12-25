@@ -24,9 +24,9 @@ const ds = DEMO ? new LocalDataSource({ seedFn: demoSeed, novFn: demoNovedades }
 if (!DEMO) ds.vP = versionApp().then(v => { ds.v = v; }, () => {});
 if (!DEMO) medidorIniciar({ version: () => ds.v || '', vuelo: () => ds.vuelo || 0 });   // medidor TEMPORAL (v253)
 // v248: escrituras al motor en vuelo (ds.vuelo, apidatasource.js): la recarga por versión nueva las espera, y cerrar o
-// recargar la pestaña mientras tanto pide confirmación (también con guardados de reunión en la cola).
-const sinVuelo = () => pendientes ? colaGuardar.then(sinVuelo) : ds.vuelo ? new Promise(ok => addEventListener('sin-vuelo', ok, { once: true })) : Promise.resolve();
-addEventListener('beforeunload', e => { if (ds.vuelo || pendientes) { e.preventDefault(); e.returnValue = ''; } });
+// recargar la pestaña mientras tanto pide confirmación (v305: también con cambios sin guardar en Editar reunión).
+const sinVuelo = () => ds.vuelo ? new Promise(ok => addEventListener('sin-vuelo', ok, { once: true })) : Promise.resolve();
+addEventListener('beforeunload', e => { if (ds.vuelo || edSucio()) { e.preventDefault(); e.returnValue = ''; } });
 ds.yo = () => ADMIN?.token;   // fase 5: quien edita con la clave manda su sesión, así no se avisa a sí mismo
 
 // ---------- Estado ----------
@@ -458,7 +458,7 @@ const irA = (hash, dir) => {
   NAVDIR = 'back'; DESTINO = hash; history.go(t - NIVEL);     // vuelve; popstate dibuja
 };
 // Con una ventana abierta (ver "Ventanas encima"), navegar saca antes su entrada del historial: así no quedan atrás muertos.
-const go = (hash, dir) => GUARD ? sacarGuarda(() => irA(hash, dir)) : irA(hash, dir);
+const go = (hash, dir) => frenaEd(hash) ? retenerEd(hash, () => go(hash, dir)) : GUARD ? sacarGuarda(() => irA(hash, dir)) : irA(hash, dir);
 const replaceHash = hash => {
   if (GUARD) { history.replaceState({ ...st(NIVEL), capa: 1 }, '', hash); GUARD_HASH = hash; }
   else history.replaceState(st(NIVEL), '', hash);
@@ -532,6 +532,9 @@ addEventListener('popstate', e => {
   if (!s || !s.nav) {                                           // URL tipeada a mano o entrada vieja: se adopta como está
     NIVEL = nivel(location.hash); history.replaceState(st(NIVEL), '', location.hash || INICIO); return render();
   }
+  // v305: atrás (flecha, botón o gesto) dejando cambios de Editar: se vuelve adonde estaba y se pregunta.
+  if (s.d < NIVEL && !DESTINO && frenaEd(location.hash)) { const a = location.hash, n = s.d - NIVEL;
+    IGNORAR = 1; TRAS_GUARD = () => retenerEd(a, () => sacarGuarda(() => { NAVDIR = 'back'; history.go(n); })); history.go(-n); return; }
   if (s.d === -1) {                                             // atrás en la pantalla principal
     if (Date.now() - SALIR < 2500) { history.back(); return; }  // segundo toque: sale de la app
     SALIR = Date.now(); history.pushState(st(0), '', ULTIMO0); NIVEL = 0;
@@ -978,7 +981,6 @@ function cruzarSello(viejo, rv, nuevo, dir) {
 
 
 function render() {
-  if (AL_SALIR) { const f = AL_SALIR; AL_SALIR = null; f(); }   // v294: lo escrito y todavía sin guardar del apartado que se deja
   autoSalir();   // fase 6: otra pantalla (siguiente canción, volver) apaga el desplazamiento
   limpiarImpresion();
   guardarRuta();
@@ -987,6 +989,7 @@ function render() {
   transition(() => { scrollTo(0, 0); app.classList.remove('con-fab'); pantalla(); });
 }
 function pantalla() {
+  if (!edDe(location.hash)) ED = null;
   const h = decodeURIComponent(location.hash.slice(1) || '/');
   const p = h.split('/').filter(Boolean);
   {
@@ -999,6 +1002,7 @@ function pantalla() {
     if (p[0] === 'ajustes' && p[1] === 'usuarios') return p[2] ? usuario(p[2]) : usuarios();
     if (p[0] === 'ajustes' && p[1] === 'directores') return directoresUI();
     if (p[0] === 'ajustes' && p[1] === 'invitaciones') return invitacionesUI();   // v281
+    if (p[0] === 'ajustes' && p[1] === 'misinvitaciones') return invitacionesUI(true);   // v305
     if (p[0] === 'invitacion') return invitacionUI();
     if (p[0] === 'completar') return completarUI();
     if (p[0] === 'ajustes' && (p[1] === 'sesiones' || p[1] === 'dispositivos')) return pantallaSesiones(p[1] === 'dispositivos');
@@ -2229,7 +2233,8 @@ function openSes(r) {
       try { await ds.checkClave(r.id, kk.value); if (!unlocked[r.id] || typeof unlocked[r.id] !== 'object') unlocked[r.id] = kk.value; run(kk.value); }
       catch (x) { $('#er').textContent = x instanceof ClaveError ? x.message : 'No se pudo verificar la clave.'; kk.select(); } };
   };
-  $('#ed').onclick = () => ask('Editar', () => go(`#/reunion/${r.id}/editar`));
+  // v305: sin Mi perfil completo el motor no acepta lo de un Dueño o Admin: se avisa antes de editar y no al guardar.
+  $('#ed').onclick = () => { if (esAdmin() && faltaPerfil()) { toast('Primero completá tu perfil.'); go('#/completar'); return; } ask('Editar', () => go(`#/reunion/${r.id}/editar`)); };
   if (BANDA_IR === r.id) { BANDA_IR = ''; BANDA_VER = r.id; setTimeout(() => $('#ed')?.click()); }   // v282: desde el aviso, a la banda (clave si hace falta)
   // v266: "Borrar" va en el menú ⋯ (con Modo, Imprimir y Editar no entraba en un renglón a 375 px).
   $('#rmas').onclick = e => pop(e.currentTarget, 'menu', '<button type="button" class="del" id="del">Borrar reunión</button>', (m, cerrar) => {
@@ -2238,9 +2243,9 @@ function openSes(r) {
     const a = $('#ask');
     a.innerHTML = confirmHTML(`¿Borrar “${esc(nombreSes(r))}”?`, 'Sí, borrar', true);
     abrirAviso(a);
-    // v287: un solo toque (el segundo respondía "La reunión ya no existe."); antes, lo que quedaba por guardar de esta reunión.
+    // v287: un solo toque (el segundo respondía "La reunión ya no existe.").
     $('#y').onclick = async e => { e.currentTarget.disabled = true;
-      try { await colaGuardar; await ds.deleteReunion(r.id, clave); reuBorrada(r.id); go('#/reuniones', 'back'); toast('Reunión borrada.'); }
+      try { await ds.deleteReunion(r.id, clave); reuBorrada(r.id); go('#/reuniones', 'back'); toast('Reunión borrada.'); }
       catch (x) { a.innerHTML = `<p class="err">${esc(x.message)}</p>`; } };
     $('#n').onclick = () => cerrarAviso(a);
   }, true);
@@ -2356,10 +2361,6 @@ function openSesSong(r, i) {
 }
 
 // ---------- Editar reunión ----------
-// Guardado en segundo plano y en orden: la pantalla se actualiza al instante y el motor (1–3 s por
-// escritura) recibe los cambios en fila. La respuesta solo se aplica si no quedó otro guardado pendiente,
-// así no pisa cambios más nuevos hechos mientras tanto.
-let colaGuardar = Promise.resolve(), pendientes = 0;
 // Se conservan los objetos locales (la pantalla los sigue usando) y solo se copian los pid que asignó el motor.
 function tomarIds(r, saved) {
   const { canciones, ...resto } = saved || {}; Object.assign(r, resto);
@@ -2371,104 +2372,20 @@ function tomarIds(r, saved) {
 }
 // ---------- Banda de la reunión (fase 4, v182) ----------
 // Quién toca: personas con cuenta (elegidas de las cuentas, sin emails; arrancan con su perfil) o escritas por nombre.
-// Los instrumentos se cambian solo para esta reunión. Se guarda sola al cambiar, como las canciones.
+// Los instrumentos se cambian solo para esta reunión. 
 let BANDA_OPC = null;   // cuentas para elegir: se piden una vez por visita a Editar
-/** Playlist en Editar (v189): se valida y se guarda sola al salir del campo (o Enter), como la banda. */
+/** Playlist en Editar (v189): lo escrito queda en el apartado; devuelve por qué no sirve, o ''. */
 function playlistEd(r) {
-  const yt = $('#plyt'), sp = $('#plsp'), er = $('#plerr'); if (!yt) return;
-  const fallo = m => { er.textContent = m; er.hidden = !m; };
-  const guardar = () => {
-    const a = yt.value.trim(), b = sp.value.trim();
-    if (a && !plYt(a)) return fallo(/*1r E*/'El de YouTube no es video ni playlist');
-    if (b && !LINK_SP.test(b)) return fallo(/*1r E*/'El de Spotify no es un link válido');
-    fallo('');
-    const nueva = a || b ? Object.assign({}, a ? { yt: a } : {}, b ? { sp: b } : {}) : null;
-    if (JSON.stringify(nueva) === JSON.stringify(r.playlist || null)) return;
-    if (nueva) r.playlist = nueva; else delete r.playlist;
-    pendientes++;
-    colaGuardar = colaGuardar.then(async () => {
-      try { await ds.updateReunion(r.id, { playlist: nueva }, unlocked[r.id]); listo(); }
-      catch (x) { if (!BORRADAS.has(r.id)) (er.isConnected ? fallo : toastError)(x.message || 'No se pudo guardar.'); }
-      finally { pendientes--; }
-    });
-  };
-  AL_SALIR = () => { guardar(); if (!er.hidden) toastError('La playlist no se guardó. ' + er.textContent); };   // con el atrás del celular el campo no avisa que cambió
-  [yt, sp].forEach(i => { i.onchange = guardar; i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); i.blur(); } }; });
+  const yt = $('#plyt'), sp = $('#plsp');
+  yt.oninput = sp.oninput = () => { const a = yt.value.trim(), b = sp.value.trim();
+    if (a || b) r.playlist = Object.assign({}, a ? { yt: a } : {}, b ? { sp: b } : {}); else delete r.playlist; };
+  return () => { const { yt: a, sp: b } = r.playlist || {};
+    return a && !plYt(a) ? /*1r E*/'El de YouTube no es video ni playlist' : b && !LINK_SP.test(b) ? /*1r E*/'El de Spotify no es un link válido' : ''; };
 }
-// v290: con la banda va la base (la banda sobre la que se hizo el cambio): el motor aplica solo estos cambios y no pisa los de otro.
-// v291: el cambio sin guardar queda también en el celular (BANDA_PEND) y se vuelve a poner sobre lo que se muestre: al
-// recargar, un borrado no reaparece ni en el primer cuadro. Varios toques seguidos viajan juntos en un solo guardado.
-const BANDA_BASE = new Map(), copiaBanda = b => JSON.parse(JSON.stringify(b || [])), BP_K = 'cancionero.bandaPend:' + (ds.c || '');
-let BANDA_PEND = (() => { try { return JSON.parse(localStorage.getItem(BP_K), (k, v) => k === 'va' ? undefined : v) || {}; } catch (e) { return {}; } })(), BANDA_ED = null;
-const guardarBP = () => { try { localStorage.setItem(BP_K, JSON.stringify(BANDA_PEND)); } catch (e) {} };
 const claveB = x => x.c ? 'c:' + x.c : 'n:' + String(x.n || '').trim().toLowerCase();
-/** Igual que juntarBanda_ del motor (Banda.js): los cambios de base → nueva, puestos sobre actual. */
-function juntarBanda(actual, base, nueva) {
-  const K = L => new Map((L || []).map(x => [claveB(x), x])), B = K(base), N = K(nueva);
-  const out = copiaBanda(actual).filter(x => !(B.has(claveB(x)) && !N.has(claveB(x)))), A = K(out);
-  (nueva || []).forEach(x => { const k = claveB(x), a = A.get(k), b = B.get(k);
-    if (!b) { if (a) a.i = INSTRUMENTOS.filter(o => a.i.concat(x.i).includes(o)); else out.push(copiaBanda([x])[0]); }
-    else if (a && JSON.stringify([b.n, b.i]) !== JSON.stringify([x.n, x.i])) { a.n = x.n; a.i = x.i.slice(); } });
-  return out;
-}
-const ponerBandaPend = () => SES.forEach(r => { const p = BANDA_PEND[r.id]; if (p) r.banda = juntarBanda(r.banda, p.base, p.banda); });
-const claveBanda = id => unlocked[id] || (ADMIN && esAdmin() && BANDA_PEND[id]?.yo === ADMIN.email ? { idToken: ADMIN.token } : null);
-function persistBanda(r) {
-  const p = BANDA_PEND[r.id];
-  BANDA_PEND[r.id] = { base: p ? p.base : copiaBanda(BANDA_BASE.get(r.id)), banda: copiaBanda(r.banda), yo: ADMIN?.email || '', t: Date.now() }; guardarBP();
-  return mandarBanda(r);
-}
-function mandarBanda(r) {
-  pendientes++;
-  colaGuardar = colaGuardar.then(async () => {
-    const id = r.id, p = BANDA_PEND[id]; if (!p) return;   // ya viajó con el guardado anterior
-    p.va = 1;
-    try { const s = await ds.updateReunion(id, { banda: p.banda, bandaBase: p.base }, claveBanda(id));
-      const q = BANDA_PEND[id];
-      if (q && q !== p) q.base = p.banda;   // se tocó algo mientras viajaba: lo que falta es desde acá
-      else { delete BANDA_PEND[id]; if (s && s.banda) bandaDelMotor(r, s.banda); }
-      guardarBP(); listo(); }
-    catch (x) { delete p.va; if (BORRADAS.has(id)) { delete BANDA_PEND[id]; guardarBP(); return; }
-      if (['red', 'offline', 'ocupado'].includes(x.code)) { toastError(/*1r T*/'Banda sin guardar: se reintenta'); return; }
-      delete BANDA_PEND[id]; guardarBP(); bandaDelMotor(r, p.base);   // no la aceptó: se ve lo que hay guardado
-      toastError(x.message || 'No se pudo guardar.'); }
-  }).finally(() => { pendientes--; });
-  return colaGuardar;
-}
-/** La banda que dijo el motor, en la reunión y en el editor abierto (los botones van por posición: hay que redibujar). */
-function bandaDelMotor(r, banda) {
-  const ses = sesBy(r.id); if (ses && ses !== r) ses.banda = copiaBanda(banda);
-  if (JSON.stringify(r.banda || []) !== JSON.stringify(banda)) {
-    const ed = BANDA_ED && BANDA_ED.r === r && $('#bnd') ? BANDA_ED : null;
-    if (ed && ed.ocupado()) { BANDA_BASE.set(r.id, copiaBanda(r.banda)); return; }   // eligiendo algo: el próximo cambio es sobre lo que se ve
-    r.banda = copiaBanda(banda); if (ed) ed.dibujar();
-  }
-  BANDA_BASE.set(r.id, copiaBanda(banda));
-}
-/** Lo que quedó sin guardar de antes (recarga, sin conexión): con permiso, se manda de nuevo. */
-function reenviarBandas() {
-  if (DEMO || !navigator.onLine) return;
-  for (const id of Object.keys(BANDA_PEND)) { const r = sesBy(id); if (r && !BANDA_PEND[id].va && claveBanda(id)) mandarBanda(r); }
-}
-addEventListener('online', reenviarBandas);
-/** Lo recién leído del motor (pedido en t0): lo pendiente que ya está guardado se suelta; lo que no llegó, se avisa. */
-function revisarBandaPend(L, t0) {
-  for (const id of Object.keys(BANDA_PEND)) { const p = BANDA_PEND[id], r = L.find(x => x.id === id); if (p.va || t0 < p.t) continue;
-    if (r && JSON.stringify(juntarBanda(r.banda, p.base, p.banda)) !== JSON.stringify(r.banda || [])) {
-      if (claveBanda(id) || t0 - p.t < 60000) continue;
-      toastError(`No se guardó el último cambio de la banda de ${r.nombre}. Volvé a hacerlo.`); }
-    delete BANDA_PEND[id]; }
-  guardarBP();
-}
-// Al irse (cerrar, cambiar de app): lo que todavía espera en la cola sale igual. Repetido no cambia nada.
-const irseBanda = () => { if (DEMO || !ds.balizaBanda) return;
-  for (const id of Object.keys(BANDA_PEND)) { const p = BANDA_PEND[id], k = claveBanda(id); if (!p.va && k) try { ds.balizaBanda(id, p.banda, p.base, k); } catch (e) {} } };
-addEventListener('pagehide', irseBanda);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') irseBanda(); });
 function bandaEd(r) {
   const box = $('#bnd'); if (!box) return;
   r.banda = r.banda || [];
-  if (!BANDA_PEND[r.id]) BANDA_BASE.set(r.id, copiaBanda(r.banda));
   let abierta = -1, pk = null, otro = false;   // abierta: persona con la lista de instrumentos a la vista; pk: { k } eligiendo cuenta para la k, o { } agregando
   // v207: al agregar una cuenta, sus instrumentos del perfil son opciones para marcar (ninguno marcado; con uno solo, marcado).
   const perf = {};   // cuenta → instrumentos de su perfil (solo de las agregadas ahora)
@@ -2482,7 +2399,6 @@ function bandaEd(r) {
     (ds.bandaOpciones ? ds.bandaOpciones(r.id, unlocked[r.id]) : Promise.resolve([])).then(L => { BANDA_OPC.L = L; if (pk) buscar(); else if (r.banda.some(p => fuera(p.c)) && $('#bnd')) dibujar(); }).catch(() => { BANDA_OPC.L = []; }); }
   // v269: no disponible u oculta: no se puede elegir; si ya estaba, sigue, y en una reunión que no pasó se le avisa al director.
   const fuera = c => !!c && !!(BANDA_OPC.L || []).find(o => o.c === c && o.fuera), futura = r.fecha >= isoOf(new Date());
-  const cambio = () => { persistBanda(r); dibujar(); };
   // v285: elegir persona en una hoja (como Dirige): la lista a la vista y el buscador SIN foco (el teclado, solo si se toca).
   // Al final, "Escribir otro nombre…" (diálogo "Agregar un nombre") e "Invitar a la app". pk.k: eligiendo la cuenta de esa persona.
   let hojaP = null;
@@ -2502,12 +2418,12 @@ function bandaEd(r) {
         if (j >= 0) { r.banda.splice(k, 1); k = j > k ? j - 1 : j; } }   // v291: ya estaba con su cuenta: una sola persona
       else { r.banda.push({ n: o.nombre, c: o.c, i: [] }); k = r.banda.length - 1; }
       conCuenta(k, o);
-      cerrarP(true); cambio(); (box.querySelector(`[data-bt="${k}"]`) || box.querySelector(`[data-ba="${k}"]`) || $('#bad'))?.focus();
+      cerrarP(true); dibujar(); (box.querySelector(`[data-bt="${k}"]`) || box.querySelector(`[data-ba="${k}"]`) || $('#bad'))?.focus();
     });
     const n = ul.querySelector('[data-pn]');
     if (n) n.onclick = () => { sumarNombre(t); };
   };
-  const sumarNombre = t => { r.banda.push({ n: t.slice(0, 40), c: '', i: [] }); abierta = r.banda.length - 1; cerrarP(true); cambio(); box.querySelector(`[data-ba="${abierta}"]`)?.focus(); };
+  const sumarNombre = t => { r.banda.push({ n: t.slice(0, 40), c: '', i: [] }); abierta = r.banda.length - 1; cerrarP(true); dibujar(); box.querySelector(`[data-ba="${abierta}"]`)?.focus(); };
   const cerrarP = sinFoco => { if (!hojaP) return; const w = hojaP; hojaP = null; pk = null; cerrarHoja(w); document.removeEventListener('keydown', teclaP, true); if (!sinFoco) $('#bad')?.focus({ preventScroll: true }); };
   const teclaP = ev => { if (ev.key === 'Escape' && !ev.target.closest?.('#binv .cbtn')) { ev.preventDefault(); ev.stopImmediatePropagation(); cerrarP(); } };
   const hojaPersona = k => {
@@ -2529,7 +2445,7 @@ function bandaEd(r) {
       a.innerHTML = confirmHTML(/*1r Q*/`¿Invitar ${alSes(r)} <b>${esc(encabezadoSes(r))}</b>?`, 'Sí, crear'); abrirAviso(a); a.querySelector('#y').focus({ preventScroll: true }); a.scrollIntoView({ block: 'nearest' });
       a.querySelector('#n').onclick = () => { cerrarAviso(a); iv.focus(); };
       a.querySelector('#y').onclick = async e => { e.target.disabled = true; e.target.textContent = 'Creando…';
-        try { await compartirInvitacion(r); cerrarAviso(a); cerrarP(); } catch (x) { if (x.code === 'perfil') return; a.innerHTML = `<p class="err">${esc(x.message || 'No se pudo crear la invitación.')}</p>`; } }; };
+        try { await compartirInvitacion(sesBy(r.id) || r); cerrarAviso(a); cerrarP(); } catch (x) { if (x.code === 'perfil') return; a.innerHTML = `<p class="err">${esc(x.message || 'No se pudo crear la invitación.')}</p>`; } }; };
     (w.querySelector('#bps [data-pc]') || w.querySelector('[data-pon]') || w.querySelector('.ok')).focus({ preventScroll: true });   // nunca el buscador: abriría el teclado
   };
   // "Agregar un nombre" (molde de diálogos, como Dirige): acá sí el campo se enfoca, es lo único que hay.
@@ -2542,7 +2458,7 @@ function bandaEd(r) {
     inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ok.click(); } else if (e.key === 'Escape') { e.preventDefault(); cx.click(); } }; };
   const dibujar = () => {
     const B = r.banda;
-    box.innerHTML = `${B.length ? '' : '<p class="hint" data-1r>Quién toca en esta reunión. Se guarda sola.</p>'}
+    box.innerHTML = `${B.length ? '' : '<p class="hint" data-1r>Quién toca en esta reunión.</p>'}
       <ul class="bnd">${B.map((p, k) => `<li><div class="bndh"><b>${esc(p.n)}</b>${p.c ? '' : '<small>sin cuenta</small>'}<span class="sp"></span>
         ${p.c ? '' : `<button type="button" class="bndv" data-bv="${k}">Elegir su cuenta</button>`}
         <button type="button" class="bndx" data-bq="${k}" aria-label="Quitar a ${esc(p.n)} de la banda">×</button></div>
@@ -2556,20 +2472,19 @@ function bandaEd(r) {
           : `<div class="iopc">${faltan(p).map(o => `<button type="button" class="iop" data-bk="${k}" data-bn="${esc(o)}">${esc(o)}</button>`).join('')}</div>`) : ''}</li>`).join('')}</ul>
       <button type="button" class="iadd bnda" id="bad" aria-haspopup="dialog"><span aria-hidden="true">+</span> Agregar persona</button>`;
     box.querySelectorAll('[data-bq]').forEach(b => b.onclick = () => { const k = +b.dataset.bq, p = r.banda[k];
-      r.banda.splice(k, 1); abierta = -1; cambio(); avisoDeshacer(p.n + ' salió de la banda', () => { if (r.banda.some(x => claveB(x) === claveB(p))) return; r.banda.splice(k, 0, p); cambio(); }); });
-    box.querySelectorAll('[data-bo]').forEach(b => b.onclick = () => { const p = r.banda[+b.dataset.bk]; p.i = p.i.filter(x => x !== b.dataset.bo); cambio(); box.querySelector(`[data-ba="${b.dataset.bk}"]`)?.focus(); });
+      r.banda.splice(k, 1); abierta = -1; dibujar(); avisoDeshacer(p.n + ' salió de la banda', () => { if (r.banda.some(x => claveB(x) === claveB(p))) return; r.banda.splice(k, 0, p); dibujar(); }); });
+    box.querySelectorAll('[data-bo]').forEach(b => b.onclick = () => { const p = r.banda[+b.dataset.bk]; p.i = p.i.filter(x => x !== b.dataset.bo); dibujar(); box.querySelector(`[data-ba="${b.dataset.bk}"]`)?.focus(); });
     box.querySelectorAll('[data-ba]').forEach(b => b.onclick = () => { const k = +b.dataset.ba; abierta = abierta === k ? -1 : k; otro = false; dibujar(); box.querySelector(abierta === k ? `[data-bn][data-bk="${k}"]` : `[data-ba="${k}"]`)?.focus(); });
     box.querySelectorAll('[data-bn]:not([data-bt])').forEach(b => b.onclick = () => { const k = +b.dataset.bk, p = r.banda[k]; p.i = orden(p.i.concat(b.dataset.bn));
-      if (!perf[p.c]) abierta = -1; cambio(); (abierta === k ? box.querySelector(`[data-bl="${k}"]`) : box.querySelector(`[data-ba="${k}"]`))?.focus(); });
+      if (!perf[p.c]) abierta = -1; dibujar(); (abierta === k ? box.querySelector(`[data-bl="${k}"]`) : box.querySelector(`[data-ba="${k}"]`))?.focus(); });
     // Marcar / desmarcar un instrumento del perfil (queda abierta para marcar varios)
     box.querySelectorAll('[data-bt]').forEach(b => b.onclick = () => { const k = +b.dataset.bt, p = r.banda[k], o = b.dataset.bn;
-      p.i = p.i.includes(o) ? p.i.filter(x => x !== o) : orden(p.i.concat(o)); cambio(); box.querySelector(`[data-bt="${k}"][data-bn="${CSS.escape(o)}"]`)?.focus(); });
+      p.i = p.i.includes(o) ? p.i.filter(x => x !== o) : orden(p.i.concat(o)); dibujar(); box.querySelector(`[data-bt="${k}"][data-bn="${CSS.escape(o)}"]`)?.focus(); });
     box.querySelectorAll('[data-bo2]').forEach(b => b.onclick = () => { otro = true; dibujar(); box.querySelector(`[data-bk="${b.dataset.bo2}"][data-bn]`)?.focus(); });
     box.querySelectorAll('[data-bl]').forEach(b => b.onclick = () => { const k = +b.dataset.bl; abierta = -1; otro = false; dibujar(); box.querySelector(`[data-ba="${k}"]`)?.focus(); });
     box.querySelectorAll('[data-bv]').forEach(b => b.onclick = () => { if (abierta !== -1) { abierta = -1; dibujar(); } hojaPersona(+b.dataset.bv); });
     const ad = $('#bad'); if (ad) ad.onclick = () => { if (abierta !== -1) { abierta = -1; dibujar(); } hojaPersona(null); };
   };
-  BANDA_ED = { r, dibujar, ocupado: () => !!hojaP || abierta !== -1 || !!box.querySelector('.newp') };
   dibujar();
 }
 // v287: la reunión borrada sale de todo lo que podría volver a abrirla: lista, posiciones guardadas, "volver a" y lo pendiente.
@@ -2578,16 +2493,6 @@ const reuBorrada = id => { BORRADAS.add(id); SES = SES.filter(x => x.id !== id);
   for (const k of Object.keys(SCROLLS)) if (k.startsWith('#/reunion/' + id)) delete SCROLLS[k];
   if (DESDE_INICIO === id) desdeInicio(''); if (DESDE_MR === 'r:' + id) desdeMr(''); if (BANDA_IR === id) BANDA_IR = '';
   try { if ((sessionStorage.getItem(RUTA_KEY) || '').startsWith('#/reunion/' + id)) sessionStorage.removeItem(RUTA_KEY); } catch (e) {} };
-function persist(r) {
-  pendientes++;
-  colaGuardar = colaGuardar.then(async () => {
-    if (NOTAS_M) NOTAS_M[r.id] = privDe(r.canciones);
-    try { const saved = await ds.updateReunion(r.id, { canciones: r.canciones, privOk: !ADMIN || !!NOTAS_M }, unlocked[r.id]); if (pendientes === 1) { tomarIds(r, saved); listo(); } }
-    catch (x) { if (!BORRADAS.has(r.id)) toastError(x.message || 'No se pudo guardar.'); }
-    finally { pendientes--; }
-  });
-  return colaGuardar;
-}
 // v225: el aviso de versión nueva (VER_NUEVA) vuelve apenas termina otro mensaje; queda hasta tocar Actualizar.
 let toastT, toastF, VER_NUEVA = null, INSTALAR = null;   // INSTALAR: activa la versión que espera (cartel o Actualizar)
 // v230: el aviso se va con un fundido corto (css .toast.va) y recién ahí se oculta; uno nuevo cancela la salida.
@@ -2626,23 +2531,69 @@ function avisoDeshacer(msg, deshacer) {
 
 // ---------- Editar reunión en apartados (v294, SPEC §0) ----------
 // Mismo patrón que Ajustes: un índice y cada apartado en su pantalla (#/reunion/<id>/editar/<apartado>). El editor de
-// partes cuelga de Canciones (…/editar/canciones/<n>). Qué y cuándo se guarda no cambió.
+// partes cuelga de Canciones (…/editar/canciones/<n>).
+// v305: se guarda en DOS niveles y nada se guarda solo. Se trabaja sobre copias: ED.base (la reunión al entrar a Editar), ED.r
+// (lo aceptado con el Guardar de cada apartado) y ED.sec.r (el apartado abierto). Recién el Guardar del índice manda al motor
+// lo que cambió, en un solo pedido; la banda va con su base, así el motor junta los cambios de dos personas (v291).
 const ED_SEC = { datos: 'Datos', canciones: 'Canciones', banda: 'Banda', playlist: 'Playlist' };
-let AL_SALIR = null;      // lo que hay que hacer antes de dejar la pantalla (render)
-let DATOS_BORR = null;    // Datos cambiados sin tocar Guardar: siguen ahí al volver a entrar ({ id, fecha, nombre, director, k })
+let ED = null;            // { id, base, r, privOk, sec: { k, r } | null, va: guardando }
 const rutaEd = (r, s) => `#/reunion/${r.id}/editar${s != null ? '/' + s : ''}`;
-function editarSec(r, sec, n) {
+const copiaEd = x => JSON.parse(JSON.stringify(x));
+/** Lo que se compara (y se manda) de cada apartado. claveN: la clave nueva escrita por un admin. */
+const ED_DATOS = { datos: r => [String(r.nombre || '').trim(), r.fecha || '', r.director || '', r.claveN || ''], canciones: r => r.canciones || [], banda: r => r.banda || [],
+  playlist: r => { const p = r.playlist || {}; return [p.yt || '', p.sp || '']; } };
+const difEd = (k, a, b) => JSON.stringify(ED_DATOS[k](a)) !== JSON.stringify(ED_DATOS[k](b));
+const secSucia = () => !!ED && !!ED.sec && difEd(ED.sec.k, ED.sec.r, ED.r);
+function edSucio() { return !!ED && (secSucia() || Object.keys(ED_SEC).some(k => difEd(k, ED.r, ED.base))); }
+/** ¿La ruta es de Editar esta reunión? Devuelve el apartado ('' = índice) o null. */
+const seccionEd = h => { const m = /^#\/reunion\/([^/]+)\/editar(?:\/([^/]+))?/.exec(h || ''); return m && ED && m[1] === ED.id ? m[2] || '' : null; };
+function edDe(h) { return seccionEd(h) != null; }
+/** ¿Ir a esa ruta pierde cambios sin guardar? (O se está guardando: no se va a ningún lado.) */
+function frenaEd(h) { if (!ED) return false; if (ED.va) return true; const s = seccionEd(h);
+  return s == null ? edSucio() : !!ED.sec && s !== ED.sec.k && secSucia(); }
+/** "Si salís, no se guardan los cambios.": Salir igual descarta lo que esa ruta deja atrás y sigue; Cancelar no hace nada. */
+function retenerEd(h, seguir) {
+  if (ED.va || document.querySelector('#ed-t')) return;
+  const w = document.createElement('div'), foco = document.activeElement; w.className = 'tsheetw';
+  w.innerHTML = `<div class="veil"></div><div class="tsheet" role="alertdialog" aria-modal="true" aria-labelledby="ed-t"><div class="bar"></div>
+    <h3 id="ed-t">Si salís, no se guardan los cambios.</h3><div class="cbtn"><button type="button" class="neutro" id="edq">Cancelar</button><button type="button" class="danger" id="eds">Salir igual</button></div></div>`;
+  document.body.append(w); abrirHoja(w);
+  const cerrar = () => { cerrarHoja(w); w.querySelector('#ed-t').removeAttribute('id'); document.removeEventListener('keydown', tecla, true); };
+  const queda = () => { cerrar(); if (foco && foco.isConnected) foco.focus({ preventScroll: true }); };
+  const tecla = ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); queda(); } };
+  document.addEventListener('keydown', tecla, true);
+  w.querySelector('.veil').onclick = w.querySelector('#edq').onclick = queda;
+  w.querySelector('#eds').onclick = () => { cerrar(); if (edDe(h)) ED.sec = null; else ED = null; seguir(); };
+  w.querySelector('#edq').focus({ preventScroll: true });
+}
+function editarSec(r0, sec, n) {
+  if (document.querySelector('#toast .tac') && !document.querySelector('#toast').dataset.ver) cerrarToast();   // un "Deshacer" de la pantalla anterior ya no corresponde
+  // privOk: si las notas "Solo para mí" todavía no llegaron, el motor conserva las que tiene.
+  if (!ED) { ED = { id: r0.id, base: copiaEd(r0), r: copiaEd(r0), privOk: !ADMIN || !!NOTAS_M, sec: null, va: false }; }
+  if (!ED_SEC[sec]) { ED.sec = null;
+    // Desde el aviso "se unió a la banda": derecho a Banda, con el índice debajo para la flecha y el atrás.
+    if (BANDA_VER !== r0.id) return editSes(ED.r);
+    BANDA_VER = ''; sec = 'banda'; history.pushState(st(++NIVEL), '', rutaEd(r0, 'banda')); guardarRuta(); PREV = location.hash; }
+  if (!ED.sec || ED.sec.k !== sec) ED.sec = { k: sec, r: copiaEd(ED.r) };
+  const r = ED.sec.r;
   if (sec === 'canciones') return n != null ? parts(r, +n) : edCanciones(r);
   if (sec === 'datos') return edDatos(r);
   if (sec === 'banda') return edBanda(r);
-  if (sec === 'playlist') return edPlaylist(r);
-  editSes(r);
+  edPlaylist(r);
 }
 const cabEd = k => { setTabs(null); return `${back()}<h2 class="title">${ED_SEC[k]}</h2>`; };
+/** Al pie de cada apartado y del índice: Cancelar | Guardar. */
+const pieEd = () => `<div class="edpie"><p class="err" id="ede" role="alert"></p><div class="cbtn"><button type="button" class="neutro" id="edno">Cancelar</button><button type="button" class="primary" id="edsi">Guardar</button></div></div>`;
+/** Guardar pasa el apartado a la reunión en edición (si revisar() no dice qué está mal) y vuelve al índice; Cancelar lo descarta. */
+function activarPieEd(r, revisar) {
+  const volver = () => { ED.sec = null; go(rutaEd(r), 'back'); };
+  $('#edno').onclick = volver;
+  $('#edsi').onclick = () => { const mal = revisar ? revisar() : ''; $('#ede').textContent = mal; if (mal) return; ED.r = r; volver(); };
+}
 /** Línea de resumen de cada fila del índice: entra en un renglón a 360 px. */
 function resumenEd(r, k) {
   const cant = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
-  if (k === 'datos') return DATOS_BORR && DATOS_BORR.id === r.id ? 'Cambios sin guardar' : `${r.fecha ? fmt(r.fecha).slice(0, 5) + ' · ' : ''}Dirige ${r.director}`;
+  if (k === 'datos') return `${r.fecha ? fmt(r.fecha).slice(0, 5) + ' · ' : ''}Dirige ${r.director}`;
   if (k === 'canciones') { const N = r.canciones.filter(esNota).length, C = r.canciones.filter(c => !esNota(c) && itemOk(c)).length;
     return (C ? cant(C, 'canción', 'canciones') : 'Sin canciones') + (N ? ' · ' + cant(N, 'nota', 'notas') : ''); }
   if (k === 'banda') { const n = (r.banda || []).length; return n ? cant(n, 'integrante', 'integrantes') : 'Sin integrantes'; }
@@ -2650,77 +2601,71 @@ function resumenEd(r, k) {
 }
 /** Índice de Editar reunión. */
 function editSes(r) {
-  // Desde el aviso "se unió a la banda": derecho a Banda, con el índice debajo para la flecha y el atrás.
-  if (BANDA_VER === r.id) { BANDA_VER = ''; history.pushState(st(++NIVEL), '', rutaEd(r, 'banda')); guardarRuta(); PREV = location.hash; return edBanda(r); }
   setTabs(null);
   app.innerHTML = `${back()}<h2 class="title">Editar reunión</h2><p class="meta">${esc(nombreSes(r))}</p>
     <nav class="ajidx" aria-label="Apartados de Editar reunión">${Object.keys(ED_SEC).map(k => `<a class="ajrow" href="${esc(rutaEd(r, k))}"><span><b>${ED_SEC[k]}</b><small data-1r data-re="${k}">${esc(resumenEd(r, k))}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>`).join('')}</nav>
-    <button type="button" class="primary edlisto" id="ok">Listo</button>`;
-  const nav = $('.ajidx');   // si el motor no aceptó algo que todavía viajaba, el resumen queda como lo guardado
-  colaGuardar.then(() => { if (nav.isConnected) nav.querySelectorAll('[data-re]').forEach(s => { s.textContent = resumenEd(r, s.dataset.re); }); });
-  $('#ok').onclick = async () => { const b = $('#ok'); b.disabled = true; b.textContent = 'Guardando…'; await colaGuardar; go('#/reunion/' + r.id, 'back'); };
+    ${pieEd()}`;
+  $('#edno').onclick = salirEd; $('#edsi').onclick = guardarEd;
+}
+const salirEd = () => { const id = ED.id; ED = null; go('#/reunion/' + id, 'back'); };
+/** Guarda en el motor, en un solo pedido, solo lo que cambió. Si falla, avisa y todo sigue como estaba para volver a tocar. */
+async function guardarEd() {
+  const E = ED; if (!E || E.va) return; const { r, base } = E, c = {};
+  if (difEd('datos', r, base)) { if (r.nombre !== base.nombre) c.nombre = r.nombre; if (r.fecha !== base.fecha) c.fecha = r.fecha;
+    if (r.director !== base.director) c.director = r.director; if (r.claveN) c.clave = r.claveN; }
+  if (difEd('canciones', r, base)) { c.canciones = r.canciones; c.privOk = E.privOk; }
+  if (difEd('banda', r, base)) { c.banda = r.banda; c.bandaBase = base.banda || []; }
+  if (difEd('playlist', r, base)) c.playlist = r.playlist || null;
+  if (!Object.keys(c).length) return salirEd();
+  const si = $('#edsi'), no = $('#edno'), er = $('#ede');
+  E.va = true; si.disabled = no.disabled = true; si.textContent = 'Guardando…'; er.textContent = '';
+  try {
+    const s = await ds.updateReunion(E.id, c, esAdmin() ? { idToken: ADMIN.token } : unlocked[E.id]), v = sesBy(E.id);
+    if (v) { if (c.canciones) v.canciones = r.canciones; tomarIds(v, s); if (!s.playlist) delete v.playlist; if (!s.banda) v.banda = [];
+      if (c.canciones && NOTAS_M) NOTAS_M[E.id] = privDe(v.canciones); }
+    if (c.clave && typeof unlocked[E.id] === 'string') unlocked[E.id] = c.clave;
+    E.va = false; salirEd(); listo(); toast('Reunión guardada.');
+  } catch (x) { E.va = false; si.disabled = no.disabled = false; si.textContent = 'Guardar'; er.textContent = x.message || 'No se pudo guardar.'; if (!er.isConnected) toastError(er.textContent); }
 }
 function edBanda(r) {
-  app.innerHTML = `${cabEd('banda')}<section class="banda-ed" id="bnd" aria-label="Banda"></section>`;
-  bandaEd(r);
+  app.innerHTML = `${cabEd('banda')}<section class="banda-ed" id="bnd" aria-label="Banda"></section>${pieEd()}`;
+  bandaEd(r); activarPieEd(r);
 }
 function edPlaylist(r) {
-  app.innerHTML = `${cabEd('playlist')}<section class="banda-ed pled" aria-label="Playlist"><p class="hint" data-1r>YouTube, Spotify o los dos. Se guarda sola.</p>
+  app.innerHTML = `${cabEd('playlist')}<section class="banda-ed pled" aria-label="Playlist"><p class="hint" data-1r>YouTube, Spotify o los dos.</p>
       <label class="acn pfn">YouTube<input id="plyt" type="url" inputmode="url" maxlength="300" autocomplete="off" placeholder="https://youtube.com/playlist?list=…" value="${esc((r.playlist || {}).yt || '')}"></label>
-      <label class="acn pfn">Spotify<input id="plsp" type="url" inputmode="url" maxlength="300" autocomplete="off" placeholder="https://open.spotify.com/playlist/…" value="${esc((r.playlist || {}).sp || '')}"></label>
-      <p class="err" id="plerr" role="alert" hidden></p></section>`;
-  playlistEd(r);
+      <label class="acn pfn">Spotify<input id="plsp" type="url" inputmode="url" maxlength="300" autocomplete="off" placeholder="https://open.spotify.com/playlist/…" value="${esc((r.playlist || {}).sp || '')}"></label></section>${pieEd()}`;
+  activarPieEd(r, playlistEd(r));
 }
 /**
  * Datos: fecha, nombre y director (con la misma clave), conservando canciones, tonos y arreglos. El id no cambia: links,
  * historial y Registro siguen igual. Si hay sesión de admin, abajo: clave nueva y el historial de lo que hizo el admin.
  */
 function edDatos(r) {
-  const adm = esAdmin(), v = DATOS_BORR && DATOS_BORR.id === r.id ? DATOS_BORR : { fecha: r.fecha, nombre: r.nombre, director: r.director, k: '' };
+  const adm = esAdmin();
   app.innerHTML = `${cabEd('datos')}
     <form id="dr" class="form" novalidate>
-      <label>Fecha<input autocomplete="off" id="drd" type="date" value="${esc(r.registrada ? r.fecha : v.fecha)}" required${r.registrada ? ' disabled' : ''}></label>
+      <label>Fecha<input autocomplete="off" id="drd" type="date" value="${esc(r.fecha)}" required${r.registrada ? ' disabled' : ''}></label>
       ${r.registrada ? '<p class="hint" data-1r>Ya está en el Registro: fecha fija</p>' : ''}
-      <label>Nombre<input id="drn" value="${esc(v.nombre)}" autocomplete="off" required></label>
-      <label>Dirige${personSelect('id="drp"', v.director)}</label>
-      ${adm ? `<label class="adk">Clave nueva<input id="adk" type="text" class="pin" inputmode="numeric" maxlength="4" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Solo si cambia (4 números)" value="${esc(v.k)}"></label>` : ''}
-      <p class="err" id="dre" role="alert"></p>
-      <div class="cbtn"><button type="button" class="neutro" id="drc">Cancelar</button><button class="primary">Guardar</button></div></form>
-    ${adm ? '<details class="adh"><summary>Historial del admin</summary><ul id="adh"><li>Cargando…</li></ul></details>' : ''}`;
-  const drd = $('#drd'), drn = $('#drn'), drp = $('#drp'), adk = $('#adk');
-  const anotar = () => { const x = { id: r.id, fecha: drd.value, nombre: drn.value, director: drp.value === '__new' ? r.director : drp.value, k: adk ? adk.value : '' };
-    DATOS_BORR = x.fecha !== (r.fecha || '') || x.nombre.trim() !== r.nombre || x.director !== r.director || x.k ? x : null; };
-  wirePerson(drp, anotar);
+      <label>Nombre<input id="drn" value="${esc(r.nombre)}" autocomplete="off" required></label>
+      <label>Dirige${personSelect('id="drp"', r.director)}</label>
+      ${adm ? `<label class="adk">Clave nueva<input id="adk" type="text" class="pin" inputmode="numeric" maxlength="4" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Solo si cambia (4 números)" value="${esc(r.claveN || '')}"></label>` : ''}</form>
+    ${adm ? '<details class="adh"><summary>Historial del admin</summary><ul id="adh"><li>Cargando…</li></ul></details>' : ''}${pieEd()}`;
+  const drd = $('#drd'), drn = $('#drn'), adk = $('#adk');
+  wirePerson($('#drp'), v => { r.director = v; });
   const auto = f => { const [y, m, d] = f.split('-').map(Number); return DIAS[new Date(y, m - 1, d).getDay()] + ' ' + String(d).padStart(2, '0') + '-' + String(m).padStart(2, '0') + '-' + y; };
   // Si el nombre era el automático de la fecha, sigue a la fecha nueva.
   let sigue = !!drd.value && drn.value.trim() === auto(drd.value);
-  drn.oninput = () => { sigue = false; anotar(); };
-  drd.oninput = () => { if (drd.value && sigue) drn.value = auto(drd.value); anotar(); };
-  if (adk) adk.oninput = () => { adk.value = adk.value.replace(/\D/g, '').slice(0, 4); anotar(); };
-  $('#drc').onclick = () => { DATOS_BORR = null; go(rutaEd(r), 'back'); };
+  drn.oninput = () => { sigue = false; r.nombre = drn.value; };
+  drd.oninput = () => { if (drd.value && sigue) r.nombre = drn.value = auto(drd.value); r.fecha = drd.value; };
+  if (adk) adk.oninput = () => { r.claveN = adk.value = adk.value.replace(/\D/g, '').slice(0, 4); };
   if (adm) { const ul = $('#adh');
     ds.adminReunion(r.id, ADMIN.token).then(x => { const h = x.historial || [];
       ul.innerHTML = h.length ? h.map(x => `<li>${esc(new Date(x.fecha).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' }))} · ${esc(x.quien)}: ${esc(x.que)}</li>`).join('') : '<li>Sin cambios del admin.</li>'; })
       .catch(x => { ul.innerHTML = `<li>${esc(x.message)}</li>`; }); }
-  const f = $('#dr'), er = $('#dre'), si = f.querySelector('.primary');
-  f.onsubmit = async ev => {
-    ev.preventDefault(); er.textContent = '';
-    if (!drd.value) return er.textContent = 'Elegí una fecha.';
-    if (!drn.value.trim()) return er.textContent = 'Escribí un nombre para la reunión.';
-    const nombre = drn.value.trim(), fecha = drd.value, dir = drp.isConnected ? drp.value : r.director, k = adk ? adk.value : '';
-    if (k && !/^\d{4}$/.test(k)) return er.textContent = 'La clave tiene que ser de 4 números.';
-    si.disabled = true;
-    try {
-      await colaGuardar;   // primero lo que se esté guardando de las canciones
-      // Admin: el director nuevo (y la clave nueva) van por adminReunion, así queda como "reasignó".
-      if (adm && (k || dir !== r.director)) { const x = await ds.adminReunion(r.id, ADMIN.token, { clave: k || undefined, director: dir !== r.director ? dir : undefined }); r.director = x.reunion.director; }
-      const saved = await ds.updateReunion(r.id, { nombre, fecha, director: dir }, unlocked[r.id]);
-      r.nombre = saved.nombre; r.fecha = saved.fecha; r.director = saved.director; if (DATOS_BORR && DATOS_BORR.id === r.id) DATOS_BORR = null;
-      toast(k ? 'Datos y clave guardados.' : 'Datos de la reunión guardados.'); listo();
-      if (f.isConnected) go(rutaEd(r), 'back');
-      else if (location.hash === rutaEd(r)) editSes(r);   // ya había vuelto al índice
-    } catch (x) { si.disabled = false; er.textContent = x.message || 'No se pudo guardar.'; if (!er.isConnected) toastError('Los datos no se guardaron. ' + er.textContent); }
-  };
+  activarPieEd(r, () => { r.nombre = String(r.nombre || '').trim();
+    return !r.fecha ? 'Elegí una fecha.' : !r.nombre ? 'Escribí un nombre para la reunión.' : r.claveN && !/^\d{4}$/.test(r.claveN) ? 'La clave tiene que ser de 4 números.' : ''; });
+  $('#dr').onsubmit = ev => { ev.preventDefault(); $('#edsi').click(); };
 }
 
 /** Admin con sesión de Google vigente (no en el modo demo). */
@@ -2757,20 +2702,21 @@ function edCanciones(r) {
       <ul class="list sugg" id="mbs"></ul>
       <div class="edr"><label>Tono de inicio<select id="mbt"></select></label>
         <button type="button" class="primary" id="mbok" disabled>Crear y ordenar partes</button><button type="button" id="mbc">Cancelar</button></div>
-    </div></div>`;
+    </div></div>${pieEd()}`;
+  activarPieEd(r);
   // Al redibujar, cada fila se desliza desde donde estaba (ver moverFilas). filas = las canciones tal como se dibujaron.
   const filas = r.canciones.slice(), idx = li => { const b = li.querySelector('[data-pa],[data-ni]'); return b ? +(b.dataset.pa ?? b.dataset.ni) : -1; };
   const re = () => {
     const A = medirFilas($('ol.list'), li => filas[idx(li)]), fr = $('.form')?.getBoundingClientRect();
-    persist(r); const y = scrollY; edCanciones(r); scrollTo(0, y);
+    const y = scrollY; edCanciones(r); scrollTo(0, y);
     moverFilas(A, $('ol.list'), li => r.canciones[idx(li)], [[$('.form'), fr]]);
   };
   const swap = (a, b) => { [r.canciones[a], r.canciones[b]] = [r.canciones[b], r.canciones[a]]; re(); };
   $$('[data-up]').forEach(b => b.onclick = () => swap(+b.dataset.up - 1, +b.dataset.up));
   $$('[data-dn]').forEach(b => b.onclick = () => swap(+b.dataset.dn, +b.dataset.dn + 1));
   $$('[data-rm]').forEach(b => b.onclick = () => { r.canciones.splice(+b.dataset.rm, 1); re(); });
-  $$('[data-k]').forEach(x => x.onchange = () => { cambiarInicio(r.canciones[+x.dataset.k], x.value); persist(r); });
-  $$('[data-q]').forEach(x => wirePerson(x, v => { const c = r.canciones[+x.dataset.q]; c.quien = v; persist(r);
+  $$('[data-k]').forEach(x => x.onchange = () => { cambiarInicio(r.canciones[+x.dataset.k], x.value); });
+  $$('[data-q]').forEach(x => wirePerson(x, v => { const c = r.canciones[+x.dataset.q]; c.quien = v;
     const p = $(`[data-sp="${x.dataset.q}"]`); if (p) p.innerHTML = sugItem(c); }));
   $$('[data-pa]').forEach(b => b.onclick = () => go(rutaEd(r, 'canciones/' + b.dataset.pa)));
   // Notas de la reunión: se escriben en una hoja; vacía = se quita. "+ Nota" la agrega al final (se mueve con ▲ ▼).
@@ -2835,7 +2781,7 @@ function edCanciones(r) {
     // Un medley es siempre modulante; sus partes son las de todas las canciones, en orden, cada una con su canción.
     r.canciones.push({ tipo: 'medley', tono: mbt.value, quien: r.director, canciones: med.map(s => ({ id: rid(s) })),
       arr: [].concat(...med.map(s => defArr(s).map(e => ({ ...e, cancion: s.id })))) });
-    persist(r); go(rutaEd(r, 'canciones/' + (r.canciones.length - 1)));
+    go(rutaEd(r, 'canciones/' + (r.canciones.length - 1)));
   };
 }
 
@@ -2995,7 +2941,7 @@ function parts(r, i, abrirTono) {
   const ordenar = () => { if (!medley) return; const pos = id => { const k = c.arr.findIndex(e => e.cancion === id); return k < 0 ? 1e9 : k; };
     c.canciones = c.canciones.map((x, n) => [x, n]).sort((a, b) => pos(a[0].id) - pos(b[0].id) || a[1] - b[1]).map(a => a[0]); };
   // v206: el orden queda marcado como propio solo si la estructura difiere de la del Word ("Volver al orden original" lo quita).
-  const re = abrir => { ordenar(); if (!medley) c.ordenPropio = !mismaEstructura(SG[c.id], c.arr); persist(r); const y = scrollY; parts(r, i, abrir); scrollTo(0, y); };
+  const re = abrir => { ordenar(); if (!medley) c.ordenPropio = !mismaEstructura(SG[c.id], c.arr); const y = scrollY; parts(r, i, abrir); scrollTo(0, y); };
   if (medley && tramos.length > 1) {
     const L = [...$('.pl').children];
     arrastrar($('.pl'), tramos.map(t => L.slice(t.a, t.b + 1)), tramos.map((t, k) => $(`[data-sh="${k}"]`)), (a, b, tecla) => {
@@ -3004,7 +2950,7 @@ function parts(r, i, abrirTono) {
     });
   }
   $('#rs').onclick = () => { c.arr = baseArr(); re(); };
-  $('#ok').onclick = async () => { await colaGuardar; go(rutaEd(r, 'canciones'), 'back'); };
+  $('#ok').onclick = () => go(rutaEd(r, 'canciones'), 'back');
   // La copia va sin pid: el motor le da uno nuevo (y la app lo toma al guardar).
   const copia = j => { const x = { ...c.arr[j] }; delete x.pid; delete x.din; delete x.dinAntes; return x; };
   // Dinámicas (prueba-guia): en el título de una parte, o renglón propio; vacía = se quita.
@@ -3041,7 +2987,7 @@ function parts(r, i, abrirTono) {
       const pinta = () => { const n = rOf(e); p.querySelector('b').textContent = 'x' + n; btn.textContent = 'x' + n;
         btn.classList.toggle('mas', n > 1); btn.setAttribute('aria-label', 'Repeticiones: ' + n);
         p.querySelector('[data-s="-1"]').disabled = n <= 1; p.querySelector('[data-s="1"]').disabled = n >= 9; };
-      p.querySelectorAll('[data-s]').forEach(x => x.onclick = () => { e.rep = Math.max(1, Math.min(9, rOf(e) + +x.dataset.s)); persist(r); pinta(); });
+      p.querySelectorAll('[data-s]').forEach(x => x.onclick = () => { e.rep = Math.max(1, Math.min(9, rOf(e) + +x.dataset.s)); pinta(); });
       pinta();
     });
   });
@@ -3243,14 +3189,15 @@ const cerrarSesionMia = () => { const a = ADMIN; if (a && a.llave && navigator.o
   setAdmin(null, true); window.google?.accounts?.id?.disableAutoSelect(); };
 const ROLES = { duenio: 'Dueño', admin: 'Administrador', usuario: 'Usuario' };
 const GLOG_HTML = '<div class="glog"><button type="button" class="primary" id="glog" tabindex="-1" aria-hidden="true">Iniciar sesión</button><div id="gbtn" class="gbtn"></div></div><p class="err" id="er" role="alert"></p>';
+const anchoGoogle = g => Math.max(200, Math.min(400, Math.round(g.parentElement.getBoundingClientRect().width)));
 /** Arma el ingreso de Google sobre GLOG_HTML (ya en la página); al entrar guarda la sesión y llama a alEntrar. */
-function botonGoogle(alEntrar) {
+function botonGoogle(alEntrar, decir = m => { const er = $('#er'); if (er) er.textContent = m; }) {
   loadGsi().then(() => {
-    google.accounts.id.initialize({ client_id: CONFIG.googleClientId, callback: r => { const er = $('#er'); if (er) er.textContent = 'Entrando…';
-      canjearGoogle(r.credential).then(alEntrar, e => { if (er) er.textContent = e.message || 'No se pudo entrar.'; }); } });
+    google.accounts.id.initialize({ client_id: CONFIG.googleClientId, callback: r => { decir('Entrando…');
+      canjearGoogle(r.credential).then(alEntrar, e => decir(e.message || 'No se pudo entrar.')); } });
     const g = $('#gbtn'); if (!g) return;
-    google.accounts.id.renderButton(g, { type: 'standard', size: 'large', text: 'signin', locale: 'es', width: Math.max(200, Math.min(400, Math.round($('#glog').getBoundingClientRect().width))) });
-  }).catch(e => { const er = $('#er'); if (er) er.textContent = e.message; });
+    google.accounts.id.renderButton(g, { type: 'standard', size: 'large', text: 'signin', locale: 'es', width: anchoGoogle(g) });
+  }).catch(e => decir(e.message, true));
 }
 /** Pide al motor el rol de la cuenta y lo guarda con la sesión. Si el token no sirve, cierra la sesión. */
 async function pedirRol() {
@@ -3451,19 +3398,32 @@ function settings() {
   setTabs(null); document.body.dataset.screen = 'ajustes';
   if (ADMIN && ADMIN.exp * 1000 < Date.now() + 60000) setAdmin(null);
   const ks = [...(comoApp() ? [] : ['instalar']), 'perfil', 'avisos', 'pantalla', ...(esAdmin() ? ['admin'] : [])];
+  const sinCuenta = !ADMIN && !DEMO && !!CONFIG.googleClientId;
   app.innerHTML = `<h2 class="title">Ajustes</h2>
     <p class="meta" data-1r>${INFO.actualizado ? 'Canciones importadas el ' + esc(fmt(INFO.actualizado.slice(0, 10))) : esc(INFO.nombre || (DEMO ? 'Modo demo' : ''))}</p>
-    <nav class="ajidx" aria-label="Apartados de Ajustes">${ks.map(k => `<a class="ajrow" href="#/ajustes/${k}"><span><b>${AJ_SEC[k]}</b><small data-1r>${esc(resumenAj(k))}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>`).join('')}
-      ${ADMIN && !DEMO ? '<button type="button" class="ajrow" id="ajinv"><span><b>Invitar a la app</b><small data-1r>Link por 7 días</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></svg></button>' : ''}</nav>
+    <nav class="ajidx" aria-label="Apartados de Ajustes">${ks.map(k => k === 'perfil' && sinCuenta ? `<div class="ajgl" id="ajgl"><button type="button" class="ajrow" tabindex="-1" aria-hidden="true"><span><b>${AJ_SEC[k]}</b><small data-1r>${esc(resumenAj(k))}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button><div id="gbtn" class="gbtn"></div></div>` : `<a class="ajrow" href="#/ajustes/${k}"><span><b>${AJ_SEC[k]}</b><small data-1r>${esc(resumenAj(k))}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>`).join('')}
+      ${ADMIN && !DEMO ? '<button type="button" class="ajrow" id="ajinv"><span><b>Invitar a la app</b><small data-1r>Link por 7 días</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></svg></button><a class="ajrow" id="ajmis" href="#/ajustes/misinvitaciones"><span><b>Mis invitaciones</b><small data-1r>Compartir o anular las que creaste</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>' : ''}</nav>
     <p class="privl"><a href="privacidad.html">Política de privacidad</a></p>`;
   $('#ajinv') && ($('#ajinv').onclick = e => invitarAjustes(e.currentTarget));   // v281
+  if (sinCuenta) perfilGoogle();
   if (!VER) versionApp().then(v => { VER = [v, CONFIG.versionMotor?.[CONFIG.entorno] && 'motor ' + CONFIG.versionMotor[CONFIG.entorno]].filter(Boolean).join(' · '); paintStatus(); });
+}
+/** v305: sin sesión, tocar "Mi perfil" abre directo el ingreso de Google: su botón, invisible, cubre toda la fila (es la única
+ *  forma de que el toque lo reciba Google y pueda abrir su ventana). Si se cierra sin entrar no pasa nada: se sigue en Ajustes. */
+function perfilGoogle() {
+  const caja = $('#ajgl'), g = $('#gbtn'), linea = caja.querySelector('small');
+  const armar = () => navigator.onLine && botonGoogle(() => { if (location.hash === '#/ajustes') go('#/ajustes/perfil'); },
+    (m, carga) => { if (carga) return; if (m === 'Entrando…') { linea.textContent = m; return; } linea.textContent = resumenAj('perfil'); toastError(m); });
+  g.style.setProperty('--gx', caja.offsetWidth / anchoGoogle(g)); g.style.setProperty('--gy', caja.offsetHeight / 40);   // el botón de Google mide como mucho 400 × 40
+  caja.onclick = () => { if (!navigator.onLine) toast('Hace falta conexión.'); else if (!g.firstElementChild) { toast('Cargando Google: probá de nuevo.'); armar(); } };
+  armar();
 }
 /** Un apartado de Ajustes. */
 function ajustesSec(k) {
   if ((k === 'admin' && !esAdmin()) || (k === 'instalar' && comoApp())) { go('#/ajustes'); return; }
   setTabs(null); document.body.dataset.screen = 'ajsec';
   if (ADMIN && ADMIN.exp * 1000 < Date.now() + 60000) setAdmin(null);
+  if (k === 'perfil' && !ADMIN && !DEMO && CONFIG.googleClientId) { go('#/ajustes'); return; }   // v305: se entra tocando la fila, sin pantalla intermedia
   const cab = `${back('#/ajustes')}<h2 class="title">${AJ_SEC[k]}</h2>`;
   if (k === 'instalar') { app.innerHTML = cab + `<section class="adm"><p class="hint">Queda en la pantalla de inicio y abre sin internet.</p>
     <button type="button" class="primary" id="inst">Instalar en este dispositivo</button><p class="hint" id="insth" role="status"></p></section>`; activarInstalar(); return; }
@@ -3491,20 +3451,11 @@ function ajustesSec(k) {
       ${esAdmin() ? '<section class="adm"><h3 class="ctah" id="avh">Avisos</h3><div id="avs"><p class="hint">Cargando…</p></div></section>' : ''}`;
     notifUI(); disponibleUI(); avisosDuenio(); return;
   }
-  const st = ds.status();
   app.innerHTML = cab + `<section class="adm"><div id="adm"></div></section>${k === 'admin' && !DEMO && ADMIN && ADMIN.rol === 'duenio' ? medidorHTML() : ''}`;
   if (k === 'admin') medidorActivar();   // medidor TEMPORAL (v253)
   const box = $('#adm');
   if (DEMO || !ds.importar) { box.innerHTML = `<p class="hint">${k === 'admin' ? 'En modo demo no hay acciones de administrador.' : 'En modo demo no hay cuentas.'}</p>`; return; }
   if (!CONFIG.googleClientId) { box.innerHTML = '<p class="hint">El ingreso de administrador todavía no está configurado.</p>'; return; }
-  if (!ADMIN && !st.online) { box.innerHTML = '<p class="hint">Hace falta conexión.</p>'; return; }
-  if (!ADMIN) {
-    // Botón propio "Iniciar sesión" (estilo de la app, sin el nombre de la cuenta): el botón de Google va encima,
-    // invisible, así el toque lo recibe Google (es la única forma de abrir su ingreso sin el cartel emergente).
-    box.innerHTML = '<p class="hint" data-1r>Entrás una sola vez con Google</p>' + GLOG_HTML;
-    botonGoogle(() => { if (location.hash === '#/ajustes/perfil') ajustesSec('perfil'); });
-    return;
-  }
   // Sin rol todavía (recién ingresó, o sesión guardada de antes de los roles): se lo pide al motor y vuelve a armar.
   if (!ADMIN.rol) { box.innerHTML = '<p class="hint">Revisando tu cuenta…</p><p class="err" id="er" role="alert"></p>';
     datosCuenta().then(() => { if (location.hash === '#/ajustes/' + k) ajustesSec(k); }).catch(e => { const er = $('#er'); if (er) er.textContent = e.message; });
@@ -3519,7 +3470,7 @@ function ajustesSec(k) {
     perfilUI();
     $$('[data-ir]').forEach(b => b.onclick = () => go(b.dataset.ir));
     $('#bob').onclick = () => go('#/ajustes/borradores');   // v277: desde Mi perfil, y vuelve a Mi perfil
-    $('#out').onclick = () => { cerrarSesionMia(); ajustesSec('perfil'); };
+    $('#out').onclick = () => { cerrarSesionMia(); go('#/ajustes', 'back'); };
     return;
   }
   // Administración: primero Importar (lo que se usa), después las pantallas, una debajo de la otra.
@@ -3705,7 +3656,7 @@ function perfilUI(completar) {
 // Al guardar espera al motor: ahí se suma a la banda de la invitación y se avisa. "¿Sos Feli?" aparece después, como en Mi perfil.
 function completarUI() {
   setTabs(null); document.body.dataset.screen = 'ajsec';
-  if (DEMO || !ADMIN) { setTimeout(() => go(DEMO ? INICIO : '#/ajustes/perfil')); return; }
+  if (DEMO || !ADMIN) { setTimeout(() => go(DEMO ? INICIO : '#/ajustes')); return; }
   app.innerHTML = `<h2 class="title">Completá tu perfil</h2><p class="hint" data-1r>Cómo te llamás y qué tocás (o Voz)</p>
     <section class="adm"><div id="pf"></div></section><div id="cpfin" role="status"></div>`;
   perfilUI(async (nombre, sel, pintar) => {
@@ -3798,7 +3749,7 @@ function hojaCompartir(texto) {
   });
 }
 /** Crea el link y abre Compartir apenas el motor confirma. r: la reunión, o null (desde Ajustes). Si se cerró el menú sin mandar,
- *  volver a tocar "Invitar" usa esa misma invitación (10 minutos; el Dueño, además, la tiene en Invitaciones). */
+ *  volver a tocar "Invitar" usa esa misma invitación (10 minutos); además queda en Mis invitaciones. */
 const INV_SIN = {};
 async function compartirInvitacion(r) {
   const k = ADMIN.email + '|' + (r ? r.id : ''), ya = INV_SIN[k];
@@ -3808,29 +3759,30 @@ async function compartirInvitacion(r) {
 const invitarAjustes = async b => { if (!ADMIN || DEMO) return; const s = b.querySelector('small'), t = s.textContent; b.disabled = true; s.textContent = 'Creando…';
   try { await compartirInvitacion(null); } catch (x) { if (x.code !== 'perfil') toastError(x.message || 'No se pudo crear la invitación.'); } finally { b.disabled = false; s.textContent = t; } };
 // Administración → Invitaciones (solo el Dueño): cada link con quién lo creó, la reunión, el vencimiento y quién entró.
+// v305 mias: Ajustes → Mis invitaciones, las que creó la cuenta (también desde una banda): para qué, vencimiento, usos y estado.
 const fechaCorta = iso => { const d = new Date(iso); return `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`; };
-function invitacionesUI() {
+function invitacionesUI(mias) {
   setTabs(null); document.body.dataset.screen = 'directores';
-  app.innerHTML = `${back()}<h2 class="title">Invitaciones</h2><p class="meta" data-1r>Duran 7 días y sirven hasta 20 veces</p><div id="invs"><p class="hint">Cargando…</p></div>`;
-  if (DEMO || !ADMIN || ADMIN.rol !== 'duenio') { $('#invs').innerHTML = '<p class="hint" data-1r>Solo las ve el Dueño</p>'; return; }
+  app.innerHTML = `${back()}<h2 class="title">${mias ? 'Mis invitaciones' : 'Invitaciones'}</h2><p class="meta" data-1r>Duran 7 días y sirven hasta 20 veces</p><div id="invs"><p class="hint">Cargando…</p></div>`;
+  if (DEMO || !ADMIN || (!mias && ADMIN.rol !== 'duenio')) { $('#invs').innerHTML = `<p class="hint" data-1r>${mias ? 'Entrá con tu cuenta en Ajustes' : 'Solo las ve el Dueño'}</p>`; return; }
   // v289: anular y borrar se ven AL INSTANTE (el pedido va por detrás; si falla, vuelve atrás y avisa). Lo que llega del
   // motor de un pedido hecho antes del último cambio no se pinta: así una fila nunca vuelve de "Anulada" a "Anular".
-  const box = $('#invs'), K = 'invitaciones'; let L = null, gen = 0;
+  const box = $('#invs'), K = mias ? 'misinvitaciones' : 'invitaciones'; let L = null, gen = 0;
   const viva = x => x.estado === 'activa';
   const orden = M => M.slice().sort((a, b) => viva(b) - viva(a) || String(b.creada).localeCompare(a.creada));
   const linea = x => (x.estado === 'anulada' ? `Anulada el ${fechaCorta(x.anulada || x.vence)}` : `${viva(x) ? 'Vence' : 'Venció'} el ${fechaCorta(x.vence)}`)
     + ` · ${x.usos.length ? x.usos.length + (x.usos.length === 1 ? ' entró' : ' entraron') : 'Nadie entró todavía'}`;
-  const fila = x => `<li data-iv="${esc(x.id)}"><div class="invh"><span><b>${esc(x.de)}</b><small>${esc(x.reunion || 'Sin reunión')}</small></span>
-      ${viva(x) ? `<button type="button" class="neutro invan" data-anu="${esc(x.id)}">Anular</button>` : `<span class="invst">${x.estado === 'anulada' ? 'Anulada' : 'Vencida'}</span><button type="button" class="neutro invan invbo" data-bor="${esc(x.id)}">Borrar</button>`}</div>
+  const fila = x => `<li data-iv="${esc(x.id)}"><div class="invh"><span>${mias ? `<b>${esc(x.reunion || 'La app')}</b>` : `<b>${esc(x.de)}</b><small>${esc(x.reunion || 'Sin reunión')}</small>`}</span>
+      ${viva(x) ? `<button type="button" class="neutro invan" data-anu="${esc(x.id)}">Anular</button>` : `<span class="invst">${x.estado === 'anulada' ? 'Anulada' : 'Vencida'}</span>${mias ? '' : `<button type="button" class="neutro invan invbo" data-bor="${esc(x.id)}">Borrar</button>`}`}</div>
       <p class="invm">${linea(x)}</p>${viva(x) && x.token ? `<button type="button" class="neutro invan invco" data-com="${esc(x.id)}">Compartir</button>` : ''}
-      ${x.usos.length ? `<ul class="invu">${x.usos.map(u => `<li>${esc(u.nombre)} · ${fechaCorta(u.cuando)}</li>`).join('')}</ul>` : ''}<div class="askwrap" data-ivq="${esc(x.id)}"></div></li>`;
+      ${x.usos.length && !mias ? `<ul class="invu">${x.usos.map(u => `<li>${esc(u.nombre)} · ${fechaCorta(u.cuando)}</li>`).join('')}</ul>` : ''}<div class="askwrap" data-ivq="${esc(x.id)}"></div></li>`;
   // Solo cambia lo que cambió: cada fila se reemplaza si su HTML es otro; las que siguen igual quedan como están (y una
   // confirmación abierta en ellas, también).
   const pintar = M => { if (!$('#invs')) return; L = orden(M);
     const n = L.filter(x => !viva(x)).length;
-    if (!L.length) { box.innerHTML = '<p class="hint">Todavía nadie creó invitaciones.</p>'; return; }
+    if (!L.length) { box.innerHTML = `<p class="hint">${mias ? 'Todavía no creaste invitaciones.' : 'Todavía nadie creó invitaciones.'}</p>`; return; }
     if (!box.querySelector('.invl')) box.innerHTML = '<div class="invtop"><button type="button" class="neutro invan invbo" id="invbt"></button><div class="askwrap" id="invbq"></div></div><ul class="invl"></ul>';
-    const bt = $('#invbt'); bt.closest('.invtop').hidden = !n; bt.textContent = `Borrar anuladas y vencidas (${n})`;
+    const bt = $('#invbt'); bt.closest('.invtop').hidden = !n || !!mias; bt.textContent = `Borrar anuladas y vencidas (${n})`;
     const ul = box.querySelector('.invl'), viejas = new Map([...ul.children].map(li => [li.dataset.iv, li]));
     L.forEach((x, k) => { const h = fila(x); let li = viejas.get(x.id); viejas.delete(x.id);
       if (!li || li._h !== h) { const t = document.createElement('template'); t.innerHTML = h; const nu = t.content.firstElementChild; nu._h = h;
@@ -3852,7 +3804,7 @@ function invitacionesUI() {
     box.querySelectorAll('[data-com]').forEach(b => b.onclick = () => { const x = L.find(y => y.id === b.dataset.com); if (x) pasarInvitacion(textoInvitacion(x.rid && sesBy(x.rid), x.token)); });
     box.querySelectorAll('[data-anu]').forEach(b => b.onclick = () => { const id = b.dataset.anu;
       confirmar(box.querySelector(`[data-ivq="${CSS.escape(id)}"]`), b, confirmHTML(/*1r Q*/'¿Anular? El link deja de servir.', 'Sí, anular', true), () =>
-        hacer(L.map(x => x.id === id ? { ...x, estado: 'anulada', anulada: new Date().toISOString() } : x), () => { Object.keys(INV_SIN).forEach(k => delete INV_SIN[k]); return ds.anularInvitacion(ADMIN.token, id); }, 'Invitación anulada.')); });
+        hacer(L.map(x => x.id === id ? { ...x, estado: 'anulada', anulada: new Date().toISOString() } : x), () => { Object.keys(INV_SIN).forEach(k => delete INV_SIN[k]); return ds.anularInvitacion(ADMIN.token, id, mias); }, 'Invitación anulada.')); });
     box.querySelectorAll('[data-bor]').forEach(b => b.onclick = () => { const id = b.dataset.bor;
       confirmar(box.querySelector(`[data-ivq="${CSS.escape(id)}"]`), b, confirmHTML(/*1r Q*/'¿Borrar? No se puede deshacer.', 'Sí, borrar', true), () =>
         hacer(L.filter(x => x.id !== id), () => ds.borrarInvitacion(ADMIN.token, id), 'Invitación borrada.')); });
@@ -3861,7 +3813,7 @@ function invitacionesUI() {
         hacer(L.filter(viva), () => ds.borrarInvitacion(ADMIN.token, '*'), n === 1 ? 'Invitación borrada.' : 'Invitaciones borradas.')); };
   };
   const g0 = gen;
-  alInstante(K, () => ds.invitaciones(ADMIN.token), M => { if (gen === g0) pintar(M); }, x => { if ($('#invs') && !L) box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
+  alInstante(K, () => mias ? ds.misInvitaciones(ADMIN.token) : ds.invitaciones(ADMIN.token), M => { if (gen === g0) pintar(M); }, x => { if ($('#invs') && !L) box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
 }
 
 // ---------- Director ↔ cuenta (v269, motor/Vinculos.js) ----------
@@ -5113,13 +5065,11 @@ function abrirVista(e, desde, alAplicar) {
 // pide lo nuevo al motor por detrás (porDetras). Si llegó algo distinto, la pantalla abierta se vuelve a dibujar sola,
 // sin animación y en el mismo lugar (redibujar). La primera vez, o con "Actualizar", espera al motor como antes.
 async function traer(force) {
-  const t0 = Date.now();
   if (force) await ds.refresh();
   // Los cuatro pedidos al motor salen juntos (29-11-2026): antes se esperaba a las canciones para pedir los otros
   // tres, ~1,3 s más al abrir. En modo demo las reuniones de ejemplo se arman al leer las canciones: ahí va en orden.
   const otros = () => Promise.all([ds.getRegistro(), ds.listReuniones(), ds.getPersonas()]);
   const [songs, resto] = DEMO ? [await ds.getSongs(), await otros()] : await Promise.all([ds.getSongs(), otros()]);
-  if (!DEMO && ds.online) { revisarBandaPend(resto[1], t0); setTimeout(reenviarBandas, 0); }
   return [songs, ...resto];
 }
 // v139 (el Dueño: "cargué datos, volví para atrás, entré y ya estaba todo borrado"): una respuesta del motor que salió
@@ -5169,7 +5119,7 @@ function aplicar(songs, reg, ses, pers) {
     if (!ya.length) extra.push({ ...s, ...v, id: s.id + '~' + (k + 1), verDe: s.id, verI: v.interprete, versiones: undefined, datosCambios: [], linkDe: undefined, interpreteDePlanilla: true });
   }));
   SONGS = prepare(songs.concat(extra));
-  REG = reg; SES = ses; PERS = pers; ponerBandaPend();
+  REG = reg; SES = ses; PERS = pers;
   ponerNotasMias(); pedirNotas();
   armarGrupos();
 }
@@ -5407,7 +5357,7 @@ function aplicarNuevos(enRender) {
 // guardando o con la copia para imprimir (Ajustes no: v224, ahí los cambios y sugerencias entran al llegar). Ahí se espera: los datos nuevos entran al salir o al cerrar la hoja.
 const ocupada = () => { const a = document.activeElement;
   return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || !!document.querySelector('.tsheetw:not(.cierra) .tsheet, :not(.cierra) > .askf')
-    || /^#\/(reunion\/[^/]+\/editar|reuniones\/nueva)/.test(location.hash) || !!view.editAc || pendientes > 0
+    || /^#\/(reunion\/[^/]+\/editar|reuniones\/nueva)/.test(location.hash) || !!view.editAc || !!$('#gbtn > *')   // v305: Google abierto desde Ajustes: redibujar cortaría el ingreso
     || document.body.classList.contains('pcopia')
     || !!document.querySelector('#pfg:not([hidden]), #iopc:not([hidden])'); };   // v225: Mi perfil a medio editar
 const claveVista = (s, ctx) => ctx ? (ctx.item.pid || ctx.item.id || '') + '|' + ctx.item.tono : s.id;
@@ -5471,13 +5421,13 @@ if (ds.info) {
     let pedida = false;
     navigator.serviceWorker.addEventListener('controllerchange', async () => {
       if (!pedida) return; pedida = false;
-      await colaGuardar; await sinVuelo();   // v248: también lo que se está mandando (Guardando…, publicar, borradores, datos)
+      await sinVuelo();   // v248: lo que se está mandando (Guardando…, publicar, borradores, datos)
       location.reload();
     });
     const avisarNueva = w => { VER_NUEVA = () => avisarNueva(w);
       const t = document.getElementById('toast');
       verToast(t, 'Hay una versión nueva · <button type="button" class="tac">Actualizar</button>', 0); t.dataset.ver = '1';
-      INSTALAR = () => { VER_NUEVA = INSTALAR = null; t.hidden = true; pedida = true; w.postMessage('activar'); };
+      INSTALAR = () => { if (edSucio()) { toast('Primero guardá la reunión.'); return; } VER_NUEVA = INSTALAR = null; t.hidden = true; pedida = true; w.postMessage('activar'); };
       t.querySelector('.tac').onclick = INSTALAR;
     };
     const vigilar = reg => {

@@ -62,13 +62,15 @@ try {
     await tocar('#bps [data-pc]'); await hasta(`!document.querySelector('.bpkh') || document.querySelector('.tsheetw.cierra')`);
     await hasta(`[...document.querySelectorAll('#bnd .bnd > li b')].some(b => b.textContent === 'Igor Gomez')`).catch(() => fallas.push(`${n}: la cuenta no se sumó`));
     ok(JSON.stringify(await txt('#bnd [data-bt]')) === '["Voz","Guitarra acústica"]', `${n}: instrumentos para elegir ${JSON.stringify(await txt('#bnd [data-bt]'))}`);
-    await tocar('#bnd [data-bt][data-bn="Voz"]'); await pausa(900);
+    await tocar('#bnd [data-bt][data-bn="Voz"]'); await pausa(300); ok(!PEDIDOS.some(p => p.a === 'editarReunion'), `${n}: se guardó sola`);
+    // v305: Guardar del apartado y Guardar del índice; y se vuelve a entrar para seguir.
+    await tocar('#edsi'); await hasta(`!!document.querySelector('[data-re="banda"]')`); await pausa(400); await tocar('#edsi'); await hasta(`location.hash === '#/reunion/r1' && !!document.querySelector('#ed')`); await pausa(400);
     const igor = PEDIDOS.filter(p => p.a === 'editarReunion').slice(-1)[0]?.b.cambios.banda?.find(x => x.n === 'Igor Gomez');
     ok(igor && igor.c === 'igor0000000' && JSON.stringify(igor.i) === '["Voz"]', `${n}: guardado ${JSON.stringify(igor)}`);
-    // v290: con la banda va la base (lo último que dijo el motor), para que el motor junte y no pise lo de otro.
+    // v290: con la banda va la base (la banda al entrar a Editar), para que el motor junte y no pise lo de otro.
     const ult = PEDIDOS.filter(p => p.a === 'editarReunion').slice(-1)[0]?.b.cambios;
-    ok(Array.isArray(ult?.bandaBase) && JSON.stringify(ult.bandaBase.find(x => x.n === 'Igor Gomez')?.i) === '[]', `${n}: base de la banda ${JSON.stringify(ult?.bandaBase)}`);
-    await tocar('#bnd [data-bl]'); await pausa(300);
+    ok(Array.isArray(ult?.bandaBase) && JSON.stringify(ult.bandaBase) === '[]', `${n}: base de la banda ${JSON.stringify(ult?.bandaBase)}`);
+    PEDIDOS.length = 0; await tocar('#ed'); await hasta(`!!document.querySelector('[data-re="banda"]')`); await pausa(400); await tocar('[data-re="banda"]'); await hasta(`!!document.querySelector('#bad')`); await pausa(400);
     // 3. "Escribir otro nombre…": diálogo "Agregar un nombre" (con foco: es lo único que hay).
     await abrirHojaP(n); ok(!(await ev(`[...document.querySelectorAll('#bps [data-pc] b')].some(b => b.textContent === 'Igor Gomez')`)), `${n}: Igor sigue para elegir`);
     await tocar('[data-pon]'); await hasta(`!!document.querySelector('#bnd .newp input')`).catch(() => fallas.push(`${n}: sin "Agregar un nombre"`));
@@ -89,11 +91,12 @@ try {
     await hasta(`!document.querySelector('.bpkh:not(.cierra *)') || !!document.querySelector('.tsheetw.cierra')`).catch(() => {}); await pausa(600);
     ok(!(await ev(`!!document.querySelector('.bpkh')`)), `${n}: la hoja quedó abierta después de invitar`);
     // 5. Otros campos que se enfocaban solos: Datos (antes, la ruedita) y Crear medley, ya no.
-    const apartado = async k => { await tocar('a.back'); await hasta(`!!document.querySelector('[data-re="${k}"]')`); await pausa(400); await tocar(`[data-re="${k}"]`); };
+    const apartado = async k => { await tocar('#edsi'); await hasta(`!!document.querySelector('[data-re="${k}"]')`); await pausa(400); await tocar(`[data-re="${k}"]`); };
     await apartado('datos'); await hasta(`!!document.querySelector('#drn')`); await pausa(400);
     ok(!(await enInput()), `${n}: Datos enfocó un campo`);
     await apartado('canciones'); await hasta(`!!document.querySelector('#mb')`); await pausa(400);
     await tocar('#mb'); await pausa(300); ok(!(await enInput()), `${n}: Crear medley enfocó el buscador`);
+    await tocar('#edno'); await hasta(`!!document.querySelector('[data-re="banda"]')`); await pausa(300); await tocar('#edno'); await hasta(`!/editar/.test(location.hash)`);
   }
 } catch (e) { fallas.push(String(e.stack || e)); }
 finally { await A.fin(); }

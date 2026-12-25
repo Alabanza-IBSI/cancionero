@@ -125,7 +125,7 @@ try {
     await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: osc ? 'dark' : 'light' }] }, S);
     await abrir('#/ajustes'); await hasta(`!!document.querySelector('.ajidx')`, 15000); await pausa(300);
     const idx = await ev(`[...document.querySelectorAll('.ajidx a')].map(a => a.querySelector('b').textContent)`);
-    ok(JSON.stringify(idx) === JSON.stringify(['Instalar la app', ...APART.map(x => x[1])]), `${tag}: índice ${JSON.stringify(idx)}`);
+    ok(JSON.stringify(idx) === JSON.stringify(['Instalar la app', ...APART.map(x => x[1]), 'Mis invitaciones']), `${tag}: índice ${JSON.stringify(idx)}`);
     ok(await ev(`!!document.querySelector('.privl a') && !!document.querySelector('.status')`), `${tag}: falta la política o la barra de versión`);
     await foto(`indice-${tag}`);
     for (const [k, t] of APART) {

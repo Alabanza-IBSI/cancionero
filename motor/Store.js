@@ -99,6 +99,7 @@ const PRECARGA_ = {
   cuentas: ['sesiones.json', 'perfiles.json', 'cargas.json', 'invitaciones.json', 'cancionero.json'],
   editarReunion: ['sesiones.json', 'perfiles.json', 'cancionero.json', 'cargas.json', 'pushcola.json'],
   crearInvitacion: ['sesiones.json', 'perfiles.json', 'invitaciones.json'],
+  misInvitaciones: ['sesiones.json', 'perfiles.json', 'invitaciones.json'],
   avisos: ['push.json', 'pushpend.json', 'pushlog.json'] };   // al mandar avisos (enviarPush_)
 const ESCRIBE_JSON_ = { editarReunion: ['pushcola.json'], avisos: ['pushpend.json', 'pushlog.json'] };   // hacen falta sus ids (se recuerdan 6 h)
 // v303: lo ya armado que usa cada pedido se trae de la caché en dos viajes (las claves y sus trozos) y no de a una.
@@ -163,10 +164,11 @@ function enCache_(folder, nombre, s) {
 // ---------- Caché siempre lista (v302) ----------
 // La caché del motor dura 6 h: el primero que abría la app después esperaba ~10 s a que se armara de nuevo. Un activador cada
 // 4 h la renueva: lo que no cambió se vuelve a guardar tal cual y lo que falta se arma. Se instala solo (activarCalentar_,
-// con la caché vacía o con "Actualizar") y no escribe ningún dato.
+// con la caché vacía o con "Actualizar"). Lo único que escribe: las invitaciones que esperaban pasar a su archivo (v305).
 function calentarCache() {
   Object.keys(iglesias_()).forEach(id => { try {
     const ig = iglesia_(id); MEM_ = {}; JSON_PRE_ = {}; MOD_ = {};
+    try { pasarInvitaciones_(ig); } catch (e) { console.error('pasarInvitaciones_ ' + id + ': ' + (e && e.message)); }   // queda para la próxima
     precargar_(ig, 'todo', true); MEM_ = {}; revisarPlanilla_(ig);   // MEM_: abajo se lee la generación ANTES que el valor
     ['cancionero', 'cargas', 'datos-canciones', 'novedades', 'perfiles', 'sesiones', 'cuentas', 'personas', 'registro', 'reuniones', 'notas', 'planilla-filas', 'word-ids', 'personas-filas'].forEach(x => {
       const k = ck_(ig, x), g = genDe_(CacheService.getScriptCache(), k), v = cacheGet_(k);

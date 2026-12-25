@@ -665,6 +665,11 @@ svg .bk { fill: currentColor; stroke: none; }
 .glog { position: relative; display: inline-block; margin: var(--s-3) 0; }
 .glog #glog { margin: 0; min-width: 200px; }
 .glog .gbtn { position: absolute; inset: 0; opacity: .01; overflow: hidden; display: flex; align-items: center; }
+/* v305: la fila Mi perfil sin sesión, cubierta entera por el botón invisible de Google */
+.ajgl { position: relative; }
+.ajgl .gbtn { position: absolute; inset: 0; opacity: .001; overflow: hidden; display: flex; align-items: center; }
+.ajgl .gbtn > * { flex: none; transform: scale(var(--gx, 1), var(--gy, 1)); transform-origin: 0 50%; }
+.ajgl:has(:focus-visible) .ajrow { outline: 2px solid var(--acc); outline-offset: 2px; }
 .glog:focus-within #glog, .glog:hover #glog { filter: brightness(1.08); }
 .glog:focus-within #glog { outline: 2px solid var(--acc); outline-offset: 2px; }
 .adm .hint { margin: calc(-1 * var(--s-2)) 0 0; }
@@ -1283,7 +1288,11 @@ body[data-screen="ajustes"] #app > section, .swpane[data-s="ajustes"] main > sec
 .modbox .edr { margin-top: var(--r-grupo); }
 .modbox .hint { margin-top: calc(-1 * var(--s-1)); }
 /* Editar reunión, en apartados (v294): el índice es el de Ajustes; Banda y Playlist, el mismo ritmo que un apartado. */
-.edlisto { width: 100%; max-width: 480px; margin: var(--s-6) 0 0; }
+.edpie { max-width: 480px; margin: var(--s-6) 0 0; }
+.edpie .err { margin: 0 0 var(--s-2); }
+.edpie .err:empty { display: none; }
+.edpie .cbtn { flex-wrap: nowrap; }
+.edpie .cbtn > button { flex: 1 1 0; min-width: 0; padding: 0 var(--pad-btn-c); }
 .banda-ed > * { margin: 0; }
 .banda-ed > .hint + * { margin-top: var(--s-1); }
 /* Texto adentro de los campos: el mismo relleno a los costados en toda la app (el buscador deja lugar a su lupa). */

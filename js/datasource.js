@@ -128,7 +128,7 @@ export class LocalDataSource {
   async updateReunion(id, cambios, clave) {
     await this.checkClave(id, clave);
     const list = this._all(), i = list.findIndex(x => x.id === id);
-    const { id: _i, hash, sal, ...ok } = cambios;
+    const { id: _i, hash, sal, privOk: _p, bandaBase: _b, clave: _c, ...ok } = cambios;
     Object.keys(ok).forEach(k => ok[k] === undefined && delete ok[k]);
     if (ok.fecha && ok.fecha !== list[i].fecha) {
       const otra = list.find(x => !x.borrada && x.id !== id && x.fecha === ok.fecha);
