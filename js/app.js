@@ -160,7 +160,8 @@ const plYt = u => LINK_YT.test(u) || LINK_YTL.test(u);
 const linksPlaylist = r => { const p = (r && r.playlist) || {}, yt = String(p.yt || '').trim(), sp = String(p.sp || '').trim();
   return { yt: plYt(yt) ? yt : '', sp: LINK_SP.test(sp) ? sp : '' }; };
 // Ensayo (v307): el renglón debajo de "Dirige …" y los textos de los avisos. { f, h, av: [{ d: días antes, h } | { hs: horas antes }] }.
-const ensayoHTML = r => { const e = r.ensayo; return e ? `<p class="meta" id="ens-l">Ensayo: ${diaDe(e.f).toLowerCase()} ${e.f.slice(8)}-${e.f.slice(5, 7)} · ${esc(e.h)}</p>` : ''; };
+const ensayoTxt = e => `Ensayo: ${diaDe(e.f).toLowerCase()} ${e.f.slice(8)}-${e.f.slice(5, 7)} · ${esc(e.h)}`;
+const ensayoHTML = r => r.ensayo ? `<p class="meta" id="ens-l">${ensayoTxt(r.ensayo)}</p>` : '';
 const ENS_AV = [{ d: 2, h: '10:00' }, { d: 1, h: '10:00' }, { hs: 2 }], ENS_MAX = 5;
 const avK = a => a.hs ? 'h' + a.hs : `d${a.d} ${a.h}`, avTxt = a => a.hs ? `${a.hs} ${a.hs === 1 ? 'hora' : 'horas'} antes` : `${a.d} ${a.d === 1 ? 'día' : 'días'} antes a las ${a.h}`;
 const ensK = e => e ? [e.f, e.h, ...e.av.map(avK).sort()].join('|') : '';
@@ -1152,7 +1153,7 @@ function inicio() {
   const hero = next ? `<button type="button" class="next" id="next">
       <span class="next-top"><span class="next-when">${esc(when)}</span><span class="next-date">${esc(fmt(next.fecha))}</span></span>
       <span class="next-name">${esc(nombreSes(next))}</span>
-      <span class="next-who">Dirige ${esc(next.director)}</span>
+      <span class="next-who">Dirige ${esc(next.director)}</span>${next.ensayo ? `<span class="next-who next-ens"><span>${ensayoTxt(next.ensayo)}</span></span>` : ''}
       <span class="next-songs">${sinNotas(next.canciones).slice(0, 5).map(c => `<span><i>${esc(c.tono)}</i>${esc(tituloItem(c))}</span>`).join('')}
         ${sinNotas(next.canciones).length > 5 ? `<span class="more">y ${sinNotas(next.canciones).length - 5} más</span>` : ''}${sinNotas(next.canciones).length ? '' : '<span class="more">Todavía sin canciones</span>'}</span>
       <span class="next-go">Abrir la reunión ${ICON.chev}</span></button>` : '';
@@ -3658,17 +3659,19 @@ function misCargadas() {
   if (DEMO || !ADMIN) { $('#mcs').innerHTML = '<p class="hint">Iniciá sesión en Ajustes → Mi perfil.</p>'; return; }
   misCargasUI(); if (!esAdmin()) misPedidosLinkUI();
 }
-/** Avisos y disponibilidad → "Disponible para reuniones" (v277: antes adentro de perfilUI). */
+/** Avisos y disponibilidad → "Disponible para reuniones" (v277: antes adentro de perfilUI). v311: la ayuda dice cómo está. */
+const dispTxt = v => v ? /*1r F*/'Te pueden sumar a bandas nuevas' : /*1r F*/'No te suman a bandas nuevas';
 function disponibleUI() {
   const dsp = $('#dsp'); if (!dsp || DEMO || !ADMIN || !ADMIN.rol) return;
   const p0 = ctaMia().perfil;
   if (!p0) { datosCuenta().then(() => { if (ctaMia().perfil) disponibleUI(); }).catch(() => {}); return; }
   dsp.hidden = false;
-  dsp.innerHTML = `<label class="fila-aj pfdisp"><input type="checkbox" role="switch" id="pfd" aria-labelledby="pfd-t" aria-describedby="pfd-d"${p0.disponible !== false ? ' checked' : ''}><span><b id="pfd-t">Disponible para reuniones</b><small id="pfd-d" data-1r>Apagado: no te suman a bandas nuevas</small></span></label><p class="err" id="dspe" role="alert"></p>`;
+  dsp.innerHTML = `<label class="fila-aj pfdisp"><input type="checkbox" role="switch" id="pfd" aria-labelledby="pfd-t" aria-describedby="pfd-d"${p0.disponible !== false ? ' checked' : ''}><span><b id="pfd-t">Disponible para reuniones</b><small id="pfd-d">${dispTxt(p0.disponible !== false)}</small></span></label><p class="err" id="dspe" role="alert"></p>`;
   // Se guarda al tocar (solo eso; el nombre y los instrumentos quedan como están guardados).
-  $('#pfd').onchange = e => { const v = e.target.checked, p = Object.assign({}, ctaMia().perfil || p0, { disponible: v }); CTA.perfil = p; guardarCta(); listo();
+  const dice = v => { const d = $('#pfd-d'); if (d) d.textContent = dispTxt(v); };
+  $('#pfd').onchange = e => { const v = e.target.checked, p = Object.assign({}, ctaMia().perfil || p0, { disponible: v }); CTA.perfil = p; guardarCta(); listo(); dice(v);
     ds.guardarPerfil(ADMIN.token, { nombre: p.nombre === p.google ? '' : p.nombre, instrumentos: p.instrumentos, disponible: v }).then(r => { CTA.perfil = r; guardarCta(); })
-      .catch(x => { e.target.checked = !v; CTA.perfil = Object.assign({}, p, { disponible: !v }); guardarCta(); const m = $('#dspe'); if (m) m.textContent = 'No se guardó: ' + x.message; }); };
+      .catch(x => { e.target.checked = !v; dice(!v); CTA.perfil = Object.assign({}, p, { disponible: !v }); guardarCta(); const m = $('#dspe'); if (m) m.textContent = 'No se guardó: ' + x.message; }); };
 }
 
 // Mi perfil (fase 3, v174): nombre para mostrar e instrumentos; se guarda en el motor, por iglesia.
@@ -3848,10 +3851,11 @@ function invitacionesUI(mias) {
   const orden = M => M.slice().sort((a, b) => viva(b) - viva(a) || String(b.creada).localeCompare(a.creada));
   const linea = x => (x.estado === 'anulada' ? `Anulada el ${fechaCorta(x.anulada || x.vence)}` : `${viva(x) ? 'Vence' : 'Venció'} el ${fechaCorta(x.vence)}`)
     + ` · ${x.usos.length ? x.usos.length + (x.usos.length === 1 ? ' entró' : ' entraron') : 'Nadie entró todavía'}`;
-  const fila = x => `<li data-iv="${esc(x.id)}"><div class="invh"><span>${mias ? `<b>${esc(x.reunion || 'La app')}</b>` : `<b>${esc(x.de)}</b><small>${esc(x.reunion || 'Sin reunión')}</small>`}</span>
-      ${viva(x) ? `<button type="button" class="neutro invan" data-anu="${esc(x.id)}">Anular</button>` : `<span class="invst">${x.estado === 'anulada' ? 'Anulada' : 'Vencida'}</span>${mias ? '' : `<button type="button" class="neutro invan invbo" data-bor="${esc(x.id)}">Borrar</button>`}`}</div>
-      <p class="invm">${linea(x)}</p>${viva(x) && x.token ? `<button type="button" class="neutro invan invco" data-com="${esc(x.id)}">Compartir</button>` : ''}
-      ${x.usos.length && !mias ? `<ul class="invu">${x.usos.map(u => `<li>${esc(u.nombre)} · ${fechaCorta(u.cuando)}</li>`).join('')}</ul>` : ''}<div class="askwrap" data-ivq="${esc(x.id)}"></div></li>`;
+  // v311: todas las tarjetas con el mismo orden: para qué es, quién la creó (Dueño), vencimiento y usos; los botones, siempre abajo a la derecha.
+  const boton = (x, d, t, c = '') => `<button type="button" class="neutro invan${c}" data-${d}="${esc(x.id)}">${t}</button>`;
+  const fila = x => `<li data-iv="${esc(x.id)}"><div class="invh"><b>${esc(x.reunion || 'Invitación a la app')}</b>${mias ? '' : `<p class="invd">Creada por ${esc(x.de)}</p>`}<p class="invm">${linea(x)}</p></div>
+      ${x.usos.length && !mias ? `<ul class="invu">${x.usos.map(u => `<li>${esc(u.nombre)} · ${fechaCorta(u.cuando)}</li>`).join('')}</ul>` : ''}
+      <div class="invbs">${viva(x) ? (x.token ? boton(x, 'com', 'Compartir') : '') + boton(x, 'anu', 'Anular') : boton(x, 'bor', 'Borrar', ' invbo')}</div><div class="askwrap" data-ivq="${esc(x.id)}"></div></li>`;
   // Solo cambia lo que cambió: cada fila se reemplaza si su HTML es otro; las que siguen igual quedan como están (y una
   // confirmación abierta en ellas, también).
   const pintar = M => { if (!$('#invs')) return; L = orden(M);
@@ -3883,7 +3887,7 @@ function invitacionesUI(mias) {
         hacer(L.map(x => x.id === id ? { ...x, estado: 'anulada', anulada: new Date().toISOString() } : x), () => { Object.keys(INV_SIN).forEach(k => delete INV_SIN[k]); return ds.anularInvitacion(ADMIN.token, id, mias); }, 'Invitación anulada.')); });
     box.querySelectorAll('[data-bor]').forEach(b => b.onclick = () => { const id = b.dataset.bor;
       confirmar(box.querySelector(`[data-ivq="${CSS.escape(id)}"]`), b, confirmHTML(/*1r Q*/'¿Borrar? No se puede deshacer.', 'Sí, borrar', true), () =>
-        hacer(L.filter(x => x.id !== id), () => ds.borrarInvitacion(ADMIN.token, id), 'Invitación borrada.')); });
+        hacer(L.filter(x => x.id !== id), () => ds.borrarInvitacion(ADMIN.token, id, mias), 'Invitación borrada.')); });
     const bt = $('#invbt'); if (bt) bt.onclick = () => { const n = L.filter(x => !viva(x)).length;
       confirmar($('#invbq'), bt, confirmHTML(/*1r Q*/`¿Borrar ${n === 1 ? 'una' : 'las ' + n}? No se puede deshacer.`, 'Sí, borrar', true), () =>
         hacer(L.filter(viva), () => ds.borrarInvitacion(ADMIN.token, '*'), n === 1 ? 'Invitación borrada.' : 'Invitaciones borradas.')); };

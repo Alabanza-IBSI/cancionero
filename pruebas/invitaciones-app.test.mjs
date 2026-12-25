@@ -16,7 +16,7 @@ const espera = ms => new Promise(ok => setTimeout(ok, ms));
 const iso = (d, h = 10) => `2026-12-${String(d).padStart(2, '0')}T${String(h).padStart(2, '0')}:00:00Z`;
 let INVS, LENTO_LISTA = 0, LENTO = 0, FALLA = false;
 const reiniciar = () => { INVS = [
-  { id: 'iv1', de: 'Ana', reunion: 'Domingo', creada: iso(20), vence: '2027-12-31T10:00:00Z', estado: 'activa', usos: [{ nombre: 'Nico', cuando: iso(21) }] },
+  { id: 'iv1', de: 'Ana', reunion: 'Domingo 27-12-2027', rid: 'r1', token: 'a'.repeat(24), creada: iso(20), vence: '2027-12-31T10:00:00Z', estado: 'activa', usos: [{ nombre: 'Nico', cuando: iso(21) }] },
   { id: 'iv2', de: 'Bruno', reunion: '', creada: iso(23), vence: '2027-12-30T10:00:00Z', estado: 'activa', usos: [] },
   { id: 'ia1', de: 'Celia', reunion: '', creada: iso(22), vence: '2027-12-31T10:00:00Z', estado: 'anulada', anulada: iso(22, 15), usos: [] },
   { id: 'ie1', de: 'Diego', reunion: 'Jueves', creada: iso(1), vence: iso(8), estado: 'vencida', usos: [] }]; };
@@ -40,8 +40,12 @@ const tocar = async sel => { await ev(`document.querySelector(${JSON.stringify(s
   if (!r) throw new Error('no está: ' + sel);
   await cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: r.x, y: r.y }] }, S);
   await cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }, S); await pausa(200); };
+// v311: cada tarjeta, el mismo orden y los botones siempre abajo a la derecha, en un renglón (devuelve las que no).
+const tarjetas = () => ev(`(() => { const u = document.querySelector('.invl').getBoundingClientRect(); return [...document.querySelectorAll('.invl > li')].filter(l => { const z = l.querySelector('.invbs'), B = [...z.children].map(b => b.getBoundingClientRect()), T = [...l.querySelectorAll('.invh > *, .invu')].map(e => e.getBoundingClientRect());
+  const D = z.textContent; return !(['CompartirAnular', 'Anular', 'Borrar'].includes(D) && B.every(b => b.height >= 44 && Math.abs(b.top - B[0].top) < 1) && Math.abs(B[B.length - 1].right - u.right) < 1 && (B.length < 2 || Math.abs(B[1].left - B[0].right - 8) < 1)
+    && T.every((t, i) => Math.abs(t.left - u.left) < 1 && (!i || t.top >= T[i - 1].bottom)) && B[0].top >= T[T.length - 1].bottom + 8 && l.querySelector('.invh').firstElementChild.tagName === 'B'); }).map(l => l.dataset.iv + ': ' + l.innerText); })()`);
 const fila = id => `[data-iv="${id}"]`;
-const estado = id => ev(`(() => { const li = document.querySelector('${fila(id)}'); return li ? (li.querySelector('[data-anu]') ? 'Anular' : li.querySelector('.invst')?.textContent) : null; })()`);
+const estado = id => ev(`(() => { const li = document.querySelector('${fila(id)}'); return li ? (li.querySelector('[data-anu]') ? 'Anular' : /^Anulada/.test(li.querySelector('.invm').textContent) ? 'Anulada' : 'Vencida') : null; })()`);
 const camposMal = () => ev(`[...document.querySelectorAll('input, textarea')].filter(e => !/^(checkbox|radio|file|range|hidden)$/.test(e.type) && e.getAttribute('autocomplete') !== 'off').map(e => e.id || e.className || e.outerHTML.slice(0, 60))`);
 const revisarCampos = async q => { const m = await camposMal(); ok(!m.length, `${q}: campos sin autocomplete="off" ${JSON.stringify(m)}`); };
 try {
@@ -57,8 +61,11 @@ try {
     ok(!(await ev(`!!document.querySelector('${fila('iv1')} [data-bor]') || !!document.querySelector('${fila('iv2')} [data-bor]')`)), `${n}: una vigente tiene Borrar`);
     ok((await txt('#invbt'))[0] === 'Borrar anuladas y vencidas (2)', `${n}: botón de arriba ${await txt('#invbt')}`);
     ok(await ev(`getComputedStyle(document.querySelector('[data-bor="ia1"]')).color === getComputedStyle(document.querySelector('.invbo')).color && getComputedStyle(document.querySelector('[data-bor="ia1"]')).color !== getComputedStyle(document.querySelector('[data-anu]')).color`), `${n}: Borrar no está en rojo`);
+    ok(JSON.stringify(await txt('.invh b')) === '["Invitación a la app","Domingo 27-12-2027","Invitación a la app","Jueves"]' && JSON.stringify(await txt('.invd')) === '["Creada por Bruno","Creada por Ana","Creada por Celia","Creada por Diego"]', `${n}: títulos ${await txt('.invh')}`);
+    { const M = await tarjetas(); ok(!M.length, `${n}: tarjetas ${JSON.stringify(M)}`); }
     ok(await ev(`document.documentElement.scrollWidth <= innerWidth`), `${n}: se ensancha`);
     await foto('invitaciones-' + n);
+    if (w === 375 && !osc) { await pantalla(360, false); const M = await tarjetas(); ok(!M.length && await ev(`document.documentElement.scrollWidth <= innerWidth`), `360: tarjetas ${JSON.stringify(M)}`); await foto('invitaciones-360'); await pantalla(w, osc); }
     // Anular al instante, con la lista de la entrada llegando tarde (todavía vigente).
     LENTO = 4000; LENTO_LISTA = 2500;
     await abrir('#/ajustes/invitaciones'); await hasta(`!!document.querySelector('${fila('iv1')} [data-anu]')`, 15000);   // pinta lo guardado; la lista nueva tarda

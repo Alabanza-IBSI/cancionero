@@ -152,6 +152,7 @@ a.row { color: inherit; text-decoration: none; }
 .next-date { font-size: 13px; opacity: .75; }
 .next-name { font: var(--w-title) clamp(24px, 6.4vw, 30px)/1.1 var(--f-title); letter-spacing: var(--ls-title); }
 .next-who { display: flex; align-items: center; gap: var(--s-2); font-size: 14px; opacity: .9; }
+.next-ens { margin-top: calc(var(--s-1) - var(--s-3)); }   /* v311: el ensayo, a 4 px de "Dirige" (lleva un span adentro: .next-who es flex y la fecha va marcada aparte) */
 .next-songs { display: grid; gap: var(--s-2); padding: var(--s-3) 0 var(--s-05); border-top: 1px solid var(--hero-line); }
 .next-songs span { display: flex; align-items: center; gap: var(--s-3); font-size: 15px; }
 .next-songs i { font: normal 700 13px var(--f-key); display: inline-flex; align-items: center; justify-content: center; height: 26px; min-width: 38px; padding: 0 var(--s-2); border-radius: var(--r-key); background: var(--hero-key-bg); color: var(--hero-key); }
@@ -210,7 +211,7 @@ input[type=search]::placeholder { color: var(--mute); }
 .title { font: var(--w-title) var(--fs-title)/1.1 var(--f-title); margin: var(--s-1) 0 var(--s-1); letter-spacing: var(--ls-title); text-wrap: balance; }
 /* v301: una fecha nunca se parte (js/app.js, cuidarFechas) ni la tapa un "…": con una fecha adentro, el renglón baja. */
 fe-cha { white-space: nowrap; }
-:is(.back span, .row small, .ajrow small, .invh small, .tsheet .vars button small):has(fe-cha) { white-space: normal; }
+:is(.back span, .row small, .ajrow small, .tsheet .vars button small):has(fe-cha) { white-space: normal; }
 .meta { color: var(--mute); font-size: 14px; margin: 0 0 var(--s-1); }
 .meta .mrow { display: inline-flex; max-width: 100%; vertical-align: bottom; white-space: nowrap; }   /* v263: un solo renglón; "▶ Escuchar" al lado si entra */
 .meta .mi { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -1312,6 +1313,9 @@ body[data-screen="ajustes"] #app > section, .swpane[data-s="ajustes"] main > sec
    va centrado), así arriba y abajo de cada línea queda el mismo aire; título → su ayuda, siempre 4 px (h3, .aj-t, fila). */
 #app .adm > .aj-t + .hint { margin-top: calc(var(--s-1) - var(--r-grupo)); }   /* gana a :is(.adm, #pf, .form) > :not(h3) + .hint */
 .adm > #dsp, .adm > #nt { justify-self: stretch; }
+/* v311: "Enviar prueba" separado de su fila, y lo que contesta, debajo del botón como toda ayuda. Vacío no ocupa lugar. */
+#nt .ntpr { margin-top: var(--s-4); }
+#nt #nth:not(:empty) { margin-top: var(--r-ayuda); }
 /* v269: director ↔ cuenta (Mi perfil) y disponibilidad en bandas. El rojo es --danger (tiene su tono en claro y en oscuro). */
 #pfsoy:empty { display: none; }
 .soyq { display: block; margin: var(--s-4) 0 0; padding: var(--s-4); }
@@ -1384,6 +1388,9 @@ main:has(> .form.solo) { max-width: calc(480px + 2 * var(--gut)); }
 .calg button[aria-current="date"] { border: 2px solid var(--acc); font-weight: 700; }
 .calg button[aria-selected="true"] { background: var(--sel); color: var(--on-sel); font-weight: 700; }
 .calg button[aria-current="date"][aria-selected="true"] { box-shadow: inset 0 0 0 2px var(--on-sel); }
+/* v311: línea entre días/horas antes y la hora, en el medio del aire que ya había: la hoja mide lo mismo. Con "horas antes" se va con la hora. */
+#avho { position: relative; }
+#avho::before { content: ""; position: absolute; top: calc(var(--s-3) / -2); left: 0; right: 0; border-top: 1px solid var(--line); }
 /* v308: ruedas (hora y avisos del ensayo): 3 filas, la del medio es la elegida. Tamaño fijo, nada se mueve. v307: Ensayo en Editar reunión → Datos. */
 .ruedas { --fila-r: 56px; position: relative; display: flex; justify-content: center; align-items: center; gap: var(--s-2); margin-top: var(--s-3); }
 .ruedas::before { content: ""; position: absolute; inset: var(--fila-r) 0; border-radius: var(--r-btn); background: var(--bg); border: 1px solid var(--line); }
@@ -1416,15 +1423,12 @@ button.ajrow:disabled { opacity: .6; }
 #cpfin .primary { width: 100%; }
 .invl { list-style: none; margin: var(--s-4) 0 0; padding: 0; border-top: 1px solid var(--line); }
 .invl > li { padding: var(--s-3) 0; border-bottom: 1px solid var(--line); }
-.invh { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 44px; }
-.invh > span { display: grid; gap: var(--s-05); min-width: 0; }
+.invh { display: grid; gap: var(--s-1); overflow-wrap: anywhere; }
 .invh b { font-weight: 600; font-size: var(--t-fila, 16px); }
-.invh small, .invm, .invu, .invst { color: var(--mute); font-size: 13px; }
-.invh small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.invd, .invm, .invu { color: var(--mute); font-size: 13px; line-height: 1.4; }
+.invd, .invm { margin: 0; }
+.invbs { display: flex; justify-content: flex-end; gap: var(--s-2); margin-top: var(--s-3); }
 .invan { flex: none; min-height: 44px; padding: 0 var(--pad-btn); border: 1px solid var(--line); border-radius: var(--r-btn); background: var(--card); color: var(--ink); font: 600 var(--fs-md) var(--f-ui); }
-.invst { flex: none; }
-.invco { margin-top: var(--s-2); }
-.invm { margin: var(--s-1, 4px) 0 0; }
 .invu { margin: var(--s-1, 4px) 0 0; padding-left: 1.1em; }
 
 /* v285: Banda → Agregar persona en una hoja: buscador arriba (sin foco al abrir), lista de cuentas, y al final
@@ -1458,8 +1462,6 @@ button.ajrow:disabled { opacity: .6; }
 .ctas li > .rowc .askf { margin: 0; }
 
 /* v289: Invitaciones: Borrar (rojo) en anuladas y vencidas, y arriba "Borrar anuladas y vencidas (N)". */
-.invh .invst + .invbo { margin-left: auto; }
-.invh:has(.invbo) > span:not(.invst) { flex: 1 1 auto; }
 .invbo { color: var(--danger); }
 .invtop { margin: var(--s-4) 0 0; display: grid; justify-items: start; gap: var(--s-2); }
 .invtop[hidden] { display: none; }

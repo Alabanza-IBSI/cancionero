@@ -146,10 +146,10 @@ function avisar_(ig, M) {
 /** Solo el Dueño: todas, con quién la creó, la reunión, el vencimiento y quién entró (con el nombre de su perfil). */
 // v289: vigentes primero (más nuevas arriba), después anuladas y vencidas. La anulada lleva su fecha (anulada).
 // v304 conToken: las vigentes llevan su token y la reunión, para volver a compartirlas (solo las respuestas al Dueño).
-// v305 de: solo las que creó esa cuenta ("Mis invitaciones").
+// v305 de: solo las que creó esa cuenta ("Mis invitaciones"), sin las que sacó de su lista (v311, oculta).
 function invitacionesLista_(ig, conToken, de) {
   const nom = e => nombreInv_(ig, e), ahora = Date.now();
-  return invitaciones_(ig).filter(x => !de || x.de === String(de).toLowerCase()).sort((a, b) => invViva_(b, ahora) - invViva_(a, ahora) || b.creada.localeCompare(a.creada)).map(x => ({ id: x.id, de: nom(x.de), reunion: x.rnombre || '',
+  return invitaciones_(ig).filter(x => !de || (x.de === String(de).toLowerCase() && !x.oculta)).sort((a, b) => invViva_(b, ahora) - invViva_(a, ahora) || b.creada.localeCompare(a.creada)).map(x => ({ id: x.id, de: nom(x.de), reunion: x.rnombre || '',
     creada: x.creada, vence: x.vence, estado: x.anulada ? 'anulada' : invViva_(x, ahora) ? 'activa' : 'vencida', ...(x.anulada ? { anulada: x.anulada } : {}), ...(conToken && x.k && invViva_(x, ahora) ? { token: tokenInv_(x.id), rid: x.reunion || '' } : {}),
     usos: (x.usos || []).map(u => ({ nombre: nom(u.email), cuando: u.cuando })) }));
 }
@@ -163,13 +163,16 @@ function anularInvitacion_(ig, email, rol, id) {
 }
 
 /** v289: sacar del registro (solo el Dueño) una anulada o vencida (id), o todas las anuladas y vencidas (id = '*').
- *  Una vigente no se borra: primero se anula. */
-function borrarInvitacion_(ig, id) {
+ *  Una vigente no se borra: primero se anula. v311 mia (email): desde "Mis invitaciones" sale solo de la lista de quien la creó;
+ *  el registro del Dueño la sigue teniendo. */
+function borrarInvitacion_(ig, id, mia) {
   const ahora = Date.now(), L = invitaciones_(ig);
-  if (id === '*') { guardarInvitaciones_(ig, L.filter(x => invViva_(x, ahora))); return; }
+  if (id === '*' && !mia) { guardarInvitaciones_(ig, L.filter(x => invViva_(x, ahora))); return; }
   const x = L.find(y => y.id === String(id || ''));
   if (!x) throw apiError_('Esa invitación ya no está.', 'no-existe');
+  if (mia && x.de !== String(mia).toLowerCase()) throw apiError_('Esa invitación no es tuya.', 'permiso');
   if (invViva_(x, ahora)) throw apiError_('Esa invitación sigue vigente: primero anulala.', 'vigente');
+  if (mia) { x.oculta = 1; guardarInvitaciones_(ig, L); return; }
   guardarInvitaciones_(ig, L.filter(y => y !== x));
 }
 /** v289: las vencidas hace más de 30 días se borran solas (al ver la lista, crear, anular o borrar). */

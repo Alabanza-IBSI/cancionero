@@ -169,7 +169,7 @@ export class ApiDataSource {
   invitaciones(idToken) { return this._post('invitaciones', { idToken }); }
   misInvitaciones(idToken) { return this._post('misInvitaciones', { idToken }); }   // v305: las que creó la cuenta
   anularInvitacion(idToken, id, mias) { return this._post('anularInvitacion', { idToken, id, ...(mias ? { mias } : {}) }); }
-  borrarInvitacion(idToken, id) { return this._post('borrarInvitacion', { idToken, id }); }
+  borrarInvitacion(idToken, id, mias) { return this._post('borrarInvitacion', { idToken, id, ...(mias ? { mias } : {}) }); }
   salir(llave) { return this._post('salir', { idToken: llave }); }
   /** Solo Dueño: sesiones abiertas → [{ sid, email, nombre, creada, uso, disp }]; cerrar una por su sid. */
   sesiones(idToken) { return this._post('sesiones', { idToken }); }

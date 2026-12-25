@@ -106,7 +106,12 @@ eq('una de antes: sirve y no trae token', [pedido('', 'verInvitacion', { token: 
   run(`(() => { const L = invitaciones_(IG); L.find(x => x.id === '${de(c.token).id}').vence = new Date(Date.now() - 1000).toISOString(); guardarInvitaciones_(IG, L); })()`);
   eq('mías: anular devuelve solo las propias', pedido('mia@x', 'anularInvitacion', { id: de(b.token).id, mias: 1 }).map(x => [x.estado, !!x.token]).sort(), [['activa', true], ['anulada', false], ['vencida', false]]);
   eq('anular una ajena: no', pedido('otro@x', 'anularInvitacion', { id: de(a.token).id, mias: 1 }).code, 'permiso'); eq('sin sesión: no', pedido('', 'misInvitaciones').code, 'cuenta');
-  const T = pedido('duenio@x', 'invitaciones').map(x => x.de); eq('el Dueño ve las de todos, y en las suyas solo las suyas', [T.includes('Mia'), T.includes('Otto'), pedido('duenio@x', 'misInvitaciones').every(x => x.de === run(`nombreInv_(IG, 'duenio@x')`))], [true, true, true]); eq('una cuenta común no ve todas', pedido('mia@x', 'invitaciones').code, 'duenio'); }
+  const T = pedido('duenio@x', 'invitaciones').map(x => x.de); eq('el Dueño ve las de todos, y en las suyas solo las suyas', [T.includes('Mia'), T.includes('Otto'), pedido('duenio@x', 'misInvitaciones').every(x => x.de === run(`nombreInv_(IG, 'duenio@x')`))], [true, true, true]); eq('una cuenta común no ve todas', pedido('mia@x', 'invitaciones').code, 'duenio');
+  // v311: Borrar desde Mis invitaciones: sale de esa lista y queda en el registro del Dueño; ni ajenas, ni vigentes, ni todas.
+  const muerta = M0.find(x => x.token === b.token).id, viva = M0.find(x => x.token === a.token).id, tot = pedido('duenio@x', 'invitaciones').length, bor = (q, id) => pedido(q, 'borrarInvitacion', { id, mias: 1 });
+  eq('mías: borrar una ajena, una vigente, todas o sin sesión: no', [bor('otro@x', muerta).code, bor('mia@x', viva).code, bor('mia@x', '*').code, bor('', muerta).code], ['permiso', 'vigente', 'no-existe', 'cuenta']);
+  eq('mías: borrar la saca de su lista', bor('mia@x', muerta).map(x => x.id === muerta), [false, false]); eq('mías: no vuelve', pedido('mia@x', 'misInvitaciones').length, 2);
+  eq('el Dueño la sigue viendo', [pedido('duenio@x', 'invitaciones').length, pedido('duenio@x', 'invitaciones').some(x => x.id === muerta)], [tot, true]); }
 eq('lista: estados', ['activa', 'vencida', 'anulada'].every(e => L.some(x => x.estado === e)), true);
 
 // Topes: 10 vivas por persona y 20 creadas por día

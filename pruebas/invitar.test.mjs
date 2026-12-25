@@ -71,7 +71,7 @@ try {
     INVS = nuevaLista();
     await abrir('#/ajustes/admin'); await hasta(`!!document.querySelector('#ivb')`, 10000);
     await ev(`document.querySelector('#ivb').click(); true`); await hasta(`location.hash === '#/ajustes/invitaciones' && document.querySelectorAll('.invl > li').length === 2`);
-    ok(JSON.stringify(await txt('.invh b')) === '["Ana","Leandro"]' && JSON.stringify(await txt('.invh small')) === '["Domingo","Sin reunión"]', `${n}: lista ${await txt('.invh')}`);
+    ok(JSON.stringify(await txt('.invh b')) === '["Domingo","Invitación a la app"]' && JSON.stringify(await txt('.invd')) === '["Creada por Ana","Creada por Leandro"]', `${n}: lista ${await txt('.invh')}`);
     ok(JSON.stringify(await txt('.invm')) === '["Vence el 30-12-2026 · 1 entró","Venció el 08-12-2026 · Nadie entró todavía"]', `${n}: renglones ${JSON.stringify(await txt('.invm'))}`);
     ok((await txt('.invu li'))[0] === 'Nico · 23-12-2026', `${n}: quién entró ${await txt('.invu li')}`);
     ok(await ev(`document.querySelectorAll('[data-anu]').length`) === 1, `${n}: Anular en la vencida`);
@@ -80,7 +80,7 @@ try {
     await foto('invitaciones-' + n);
     await ev(`document.querySelector('[data-ivq] #y').click(); true`); await hasta(`!document.querySelector('[data-anu]')`);
     ok(pidio('anularInvitacion').slice(-1)[0]?.b.id === 'i1', `${n}: no anuló i1`);
-    ok((await txt('.invst'))[0] === 'Anulada', `${n}: no dice Anulada`);
+    ok(/^Anulada el /.test((await txt('.invm'))[0]), `${n}: no dice Anulada`);
     // 3. Abrir el link sin sesión → entrar → Completá tu perfil → en la banda.
     await limpio(); UNION = { reunion: { id: 'r1', nombre: 'Domingo' } };
     await abrir('?inv=' + TOK); await hasta(`location.hash === '#/invitacion' && !!document.querySelector('.ivq')`, 10000);

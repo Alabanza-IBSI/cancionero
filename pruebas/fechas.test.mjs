@@ -57,7 +57,7 @@ try {
       ['#/ajustes/avisos', 1], ['#/ajustes/revisiones', 6], ['#/ajustes/sesiones', 3], ['#/ajustes/dispositivos', 3], ['#/ajustes/invitaciones', 5], ['#/ajustes/cargadas', 2], ['#/ajustes/borradores', 1],
       ['#/ajustes/registro/canciones', 3], ['#/ajustes/registro/reuniones', 5], ['#/ajustes/usuarios/cc', 10]]) {
       await abrir(h); await revisar(`${w} · ${h}`, min); if (/r1$|r2$|revisiones|usuarios|invitaciones|reuniones$/.test(h)) await foto(h.slice(2).replace(/\W/g, '-') + '-' + w); }
-    await abrir('#/ajustes/invitaciones'); await hasta(`!!document.querySelector('.invst')`); ok(`${w} · el botón Borrar no tapa “Anulada”`, await ev(`[...document.querySelectorAll('.invst')].every(e => e.scrollWidth <= e.clientWidth + 1)`));
+    await abrir('#/ajustes/invitaciones'); await hasta(`!!document.querySelector('.invbs')`); ok(`${w} · los botones no tapan “Anulada el …”`, await ev(`[...document.querySelectorAll('.invl > li')].every(l => { const m = l.querySelector('.invm'); return m.scrollWidth <= m.clientWidth + 1 && l.querySelector('.invbs').getBoundingClientRect().top >= m.getBoundingClientRect().bottom; })`));
     await abrir('#/ajustes/usuarios/cc'); await ev(`document.querySelectorAll('details').forEach(d => { d.open = true; }); true`); await revisar(`${w} · detalle con todo desplegado`, 10);
     await abrir('#/cancion/c0'); await tocar('#ppb'); await ev(`document.querySelectorAll('details').forEach(d => { d.open = true; }); true`); await revisar(`${w} · canción, tonos por persona e historial de cambios`, 3);
     for (const r of ['r1', 'r2']) {

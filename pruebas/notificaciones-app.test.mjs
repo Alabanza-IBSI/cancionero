@@ -7,12 +7,13 @@
 // CAPTURAS=<carpeta>. Correr: node pruebas/notificaciones-app.test.mjs
 import { arrancar } from './app-comun.mjs';
 
-let OTRA = false, ACTIVO = true, PRUEBA = { registrado: true, res: 'ok', cod: 200, motivo: '', borrado: false };
+let FALLA = false, OTRA = false, ACTIVO = true, PRUEBA = { registrado: true, res: 'ok', cod: 200, motivo: '', borrado: false };
 const motor = async (a, b) => {
   if (a === 'todo') return { info: { nombre: 'Iglesia' }, canciones: [], historial: [], reuniones: [], personas: [] };
   if (a === 'cuenta') return { email: OTRA ? 'otra@x.com' : 'yo@x.com', rol: 'usuario', sid: 'a', perfil: { nombre: 'Yo', instrumentos: ['Voz'], opciones: ['Voz'], google: 'Yo', ok: true }, revisiones: { cargas: [], pedidos: [], sugerencias: [] }, avisos: [], sesiones: [], borradores: [] };
   if (a === 'push') return b.quitar ? { activo: false } : { activo: ACTIVO };
   if (a === 'pushPrueba') return PRUEBA;
+  if (a === 'guardarPerfil') { if (FALLA) return { __err: { code: 'x', error: 'Sin conexión.' } }; return { nombre: 'Yo', instrumentos: ['Voz'], opciones: ['Voz'], google: 'Yo', ok: true, disponible: b.disponible }; }
   if (/^(sesiones|misNotas|misBorradores|directores|avisos|pedidos|misPedidosLink|cuentas|bandaOpciones)$/.test(a)) return [];
   return null;
 };
@@ -45,7 +46,13 @@ try {
     const probar = async () => { await tocar('#ntpr'); await hasta(`!/Enviando/.test(document.querySelector('#nth').textContent) && document.querySelector('#nth').textContent !== ''`); return (await txt('#nth'))[0]; };
     PRUEBA = { registrado: true, res: 'ok', cod: 200 };
     ok(/Enviada: en segundos tiene que sonar/.test(await probar()), `${n}: prueba ok → ${await txt('#nth')}`);
+    // v311: el aire, con la escala: 24 entre filas, 16 hasta el botón, 8 hasta el resultado.
+    const aire = () => ev(`document.fonts.ready.then(() => { const r = s => document.querySelector(s).getBoundingClientRect(); return [r('#nt .fila-aj').top - r('#dsp .fila-aj').bottom, r('#ntpr').top - r('#nt .fila-aj').bottom, r('#nth').top - r('#ntpr').bottom].map(Math.round); })`);
+    ok(JSON.stringify(await aire()) === '[24,16,8]', `${n}: aire ${await aire()}`);
     await foto(`notif-${n}-prueba`);
+    // v311: la ayuda de "Disponible para reuniones" dice cómo está; si no se guardó, vuelve.
+    const disp = async (t, q) => { await hasta(`document.querySelector('#pfd-d').textContent === ${JSON.stringify(t)}`).catch(() => {}); ok((await txt('#pfd-d'))[0] === t, `${n}: ${q}: ${await txt('#pfd-d')}`); };
+    await disp('Te pueden sumar a bandas nuevas', 'prendido'); await tocar('#pfd'); await disp('No te suman a bandas nuevas', 'apagado'); await foto(`notif-${n}-nodisponible`); FALLA = true; await tocar('#pfd'); await hasta(`/No se guardó/.test(document.querySelector('#dspe').textContent)`); await disp('No te suman a bandas nuevas', 'falló'); FALLA = false; await tocar('#pfd'); await disp('Te pueden sumar a bandas nuevas', 'de nuevo');
     ok(await ev(`(() => { const b = document.querySelector('#ntpr').getBoundingClientRect(); return b.height >= 44 && b.right <= innerWidth; })()`), `${n}: botón chico o afuera`);
     ok(await ev(`document.documentElement.scrollWidth <= innerWidth`), `${n}: se ensancha`);
     PRUEBA = { registrado: true, res: 'error', cod: 500, motivo: 'INTERNAL', borrado: false };

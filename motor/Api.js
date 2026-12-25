@@ -37,7 +37,7 @@
 //   a=cuentasVincular { idToken } → [{ c, nombre, de }] (de: director al que ya está vinculada, o '') · a=vincularDirector { idToken, n, c } · a=desvincularDirector { idToken, n } → directores (Dueño/Admin)
 //   a=ocultarCuenta  { idToken, email, oculto } → cuentas (solo Dueño)
 //   v281 (Invitaciones.js): a=crearInvitacion { idToken, reunion? } → { token, vence, reunion } (v304: a=invitaciones trae el token de las vigentes, para volver a compartir) · a=verInvitacion { token } → { de, reunion }
-//   a=usarInvitacion { idToken, token } → { inv: 'pendiente' | 'ya', reunion? } · a=invitaciones { idToken } (Dueño) · a=misInvitaciones { idToken } (v305: las que creó la cuenta) · a=anularInvitacion { idToken, id, mias? } · a=borrarInvitacion { idToken, id | '*' } (Dueño, v289: anuladas y vencidas)
+//   a=usarInvitacion { idToken, token } → { inv: 'pendiente' | 'ya', reunion? } · a=invitaciones { idToken } (Dueño) · a=misInvitaciones { idToken } (v305: las que creó la cuenta) · a=anularInvitacion { idToken, id, mias? } · a=borrarInvitacion { idToken, id | '*' } (Dueño, v289: anuladas y vencidas) o { idToken, id, mias } (v311: quien la creó la saca de su lista)
 //   v282: a=elegirBanda { idToken, instrumentos } → { reunion } (con varios instrumentos, qué toca en la reunión de la invitación; el perfil trae elegir)
 //   v293: a=avisosPreguntado { idToken } → { ok } (ya vio "¿Activar notificaciones?"; hasta entonces el perfil trae preguntarAvisos)
 //   a=entrar acepta inv (token) y devuelve perfilOk e inv; a=guardarPerfil exige un instrumento y devuelve union al unirse.
@@ -290,7 +290,8 @@ function doPost(e) {
       case 'elegirBanda': { const t = verificarCuenta_(b.idToken); return conLock_(() => elegirBanda_(ig, t.email, b.instrumentos)); }   // v282
       case 'usarInvitacion': { const t = verificarCuenta_(b.idToken); return conLock_(() => usarInvitacion_(ig, t.email, b.token)); }
       case 'invitaciones': verificarDuenio_(ig, b.idToken); return conLock_(() => { limpiarInvitaciones_(ig); return invitacionesLista_(ig, true); });
-      case 'borrarInvitacion': verificarDuenio_(ig, b.idToken); return conLock_(() => { borrarInvitacion_(ig, String(b.id || '')); limpiarInvitaciones_(ig); return invitacionesLista_(ig, true); });
+      case 'borrarInvitacion': { const mia = b.mias ? verificarCuenta_(b.idToken).email : (verificarDuenio_(ig, b.idToken), '');   // v311 mias: la saca de su lista quien la creó
+        return conLock_(() => { borrarInvitacion_(ig, String(b.id || ''), mia); limpiarInvitaciones_(ig); return invitacionesLista_(ig, true, mia); }); }
       case 'anularInvitacion': { const t = verificarCuenta_(b.idToken), rol = rolDe_(ig, t.email); return conLock_(() => { anularInvitacion_(ig, t.email, rol, b.id); return b.mias ? invitacionesLista_(ig, true, t.email) : rol === 'duenio' ? invitacionesLista_(ig, true) : true; }); }
       case 'misInvitaciones': { const t = verificarCuenta_(b.idToken); return invitacionesLista_(ig, true, t.email); }
       // v269: director ↔ cuenta (Vinculos.js). La pregunta la contesta la cuenta; Directores: Dueño y Administradores.
