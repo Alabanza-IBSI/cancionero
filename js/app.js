@@ -811,6 +811,22 @@ function mejorarNativo(m) {
 new MutationObserver(R => { for (const r of R) for (const n of r.addedNodes) if (n.nodeType === 1) {
   if (n.matches(NATIVO)) mejorarNativo(n); else if (n.firstElementChild && n.getElementsByTagName('select').length + n.getElementsByTagName('input').length) n.querySelectorAll(NATIVO).forEach(mejorarNativo); }
 }).observe(document.body, { childList: true, subtree: true });
+// v301: una fecha nunca se parte ("Domingo 27-" / "12-2026"): cada una que aparece en la pantalla, venga de donde venga (títulos,
+// listas, avisos, nombres escritos a mano), queda en un <fe-cha>, que no corta (SPEC §0). Corre antes de que se dibuje.
+const FECHA = /\d{1,2}[-/]\d{1,2}(?:[-/]\d{2,4})?(?![-/\d])/g, SIN_FECHAS = '.lines, fe-cha, textarea, select, script, style, [contenteditable]';
+function cuidarFechas(t) {
+  const s = t.data, p = t.parentElement; if (!p || !/\d[-/]\d/.test(s) || p.closest(SIN_FECHAS)) return;
+  const f = document.createDocumentFragment(); let i = 0;
+  for (const m of s.matchAll(FECHA)) { const e = document.createElement('fe-cha'); e.textContent = m[0]; f.append(s.slice(i, m.index), e); i = m.index + m[0].length; }
+  if (!i) return; f.append(s.slice(i));
+  if (/flex|grid/.test(getComputedStyle(p).display)) { const e = document.createElement('fe-txt'); e.append(f); t.replaceWith(e); } else t.replaceWith(f);   // en un flex, el texto sigue siendo una sola pieza
+}
+new MutationObserver(R => { for (const r of R) for (const n of r.addedNodes) {
+  if (!n.isConnected) continue; if (n.nodeType === 3) { cuidarFechas(n); continue; }
+  if (n.nodeType !== 1 || n.closest(SIN_FECHAS)) continue;
+  const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT), L = []; while (w.nextNode()) if (/\d[-/]\d/.test(w.currentNode.data)) L.push(w.currentNode);
+  L.forEach(cuidarFechas); }
+}).observe(document.body, { childList: true, subtree: true });
 const elegirValor = (m, v) => { m.value = v; m.dispatchEvent(new Event('input', { bubbles: true })); m.dispatchEvent(new Event('change', { bubbles: true })); };
 /** Hoja de elegir / calendario: armado común (título, Cancelar, velo, Escape solo para esta hoja, foco de vuelta al campo). */
 function hojaCampo(m, cuerpo, clase) {
@@ -4651,7 +4667,7 @@ function cargar() {
       : rev ? '<p class="hint" data-1r>No cambia nada hasta “Guardar y aprobar”</p>' : '<p class="cgintro">Cargala con ganas y sin apuro: revisá que la letra, los acordes y las partes queden bien antes de publicar. Una canción bien cargada le ahorra trabajo a todo el equipo y es parte del crecimiento del ministerio.</p>'}
     <form class="form cgdat" id="cgf" novalidate autocomplete="off"${edita ? ' hidden' : ''}>
       <label>Nombre<input autocomplete="off" id="cg-titulo" value="${esc(d.titulo)}" maxlength="120"></label>
-      <p class="hint cgver" data-1r id="cg-ver" role="status" hidden></p>
+      <p class="hint cgver" id="cg-ver" role="status" hidden></p>
       <label>Intérprete<input autocomplete="off" id="cg-interprete" value="${esc(d.interprete)}" maxlength="80"></label>
       <div class="cgfila"><label>Tono<input autocomplete="off" id="cg-tono" value="${esc(d.tono)}" maxlength="12" autocapitalize="sentences" autocorrect="off" spellcheck="false"></label>
         <label>BPM<input autocomplete="off" id="cg-bpm" value="${esc(d.bpm)}" inputmode="numeric" maxlength="3"></label></div>
@@ -4692,8 +4708,8 @@ function cargar() {
     const hay = t ? SONGS.filter(s => norm(s.titulo) === t && s.id !== C.revisa) : [];   // al corregir una carga, no cuenta ella misma
     if (!hay.length) { v.hidden = true; return; }
     const ints = [...new Set(hay.map(s => s.interprete).filter(Boolean))];
-    // v299: un renglón; si el intérprete es largo o son varios, se corta él con "…", nunca la frase.
-    v.innerHTML = `${ints.length ? `Ya existe (<span class="cgint">${esc(ints.join(', '))}</span>)` : 'Ya existe'}. ¿Otra versión? Poné intérprete.`;
+    // v301: el intérprete va entero, aunque ocupe otro renglón (SPEC §0).
+    v.textContent = `Ya existe${ints.length ? ` (${ints.join(', ')})` : ''}. ¿Otra versión? Poné intérprete.`;
     v.hidden = false;
   };
   let tPv = 0;

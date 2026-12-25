@@ -1,6 +1,6 @@
 # Textos de más de un renglón a 360 px
 
-De los 139 de v296 se cambiaron 124 en v297, 2 en v298 (28 y 66) y 2 en v299 (47 y 50), marcados como de un renglón (la lista completa está en el historial de git, v296). Quedan 11, largos por decisión del Dueño; la numeración es la original.
+De los 139 de v296 se cambiaron 124 en v297, 2 en v298 (28 y 66) y 2 en v299 (47 y 50), marcados como de un renglón (la lista completa está en el historial de git, v296). En v301 el 50 ("Ya existe ([intérprete])…") volvió a poder ocupar dos renglones, con el intérprete completo. Quedan 12, largos por decisión del Dueño; la numeración es la original.
 
 ## Quedan largos: instrucciones (decisión del Dueño, SPEC §0 v298)
 
@@ -10,6 +10,7 @@ De los 139 de v296 se cambiaron 124 en v297, 2 en v298 (28 y 66) y 2 en v299 (47
 | 39 | Instalar → otros navegadores | Abrí el menú del navegador (⋮) y tocá Instalar app o Agregar a la pantalla principal. Si no aparece, puede que ya esté instalada: buscala en la pantalla de inicio. |
 | 43 | Mensaje de entrada | Cargala con ganas y sin apuro: revisá que la letra, los acordes y las partes queden bien antes de publicar. Una canción bien cargada le ahorra trabajo a todo el equipo y es parte del crecimiento del ministerio. |
 | 46 | Pegar entera | Pegá la canción entera, con los títulos de las partes ([Coro], Estrofa 1:, CORO…) y los acordes arriba de la letra. Si el primer renglón es “Título [Tono]”, se usa como nombre y tono. También podés pegarla tal como la copiás de La Cuerda, Cifra Club o Ultimate Guitar: se limpia sola. |
+| 50 | Cargar canción, el nombre ya existe | Ya existe (Orquesta y Coro Inventado de la Ciudad). ¿Otra versión? Poné intérprete. |
 | 53 | Llegó solo el link | Llegó solo el link: https://ejemplo.com/cancion. Abrí la canción, copiá el texto (con los acordes) y pegalo acá abajo. |
 
 ## Quedan largos (decisión del Dueño, 24-12-2026)

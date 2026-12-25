@@ -206,6 +206,9 @@ input[type=search]::placeholder { color: var(--mute); }
 :is(h1, h2, h3, h4, .title, legend, dt):not(:is(.lines, #print) *) { text-wrap-style: balance; }
 :is(p, li, dd, small, figcaption, blockquote, label, .hint, .meta, .empty, .vacio-ini, .toast):not(:is(.lines, #print) *) { text-wrap-style: pretty; }
 .title { font: var(--w-title) var(--fs-title)/1.1 var(--f-title); margin: var(--s-1) 0 var(--s-1); letter-spacing: var(--ls-title); text-wrap: balance; }
+/* v301: una fecha nunca se parte (js/app.js, cuidarFechas) ni la tapa un "…": con una fecha adentro, el renglón baja. */
+fe-cha { white-space: nowrap; }
+:is(.back span, .row small, .ajrow small, .invh small, .tsheet .vars button small):has(fe-cha) { white-space: normal; }
 .meta { color: var(--mute); font-size: 14px; margin: 0 0 var(--s-1); }
 .meta .mrow { display: inline-flex; max-width: 100%; vertical-align: bottom; white-space: nowrap; }   /* v263: un solo renglón; "▶ Escuchar" al lado si entra */
 .meta .mi { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -688,8 +691,6 @@ svg .bk { fill: currentColor; stroke: none; }
 #cg-corr, #cg-pegarbtn { font-weight: 600; font-size: 14px; min-height: 40px; padding: 0 var(--pad-btn); border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--card); color: var(--acc); }
 .cgdat .hint { margin: calc(-1 * var(--s-2)) 0 0; }
 .cgver { color: var(--ink); background: var(--acc-soft); padding: var(--s-2) var(--s-3); border-radius: var(--r-btn); margin: 0 !important; }
-.cgver:not([hidden]) { display: flex; white-space: nowrap; }
-.cgint { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .cgfila { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
 .cgh { margin: var(--s-6) 0 var(--s-3); }
 .cgpartes { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
@@ -1417,7 +1418,7 @@ button.ajrow:disabled { opacity: .6; }
 
 /* v289: Invitaciones: Borrar (rojo) en anuladas y vencidas, y arriba "Borrar anuladas y vencidas (N)". */
 .invh .invst + .invbo { margin-left: auto; }
-.invh:has(.invbo) > span { flex: 1 1 auto; }
+.invh:has(.invbo) > span:not(.invst) { flex: 1 1 auto; }
 .invbo { color: var(--danger); }
 .invtop { margin: var(--s-4) 0 0; display: grid; justify-items: start; gap: var(--s-2); }
 .invtop[hidden] { display: none; }
