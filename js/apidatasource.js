@@ -45,7 +45,7 @@ export class ApiDataSource {
       if (e.server) throw e;
       this.online = false;
       const cached = this._read(a, undefined);
-      if (cached === undefined) throw new Error('Sin conexión y sin datos guardados en este teléfono.');
+      if (cached === undefined) throw new Error(/*1r E*/'Sin conexión ni datos guardados');
       return cached;
     }
   }
@@ -64,10 +64,10 @@ export class ApiDataSource {
       // text/plain evita el preflight de CORS (Apps Script no responde OPTIONS)
       const r = await fetch(this.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ iglesia: this.c, a, ...body, ...(this.v ? { v: this.v } : {}) }), redirect: 'follow' });
       j = await r.json();
-    } catch (e) { throw new ClaveError('No se pudo conectar con el servidor. Probá de nuevo.', 'red'); }
+    } catch (e) { throw new ClaveError(/*1r E*/'Sin respuesta. Probá de nuevo.', 'red'); }
     // La llave de sesión ya no vale (vencida o cerrada por el Dueño): la app cierra la sesión (js/app.js, 'sesion-cerrada').
     // v248: lo que no es una respuesta del motor (vacía, una página de Google) nunca cuenta como hecho.
-    if (!j || typeof j !== 'object' || typeof j.ok !== 'boolean') throw new ClaveError('El servidor respondió algo inesperado: no se guardó nada. Probá de nuevo.', 'red');
+    if (!j || typeof j !== 'object' || typeof j.ok !== 'boolean') throw new ClaveError(/*1r E*/'No se guardó nada. Probá de nuevo.', 'red');
     if (!j.ok && j.code === 'sesion') dispatchEvent(new Event('sesion-cerrada'));
     if (!j.ok && j.code === 'perfil') dispatchEvent(new Event('perfil-falta'));   // v281: sin Mi perfil completo (js/app.js lleva a completarlo)
     // v203: "ocupado" = el motor no consiguió el lock y no escribió nada; se reintenta solo (2 veces) antes de mostrarlo.
@@ -96,7 +96,7 @@ export class ApiDataSource {
     if (d === null) return this._get(k, fresco ? { fresco: 1 } : {});
     if (d === 'sin-red') {
       const cached = this._read(k, undefined);
-      if (cached === undefined) throw new Error('Sin conexión y sin datos guardados en este teléfono.');
+      if (cached === undefined) throw new Error(/*1r E*/'Sin conexión ni datos guardados');
       return cached;
     }
     return d[k];

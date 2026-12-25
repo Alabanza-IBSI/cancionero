@@ -59,10 +59,10 @@ try {
   await pantalla(375, false);
   // Ni la propia ni la de un Administrador.
   for (const [c, n] of [['cdue', 'propia'], ['cadm', 'Administrador']]) { await clic(`a[href="#/ajustes/usuarios/${c}"]`); await hasta(`document.querySelectorAll('.usd').length >= 5`); ok(!(await hay('#usx')), n + ': sin Eliminar');
-    if (c === 'cadm') ok((await txt('#us'))[0].includes('primero destildá'), 'Administrador: dice qué hacer'); await clic('.back'); await hasta(`!!document.querySelector('.usrs')`); }
+    if (c === 'cadm') ok((await txt('#us'))[0].includes('Para eliminarla, destildá'), 'Administrador: dice qué hacer'); await clic('.back'); await hasta(`!!document.querySelector('.usrs')`); }
   // Quitar un instrumento: Cancelar no hace nada; Sí, lo quita.
   await clic('a[href="#/ajustes/usuarios/cpab"]'); await hasta(`!!document.querySelector('[data-qi="Voz"]')`);
-  await clic('[data-qi="Voz"]'); await hasta(`!!document.querySelector('#usi #y')`); ok((await txt('#usi .cq'))[0] === '¿Quitar Voz del perfil de Pablo Prueba? Las bandas ya armadas no cambian.', 'quitar: texto');
+  await clic('[data-qi="Voz"]'); await hasta(`!!document.querySelector('#usi #y')`); ok((await txt('#usi .cq'))[0] === '¿Quitar Voz del perfil de Pablo Prueba?', 'quitar: texto');
   await reposo(); await foto('usuario-quitar-375'); await clic('#usi #n'); await hasta(`!document.querySelector('#usi #y')`); ok(!pedidos('quitarInstrumento').length, 'quitar: Cancelar no manda nada');
   await clic('[data-qi="Voz"]'); await hasta(`!!document.querySelector('#usi #y')`); await clic('#usi #y'); await hasta(`!document.querySelector('[data-qi="Voz"]') && !!document.querySelector('[data-qi="Piano"]')`);
   ok(JSON.stringify(pedidos('quitarInstrumento').map(b => [b.c, b.instrumento])) === '[["cpab","Voz"]]', 'quitar: pedido'); ok(BANDA[0].i.length === 2, 'la banda no cambia');

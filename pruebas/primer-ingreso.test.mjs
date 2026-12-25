@@ -1,5 +1,5 @@
 // v281: primer ingreso (motor simulado). Cuenta nueva entra con Google → "Completá tu perfil" de una, sin ‹ volver;
-// Listo sin instrumento no deja ("Elegí al menos un instrumento (si cantás, elegí Voz).") y no pide nada al motor; con
+// Listo sin instrumento no deja ("Elegí un instrumento, o Voz si cantás") y no pide nada al motor; con
 // Voz guarda, dice "Listo, ya sos parte." y después aparece "¿Sos Feli?". En Mi perfil también exige un instrumento.
 // Sesión vieja sin perfil completo: abre normal (Inicio) y la frena al crear una reunión o cuando el motor responde
 // 'perfil'. 375 y 412 px reales, claro y oscuro (capturas con CAPTURAS=<carpeta>). Correr: node pruebas/primer-ingreso.test.mjs
@@ -43,7 +43,7 @@ try {
     // Listo sin instrumento: no deja y no pide nada.
     const antes = pidio('guardarPerfil').length;
     await ev(`document.querySelector('#pfg').click(); true`); await pausa(300);
-    ok(await ev(`document.querySelector('#pfe').textContent`) === 'Elegí al menos un instrumento (si cantás, elegí Voz).', `${n}: sin el aviso del instrumento (${await ev(`document.querySelector('#pfe').textContent`)})`);
+    ok(await ev(`document.querySelector('#pfe').textContent`) === 'Elegí un instrumento, o Voz si cantás', `${n}: sin el aviso del instrumento (${await ev(`document.querySelector('#pfe').textContent`)})`);
     ok(pidio('guardarPerfil').length === antes, `${n}: guardó sin instrumento`);
     ok(await ev(`location.hash`) === '#/completar', `${n}: siguió sin instrumento`);
     await foto('sininstrumento-' + n);
@@ -66,7 +66,7 @@ try {
   await abrir('#/ajustes/perfil'); await ev(`location.hash = '#/ajustes/perfil'; true`); await hasta(`!!document.querySelector('[data-q="Voz"]')`, 10000);
   const antes = pidio('guardarPerfil').length;
   await ev(`document.querySelector('[data-q="Voz"]').click(); document.querySelector('#pfg').click(); true`); await pausa(300);
-  ok(await ev(`document.querySelector('#pfe').textContent`) === 'Elegí al menos un instrumento (si cantás, elegí Voz).' && pidio('guardarPerfil').length === antes, 'Mi perfil: guardó sin instrumento');
+  ok(await ev(`document.querySelector('#pfe').textContent`) === 'Elegí un instrumento, o Voz si cantás' && pidio('guardarPerfil').length === antes, 'Mi perfil: guardó sin instrumento');
   // Sesión vieja sin perfil completo: abre en Inicio, la frena al crear una reunión.
   await limpio(); await sesion('usuario');
   PERFIL = { nombre: 'Yo', instrumentos: [], opciones: ['Voz'], google: 'Yo', disponible: true, ok: false };

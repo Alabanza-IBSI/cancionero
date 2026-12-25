@@ -1701,7 +1701,7 @@ Lo que **no** tiene tests: la interfaz (`js/app.js`), el service worker, `Import
 - **Datos viejos en la app**: la app muestra lo guardado y pide lo nuevo por detrás; si hay algo a medio hacer (hoja abierta, escribiendo), espera. "Actualizar" o F5 piden `fresco=1`.
 - **Cambié la planilla a mano y no se ve**: el motor cachea la pestaña Canciones 10 min; con `fresco=1` relee solo si Drive dice que cambió, y Drive tarda unos segundos en actualizar la fecha: hacer otro "Actualizar".
 - **El motor devuelve algo viejo después de guardar**: no debería (generación por clave, v188, `pruebas/persistencia.test.cjs`). Si pasa, la caché del script no se puede vaciar desde una pantalla de la consola [SIN VERIFICAR]; subir el prefijo de `ck_` (`v5:` → `v6:`) y desplegar invalida todo.
-- **Pedidos al motor siempre fallan sin red**: lecturas vuelven a la copia del teléfono ("Sin conexión y sin datos guardados en este teléfono" si no hay copia); escrituras dicen "Para guardar cambios hace falta conexión".
+- **Pedidos al motor siempre fallan sin red**: lecturas vuelven a la copia del teléfono ("Sin conexión ni datos guardados" si no hay copia); escrituras dicen "Para guardar cambios hace falta conexión".
 
 ## Reimportar no relee los Word (CONV_V)
 

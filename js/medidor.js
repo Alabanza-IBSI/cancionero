@@ -153,7 +153,7 @@ const texto = () => leer().map(r => r.tipo === 'pos' ? textoPos(r) : r.tipo === 
 
 /** Sección de Ajustes (solo Dueño). */
 export const medidorHTML = () => `<section class="adm" id="medsec"><h3>Medidor (temporal)</h3>
-  <label class="fila-aj"><input type="checkbox" role="switch" id="medon" aria-labelledby="medon-t" aria-describedby="medon-d"${prendido() ? ' checked' : ''}><span><b id="medon-t">Medir los cambios de pantalla</b><small id="medon-d">Anota en este teléfono cuánto tarda cada pantalla (últimos ${MAX}). No manda nada.</small></span></label>
+  <label class="fila-aj"><input type="checkbox" role="switch" id="medon" aria-labelledby="medon-t" aria-describedby="medon-d"${prendido() ? ' checked' : ''}><span><b id="medon-t">Medir los cambios de pantalla</b><small id="medon-d" data-1r>Solo en este teléfono, últimos ${MAX}</small></span></label>
   <p class="hint" id="medn">Registros: ${leer().length}</p>
   <button type="button" class="rvbtn" id="medcp">Copiar registro</button><button type="button" class="rvbtn" id="medbo">Borrar registro</button></section>`;
 export function medidorActivar() {

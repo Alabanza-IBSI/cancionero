@@ -44,14 +44,14 @@ try {
     ok(!(await ev(`document.querySelector('.ntpr').hidden`)), `${n}: no aparece "Enviar prueba"`);
     const probar = async () => { await tocar('#ntpr'); await hasta(`!/Enviando/.test(document.querySelector('#nth').textContent) && document.querySelector('#nth').textContent !== ''`); return (await txt('#nth'))[0]; };
     PRUEBA = { registrado: true, res: 'ok', cod: 200 };
-    ok(/Llegó al servidor y Firebase la aceptó/.test(await probar()), `${n}: prueba ok → ${await txt('#nth')}`);
+    ok(/Enviada: en segundos tiene que sonar/.test(await probar()), `${n}: prueba ok → ${await txt('#nth')}`);
     await foto(`notif-${n}-prueba`);
     ok(await ev(`(() => { const b = document.querySelector('#ntpr').getBoundingClientRect(); return b.height >= 44 && b.right <= innerWidth; })()`), `${n}: botón chico o afuera`);
     ok(await ev(`document.documentElement.scrollWidth <= innerWidth`), `${n}: se ensancha`);
     PRUEBA = { registrado: true, res: 'error', cod: 500, motivo: 'INTERNAL', borrado: false };
-    ok(/Firebase respondió un error \(INTERNAL\)/.test(await probar()), `${n}: prueba 500 → ${await txt('#nth')}`);
+    ok(/No salió: error de Firebase \(INTERNAL\)/.test(await probar()), `${n}: prueba 500 → ${await txt('#nth')}`);
     PRUEBA = { registrado: true, res: 'error', cod: 404, motivo: 'NOT_FOUND', borrado: true };
-    ok(/ya no sirve \(NOT_FOUND\)/.test(await probar()), `${n}: prueba vencido → ${await txt('#nth')}`);
+    ok(/No llega: apagá y prendé el interruptor/.test(await probar()), `${n}: prueba vencido → ${await txt('#nth')}`);
     ok(!(await ev(`document.querySelector('#ntsw').checked`)), `${n}: con el token vencido el interruptor sigue prendido`);
     ok((await txt('#ntsw-d'))[0] === 'No están llegando: volvé a activarlas', `${n}: texto con token vencido ${await txt('#ntsw-d')}`);
     // 3) Al abrir: se re-manda el token; si el motor lo tiene, prendido.

@@ -89,7 +89,7 @@ try {
     await hasta(`(document.querySelector('#invbt')?.textContent || '') === 'Borrar anuladas y vencidas (2)'`, 3000).catch(async () => fallas.push(`${n}: botón de arriba ${await txt('#invbt')}`));   // iv1 + ia1
     // Borrar todas.
     await tocar('#invbt'); await hasta(`!!document.querySelector('#invbq .confirm')`);
-    ok(/¿Borrar del registro las 2 invitaciones anuladas y vencidas\?/.test((await txt('#invbq .cq'))[0]), `${n}: texto ${await txt('#invbq .cq')}`);
+    ok(/^¿Borrar las 2\? No se puede deshacer\.$/.test((await txt('#invbq .cq'))[0]), `${n}: texto ${await txt('#invbq .cq')}`);
     await foto('borrar-todas-' + n);
     await tocar('#invbq #y');
     await hasta(`[...document.querySelectorAll('.invl > li')].map(li => li.dataset.iv).join() === 'iv2' && document.querySelector('.invtop').hidden`, 3000).catch(async () => fallas.push(`${n}: después de borrar todas ${await ev(`[...document.querySelectorAll('.invl > li')].map(li => li.dataset.iv)`)}`));

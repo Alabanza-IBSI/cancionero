@@ -139,7 +139,7 @@ try {
   // "No soy yo" → "¿Estás seguro?" en rojo → "Volver" no guarda nada.
   await clic('#soyno'); await hasta(`!!document.querySelector('#soyct')`);
   ok(await texto('#soyct') === '¿Estás seguro?', 'título de la confirmación');
-  ok(await texto('#soycd') === 'No te lo vamos a volver a preguntar. Si en realidad eras vos, podés corregirlo después desde Mi perfil.', 'texto de la confirmación: ' + await texto('#soycd'));
+  ok(await texto('#soycd') === 'Se puede corregir desde Mi perfil', 'texto de la confirmación: ' + await texto('#soycd'));
   ok(await texto('#soyv') === 'Volver' && await texto('#soyok') === 'Sí, no soy Feli', 'botones de la confirmación');
   for (const [w, osc] of [[375, false], [375, true], [412, false], [412, true]]) {
     await medidas(w, osc); await ev(`document.querySelector('#pfsoy').scrollIntoView(), true`);
@@ -162,9 +162,9 @@ try {
   await abrir('#/ajustes/perfil'); await hasta(`!!document.querySelector('#pfn')`, 15000); await pausa(800);
   await hasta(`!!document.querySelector('.soyc')`);
   ok(!(await hay('#pfsoy .soyq')), 'después del No: no vuelve a preguntar');
-  ok(/^Dijiste que no eras Feli\. ¿Era un error\? Soy Feli$/.test(await texto('.soyc')), 'línea en Mi perfil: ' + await texto('.soyc'));
+  ok(/^¿Al final sos Feli\? Soy Feli$/.test(await texto('.soyc')), 'línea en Mi perfil: ' + await texto('.soyc'));
   await captura('soy-linea-375-claro');
-  await clic('[data-soy]'); await hasta(`/Pediste que te vinculen con Feli/.test(document.querySelector('.soyc')?.textContent)`);
+  await clic('[data-soy]'); await hasta(`/Pedido para vincularte con Feli: en revisión/.test(document.querySelector('.soyc')?.textContent)`);
   ok(JSON.stringify(pedidos('pedirSoy').map(p => p.n)) === '["Feli"]', '"Soy Feli": pedido a Revisiones');
 
   // Disponible para bandas: se guarda al tocar.

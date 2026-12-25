@@ -49,7 +49,7 @@ try {
     // 1. Un instrumento: directo.
     await entrarPorLink(n); ok(await ev('innerWidth') === w, `${n}: ancho`);
     await elegirPerfil(['Bajo']);
-    await hasta(`/Listo, quedaste en la banda de Domingo\\./.test(document.querySelector('#cpfin')?.textContent)`).catch(() => fallas.push(`${n}: 1 instrumento no entró directo`));
+    await hasta(`/^Estás en la banda de Domingo/.test(document.querySelector('#cpfin')?.textContent)`).catch(() => fallas.push(`${n}: 1 instrumento no entró directo`));
     ok(!(await ev(`!!document.querySelector('.tocl')`)) && pidio('elegirBanda').length === 0, `${n}: 1 instrumento preguntó`);
     // 2. Dos instrumentos: pregunta y entra con lo elegido.
     reiniciar(); await entrarPorLink(n); await elegirPerfil(['Voz', 'Piano']);
@@ -61,7 +61,7 @@ try {
     await ev(`document.querySelector('[data-tc="Piano"]').click(); true`);
     ok(!(await ev(`document.querySelector('#tcy').disabled`)), `${n}: Listo apagado con uno elegido`);
     await ev(`document.querySelector('#tcy').click(); true`);
-    await hasta(`/Listo, quedaste en la banda de Domingo\\./.test(document.querySelector('#cpfin')?.textContent)`).catch(() => fallas.push(`${n}: sin "quedaste en la banda" después de elegir`));
+    await hasta(`/^Estás en la banda de Domingo/.test(document.querySelector('#cpfin')?.textContent)`).catch(() => fallas.push(`${n}: sin "Estás en la banda" después de elegir`));
     ok(JSON.stringify(pidio('elegirBanda').slice(-1)[0]?.b.instrumentos) === '["Piano"]', `${n}: elegirBanda ${JSON.stringify(pidio('elegirBanda').slice(-1)[0]?.b)}`);
     ok(JSON.stringify(pidio('guardarPerfil').slice(-1)[0]?.b.instrumentos) === '["Voz","Piano"]', `${n}: el perfil cambió`);
     // 3. Cerrar sin elegir: no se suma y vuelve al abrir la app.
@@ -69,23 +69,23 @@ try {
     const antes = pidio('elegirBanda').length;
     await ev(`document.querySelector('#tcc').click(); true`); await pausa(400);
     ok(pidio('elegirBanda').length === antes, `${n}: "Ahora no" lo sumó`);
-    ok(/te lo volvemos a preguntar/.test(await ev(`document.querySelector('#cpfin')?.textContent || ''`)), `${n}: sin aviso de que vuelve a preguntar`);
+    ok(/Después elegís qué vas a tocar/.test(await ev(`document.querySelector('#cpfin')?.textContent || ''`)), `${n}: sin aviso de que vuelve a preguntar`);
     await abrir('#/inicio'); await hasta(`!!document.querySelector('.tocl')`, 10000).catch(() => fallas.push(`${n}: al abrir la app no volvió a preguntar`));
     await ev(`document.querySelector('[data-tc="Voz"]').click(); document.querySelector('[data-tc="Piano"]').click(); document.querySelector('#tcy').click(); true`);
-    await hasta(`/quedaste en la banda de Domingo/.test(document.querySelector('#toast .tm')?.textContent)`).catch(() => fallas.push(`${n}: sin aviso al elegir desde Inicio`));
+    await hasta(`/^Estás en la banda de Domingo$/.test(document.querySelector('#toast .tm')?.textContent)`).catch(() => fallas.push(`${n}: sin aviso al elegir desde Inicio`));
     ok(JSON.stringify(pidio('elegirBanda').slice(-1)[0]?.b.instrumentos) === '["Voz","Piano"]', `${n}: elegido desde Inicio`);
     await abrir('#/inicio'); await pausa(2500); ok(!(await ev(`!!document.querySelector('.tocl')`)), `${n}: preguntó otra vez después de contestar`);
-    // 3b. El director la suma mientras tiene la hoja abierta: al tocar Listo, "Ya estás en la banda de Domingo." y se cierra.
+    // 3b. El director la suma mientras tiene la hoja abierta: al tocar Listo, "Ya estás en la banda de Domingo" y se cierra.
     await entrarPorLink(n); await elegirPerfil(['Voz', 'Piano']); await hasta(`!!document.querySelector('.tocl')`);
     YA = true; await ev(`document.querySelector('[data-tc="Voz"]').click(); document.querySelector('#tcy').click(); true`);
-    await hasta(`/Ya estás en la banda de Domingo\./.test(document.querySelector('#cpfin')?.textContent)`).catch(async () => fallas.push(`${n}: completar sin "Ya estás" (${await ev(`document.querySelector('#cpfin')?.textContent + ' | ' + (document.querySelector('#tce')?.textContent || '')`)})`));
+    await hasta(`/^Ya estás en la banda de Domingo/.test(document.querySelector('#cpfin')?.textContent)`).catch(async () => fallas.push(`${n}: completar sin "Ya estás" (${await ev(`document.querySelector('#cpfin')?.textContent + ' | ' + (document.querySelector('#tce')?.textContent || '')`)})`));
     await pausa(500); ok(!(await ev(`!!document.querySelector('.tocl')`)), `${n}: la hoja no se cerró (ya en la banda)`);
     ok(!/ya no sirve/.test(await ev('document.body.textContent')), `${n}: dice "ya no sirve"`);
     await foto('ya-en-banda-' + n);
     ELEGIR = { reunion: { id: 'r1', nombre: 'Domingo', fecha: '2027-12-27' }, opciones: ['Voz', 'Piano'] };
     await abrir('#/inicio'); await hasta(`!!document.querySelector('.tocl')`, 10000);
     await ev(`document.querySelector('[data-tc="Piano"]').click(); document.querySelector('#tcy').click(); true`);
-    await hasta(`/^Ya estás en la banda de Domingo\.$/.test(document.querySelector('#toast .tm')?.textContent.trim())`).catch(async () => fallas.push(`${n}: desde Inicio sin "Ya estás" (${await ev(`document.querySelector('#toast .tm')?.textContent`)})`));
+    await hasta(`/^Ya estás en la banda de Domingo$/.test(document.querySelector('#toast .tm')?.textContent.trim())`).catch(async () => fallas.push(`${n}: desde Inicio sin "Ya estás" (${await ev(`document.querySelector('#toast .tm')?.textContent`)})`));
     await pausa(500); ok(!(await ev(`!!document.querySelector('.tocl')`)), `${n}: desde Inicio la hoja no se cerró`);
     YA = false;
     // 4. Aviso tocado: el Dueño cae en la banda para editar y cambia el instrumento de Mia.

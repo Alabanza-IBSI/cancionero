@@ -44,7 +44,7 @@ try {
     ok(await ev(`(() => { const r = document.querySelector('.rowc').getBoundingClientRect(), b = document.querySelector('${sel}').closest('li').querySelector('.ctan').getBoundingClientRect(); return r.top >= b.bottom - 1 && r.top >= 0 && r.bottom <= innerHeight; })()`), `${n}: la confirmación no queda debajo del nombre y a la vista`);
     ok(Math.abs(await ev('scrollY') - y0) < 2, `${n}: desplazó la página ${y0} → ${await ev('scrollY')}`);
     const desp = await tops(); ok(desp.slice(0, 4).every((t, i) => Math.abs(t - antes[i]) < 2), `${n}: se movieron las filas de arriba ${antes} → ${desp}`);
-    ok(/¿Cerrar la sesión de Celia en Samsung A54\?/.test(await ev(`document.querySelector('.rowc .cq').textContent`)), `${n}: texto ${await ev(`document.querySelector('.rowc .cq').textContent`)}`);
+    ok(/¿Cerrar la sesión de Celia\?/.test(await ev(`document.querySelector('.rowc .cq').textContent`)), `${n}: texto ${await ev(`document.querySelector('.rowc .cq').textContent`)}`);
     ok(await ev(`[...document.querySelectorAll('.rowc .cbtn button')].map(b => b.textContent + ':' + b.className).join('|')`) === 'Cancelar:neutro|Sí, cerrar:danger', `${n}: botones ${await ev(`[...document.querySelectorAll('.rowc .cbtn button')].map(b => b.textContent + ':' + b.className).join('|')`)}`);
     ok(await ev(`document.documentElement.scrollWidth <= innerWidth`), `${n}: se ensancha`);
     await foto('sesion-confirma-' + n);

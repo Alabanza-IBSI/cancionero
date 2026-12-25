@@ -1,8 +1,8 @@
-// v281: invitar (motor simulado). Banda → Agregar persona: al final de la lista "Invitar a la app" → "¿Crear invitación
-// para la reunión Domingo - 27-12-2026?" → crea con la reunión y pasa el link al Compartir (sin Compartir: lo copia y
+// v281: invitar (motor simulado). Banda → Agregar persona: al final de la lista "Invitar a la app" → "¿Invitar
+// al Domingo - 27-12-2026?" → crea con la reunión y pasa el link al Compartir (sin Compartir: lo copia y
 // "Link copiado"). Ajustes → "Invitar a la app" (solo con cuenta; "Link por 7 días") → link sin reunión. Abrir el link sin
-// sesión: "Ana te invitó al cancionero · banda de Domingo", entrar → Completá tu perfil → "Listo, quedaste en la banda de
-// Domingo." → Seguir abre la reunión; reunión pasada: "La reunión ya pasó, pero tu cuenta quedó creada."; con cuenta: "Ya
+// sesión: "Ana te invitó al cancionero · banda de Domingo", entrar → Completá tu perfil → "Estás en la banda de
+// Domingo" → Seguir abre la reunión; reunión pasada: "La reunión ya pasó. Tu cuenta quedó."; con cuenta: "Ya
 // tenés cuenta." y abre la reunión; link que no sirve: "Esta invitación ya no sirve.". Administración → Invitaciones: solo
 // el Dueño (botón y pantalla); Anular pide confirmar y deja de estar activa. 375 y 412 px, claro y oscuro.
 // CAPTURAS=<carpeta>. Correr: node pruebas/invitar.test.mjs
@@ -49,7 +49,7 @@ try {
     ok(await ev(`(() => { const b = document.querySelector('.bpx'); return !!b && b.lastElementChild.matches('[data-pinv]') && !!(document.querySelector('#bps').compareDocumentPosition(b) & 4); })()`), `${n}: "Invitar a la app" no está al final`);   // v285: en la hoja, debajo de la lista
     ok((await txt('[data-pinv]'))[0] === 'Invitar a la app Link por 7 días', `${n}: fila ${await txt('[data-pinv]')}`);
     await ev(`document.querySelector('[data-pinv]').click(); true`); await hasta(`!!document.querySelector('#binv .confirm')`);
-    ok((await txt('#binv .cq'))[0] === '¿Crear invitación para la reunión Domingo - 27-12-2027?', `${n}: confirmación ${await txt('#binv .cq')}`);
+    ok((await txt('#binv .cq'))[0] === '¿Invitar al Domingo - 27-12-2027?', `${n}: confirmación ${await txt('#binv .cq')}`);
     ok(pidio('crearInvitacion').length === 0, `${n}: creó antes de confirmar`);
     await foto('banda-invitar-' + n);
     await ev(`document.querySelector('#binv #y').click(); true`); await hasta(`!!window.__share`);
@@ -76,7 +76,7 @@ try {
     ok((await txt('.invu li'))[0] === 'Nico · 23-12-2026', `${n}: quién entró ${await txt('.invu li')}`);
     ok(await ev(`document.querySelectorAll('[data-anu]').length`) === 1, `${n}: Anular en la vencida`);
     await ev(`document.querySelector('[data-anu]').click(); true`); await hasta(`!!document.querySelector('[data-ivq] .confirm')`);
-    ok((await txt('[data-ivq] .cq'))[0] === '¿Anular esta invitación? El link deja de servir.', `${n}: confirmación anular`);
+    ok((await txt('[data-ivq] .cq'))[0] === '¿Anular? El link deja de servir.', `${n}: confirmación anular`);
     await foto('invitaciones-' + n);
     await ev(`document.querySelector('[data-ivq] #y').click(); true`); await hasta(`!document.querySelector('[data-anu]')`);
     ok(pidio('anularInvitacion').slice(-1)[0]?.b.id === 'i1', `${n}: no anuló i1`);
@@ -94,7 +94,7 @@ try {
     ok(await ev(`localStorage.getItem('cancionero.inv')`) === TOK, `${n}: el token no quedó pendiente`);
     await ev(`document.querySelector('#iadd').click(); true`); await hasta(`!!document.querySelector('[data-a="Bajo"]')`);
     await ev(`document.querySelector('[data-a="Bajo"]').click(); document.querySelector('#pfg').click(); true`);
-    await hasta(`/Listo, quedaste en la banda de Domingo\\./.test(document.querySelector('#cpfin')?.textContent)`).catch(async () => fallas.push(`${n}: sin "quedaste en la banda" (${await ev(`document.querySelector('#cpfin')?.textContent`)})`));
+    await hasta(`/^Estás en la banda de Domingo/.test(document.querySelector('#cpfin')?.textContent)`).catch(async () => fallas.push(`${n}: sin "Estás en la banda" (${await ev(`document.querySelector('#cpfin')?.textContent`)})`));
     ok(await ev(`localStorage.getItem('cancionero.inv')`) === null, `${n}: el token sigue después de completar`);
     await foto('unido-' + n);
     await ev(`document.querySelector('#cpseg').click(); true`); await hasta(`location.hash === '#/reunion/r1'`).catch(async () => fallas.push(`${n}: Seguir no abrió la reunión (${await ev('location.hash')})`));
@@ -106,7 +106,7 @@ try {
   await ev(`window.__gcb({ credential: ${JSON.stringify(cred('nico@x.com'))} }); true`); await hasta(`!!document.querySelector('#iadd')`);
   await ev(`document.querySelector('#iadd').click(); true`); await hasta(`!!document.querySelector('[data-a="Voz"]')`);
   await ev(`document.querySelector('[data-a="Voz"]').click(); document.querySelector('#pfg').click(); true`);
-  await hasta(`/La reunión ya pasó, pero tu cuenta quedó creada\\./.test(document.querySelector('#cpfin')?.textContent)`).catch(() => fallas.push('reunión pasada: sin el mensaje'));
+  await hasta(`/La reunión ya pasó. Tu cuenta quedó\\./.test(document.querySelector('#cpfin')?.textContent)`).catch(() => fallas.push('reunión pasada: sin el mensaje'));
   // Ya tiene cuenta: "Ya tenés cuenta." y abre la reunión.
   await limpio(); await sesion('usuario', { perfilOk: true }); ROL = 'usuario';
   await abrir('?inv=' + TOK); await hasta(`location.hash === '#/reunion/r1'`, 10000).catch(async () => fallas.push(`ya tiene cuenta: no abrió la reunión (${await ev('location.hash')})`));
@@ -118,7 +118,7 @@ try {
   for (const r of ['admin', 'usuario']) { await limpio(); ROL = r; await sesion(r, { perfilOk: true });
     if (r === 'admin') { await abrir('#/ajustes/admin'); await hasta(`!!document.querySelector('#drb')`, 10000); ok(!(await ev(`!!document.querySelector('#ivb')`)), 'Admin ve el botón Invitaciones'); }
     await abrir('#/ajustes/invitaciones'); await pausa(800);
-    ok(/Solo el dueño ve las invitaciones/.test(await ev(`document.querySelector('#invs')?.textContent || ''`)), `${r}: ve la pantalla de Invitaciones`); }
+    ok(/Solo las ve el Dueño/.test(await ev(`document.querySelector('#invs')?.textContent || ''`)), `${r}: ve la pantalla de Invitaciones`); }
   await limpio(); await abrir('#/ajustes'); await hasta(`!!document.querySelector('.ajidx')`, 10000);
   ok(!(await ev(`!!document.querySelector('#ajinv')`)), 'sin cuenta: ve "Invitar a la app"');
 } catch (e) { fallas.push(String(e.stack || e)); try { fallas.push(await ev('location.href'), (await ev('document.querySelector("#app").innerText')).slice(0, 200)); } catch {} }
