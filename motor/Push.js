@@ -135,6 +135,51 @@ function avisosPendientes() {
   if (falta) programarAvisos_(1);
 }
 
+// ---------- Avisos del ensayo (v307) ----------
+// Cada aviso marcado (r.ensayo.av) sale una vez a la banda de ese momento y al director. Un activador cada 15 minutos (avisosEnsayo)
+// manda los que cumplieron su hora desde la última vez. Si el activador estuvo parado, uno atrasado más de ENSAYO_TARDE_ no sale.
+const ENSAYO_TARDE_ = 60 * 60000, AR_ = 3 * 3600000;   // Argentina: UTC-3 todo el año
+const momentoAr_ = (f, h) => Date.parse(f + 'T' + h + ':00-03:00');
+/** Cuándo sale un aviso (ms). */
+function momentoAviso_(e, a) {
+  return a.hs ? momentoAr_(e.f, e.h) - a.hs * 3600000 : momentoAr_(e.f, a.h) - a.d * 864e5;
+}
+/** Los que tocan ahora (puro). s: desde cuándo cuenta; lo anterior (ya salió, o ya había pasado al cargarlo) no sale. */
+function avisosQueTocan_(e, ahora) {
+  if (!e || momentoAr_(e.f, e.h) <= ahora) return [];
+  return (e.av || []).filter(a => { const t = momentoAviso_(e, a); return t > a.s && t <= ahora && ahora - t <= ENSAYO_TARDE_; });
+}
+function textoEnsayo_(r, ahora) {
+  const e = r.ensayo, [y, m, d] = e.f.split('-');
+  return (e.f === new Date(ahora - AR_).toISOString().slice(0, 10) ? 'Hoy' : 'El ' + DIAS_[new Date(e.f + 'T12:00:00Z').getUTCDay()].toLowerCase() + ' ' + d + '-' + m)
+    + ' a las ' + e.h + ' hay ensayo para ' + r.nombre + '.';
+}
+/** La cuenta del director: la vinculada en Personas o, si no hay, la única con ese mismo nombre en su perfil. */
+function cuentaDirector_(ig, nombre) {
+  const k = clavePer_(nombre); if (!k) return '';
+  const p = personasFilas_(ig).find(x => !x.borrada && x.cuenta && clavePer_(x.n) === k); if (p) return p.cuenta;
+  const L = cuentasBanda_(ig).filter(x => clavePer_(x.nombre) === k); return L.length === 1 ? L[0].e : '';
+}
+/** Activador cada 15 minutos. Primero se anota y después se manda: si algo falla, no se repite. */
+function avisosEnsayo() {
+  Object.keys(iglesias_()).forEach(id => { try {
+    const ig = iglesia_(id), ahora = Date.now(), toca = r => !r.borrada && avisosQueTocan_(r.ensayo, ahora).length > 0;
+    if (!reunionesTodas_(ig).some(toca)) return;
+    conLock_(() => reunionesTodas_(ig).filter(toca).forEach(r => {
+      avisosQueTocan_(r.ensayo, ahora).forEach(a => { a.s = ahora; });   // dos que caen juntos dicen lo mismo: sale uno
+      guardarReunion_(ig, r);
+      const A = cuentasEnReunion_(r).concat(cuentaDirector_(ig, r.director)).map(x => String(x || '').toLowerCase()).filter((x, i, L) => x && L.indexOf(x) === i);
+      const ttl = Math.min(86400, Math.round((momentoAr_(r.ensayo.f, r.ensayo.h) - ahora) / 1000)), body = textoEnsayo_(r, ahora);   // con el celular apagado hasta después del ensayo, tampoco llega
+      if (A.length) enviarPush_(ig, A.map(email => ({ email, rid: r.id, tipo: 'ensayo', tag: 'e-' + r.id, ttl, title: 'Ensayo', body })));
+    }));
+  } catch (e) { console.log('avisosEnsayo ' + id + ': ' + e.message); } });
+}
+/** Al guardar un ensayo: deja puesto el activador (uno solo). */
+function activarEnsayos_() {
+  try { if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'avisosEnsayo')) ScriptApp.newTrigger('avisosEnsayo').timeBased().everyMinutes(15).create(); }
+  catch (e) { console.error('activarEnsayos_: ' + (e && e.message)); }
+}
+
 /** A quién avisar de Revisiones: Dueño y Administradores, sin quien hizo la acción (puro, se prueba sin red). */
 function destinosRevision_(ig, actor) {
   actor = String(actor || '').toLowerCase();
@@ -178,7 +223,7 @@ function enviarPush0_(ig, msgs, solo) {
   const L = mandarFcm_(ig, msgs, solo), llego = {};
   // v292: lo que no llegó a ningún celular de la persona (sin token, rechazado o vencido) queda guardado.
   L.forEach(x => { if (x.res === 'ok') llego[x.m] = 1; });
-  if (!solo) guardarPendientes_(ig, msgs.filter((m, n) => !llego[n]));
+  if (!solo) guardarPendientes_(ig, msgs.filter((m, n) => !llego[n] && m.tipo !== 'ensayo'));   // v307: el aviso de un ensayo no se guarda para después
   L.forEach(x => { delete x.m; });
   anotarPush_(datos_(ig), L);
   return L;
@@ -223,7 +268,7 @@ function mandarFcm_(ig, msgs, solo) {
       de.push([m, x.t]);
       reqs.push({ url: 'https://fcm.googleapis.com/v1/projects/' + FCM_PROYECTO_ + '/messages:send', method: 'post', contentType: 'application/json', muteHttpExceptions: true,
         payload: JSON.stringify({ message: { token: x.t, data: { rid: m.rid || '', tipo: m.tipo || '', tag: m.tag || '', title: m.title, body: m.body },
-          webpush: { headers: { Urgency: 'high', TTL: '86400' } } } }) });
+          webpush: { headers: { Urgency: 'high', TTL: String(m.ttl || 86400) } } } }) });
     });
   });
   let tok = null;

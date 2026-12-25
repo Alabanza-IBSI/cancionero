@@ -45,8 +45,10 @@ Columna A: un nombre por fila. Los nombres nuevos de "Dirige" y de quien dirige 
 | 10 | `historial admin (JSON)` | `[{ fecha, quien, que }]`, máx. 50 |
 | 11 | `banda (JSON)` | `[{ n, c, e, i }]` (`e` = email, solo en el motor) |
 | 12 | `playlist` | links de YouTube y/o Spotify separados por espacio |
+| 13 | `banda registrada (JSON)` | `[{ n, c, i }]`: la banda tal como era al registrar (v286) |
+| 14 | `ensayo (JSON)` | `{ f, h, av: [{ d, h, s } \| { hs, s }] }` (v307): día, hora y avisos (`d` días antes a las `h`, o `hs` horas antes; `s`: desde cuándo cuenta, en ms, solo en el motor) |
 
-Las columnas 11 y 12 se agregan solas la primera vez que se guarda una reunión con un motor nuevo. **La planilla de IBSI también las va a necesitar** (PENDIENTES.md).
+Las columnas 11 a 14 se agregan solas la primera vez que se guarda una reunión con un motor nuevo. **La planilla de IBSI también las va a necesitar** (PENDIENTES.md).
 
 Ítems de `canciones` (comentarios de `Store.js` y SPEC §5):
 - Canción: `{ pid, id, tono, quien, modulante?, desde?, ordenPropio?, dinFin?, arr: [Parte] }`.

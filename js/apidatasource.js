@@ -126,8 +126,8 @@ export class ApiDataSource {
   // `clave`: los 4 números del director, o { idToken } con la sesión de admin (sin clave).
   async checkClave(id, clave) { await this._post('verificarClave', { id, ...auth(clave) }); }
   updateReunion(id, cambios, clave) {
-    const { nombre, fecha, director, canciones, banda, bandaBase, playlist, privOk, clave: nueva } = cambios;   // clave: la nueva (admin)
-    return this._post('editarReunion', { id, ...auth(clave), yo: this.yo?.() || undefined, cambios: { nombre, fecha, director, canciones, banda, bandaBase, playlist, privOk, clave: nueva } })
+    const { nombre, fecha, director, canciones, banda, bandaBase, playlist, ensayo, privOk, clave: nueva } = cambios;   // clave: la nueva (admin)
+    return this._post('editarReunion', { id, ...auth(clave), yo: this.yo?.() || undefined, cambios: { nombre, fecha, director, canciones, banda, bandaBase, playlist, ensayo, privOk, clave: nueva } })
       .then(s => { if (s && s.canciones) this._reunionDe(id, s); return s; });
   }
   // v291: lo recién guardado entra también en la copia del celular (lo primero que se ve al abrir), y una lectura que
@@ -138,7 +138,7 @@ export class ApiDataSource {
     const L = this._read('reuniones', null), r = L && L.find(x => x.id === id);
     if (r) { this._poner(r, g); this._write('reuniones', L); }
   }
-  _poner(r, g) { Object.assign(r, structuredClone(g)); if (!g.playlist) delete r.playlist; if (!g.banda) delete r.banda; }
+  _poner(r, g) { Object.assign(r, structuredClone(g)); if (!g.playlist) delete r.playlist; if (!g.ensayo) delete r.ensayo; if (!g.banda) delete r.banda; }
   /** Mis notas "Solo para mí" (v209) → { rid: [{ pid, nota, priv, tras }] }. */
   misNotas(idToken) { return this._post('misNotas', { idToken }); }
   /** PDF en A4 para imprimir desde el celular (v233): { nombre, pdf (base64) }. */

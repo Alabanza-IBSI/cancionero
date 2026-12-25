@@ -11,7 +11,7 @@
 // POST body (text/plain con JSON, evita el preflight de CORS): { iglesia, a, ... }
 //   a=crearReunion   { nombre, fecha, director, clave }
 //   a=verificarClave { id, clave }
-//   a=editarReunion  { id, clave | idToken, cambios: { nombre?, fecha?, director?, canciones?, banda?, playlist?: { yt?, sp? } | null, clave? (nueva, solo admin) } }  (v305: todo junto en un pedido)  (idToken: admin, sin clave; banda: [{ n, c, i }], Banda.js)
+//   a=editarReunion  { id, clave | idToken, cambios: { nombre?, fecha?, director?, canciones?, banda?, playlist?: { yt?, sp? } | null, ensayo?: { f, h, av } | null, clave? (nueva, solo admin) } }  (v305: todo junto en un pedido)  (idToken: admin, sin clave; banda: [{ n, c, i }], Banda.js)
 //   a=bandaOpciones  { id, clave | idToken, yo? } → [{ c, nombre, instrumentos, email? }]  (cuentas con el perfil completo; email: solo a Dueño/Admin y si dos se llaman igual, v292)
 //   a=push  { idToken, token, quitar? }  (fase 5: token de avisos de este celular, Push.js). editarReunion acepta yo: sesión de quien edita con clave.
 //   a=adminReunion   { id, idToken, clave?, director? } → { reunion, historial }  (admin: nueva clave / otro director; sin cambios, solo lee el historial)
@@ -128,7 +128,8 @@ function doPost(e) {
       case 'editarReunion': return conLock_(() => {
         const r = buscar(), c = b.cambios || {}, antes = JSON.parse(JSON.stringify(r));
         const pl = c.playlist !== undefined ? limpiarPlaylist_(c.playlist) : undefined;   // v189: valida antes de autorizar los cambios
-        const datos = (pl !== undefined && textoDePlaylist_(pl) !== textoDePlaylist_(r.playlist)) || (c.nombre != null && String(c.nombre).trim() !== r.nombre) || (c.fecha != null && c.fecha !== r.fecha) || (c.director != null && String(c.director).trim() !== r.director);
+        const en = c.ensayo !== undefined ? limpiarEnsayo_(c.ensayo, r.ensayo, Date.now()) : undefined;   // v307
+        const datos = (en !== undefined && JSON.stringify(ensayoPublico_(en)) !== JSON.stringify(ensayoPublico_(r.ensayo))) || (pl !== undefined && textoDePlaylist_(pl) !== textoDePlaylist_(r.playlist)) || (c.nombre != null && String(c.nombre).trim() !== r.nombre) || (c.fecha != null && c.fecha !== r.fecha) || (c.director != null && String(c.director).trim() !== r.director);
         // v305: un pedido puede traer todo. La banda se anota aparte (qué cambió).
         const partes = [datos ? 'los datos' : '', Array.isArray(c.canciones) ? 'las canciones' : '', !datos && pl !== undefined ? 'la playlist' : ''].filter(Boolean), queEdit = partes.length ? 'editó ' + listaY_(partes) : '';
         const quien = autorizar_(ig, r, b, queEdit);
@@ -154,6 +155,7 @@ function doPost(e) {
         }
         if (!quien && queEdit) anotarAdmin_(r, actor || 'clave sin sesión', queEdit);
         if (pl !== undefined) { if (pl) r.playlist = pl; else delete r.playlist; }   // v189: playlist de la reunión
+        if (en !== undefined) { if (en) { r.ensayo = en; activarEnsayos_(); } else delete r.ensayo; }
         guardarReunion_(ig, r);
         agregarPersonas_(ig, [r.director].concat(itemsPlanos_(ig, r).map(x => x.quien)));
         // Fase 5: avisos. Quien edita con la clave manda también su sesión (yo) para no avisarse a sí mismo.

@@ -913,7 +913,7 @@ Todas llevan `iglesia=<id de carpeta raíz>`. "Cualquiera" = sin cuenta ni clave
 |---|---|---|---|
 | `crearReunion` | `nombre`, `fecha` (AAAA-MM-DD), `director`, `clave` (4 números) | reunión pública | Cualquiera |
 | `verificarClave` | `id`, `clave` \| `idToken` | `true` | Clave de la reunión o Dueño/Admin |
-| `editarReunion` | `id`, `clave` \| `idToken`, `yo?` (sesión de quien edita con clave), `cambios: { nombre?, fecha?, director?, canciones?, banda?, playlist?, privOk?, clave? }` (v305: todo junto; `clave` nueva, solo Dueño/Admin) | reunión pública (con las notas privadas de quien edita) | Clave o Dueño/Admin. No cambia la fecha si ya está en Registro (`registrada`) ni a una fecha ocupada (`fecha-ocupada`). Dispara avisos. |
+| `editarReunion` | `id`, `clave` \| `idToken`, `yo?` (sesión de quien edita con clave), `cambios: { nombre?, fecha?, director?, canciones?, banda?, playlist?, ensayo?, privOk?, clave? }` (v305: todo junto; `clave` nueva, solo Dueño/Admin) | reunión pública (con las notas privadas de quien edita) | Clave o Dueño/Admin. No cambia la fecha si ya está en Registro (`registrada`) ni a una fecha ocupada (`fecha-ocupada`). Dispara avisos. |
 | `bandaOpciones` | `id`, `clave` \| `idToken` | `[{ c, nombre, instrumentos }]` | Clave o Dueño/Admin |
 | `adminReunion` | `id`, `idToken`, `clave?` (nueva), `director?` | `{ reunion, historial }` | Dueño/Admin |
 | `borrarReunion` | `id`, `clave` \| `idToken` | `true` (borrado lógico) | Clave, o **solo el Dueño** sin clave |
@@ -1021,6 +1021,7 @@ El prefijo (`CACHE_V_`, hoy v7) se sube si cambia el formato de lo guardado en c
 | `anotarReunionesPasadas` | Todos los días entre las 3 y las 4 (zona `America/Argentina/Buenos_Aires`) | Correr **una vez** `activarRegistroDiario` desde el editor (repetirlo no duplica) | Anota en Registro las reuniones ya pasadas de todas las iglesias. Si falla, se anotan igual en la primera lectura de la app (`anotarPasadas_`). |
 | `avisosPendientes` | Uno solo, ~3 min y 15 s después del primer cambio de una reunión | Lo crea solo `programarAvisos_` al editar una reunión | Manda los avisos agrupados de `pushcola.json` de las reuniones que llevan 3 min sin cambios; si queda algo, se reprograma a 1 min. |
 | `calentarCache` (v302) | Cada 4 h | Solo: `activarCalentar_`, con la caché vacía o al Actualizar | Renueva la caché de todas las iglesias. Pasa a `invitaciones.json` las invitaciones que esperaban en las Propiedades (v305); no escribe nada más. |
+| `avisosEnsayo` (v307) | Cada 15 min | Solo: `activarEnsayos_`, al guardar un ensayo | Manda los avisos de los ensayos que cumplieron su hora, una vez cada uno. |
 
 Para verlos: editor de Apps Script → **Activadores** (reloj). [SIN VERIFICAR que hoy estén creados en el proyecto: no se puede ver desde el repo.]
 
@@ -1072,7 +1073,7 @@ Todas las funciones y constantes de primer nivel, por archivo (renglones del com
 | `Links.js` | `CAMPOS_LINK_`, `esCampoLink_`, `hashCuenta_`, `linkValido_`, `pedirCambioLink_`, `misPedidosLink_`, `resolverPedidoLink_` |
 | `Perfiles.js` | `INSTRUMENTOS_`, `perfiles_`, `perfilDe_`, `guardarPerfil_`, `conPerfil_`, `conNombres_` |
 | `Planilla.js` | `COL_PLANILLA_`, `COL_LINK_`, `hojaCanciones_`, `filaDe_`, `celdaLinks_`, `escribirEnPlanilla_`, `alimentarPlanilla_`, `agregarFilaPlanilla_`, `datoARevisar_`, `resolverPedidoDato_` |
-| `Push.js` | `FCM_PROYECTO_`, `TOKENS_POR_CUENTA_`, `guardarTokenPush_`, `cambiosReunion_`, `ORDEN_CAMBIOS_`, `textoCambios_`, `planAvisos_`, `ESPERA_MIN_`, `vencidos_`, `avisarReunion_`, `programarAvisos_`, `avisosPendientes`, `enviarPush_`, `tokenFcm_` |
+| `Push.js` | `FCM_PROYECTO_`, `TOKENS_POR_CUENTA_`, `guardarTokenPush_`, `cambiosReunion_`, `ORDEN_CAMBIOS_`, `textoCambios_`, `planAvisos_`, `ESPERA_MIN_`, `vencidos_`, `avisarReunion_`, `programarAvisos_`, `avisosPendientes`, `momentoAviso_`, `avisosQueTocan_`, `textoEnsayo_`, `cuentaDirector_`, `avisosEnsayo`, `activarEnsayos_`, `enviarPush_`, `tokenFcm_` |
 | `Seguridad.js` | `MAX_INTENTOS`, `hashPin_`, `nuevaClave_`, `verificarPin_`, `autorizar_`, `anotarAdmin_`, `duenioDe_`, `rolDe_`, `verificarCuenta_`, `cuentaSinPerfil_`, `verificarAdmin_`, `verificarDuenio_`, `emailDeToken_`, `IG_PEDIDO_`, `FIN_TOKEN_GOOGLE_`, `tokenInfo_`, `cuentaGoogle_`, `tokenInfoGoogle_` |
 | `Sesiones.js` | `SES_DIAS`, `SES_PREF`, `hashLlave_`, `esLlave_`, `sidDe_`, `sesionesLeer_`, `sesionesGuardar_`, `vencida_`, `conLockSes_`, `crearSesion_`, `cuentaDeLlave_`, `cerrarSesion_`, `sesionesLista_`, `cerrarSesionDe_` |
 | `Store.js` | `CACHE_TTL`, `FRESCO_`, `genDe_`, `cacheGet_`, `cachePut_`, `cacheDel_`, `ck_`, `precargar_`, `juntar_`, `escribirJuntos_`, `calentarCache`, `activarCalentar_`, `datos_`, `subcarpeta_`, `leerJson_`, `escribirJson_`, `cancionero_`, `planilla_`, `norm_`, `col_`, `DIAS_`, `nombreDeFecha_`, `isoDe_`, `tabla_`, `idPorTitulo_`, `registro_`, `personas_`, `REU_HEAD`, `hojaReuniones_`, `filaAReunion_`, `reunionesTodas_`, `conPrivadas_`, `publica_`, `reuniones_`, `conLock_`, `respaldar_`, `agregarPersonas_`, `guardarReunion_`, `registrarUso_`, `anotarPasadas_`, `anotarPasadas0_`, `LIM_ACORDES_`, `nuevoPid_`, `TIPOS_LINEA_`, `limpiarLineas_`, `renglonesDin_`, `limpiarItem_`, `partesPorPid_`, `editarAcordes_`, `elegirVariante_`, `itemsPlanos_`, `CAMPOS_DATOS_`, `datosCanciones_`, `conDatos_`, `cancioneroConDatos_`, `NOV_DIAS_`, `novedadesLista_`, `novedades_`, `anotarNovedad_`, `filasCanciones_`, `PLANILLA_TTL_`, `TONO_ORIG_`, `CLAVES_PLANILLA_`, `revisarPlanilla_`, `datosPlanilla_`, `linkYoutubePlaylist_`, `limpiarPlaylist_`, `textoDePlaylist_`, `playlistDeTexto_`, `linkSpotify_`, `linkYoutube_`, `conPlanilla_`, `editarDatos_`, `propioPendiente_`, `notasPrivadas_`, `misNotas_` |
@@ -1209,8 +1210,10 @@ Columna A: un nombre por fila. Los nombres nuevos de "Dirige" y de quien dirige 
 | 10 | `historial admin (JSON)` | `[{ fecha, quien, que }]`, máx. 50 |
 | 11 | `banda (JSON)` | `[{ n, c, e, i }]` (`e` = email, solo en el motor) |
 | 12 | `playlist` | links de YouTube y/o Spotify separados por espacio |
+| 13 | `banda registrada (JSON)` | `[{ n, c, i }]`: la banda tal como era al registrar (v286) |
+| 14 | `ensayo (JSON)` | `{ f, h, av: [{ d, h, s } \| { hs, s }] }` (v307): día, hora y avisos (`d` días antes a las `h`, o `hs` horas antes; `s`: desde cuándo cuenta, en ms, solo en el motor) |
 
-Las columnas 11 y 12 se agregan solas la primera vez que se guarda una reunión con un motor nuevo. **La planilla de IBSI también las va a necesitar** (PENDIENTES.md).
+Las columnas 11 a 14 se agregan solas la primera vez que se guarda una reunión con un motor nuevo. **La planilla de IBSI también las va a necesitar** (PENDIENTES.md).
 
 Ítems de `canciones` (comentarios de `Store.js` y SPEC §5):
 - Canción: `{ pid, id, tono, quien, modulante?, desde?, ordenPropio?, dinFin?, arr: [Parte] }`.
@@ -1376,6 +1379,7 @@ Pantallas `sesList`, `newSes`, `openSes`, `openSesSong`, `editSes`, `parts`, `hi
 ## Notificaciones y su agrupado; avisos al Dueño
 
 - **Notificaciones** (fase 5): lado de la app en el [capítulo 4.13](#413-notificaciones-lado-de-la-app). Motor `Push.js`: al guardar una reunión, `avisarReunion_` → `planAvisos_`. "Te agregaron a la banda." sale enseguida; los demás cambios (canciones, tonos, fecha, banda) se juntan en `pushcola.json` por reunión y persona, y cuando la reunión lleva **3 minutos sin cambios** (`ESPERA_MIN_`) sale **un aviso por persona** con todo ("Cambiaron los tonos y la fecha."), enviado por `avisosPendientes` → `enviarPush_`. Nunca a quien hizo el cambio (la sesión de quien edita con clave viaja como `yo`). Solo a la banda con cuenta. Los tokens muertos se borran. Las notas privadas no avisan. Tests: `pruebas/push.test.cjs`.
+- **Ensayo y sus avisos** (v307): Editar → Datos (`ensayoEd`, `hojaHora`, `hojaAviso` en `js/app.js`); renglón en la reunión (`ensayoHTML`). Motor: `limpiarEnsayo_` valida y guarda; `avisosEnsayo` (cada 15 min) manda cada aviso a su hora, una vez, a la banda y a quien dirige. Hasta 5 avisos (`ENSAYO_AVISOS_`); atrasado más de una hora no sale (`ENSAYO_TARDE_`); sin celular no se guarda para después.
 - **Avisos al Dueño** (`Avisos.js`, pantalla `avisosDuenio`): un Administrador cambió un dato con valor, borró una canción, guardó en el Word o renombró; o falló escribir en la planilla. "Marcar como leídos".
 - **Novedades del Inicio** (`novedades`, `cuandoNov`): canciones nuevas o actualizadas de los últimos 3 días, iguales para todos.
 
@@ -1564,7 +1568,7 @@ Hace falta **habilitada** en el proyecto de Google Cloud asociado al script para
 - **Propiedades del script**: `IGLESIAS` (registro maestro), `FCM_SA` (secreto), `GOOGLE_CLIENT_ID` (opcional). Ver capítulo 5.8.
 - **Servicios**: Drive API v3 (servicio avanzado, declarado en `appsscript.json`; aparece en el editor bajo "Servicios").
 - **Permisos (scopes)**: Drive, Hojas, conexiones externas, disparadores, email del usuario (`oauthScopes` de `appsscript.json`). La primera vez que se corre una función, Google pide autorizarlos con la cuenta dueña.
-- **Activadores**: `anotarReunionesPasadas` (diario 3–4 h, creado con `activarRegistroDiario`) , `avisosPendientes` y `calentarCache` (los crea el motor).
+- **Activadores**: `anotarReunionesPasadas` (diario 3–4 h, creado con `activarRegistroDiario`) , `avisosPendientes`, `calentarCache` y `avisosEnsayo` (los crea el motor).
 - **Ejecuciones**: menú "Ejecuciones" del editor: cada pedido y cada activador, con sus `console.log`/`console.error` y los errores internos (`exceptionLogging: STACKDRIVER`). Es el primer lugar para diagnosticar (capítulo 13).
 
 ### Rehacer el motor desde cero
@@ -1659,6 +1663,7 @@ Lo que **no** tiene tests: la interfaz (`js/app.js`), el service worker, `Import
 - [ ] `clasp create-version "v1.x"` y `clasp create-deployment -i <ID estable> -V <versión>` (capítulo 9.4). La app de `desarrollo` necesita el motor **@93 o más nuevo** (PENDIENTES.md: a=cuenta @90, a=todo @91, banda @92, grupos de notas @93, conversor 19 @94, avisos @95, agrupado @96, banda en planilla @97, playlist @98, Actualizar rápido @99; y lo posterior: mismo Word @101, orden propio @103, notas privadas @104).
 - [ ] Importar los Word de IBSI desde la app (Ajustes → Importar, con la cuenta Dueño/Admin) hasta que termine. Revisar `Datos/import-log.json` (fallidas y dudas).
 - [ ] Correr `activarRegistroDiario` (el activador recorre todas las iglesias registradas; si ya existe, no se duplica).
+- [ ] Activador de los avisos del ensayo, `avisosEnsayo` cada 15 min (v307): se instala solo al guardar un ensayo. Mirar en Activadores que esté y que corra un código con `SOLO_PRUEBA = false`; si no, saltea IBSI.
 - [ ] Activador de la caché, `calentarCache` cada 4 h (v302): se instala solo al tocar Actualizar. Mirar en Activadores que esté y que corra un código con `SOLO_PRUEBA = false` y el mismo `CACHE_V_`; si no, saltea IBSI.
 
 ## App estable

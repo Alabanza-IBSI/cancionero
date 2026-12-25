@@ -36,7 +36,7 @@ const red = L => { V.juntas.push(L.map(x => x.url.includes('fcm') ? 'fcm' : (x.m
     if (FALLA_PATCH) return resp(FALLA_PATCH, ''); a.s = x.payload; return resp(200, J({ trashed: a.papelera })); }); };
 class Fecha extends Date { constructor(...a) { a.length ? super(...a) : super(AHORA); } static now() { return AHORA; } }
 const ctx = { console: { ...console, error: (...a) => { ERR.push(a.join(' ')); } }, Date: Fecha, ScriptApp: { getOAuthToken: () => 't', getProjectTriggers: () => DISP.map(f => ({ getHandlerFunction: () => f })), deleteTrigger: t => { DISP = DISP.filter(f => f !== t.getHandlerFunction()); },
-    newTrigger: f => { const T = { timeBased: () => T, after: () => T, everyHours: () => T, create: () => { V.disp++; DISP.push(f); } }; return T; } },
+    newTrigger: f => { const T = { timeBased: () => T, after: () => T, everyHours: () => T, everyMinutes: () => T, create: () => { V.disp++; DISP.push(f); } }; return T; } },
   Drive: { Files: { list: ({ q }) => { V.list++; return { files: Object.keys(ARCH).filter(i => !ARCH[i].papelera && q.includes(`'${ARCH[i].n}'`)).map(i => ({ id: i, name: ARCH[i].n })) }; } } }, UrlFetchApp: { fetchAll: red, fetch: u => red([{ url: u }])[0] },
   SpreadsheetApp: { flush() {}, openById: () => { V.abrir++; return { getSheetByName: n => H[n] || null }; } }, DriveApp: { getFileById: () => ({ getLastUpdated: () => new Date(MODP) }), getFolderById: () => { V.carpeta++; return DATOS; } },
   CacheService: { getScriptCache: () => cache }, PropertiesService: { getScriptProperties: () => ({ getProperty: k => PROP[k] || null, setProperty: (k, v) => { PROP[k] = v; }, deleteProperty: k => { delete PROP[k]; } }) },

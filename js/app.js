@@ -159,6 +159,11 @@ const LINK_YTL = /^https?:\/\/(www\.|m\.|music\.)?youtube\.com\/playlist\?list=[
 const plYt = u => LINK_YT.test(u) || LINK_YTL.test(u);
 const linksPlaylist = r => { const p = (r && r.playlist) || {}, yt = String(p.yt || '').trim(), sp = String(p.sp || '').trim();
   return { yt: plYt(yt) ? yt : '', sp: LINK_SP.test(sp) ? sp : '' }; };
+// Ensayo (v307): el renglón debajo de "Dirige …" y los textos de los avisos. { f, h, av: [{ d: días antes, h } | { hs: horas antes }] }.
+const ensayoHTML = r => { const e = r.ensayo; return e ? `<p class="meta" id="ens-l">Ensayo: ${diaDe(e.f).toLowerCase()} ${e.f.slice(8)}-${e.f.slice(5, 7)} · ${esc(e.h)}</p>` : ''; };
+const ENS_AV = [{ d: 2, h: '10:00' }, { d: 1, h: '10:00' }, { hs: 2 }], ENS_MAX = 5;
+const avK = a => a.hs ? 'h' + a.hs : `d${a.d} ${a.h}`, avTxt = a => a.hs ? `${a.hs} ${a.hs === 1 ? 'hora' : 'horas'} antes` : `${a.d} ${a.d === 1 ? 'día' : 'días'} antes a las ${a.h}`;
+const ensK = e => e ? [e.f, e.h, ...e.av.map(avK).sort()].join('|') : '';
 const botonPlaylist = r => { const b = botonLinks(linksPlaylist(r), '▶ Playlist', `data-playlist="${esc(r.id)}"`); return b ? `<p class="plsb">${b}</p>` : ''; };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-playlist]'); if (!b) return;
@@ -787,9 +792,9 @@ function hojaTexto(titulo, valor, max, ayuda, guardar, priv) {
   w.querySelector('#htx').focus({ preventScroll: true });
 }
 // ===== Sin controles nativos (v275, SPEC §0) =====
-// Cada <select> y cada <input autocomplete="off" type=date> queda oculto como dato (el código lo sigue leyendo y escribiendo igual) y al lado
+// Cada <select> y cada <input autocomplete="off" type=date> (o time, v307) queda oculto como dato (el código lo sigue leyendo y escribiendo igual) y al lado
 // va un botón con el estilo de los campos, que abre la hoja de elegir o el calendario de la app (nunca los de Android).
-const NATIVO = 'select:not([multiple]), input[type=date]';
+const NATIVO = 'select:not([multiple]), input[type=date], input[type=time]';
 const MESES_L = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 function etiquetaDe(m) {
   if (m.getAttribute('aria-label')) return m.getAttribute('aria-label');
@@ -798,9 +803,9 @@ function etiquetaDe(m) {
 }
 function mejorarNativo(m) {
   if (m._elegir) return;
-  const sel = m.tagName === 'SELECT', b = document.createElement('button'); b.type = 'button'; b.className = 'elegir' + (sel ? '' : ' fecha');
+  const sel = m.tagName === 'SELECT', hora = m.type === 'time', b = document.createElement('button'); b.type = 'button'; b.className = 'elegir' + (sel ? '' : ' fecha');
   b.setAttribute('aria-haspopup', 'dialog'); m._elegir = b; m.hidden = true; m.tabIndex = -1; m.after(b);
-  const pinta = () => { const t = sel ? (m.selectedOptions[0] ? m.selectedOptions[0].textContent : '') : m.value ? m.value.split('-').reverse().join('-') : 'Elegir fecha';
+  const pinta = () => { const t = sel ? (m.selectedOptions[0] ? m.selectedOptions[0].textContent : '') : hora ? m.value || 'Elegir hora' : m.value ? m.value.split('-').reverse().join('-') : 'Elegir fecha';
     b.textContent = t; b.disabled = m.disabled; b.setAttribute('aria-label', `${etiquetaDe(m)}: ${t}`); };
   // Lo que el código escribe (sel.value = …) también se ve en el campo.
   for (const k of sel ? ['value', 'selectedIndex'] : ['value']) { const d = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(m), k);
@@ -808,7 +813,7 @@ function mejorarNativo(m) {
   m.focus = o => b.focus(o);
   new MutationObserver(pinta).observe(m, { childList: true, subtree: true, attributes: true, characterData: true });
   m.addEventListener('change', pinta); m.addEventListener('input', pinta);
-  b.onclick = () => (sel ? hojaElegir : hojaCalendario)(m);
+  b.onclick = () => (sel ? hojaElegir : hora ? hojaHora : hojaCalendario)(m);
   pinta();
 }
 new MutationObserver(R => { for (const r of R) for (const n of r.addedNodes) if (n.nodeType === 1) {
@@ -832,14 +837,15 @@ new MutationObserver(R => { for (const r of R) for (const n of r.addedNodes) {
 }).observe(document.body, { childList: true, subtree: true });
 const elegirValor = (m, v) => { m.value = v; m.dispatchEvent(new Event('input', { bubbles: true })); m.dispatchEvent(new Event('change', { bubbles: true })); };
 /** Hoja de elegir / calendario: armado común (título, Cancelar, velo, Escape solo para esta hoja, foco de vuelta al campo). */
-function hojaCampo(m, cuerpo, clase) {
+function hojaCampo(m, cuerpo, clase, pie = '<button type="button" class="ok">Cancelar</button>') {
   const b = m._elegir, w = document.createElement('div'); w.className = 'tsheetw';
-  w.innerHTML = `<div class="veil"></div><div class="tsheet ${clase}" role="dialog" aria-modal="true" aria-labelledby="el-t"><div class="bar"></div><h3 id="el-t">${esc(etiquetaDe(m))}</h3>${cuerpo}<button type="button" class="ok">Cancelar</button></div>`;
+  w.innerHTML = `<div class="veil"></div><div class="tsheet ${clase}" role="dialog" aria-modal="true" aria-label="${esc(etiquetaDe(m))}"><div class="bar"></div><h3 id="el-t">${esc(etiquetaDe(m))}</h3>${cuerpo}${pie}</div>`;
   app.append(w);
   const cerrar = () => { cerrarHoja(w); document.removeEventListener('keydown', tecla, true); if (b.isConnected) b.focus({ preventScroll: true }); };
-  const tecla = ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); cerrar(); } };
+  // v307: con una hoja sobre otra (los campos de "Aviso personalizado"), Escape es de la de arriba.
+  const tecla = ev => { if (ev.key === 'Escape' && [...document.querySelectorAll('.tsheetw:not(.cierra)')].pop() === w) { ev.preventDefault(); ev.stopImmediatePropagation(); cerrar(); } };
   document.addEventListener('keydown', tecla, true);
-  w.querySelector('.veil').onclick = cerrar; w.querySelector('.ok').onclick = cerrar;
+  w.querySelector('.veil').onclick = cerrar; w.querySelector('.ok, .neutro').onclick = cerrar;
   abrirHoja(w); return { w, cerrar };
 }
 function hojaElegir(m) {
@@ -877,6 +883,18 @@ function hojaCalendario(m) {
     if (k) { ev.preventDefault(); ir(mover(x.dataset.dia, k), true); }
     else if (ev.key === 'PageUp' || ev.key === 'PageDown') { ev.preventDefault(); const d = new Date(x.dataset.dia + 'T12:00'); d.setMonth(d.getMonth() + (ev.key === 'PageUp' ? -1 : 1)); ir(isoOf(d), true); } };
   pinta().focus({ preventScroll: true });
+}
+const PIE_HOJA = t => `<div class="cbtn"><button type="button" class="neutro">Cancelar</button><button type="button" class="primary" data-listo>${t}</button></div>`;
+/** v307: elegir hora, 24 h y de a 5 minutos. Todo a la vista y del mismo tamaño siempre: nada se mueve al tocar (SPEC §0). */
+function hojaHora(m) {
+  let [h, mi] = m.value ? m.value.split(':') : ['', '00'];
+  const dos = n => String(n).padStart(2, '0'), botones = (k, n, paso) => Array.from({ length: n }, (_, i) => dos(i * paso)).map(x => `<button type="button" data-${k}="${x}" aria-label="${x} ${k === 'ho' ? 'horas' : 'minutos'}">${x}</button>`).join('');
+  const { w, cerrar } = hojaCampo(m, `<p class="horat" aria-live="polite"></p><h4>Hora</h4><div class="horag">${botones('ho', 24, 1)}</div><h4>Minutos</h4><div class="horag">${botones('mi', 12, 5)}</div>`, 'calh', PIE_HOJA('Listo'));
+  const B = [...w.querySelectorAll('.horag button')], listo = w.querySelector('[data-listo]');
+  const pinta = () => { w.querySelector('.horat').textContent = `${h || '--'}:${mi}`; listo.disabled = !h; B.forEach(b => b.setAttribute('aria-pressed', b.dataset.ho ? b.dataset.ho === h : b.dataset.mi === mi)); };
+  B.forEach(b => { b.onclick = () => { if (b.dataset.ho) h = b.dataset.ho; else mi = b.dataset.mi; pinta(); }; });
+  listo.onclick = () => { cerrar(); if (`${h}:${mi}` !== m.value) elegirValor(m, `${h}:${mi}`); };
+  pinta(); (w.querySelector('[aria-pressed="true"]') || B[0]).focus({ preventScroll: true });
 }
 function abrirHoja(w, sinAnim) {
   if (reduced() || sinAnim) return;
@@ -2191,7 +2209,7 @@ function sesHTML(r, modo, atras = back()) {
       <small>Dirige ${esc(c.quien)}${extra}</small></span><span class="key">${esc(c.tono)}</span></button></li>`; }).join('');
   const hayN = r.canciones.some(esNota), ver = P.verNotas !== false;
   const ojo = hayN ? `<button type="button" id="ojo" class="ojo" aria-pressed="${!ver}" aria-label="${ver ? 'Ocultar' : 'Mostrar'} las notas de la reunión" title="${ver ? 'Ocultar' : 'Mostrar'} notas">${ver ? OJO : OJO_NO}</button>` : '';
-  return `${atras}<div class="edtit"><h2 class="title">${esc(nombreSes(r))}</h2>${ojo}</div><p class="meta">Dirige ${esc(r.director)}</p>${botonPlaylist(r)}${avisoFaltan(r)}
+  return `${atras}<div class="edtit"><h2 class="title">${esc(nombreSes(r))}</h2>${ojo}</div><p class="meta">Dirige ${esc(r.director)}</p>${ensayoHTML(r)}${botonPlaylist(r)}${avisoFaltan(r)}
   <div class="ctl"><button type="button" id="sm2" class="modebtn" title="Cambiar modo">${modo === 'm' ? ICON.piano : ICON.mic}Modo: ${modo === 'm' ? 'Músico' : 'Cantante'} ⇄</button><span class="sp"></span>
     <button type="button" id="pr" title="Imprimir o guardar como PDF"${sinNotas(r.canciones).length ? '' : ' disabled'}>Imprimir</button><button type="button" id="ed">Editar</button><button type="button" id="rmas" class="mas" aria-haspopup="menu" aria-expanded="false" aria-label="Más opciones de la reunión">⋯</button></div>
   <div id="ask" class="askwrap"></div>
@@ -2201,7 +2219,7 @@ function sesHTML(r, modo, atras = back()) {
 }
 function openSes(r) {
   setTabs(null);
-  const head = `${back()}<h2 class="title">${esc(nombreSes(r))}</h2><p class="meta">Dirige ${esc(r.director)}</p>${botonPlaylist(r)}`;
+  const head = `${back()}<h2 class="title">${esc(nombreSes(r))}</h2><p class="meta">Dirige ${esc(r.director)}</p>${ensayoHTML(r)}${botonPlaylist(r)}`;
   if (!P.modos[r.id]) {
     app.innerHTML = `${head}<p class="ask">¿Cómo vas a estar en esta reunión?</p>${modeChooser()}
       <p class="hint" data-1r>Vale para toda la reunión.</p>`;
@@ -2513,7 +2531,7 @@ const ubicarToast = () => { const t = document.getElementById('toast'); if (t.hi
     if (r.height && r.top < top && r.top > innerHeight * .25 && r.top < innerHeight && r.bottom > innerHeight - 120) top = r.top; });
   t.style.bottom = Math.max(innerHeight - top + 8, 20) + 'px'; };
 addEventListener('scroll', ubicarToast, { passive: true }); addEventListener('resize', ubicarToast);
-new MutationObserver(() => requestAnimationFrame(ubicarToast)).observe(document.body, { attributes: true, attributeFilter: ['data-screen'], childList: true });   // cambia la pantalla o se abre una hoja
+new MutationObserver(() => { ubicarToast(); requestAnimationFrame(ubicarToast); }).observe(document.body, { attributes: true, attributeFilter: ['data-screen'], childList: true });   // cambia la pantalla o se abre una hoja
 const cerrarToast = () => { const t = document.getElementById('toast'); clearTimeout(toastT); if (t.dataset.ver) { VER_NUEVA = null; delete t.dataset.ver; } finToast(t); };
 const verToast = (t, html, ms) => { clearTimeout(toastF); clearTimeout(toastT); t.classList.remove('va'); t.style.translate = t.style.opacity = ''; delete t.dataset.ver;
   t.innerHTML = `<span class="tm">${html}</span><button type="button" class="tok" aria-label="Cerrar aviso">OK</button>`;
@@ -2546,7 +2564,7 @@ let ED = null;            // { id, base, r, privOk, sec: { k, r } | null, va: gu
 const rutaEd = (r, s) => `#/reunion/${r.id}/editar${s != null ? '/' + s : ''}`;
 const copiaEd = x => JSON.parse(JSON.stringify(x));
 /** Lo que se compara (y se manda) de cada apartado. claveN: la clave nueva escrita por un admin. */
-const ED_DATOS = { datos: r => [String(r.nombre || '').trim(), r.fecha || '', r.director || '', r.claveN || ''], canciones: r => r.canciones || [], banda: r => r.banda || [],
+const ED_DATOS = { datos: r => [String(r.nombre || '').trim(), r.fecha || '', r.director || '', r.claveN || '', ensK(r.ensayo)], canciones: r => r.canciones || [], banda: r => r.banda || [],
   playlist: r => { const p = r.playlist || {}; return [p.yt || '', p.sp || '']; } };
 const difEd = (k, a, b) => JSON.stringify(ED_DATOS[k](a)) !== JSON.stringify(ED_DATOS[k](b));
 const secSucia = () => !!ED && !!ED.sec && difEd(ED.sec.k, ED.sec.r, ED.r);
@@ -2618,7 +2636,7 @@ const salirEd = () => { const id = ED.id; ED = null; go('#/reunion/' + id, 'back
 async function guardarEd() {
   const E = ED; if (!E || E.va) return; const { r, base } = E, c = {};
   if (difEd('datos', r, base)) { if (r.nombre !== base.nombre) c.nombre = r.nombre; if (r.fecha !== base.fecha) c.fecha = r.fecha;
-    if (r.director !== base.director) c.director = r.director; if (r.claveN) c.clave = r.claveN; }
+    if (r.director !== base.director) c.director = r.director; if (r.claveN) c.clave = r.claveN; if (ensK(r.ensayo) !== ensK(base.ensayo)) c.ensayo = r.ensayo || null; }
   if (difEd('canciones', r, base)) { c.canciones = r.canciones; c.privOk = E.privOk; }
   if (difEd('banda', r, base)) { c.banda = r.banda; c.bandaBase = base.banda || []; }
   if (difEd('playlist', r, base)) c.playlist = r.playlist || null;
@@ -2627,7 +2645,7 @@ async function guardarEd() {
   E.va = true; si.disabled = no.disabled = true; si.textContent = 'Guardando…'; er.textContent = '';
   try {
     const s = await ds.updateReunion(E.id, c, esAdmin() ? { idToken: ADMIN.token } : unlocked[E.id]), v = sesBy(E.id);
-    if (v) { if (c.canciones) v.canciones = r.canciones; tomarIds(v, s); if (!s.playlist) delete v.playlist; if (!s.banda) v.banda = [];
+    if (v) { if (c.canciones) v.canciones = r.canciones; tomarIds(v, s); if (!s.playlist) delete v.playlist; if (!s.ensayo) delete v.ensayo; if (!s.banda) v.banda = [];
       if (c.canciones && NOTAS_M) NOTAS_M[E.id] = privDe(v.canciones); }
     if (c.clave && typeof unlocked[E.id] === 'string') unlocked[E.id] = c.clave;
     E.va = false; salirEd(); listo(); toast('Reunión guardada.');
@@ -2656,9 +2674,12 @@ function edDatos(r) {
       <label>Nombre<input id="drn" value="${esc(r.nombre)}" autocomplete="off" required></label>
       <label>Dirige${personSelect('id="drp"', r.director)}</label>
       ${adm ? `<label class="adk">Clave nueva<input id="adk" type="text" class="pin" inputmode="numeric" maxlength="4" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Solo si cambia (4 números)" value="${esc(r.claveN || '')}"></label>` : ''}</form>
+    <section class="ens" aria-labelledby="ens-t"><h3 id="ens-t">Ensayo <small>(opcional)</small></h3>
+      <div class="form ensf"><label>Día<input autocomplete="off" id="ensd" type="date" aria-label="Día del ensayo"></label><label>Hora<input autocomplete="off" id="ensh" type="time" step="300" aria-label="Hora del ensayo"></label></div>
+      <div id="ensa"></div></section>
     ${adm ? '<details class="adh"><summary>Historial del admin</summary><ul id="adh"><li>Cargando…</li></ul></details>' : ''}${pieEd()}`;
   const drd = $('#drd'), drn = $('#drn'), adk = $('#adk');
-  wirePerson($('#drp'), v => { r.director = v; });
+  wirePerson($('#drp'), v => { r.director = v; }); ensayoEd(r);
   const auto = f => { const [y, m, d] = f.split('-').map(Number); return DIAS[new Date(y, m - 1, d).getDay()] + ' ' + String(d).padStart(2, '0') + '-' + String(m).padStart(2, '0') + '-' + y; };
   // Si el nombre era el automático de la fecha, sigue a la fecha nueva.
   let sigue = !!drd.value && drn.value.trim() === auto(drd.value);
@@ -2670,8 +2691,39 @@ function edDatos(r) {
       ul.innerHTML = h.length ? h.map(x => `<li>${esc(new Date(x.fecha).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' }))} · ${esc(x.quien)}: ${esc(x.que)}</li>`).join('') : '<li>Sin cambios del admin.</li>'; })
       .catch(x => { ul.innerHTML = `<li>${esc(x.message)}</li>`; }); }
   activarPieEd(r, () => { r.nombre = String(r.nombre || '').trim();
-    return !r.fecha ? 'Elegí una fecha.' : !r.nombre ? 'Escribí un nombre para la reunión.' : r.claveN && !/^\d{4}$/.test(r.claveN) ? 'La clave tiene que ser de 4 números.' : ''; });
+    return !r.fecha ? 'Elegí una fecha.' : !r.nombre ? 'Escribí un nombre para la reunión.' : r.ensayo && !r.ensayo.f ? 'Elegí el día del ensayo.' : r.ensayo && !r.ensayo.h ? 'Elegí la hora del ensayo.' : r.claveN && !/^\d{4}$/.test(r.claveN) ? 'La clave tiene que ser de 4 números.' : ''; });
   $('#dr').onsubmit = ev => { ev.preventDefault(); $('#edsi').click(); };
+}
+
+/** Datos → Ensayo (v307): día, hora y avisos. Los tres de siempre vienen marcados; hasta ENS_MAX marcados. */
+function ensayoEd(r) {
+  const d = $('#ensd'), h = $('#ensh'), a = $('#ensa'), e0 = r.ensayo; let L;   // L: los avisos que se ven, marcados (on) o no
+  const armar = av => { L = ENS_AV.map(x => ({ ...x, on: av.some(y => avK(y) === avK(x)) })); av.forEach(x => { if (!L.some(y => avK(y) === avK(x))) L.push({ ...x, on: true }); }); };
+  const anotar = () => { r.ensayo.av = L.filter(x => x.on).map(({ on, ...x }) => x); };
+  const pinta = () => {
+    if (!r.ensayo) { a.innerHTML = ''; return; }
+    a.innerHTML = `<h4>Avisos</h4><p class="hint" data-1r>A la banda y a quien dirige. Hasta 5 avisos.</p>
+      ${L.map((x, i) => `<label class="fila-aj"><input type="checkbox" role="switch" data-av="${i}"${x.on ? ' checked' : ''}><span><b>${avTxt(x)}</b></span></label>`).join('')}
+      <button type="button" class="ensb" id="ensm">+ Aviso personalizado</button><button type="button" class="ensb" id="ensq">Quitar el ensayo</button>`;
+    const tope = () => { const lleno = r.ensayo.av.length >= ENS_MAX; $('#ensm').disabled = lleno; a.querySelectorAll('[data-av]').forEach(x => { x.disabled = lleno && !x.checked; }); };
+    a.querySelectorAll('[data-av]').forEach(x => { x.onchange = () => { L[+x.dataset.av].on = x.checked; anotar(); tope(); }; }); tope();
+    $('#ensm').onclick = () => hojaAviso($('#ensm'), x => { const ya = L.find(y => avK(y) === avK(x)); if (ya) ya.on = true; else L.push({ ...x, on: true }); anotar(); pinta(); $('#ensm').focus({ preventScroll: true }); });
+    $('#ensq').onclick = () => { delete r.ensayo; armar(ENS_AV); d.value = h.value = ''; pinta(); d.focus({ preventScroll: true }); };
+  };
+  d.oninput = h.oninput = () => { const nuevo = !r.ensayo; if (nuevo) r.ensayo = { av: [] }; r.ensayo.f = d.value; r.ensayo.h = h.value; $('#ede').textContent = ''; if (nuevo) { anotar(); pinta(); } };
+  armar(e0 ? e0.av : ENS_AV); if (e0) { d.value = e0.f; h.value = e0.h; } pinta();
+}
+/** "Aviso personalizado": días antes a una hora, o horas antes. En horas, "A las" queda en su lugar pero vacío: la hoja no cambia de alto. */
+function hojaAviso(b, fn) {
+  b._elegir = b; b.setAttribute('aria-label', 'Aviso personalizado');
+  const ops = n => Array.from({ length: n }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
+  const { w, cerrar } = hojaCampo(b, `<div class="form avp"><div class="seg" role="radiogroup" aria-label="Cuándo"><button type="button" role="radio" data-u="d">Días antes</button><button type="button" role="radio" data-u="h">Horas antes</button></div>
+    <div class="avpf"><label id="avcd">Cuántos días<select id="avdn">${ops(30)}</select></label><label id="avch">Cuántas horas<select id="avhn">${ops(48)}</select></label><label id="avla">A las<input autocomplete="off" type="time" id="avlh" step="300" value="10:00" aria-label="A qué hora"></label></div></div>`, 'calh', PIE_HOJA('Agregar'));
+  let u = 'd'; const q = s => w.querySelector(s); q('#avdn').value = '3'; q('#avhn').value = '3';
+  const pinta = () => { w.querySelectorAll('[data-u]').forEach(x => x.setAttribute('aria-checked', x.dataset.u === u)); q('#avcd').hidden = u !== 'd'; q('#avch').hidden = u !== 'h'; q('#avla').style.visibility = u === 'd' ? '' : 'hidden'; };
+  w.querySelectorAll('[data-u]').forEach(x => { x.onclick = () => { u = x.dataset.u; pinta(); }; }); pinta();
+  q('[data-listo]').onclick = () => { cerrar(); fn(u === 'd' ? { d: +q('#avdn').value, h: q('#avlh').value } : { hs: +q('#avhn').value }); };
+  q('[aria-checked="true"]').focus({ preventScroll: true });
 }
 
 /** Admin con sesión de Google vigente (no en el modo demo). */

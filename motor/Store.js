@@ -253,7 +253,7 @@ function personas_(ig) {
 }
 
 // ---------- Reuniones (pestaña creada por el motor) ----------
-const REU_HEAD = ['id', 'nombre', 'fecha', 'director', 'clave (sal:hash)', 'canciones (JSON)', 'borrada', 'registrada', 'actualizada', 'historial admin (JSON)', 'banda (JSON)', 'playlist', 'banda registrada (JSON)'];   // v286: la foto fija de la banda al registrar
+const REU_HEAD = ['id', 'nombre', 'fecha', 'director', 'clave (sal:hash)', 'canciones (JSON)', 'borrada', 'registrada', 'actualizada', 'historial admin (JSON)', 'banda (JSON)', 'playlist', 'banda registrada (JSON)', 'ensayo (JSON)'];   // v286: la foto fija de la banda al registrar; v307: ensayo y sus avisos
 
 function hojaReuniones_(ss, crear) {
   let sh = ss.getSheetByName('Reuniones');
@@ -272,7 +272,8 @@ function filaAReunion_(r, i) {
   let banda = []; try { banda = JSON.parse(r[10] || '[]'); } catch (e) {}
   const playlist = playlistDeTexto_(r[11]);
   let foto = null; try { foto = r[12] ? JSON.parse(r[12]) : null; } catch (e) {}   // v286: [{ n, c, i }] tal como era al registrar
-  return Object.assign(playlist ? { playlist } : {}, { _row: i + 2, id: String(r[0]), nombre, fecha, director: String(r[3]),
+  let ensayo = null; try { ensayo = r[13] ? JSON.parse(r[13]) : null; } catch (e) {}   // v307: { f, h, av: [{ d, h } | { hs }, y s: desde cuándo cuenta (ms)] }
+  return Object.assign(playlist ? { playlist } : {}, ensayo ? { ensayo } : {}, { _row: i + 2, id: String(r[0]), nombre, fecha, director: String(r[3]),
            clave: String(r[4]), canciones, borrada: !!r[6], registrada: !!r[7], historial }, banda.length ? { banda } : {}, foto ? { bandaFoto: foto } : {});
 }
 function reunionesTodas_(ig) {
@@ -284,7 +285,7 @@ function reunionesTodas_(ig) {
 // Notas "Solo para mí" (v209): { pid, nota, priv: true, de: email }. La lista pública no las lleva; la de su autor (email), sí (sin "de").
 const conPrivadas_ = (L, email) => (L || []).filter(x => !(x && x.priv) || (email && x.de === email)).map(x => x && x.priv ? { pid: x.pid, nota: x.nota, priv: true } : x);
 const publica_ = (r, email) => Object.assign({ id: r.id, nombre: r.nombre, fecha: r.fecha, director: r.director, canciones: conPrivadas_(r.canciones, email), registrada: r.registrada },
-  r.banda ? { banda: bandaPublica_(r.banda) } : {}, r.playlist ? { playlist: r.playlist } : {}, r.bandaFoto ? { bandaFoto: r.bandaFoto } : {});   // banda: fase 4 (Banda.js), sin emails
+  r.banda ? { banda: bandaPublica_(r.banda) } : {}, r.playlist ? { playlist: r.playlist } : {}, r.bandaFoto ? { bandaFoto: r.bandaFoto } : {}, r.ensayo ? { ensayo: ensayoPublico_(r.ensayo) } : {});   // banda: fase 4 (Banda.js), sin emails
 
 function reuniones_(ig) {
   const k = ck_(ig, 'reuniones'); const c = medir_('reuniones-cache', () => cacheGet_(k)); if (c) return c;
@@ -332,7 +333,7 @@ function agregarPersonas_(ig, nombres) {
 function guardarReunion_(ig, r) {
   respaldar_(ig);
   const sh = hojaReuniones_(planilla_(ig), true);
-  const fila = [r.id, r.nombre, r.fecha, r.director, r.clave, JSON.stringify(r.canciones || []), r.borrada ? new Date() : '', r.registrada ? 'sí' : '', new Date(), JSON.stringify(r.historial || []), (r.banda || []).length ? JSON.stringify(r.banda) : '', textoDePlaylist_(r.playlist), r.bandaFoto ? JSON.stringify(r.bandaFoto) : ''];
+  const fila = [r.id, r.nombre, r.fecha, r.director, r.clave, JSON.stringify(r.canciones || []), r.borrada ? new Date() : '', r.registrada ? 'sí' : '', new Date(), JSON.stringify(r.historial || []), (r.banda || []).length ? JSON.stringify(r.banda) : '', textoDePlaylist_(r.playlist), r.bandaFoto ? JSON.stringify(r.bandaFoto) : '', r.ensayo ? JSON.stringify(r.ensayo) : ''];
   // Hojas creadas antes de la columna del historial: se agrega el encabezado.
   if (sh.getLastColumn() < REU_HEAD.length) for (let k = Math.max(sh.getLastColumn(), 9); k < REU_HEAD.length; k++) sh.getRange(1, k + 1).setValue(REU_HEAD[k]);
   // Texto plano ANTES de escribir: si no, Hojas convierte "2026-11-29" o "Domingo 29-11-2026" en fecha con hora.
@@ -717,6 +718,27 @@ function limpiarPlaylist_(p) {
   if (yt) { o.yt = linkYoutubePlaylist_(yt); if (!o.yt) throw apiError_('No es un link de YouTube (video o playlist).', 'formato'); }
   if (sp) { o.sp = linkSpotify_(sp); if (!o.sp) throw apiError_('No es un link de Spotify (canción, álbum o playlist).', 'formato'); }
   return o.yt || o.sp ? o : null;
+}
+// Ensayo de la reunión (v307): { f: 'aaaa-mm-dd', h: 'HH:mm', av: [{ d: días antes, h: a qué hora } | { hs: horas antes }] }. Hora de Argentina.
+const ENSAYO_AVISOS_ = 5;
+const ensayoPublico_ = e => e ? { f: e.f, h: e.h, av: (e.av || []).map(a => a.hs ? { hs: a.hs } : { d: a.d, h: a.h }) } : null;
+/** El ensayo de la app → validado, o null (sin ensayo). prev: el guardado; el aviso que sigue igual conserva desde cuándo cuenta (s), así
+ *  no se repite ni se pierde; si cambia el día o la hora del ensayo, todos cuentan desde ahora. */
+function limpiarEnsayo_(e, prev, ahora) {
+  if (!e) return null;
+  const f = String(e.f || ''), h = String(e.h || ''), hora = x => /^([01]\d|2[0-3]):[0-5][05]$/.test(x), dia = new Date(f + 'T00:00:00Z');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(f) || isNaN(dia) || dia.toISOString().slice(0, 10) !== f) throw apiError_('Día del ensayo inválido.', 'formato');
+  if (!hora(h)) throw apiError_('Hora del ensayo inválida.', 'formato');
+  if (!Array.isArray(e.av) || e.av.length > ENSAYO_AVISOS_) throw apiError_('El ensayo puede tener hasta ' + ENSAYO_AVISOS_ + ' avisos.', 'formato');
+  const k = a => a.hs ? 'h' + a.hs : 'd' + a.d + a.h, desde = {}, av = [], entero = (n, max) => Number.isInteger(n) && n >= 1 && n <= max;
+  if (prev && prev.f === f && prev.h === h) (prev.av || []).forEach(a => { desde[k(a)] = a.s; });
+  e.av.forEach(a => {
+    const x = a && a.hs != null ? { hs: a.hs } : { d: a && a.d, h: String(a && a.h || '') };
+    if (x.hs != null ? !entero(x.hs, 48) : !entero(x.d, 30) || !hora(x.h)) throw apiError_('Aviso del ensayo inválido.', 'formato');
+    if (av.some(y => k(y) === k(x))) return;
+    x.s = desde[k(x)] || ahora; av.push(x);
+  });
+  return { f, h, av };
 }
 const textoDePlaylist_ = p => p ? [p.yt, p.sp].filter(Boolean).join(' ') : '';
 function playlistDeTexto_(t) {

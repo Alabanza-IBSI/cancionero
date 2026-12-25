@@ -1383,6 +1383,26 @@ main:has(> .form.solo) { max-width: calc(480px + 2 * var(--gut)); }
 .calg button[aria-current="date"] { border: 2px solid var(--acc); font-weight: 700; }
 .calg button[aria-selected="true"] { background: var(--sel); color: var(--on-sel); font-weight: 700; }
 .calg button[aria-current="date"][aria-selected="true"] { box-shadow: inset 0 0 0 2px var(--on-sel); }
+/* v307: hoja de elegir hora (tamaño fijo, nada se mueve) y Ensayo en Editar reunión → Datos. */
+.tsheet .horat { margin: var(--s-2) 0 0; text-align: center; font-size: 28px; line-height: 36px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.calh h4 { margin: var(--s-3) 0 var(--s-1); }
+.horag { display: grid; grid-template-columns: repeat(6, 1fr); grid-auto-rows: 44px; gap: var(--s-1); }
+.horag button { border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-size: 15px; font-variant-numeric: tabular-nums; }
+.horag button[aria-pressed="true"] { background: var(--sel); border-color: var(--sel); color: var(--on-sel); font-weight: 700; }
+.calh .cbtn > button { flex: 1 1 0; }
+.ens { max-width: 480px; margin: var(--s-6) 0 0; }
+.ens h3 { margin: 0; font: var(--w-seccion) var(--t-seccion)/1.25 var(--f-title); }
+.ens h3 small { font: 400 13px var(--f-ui); color: var(--mute); }
+.ens h4 { margin: var(--s-4) 0 0; font-size: 14px; font-weight: 600; }
+.ens .hint { margin: var(--s-05) 0 var(--s-2); }
+.ens .form { margin: var(--s-2) 0 0; }
+.ensf, .avpf { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
+.ens .fila-aj { min-height: 44px; }
+.fila-aj input:disabled { opacity: .5; }
+.ensb { display: block; width: 100%; min-height: 44px; margin-top: var(--s-2); border: 1px solid var(--line); border-radius: var(--r-btn); background: var(--card); color: var(--ink); font-weight: 600; font-size: 14px; }
+.ensb:disabled { opacity: .5; }
+.avp .seg { display: flex; } .avp .seg button { flex: 1 1 0; min-height: 44px; }
+.avpf label[hidden] { display: none; }
 .askf .soyt + p.soyr { margin-top: calc(var(--s-1) - var(--r-grupo)); }   /* "¿Estás seguro?": título → su texto, 4 px como en el molde */
 
 /* v281: invitaciones y primer ingreso. "Invitar a la app" es una fila del índice de Ajustes hecha botón. */
