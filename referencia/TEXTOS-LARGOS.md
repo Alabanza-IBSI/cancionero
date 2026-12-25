@@ -1,13 +1,6 @@
 # Textos de más de un renglón a 360 px
 
-De los 139 de v296 se cambiaron 124 en v297 y 2 en v298 (28 y 66), marcados como de un renglón (la lista completa está en el historial de git, v296). Quedan 13; la numeración es la original.
-
-## Pendientes: el texto que eligió el Dueño no entra en un renglón a 360 px
-
-| N.º | Dónde | Hoy | Elegido (2 renglones) | Propuesta que entra |
-|---|---|---|---|---|
-| 47 | Al pie, Usuario | Se ve al instante en la app con la marca “Nueva · sin revisar”, hasta que la revise un administrador. Mientras no la publiques, queda guardada en este teléfono; con “Guardar como borrador”, en tu cuenta (solo la ves vos). | Se ve al instante como “sin revisar” hasta que la revise un admin | Se ve ya como “sin revisar”; la revisa un admin |
-| 50 | Ya existe | Ya hay una canción “Cordero de Dios” (Ana). ¿Es otra versión? Si es así, completá el intérprete o poné la variante en el nombre (por ejemplo “(Simple)”). | Ya existe “Cordero de Dios” (Ana). ¿Otra versión? Poné intérprete. | Ya existe (Ana). ¿Otra versión? Poné intérprete. |
+De los 139 de v296 se cambiaron 124 en v297, 2 en v298 (28 y 66) y 2 en v299 (47 y 50), marcados como de un renglón (la lista completa está en el historial de git, v296). Quedan 11, largos por decisión del Dueño; la numeración es la original.
 
 ## Quedan largos: instrucciones (decisión del Dueño, SPEC §0 v298)
 

@@ -4631,7 +4631,7 @@ function cargar() {
       : rev ? '<p class="hint" data-1r>No cambia nada hasta “Guardar y aprobar”</p>' : '<p class="cgintro">Cargala con ganas y sin apuro: revisá que la letra, los acordes y las partes queden bien antes de publicar. Una canción bien cargada le ahorra trabajo a todo el equipo y es parte del crecimiento del ministerio.</p>'}
     <form class="form cgdat" id="cgf" novalidate autocomplete="off"${edita ? ' hidden' : ''}>
       <label>Nombre<input autocomplete="off" id="cg-titulo" value="${esc(d.titulo)}" maxlength="120"></label>
-      <p class="hint cgver" id="cg-ver" role="status" hidden></p>
+      <p class="hint cgver" data-1r id="cg-ver" role="status" hidden></p>
       <label>Intérprete<input autocomplete="off" id="cg-interprete" value="${esc(d.interprete)}" maxlength="80"></label>
       <div class="cgfila"><label>Tono<input autocomplete="off" id="cg-tono" value="${esc(d.tono)}" maxlength="12" autocapitalize="sentences" autocorrect="off" spellcheck="false"></label>
         <label>BPM<input autocomplete="off" id="cg-bpm" value="${esc(d.bpm)}" inputmode="numeric" maxlength="3"></label></div>
@@ -4660,7 +4660,7 @@ function cargar() {
     <details class="cgav" id="cg-avd" hidden><summary id="cg-avs"></summary><ul class="acav" id="cg-av"></ul></details>
     <div class="cgfin"><div class="cgpubs"><button type="button" class="primary" id="cg-pub">${PUB}</button>${rev ? '' : `<button type="button" id="cg-bor">${C.borrador ? 'Guardar borrador' : 'Guardar como borrador'}</button>`}</div>
       ${rev ? '' : C.borrador ? `<p class="hint" data-1r>Borrador: solo lo ves vos</p>`
-        : `<p class="hint">Se ve al instante en la app con la marca “Nueva · sin revisar”, hasta que la revise un administrador. Mientras no la publiques, queda guardada en este teléfono; con “Guardar como borrador”, en tu cuenta (solo la ves vos).</p>`}
+        : `<p class="hint" data-1r>Se ve ya como “sin revisar”; la revisa un admin</p>`}
       <div id="cg-pres" role="status"></div>
       ${rev ? '' : `<div class="cgfinb">${C.borrador ? '<button type="button" class="cgborrar" id="cg-bdel">Borrar borrador</button>' : '<button type="button" class="cgborrar" id="cg-del">Empezar de nuevo</button>'}<button type="button" class="cgborrar" id="cg-can">Cancelar</button></div>`}</div>`;
 
@@ -4672,7 +4672,8 @@ function cargar() {
     const hay = t ? SONGS.filter(s => norm(s.titulo) === t && s.id !== C.revisa) : [];   // al corregir una carga, no cuenta ella misma
     if (!hay.length) { v.hidden = true; return; }
     const ints = [...new Set(hay.map(s => s.interprete).filter(Boolean))];
-    v.innerHTML = `Ya hay una canción “${esc(hay[0].titulo)}”${ints.length ? ` (${esc(ints.join(', '))})` : ''}. ¿Es otra versión? Si es así, completá el intérprete o poné la variante en el nombre (por ejemplo “(Simple)”).`;
+    // v299: un renglón; si el intérprete es largo o son varios, se corta él con "…", nunca la frase.
+    v.innerHTML = `${ints.length ? `Ya existe (<span class="cgint">${esc(ints.join(', '))}</span>)` : 'Ya existe'}. ¿Otra versión? Poné intérprete.`;
     v.hidden = false;
   };
   let tPv = 0;

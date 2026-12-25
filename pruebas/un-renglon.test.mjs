@@ -10,9 +10,12 @@ import { arrancar, RAIZ } from './app-comun.mjs';
 import { defArr } from '../js/songs.js';
 
 const SONGS = Object.values(JSON.parse(await readFile(join(RAIZ, 'pruebas/canciones-prueba.json'), 'utf8'))).slice(0, 6).map((s, i) => ({ ...s, id: 'c' + i }));
-const REU = { id: 'r1', nombre: 'Domingo 27-12-2027', fecha: '2027-12-27', director: 'Benito', banda: [], canciones: SONGS.map((s, i) => ({ pid: 'p' + i, id: s.id, tono: s.tono || 'G', quien: 'Benito', arr: defArr(s) })) };
+const REU = { id: 'r1', nombre: 'Domingo 27-12-2027', fecha: '2027-12-27', director: 'Benito', banda: [], canciones: SONGS.slice(0, 3).map((s, i) => ({ pid: 'p' + i, id: s.id, tono: s.tono || 'G', quien: 'Benito', arr: defArr(s) })) };
 const PERFIL = { nombre: 'Leandro', opciones: ['Voz', 'Piano'], instrumentos: ['Voz'], google: 'Leandro', disponible: true, ok: true, noSoy: [], pidio: [] };
 const REV = { cargas: [], pedidos: [], sugerencias: [], planilla: [] };
+// v299: "Ya existe (intérprete)…" de Cargar canción: corto, largo, varios y sin intérprete.
+for (const [t, ...I] of [['Prueba corta', 'Ana'], ['Prueba larga', 'Orquesta y Coro Inventado de la Ciudad'], ['Prueba varias', 'Ana', 'Conjunto Inventado', 'Otro Conjunto'], ['Prueba sola', '']])
+  I.forEach((interprete, k) => SONGS.push({ ...SONGS[0], id: `v${SONGS.length}${k}`, titulo: t, interprete }));
 let preguntar = false, ocupado = false, rol = 'duenio';
 const motor = a => a === 'todo' ? { info: { nombre: 'Iglesia de prueba' }, canciones: SONGS, historial: [], reuniones: [REU], personas: ['Benito', 'Celia'] }
   : a === 'cuenta' ? { email: 'd@x.com', rol, sid: 'a', celulares: 0, perfil: { ...PERFIL, disponible: !ocupado, ...(preguntar ? { preguntarAvisos: true } : {}) }, revisiones: REV, avisos: ocupado ? ['a1', 'a2'].map(id => ({ id, quien: 'Ada', que: 'dato', campo: 'bpm', antes: '70', despues: '72', titulo: 'Una canción', fecha: new Date().toISOString(), leido: false })) : [], sesiones: [], borradores: [] }
@@ -70,8 +73,15 @@ try {
     for (const [h, ...t] of [['#/ajustes', 'Leandro · Dueño', 'Zafiro', 'Sin revisiones pendientes', 'Link por 7 días'], ['#/ajustes/perfil', 'Así te ven los demás.'],
       ['#/ajustes/pantalla', 'Solo en este dispositivo.', 'Al tocar otro'], ['#/ajustes/usuarios', 'Tocá una cuenta', 'En 12 bandas · cargó 34 canciones'], ['#/ajustes/directores', 'Los nombres para elegir'],
       ['#/ajustes/dispositivos', 'Donde entraste'], ['#/ajustes/registro/reuniones', 'Reuniones desde que'], ['#/canciones/cargar', 'Todo opcional.']]) { await abrir(h); await revisar(`${w} · ${h}`, ...t); if (h === '#/ajustes') await foto(`ajustes-${w}`); }
+    await abrir('#/canciones/cargar'); await revisar(`${w} · Cargar canción, al pie`, 'Se ve ya como “sin revisar”');
+    for (const [t, frase, corta] of [['Prueba corta', 'Ya existe (Ana). ¿Otra versión? Poné intérprete.', false], ['Prueba larga', 'Ya existe (Orquesta y Coro Inventado de la Ciudad). ¿Otra versión? Poné intérprete.', true],
+      ['Prueba varias', 'Ya existe (Ana, Conjunto Inventado, Otro Conjunto). ¿Otra versión? Poné intérprete.', true], ['Prueba sola', 'Ya existe. ¿Otra versión? Poné intérprete.', false]]) {
+      await ev(`(() => { const i = document.querySelector('#cg-titulo'); i.value = ${JSON.stringify(t)}; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+      await revisar(`${w} · ${t}`, frase); if (t === 'Prueba larga') await foto(`ya-existe-${w}`);
+      ok(`${w} · ${t}: ${corta ? 'se corta el intérprete, no la frase' : 'entero'}`, await ev(`(() => { const p = document.querySelector('#cg-ver'), s = p.querySelector('.cgint'), r = document.createRange(); r.selectNodeContents(p.lastChild);
+        return r.getBoundingClientRect().right <= p.getBoundingClientRect().right && !!(s && s.scrollWidth > s.clientWidth) === ${corta} && (!s || s.clientWidth > 20); })()`)); }
     // Editar reunión, el diálogo de notificaciones y la clave (a un Usuario).
-    await modo(); await abrir('#/reunion/r1'); await tocar('#ed'); await revisar(`${w} · Editar reunión`, 'Dirige Benito', SONGS.length + ' canciones', 'Sin integrantes', 'Sin playlist');
+    await modo(); await abrir('#/reunion/r1'); await tocar('#ed'); await revisar(`${w} · Editar reunión`, 'Dirige Benito', REU.canciones.length + ' canciones', 'Sin integrantes', 'Sin playlist');
     await tocar('[data-re="banda"]'); await revisar(`${w} · Editar reunión, Banda`, 'Quién toca en esta reunión.');
     preguntar = true; await ev(`localStorage.removeItem('cancionero.cta'); true`); await abrir('#/inicio'); await revisar(`${w} · ¿Activar notificaciones?`, 'Te avisamos cuando'); preguntar = false;
     rol = 'usuario'; await limpio(); await sesion(rol, { email: 'd@x.com', nombre: 'Leandro', perfilOk: true }); await modo();
