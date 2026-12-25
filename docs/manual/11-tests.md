@@ -11,8 +11,10 @@ node pruebas/conversor.test.mjs
 Para correr todos:
 
 ```powershell
-Get-ChildItem pruebas\*.test.* | ForEach-Object { node $_.FullName }
+node pruebas/correr.mjs
 ```
+
+Corre en paralelo (6 a la vez; `A=<n>` lo cambia), cada prueba con su Chrome, su puerto y su carpeta temporal. Corta a los 5 minutos y guarda por dónde iba: repetir el mismo comando hasta que diga `FIN`. Con nombres (`node pruebas/correr.mjs ensayo calendario`) corre solo esas; `--nueva` empieza de cero.
 
 Cada uno imprime las fallas y una última línea con el total. Los del motor (`.cjs`) cargan los archivos de `motor/` con `vm` y reemplazan los servicios de Google (CacheService, DriveApp, la planilla…) por objetos falsos en memoria: **no tocan nada real**.
 

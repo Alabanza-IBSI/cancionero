@@ -1,5 +1,5 @@
 // v307: ensayo de la reunión. Toques reales a 375 y 412 px, claro y oscuro (y sin cortes a 360).
-// - Datos → Ensayo: día con el calendario y hora con las ruedas (v308: 24 h, de a 5 minutos): deslizar y soltar encaja en el más cercano,
+// - Datos → Ensayo: día con el calendario y hora con las ruedas (v308: 24 h; v309: minutos de 1 en 1): deslizar y soltar encaja en el más cercano,
 //   tocar arriba o abajo cambia, arranca en la cargada o en 10:00, Listo devuelve la que está al medio. Tamaño fijo, nada se mueve.
 // - Avisos: los tres de siempre marcados; desmarcar, sumar personalizados (días a una hora, horas antes) y el tope de 5.
 // - Se guarda con el Guardar de Editar, en el pedido de la reunión; se ve debajo de "Dirige …" en un renglón; se borra.
@@ -60,14 +60,14 @@ try {
     // Hora: arranca en 10:00, con Listo activo. Deslizar, tocar, dar la vuelta. Cancelar no cambia nada; Listo la pone.
     paso = n + ' hora'; const abrirHora = async () => { await tocar('#ensh + .elegir'); await hasta(`!!document.querySelector('${H} .rueda')`); await quieto(); };
     await abrirHora(); igual([await hora(), await ev(`document.querySelector('${H} [data-listo]').disabled`)], ['10:00', false], n + ' hora inicial'); bien(await rueda('ho'), n + ' inicial'); ok(await entera(), `${n}: la hoja no entra`); const l0 = await lugar(); await foto('ensayo-hora-' + n);
-    igual((await rueda('mi')).F.map(f => f.t), ['55', '00', '05'], n + ' minutos dan la vuelta');
+    igual((await rueda('mi')).F.map(f => f.t), ['59', '00', '01'], n + ' minutos dan la vuelta');
     const h1 = await arrastrar('ho', -190, n + ' deslizar horas'); ok(+h1 > 11 && +h1 < 15, `${n}: hacia arriba suben: ${h1}`); const h2 = await arrastrar('ho', 95, n + ' volver'); ok(+h2 < +h1, `${n}: hacia abajo bajan: ${h2}`); await arrastrar('mi', -45, n + ' un poco'); await arrastrar('mi', 130, n + ' minutos');
     // Un envión: sigue solo y encaja.
     { const c = await ev(`(() => { const r = document.querySelector('${R0('ho')}').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + 150 }; })()`), a = (await rueda('ho')).top; await T('touchStart', c); for (let k = 1; k <= 5; k++) await T('touchMove', { x: c.x, y: c.y - 26 * k }); await T('touchEnd'); const f = await encajada('ho'); bien(f, n + ' envión'); ok(f.top !== a, `${n}: el envión no movió`); }
-    await llevar('ho', '10'); await llevar('mi', '00'); igual([await tocarEn('ho', 1), await tocarEn('ho', -1), await tocarEn('mi', -1), await tocarEn('mi', 1), await tocarEn('mi', 1)], ['11', '10', '55', '00', '05'], n + ' tocar arriba y abajo');
+    await llevar('ho', '10'); await llevar('mi', '00'); igual([await tocarEn('ho', 1), await tocarEn('ho', -1), await tocarEn('mi', -1), await tocarEn('mi', 1), await tocarEn('mi', 1)], ['11', '10', '59', '00', '01'], n + ' tocar arriba y abajo');
     await llevar('ho', '23'); igual([await tocarEn('ho', 1), await tocarEn('ho', -1)], ['00', '23'], n + ' de 23 a 00'); ok(await lugar() === l0, `${n}: la hoja se movió`);
     await tocar(H + ' .neutro'); await sinHoja(); igual(await val('#ensh'), '', n + ' Cancelar'); await abrirHora(); igual(await hora(), '10:00', n + ' de nuevo 10:00'); await llevar('mi', '30'); await tocar(H + ' [data-listo]'); await sinHoja();
-    igual([await val('#ensh'), await txt('#ensh + .elegir')], ['10:30', ['10:30']], n + ' hora puesta'); await abrirHora(); igual(await hora(), '10:30', n + ' abre en la cargada'); await tocar(H + ' .neutro'); await sinHoja();
+    igual([await val('#ensh'), await txt('#ensh + .elegir')], ['10:30', ['10:30']], n + ' hora puesta'); await abrirHora(); igual(await hora(), '10:30', n + ' abre en la cargada'); await llevar('mi', '37'); igual(await hora(), '10:37', n + ' un minuto cualquiera'); await tocar(H + ' .neutro'); await sinHoja();
     // Desmarcar uno, sumar dos personalizados: 4. Marcar el quinto: tope.
     paso = n + ' avisos'; await tocar('[data-av="0"]'); igual((await avisos())[0], [D3[0], false, false], n + ' desmarcado');
     const abrirAv = async () => { await tocar('#ensm'); await hasta(`!!document.querySelector('${H} [data-r="n"]')`); await quieto(); }, av = async () => [(await rueda('n')).v, (await rueda('u')).v];

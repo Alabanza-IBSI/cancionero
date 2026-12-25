@@ -54,3 +54,12 @@ Medido por partes en un despliegue temporal de PRUEBA con datos inventados (borr
 | Archivos sin leer hace 15 min (4 y 4) | 2,1-3,2 / 3,5-4,9 s | 0,9-1,4 / 2,7-3,7 s |
 
 Lo caro era escribir `invitaciones.json` en el Drive (0,6-2,6 s) y abrir la planilla para mirar la reunión (0,2-0,5 s).
+
+**v309, activadores del motor de PRUEBA (25-12-2026).** Las dos funciones corridas a mano en un despliegue temporal (ya borrado). Límite de Google para una cuenta gratis: 90 min por día de activadores.
+
+| | Por corrida | Corridas por día | Por día |
+|---|---|---|---|
+| `avisosEnsayo`, sin nada para mandar | 0,42-0,72 s (5 corridas) | 96 | ~1 min |
+| `calentarCache` | 1,8-3,1 s; 11,8 s la primera, con la caché vacía (4 corridas) | 6 | 0,2-1,2 min |
+
+**v309, la suite completa.** Antes, en dos tandas a la vez: ~36 min. Con `pruebas/correr.mjs` (hasta 6 a la vez, según la memoria libre): 14,3 min, en 3 comandos. Una por una serían ~58 min.

@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { join, basename, extname } from 'node:path';
 import { tmpdir } from 'node:os';
 
-const BASE = join(tmpdir(), 'cancionero-fuentes'), LINK = /https:\/\/fonts\.googleapis\.com\/css2\?[^"]+/g;
+const BASE = process.env.FUENTES || join(tmpdir(), 'cancionero-fuentes'), LINK = /https:\/\/fonts\.googleapis\.com\/css2\?[^"]+/g;
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';   // con otro, Google no manda woff2
 const EN_CURSO = new Map(), unaVez = u => EN_CURSO.get(u) || EN_CURSO.set(u, bajar(u)).get(u);   // la página y el service worker piden a la vez
 const huella = t => createHash('sha1').update(t).digest('hex').slice(0, 16);

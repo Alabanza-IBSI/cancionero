@@ -85,9 +85,10 @@ K.hora(ar('2027-03-22 09:00')); guardar(E('2027-03-27', '10:30')); H.Reuniones.v
 // 7. Activador parado (12 horas) y avisos que caen juntos.
 K.hora(ar('2027-04-05 09:00')); H.Reuniones.v[1][2] = '2027-05-01'; guardar(E('2027-04-10', '10:00', [{ d: 1, h: '10:00' }, { hs: 24 }, { d: 2, h: '10:00' }]));
 K.hora(ar('2027-04-08 22:00')); eq('muy atrasado: no sale', hasta('2027-04-09 09:00'), []); eq('dos en el mismo momento: uno', hasta('2027-04-10 12:00').length, 1);
-// 8. Lo que no se acepta.
+// 8. Cualquier minuto vale (v309); lo que no se acepta.
+eq('minutos de 1 en 1', guardar(E('2027-04-10', '10:32', [{ d: 1, h: '09:07' }])).ensayo, { f: '2027-04-10', h: '10:32', av: [{ d: 1, h: '09:07' }] });
 const err = x => guardar({ ensayo: x }).code;
-eq('no válidos', [err({ f: '2027-02-30', h: '10:30', av: [] }), err({ f: '2027-04-10', h: '10:32', av: [] }), err({ f: '2027-04-10', h: '24:00', av: [] }), err({ f: '2027-04-10', h: '10:30', av: [{ d: 0, h: '10:00' }] }), err({ f: '2027-04-10', h: '10:30', av: [{ hs: 1.5 }] }),
+eq('no válidos', [err({ f: '2027-02-30', h: '10:30', av: [] }), err({ f: '2027-04-10', h: '10:60', av: [] }), err({ f: '2027-04-10', h: '24:00', av: [] }), err({ f: '2027-04-10', h: '10:30', av: [{ d: 0, h: '10:00' }] }), err({ f: '2027-04-10', h: '10:30', av: [{ hs: 1.5 }] }),
   err({ f: '2027-04-10', h: '10:30', av: [1, 2, 3, 4, 5, 6].map(hs => ({ hs })) }), err({ f: '2027-04-10', h: '10:30' })], Array(7).fill('formato'));
 eq('sin errores en el motor', K.ERR, []);
 const [ok, bad] = K.cuenta(); console.log(`ensayo-avisos: ${ok} ok, ${bad} fallas`); process.exit(bad ? 1 : 0);

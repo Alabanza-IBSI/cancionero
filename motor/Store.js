@@ -726,7 +726,7 @@ const ensayoPublico_ = e => e ? { f: e.f, h: e.h, av: (e.av || []).map(a => a.hs
  *  no se repite ni se pierde; si cambia el día o la hora del ensayo, todos cuentan desde ahora. */
 function limpiarEnsayo_(e, prev, ahora) {
   if (!e) return null;
-  const f = String(e.f || ''), h = String(e.h || ''), hora = x => /^([01]\d|2[0-3]):[0-5][05]$/.test(x), dia = new Date(f + 'T00:00:00Z');
+  const f = String(e.f || ''), h = String(e.h || ''), hora = x => /^([01]\d|2[0-3]):[0-5]\d$/.test(x), dia = new Date(f + 'T00:00:00Z');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(f) || isNaN(dia) || dia.toISOString().slice(0, 10) !== f) throw apiError_('Día del ensayo inválido.', 'formato');
   if (!hora(h)) throw apiError_('Hora del ensayo inválida.', 'formato');
   if (!Array.isArray(e.av) || e.av.length > ENSAYO_AVISOS_) throw apiError_('El ensayo puede tener hasta ' + ENSAYO_AVISOS_ + ' avisos.', 'formato');

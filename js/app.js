@@ -903,10 +903,10 @@ function rueda(el, V, v0, gira, cambio) {
   ir(medio + Math.max(0, V.indexOf(v0))); pinta(); return () => v;
 }
 const HTML_R = (r, que) => `<div class="rueda" data-r="${r}" role="spinbutton" tabindex="0" aria-label="${que}"></div>`, HTML_HORA = `<div class="ruedas">${HTML_R('ho', 'Hora')}<span aria-hidden="true">:</span>${HTML_R('mi', 'Minutos')}</div>`;
-/** Las dos ruedas de una hora, 24 h y de a 5 minutos → () => 'HH:mm'. */
+/** Las dos ruedas de una hora, 24 h → () => 'HH:mm'. */
 function ruedasHora(w, v) {
-  const de = (n, paso) => Array.from({ length: n }, (_, i) => String(i * paso).padStart(2, '0')), [h, mi] = v.split(':');
-  const a = rueda(w.querySelector('[data-r="ho"]'), de(24, 1), h, true), b = rueda(w.querySelector('[data-r="mi"]'), de(12, 5), mi, true); return () => `${a()}:${b()}`;
+  const de = n => Array.from({ length: n }, (_, i) => String(i).padStart(2, '0')), [h, mi] = v.split(':');
+  const a = rueda(w.querySelector('[data-r="ho"]'), de(24), h, true), b = rueda(w.querySelector('[data-r="mi"]'), de(60), mi, true); return () => `${a()}:${b()}`;
 }
 /** Elegir hora: arranca en la cargada o en 10:00, así siempre hay una válida. Tamaño fijo: nada se mueve (SPEC §0). */
 function hojaHora(m) {
@@ -2693,7 +2693,7 @@ function edDatos(r) {
       <label>Dirige${personSelect('id="drp"', r.director)}</label>
       ${adm ? `<label class="adk">Clave nueva<input id="adk" type="text" class="pin" inputmode="numeric" maxlength="4" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Solo si cambia (4 números)" value="${esc(r.claveN || '')}"></label>` : ''}</form>
     <section class="ens" aria-labelledby="ens-t"><h3 id="ens-t">Ensayo <small>(opcional)</small></h3>
-      <div class="form ensf"><label>Día<input autocomplete="off" id="ensd" type="date" aria-label="Día del ensayo"></label><label>Hora<input autocomplete="off" id="ensh" type="time" step="300" aria-label="Hora del ensayo"></label></div>
+      <div class="form ensf"><label>Día<input autocomplete="off" id="ensd" type="date" aria-label="Día del ensayo"></label><label>Hora<input autocomplete="off" id="ensh" type="time" aria-label="Hora del ensayo"></label></div>
       <div id="ensa"></div></section>
     ${adm ? '<details class="adh"><summary>Historial del admin</summary><ul id="adh"><li>Cargando…</li></ul></details>' : ''}${pieEd()}`;
   const drd = $('#drd'), drn = $('#drn'), adk = $('#adk');

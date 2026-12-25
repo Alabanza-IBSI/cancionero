@@ -45,7 +45,8 @@ const crear = async () => { await abrir('#/completar'); await hasta(`!!document.
 let n = '';
 try {
   await cdp('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }, S);
-  for (const [w, osc] of [[360, false], [375, false], [375, true], [412, false], [412, true]]) {
+  // v309: los oscuros van aparte (preguntar-avisos-oscuro.test.mjs): entera duraba 4:47, en el borde del tope de 5 min.
+  for (const [w, osc] of process.env.OSCURO ? [[375, true], [412, true]] : [[360, false], [375, false], [412, false]]) {
     n = `${w}-${osc ? 'oscuro' : 'claro'}`; await pantalla(w, osc); FALLA_MARCA = false; TOKEN = '';
     // ---- Cuenta nueva: aparece al terminar; "Ahora no" ----
     PREG = NUEVA = true; INV = false; await celular(); await crear();
@@ -94,4 +95,4 @@ try {
 } catch (e) { fallas.push(`${n} error: ${e.message} ` + JSON.stringify(PEDIDOS.slice(-5).map(p => p.a))); }
 await A.fin();
 if (fallas.length) { console.log('FALLAS:\n' + fallas.join('\n')); process.exit(1); }
-console.log('preguntar-avisos: todo bien (360/375/412, claro/oscuro, toques reales)');
+console.log(`preguntar-avisos: todo bien (${process.env.OSCURO ? '375/412 oscuro' : '360/375/412 claro'}, toques reales)`);
