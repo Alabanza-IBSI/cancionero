@@ -17,3 +17,23 @@ Sacadas de PENDIENTES el 30-11-2026: animaciones (v78-v80) y velocidad (v75-v77)
     5. **Un solo pedido al abrir** (motor + app: canciones, reuniones, historial, personas e info juntos). Poco ahorro extra ahora que salen a la vez; menos ejecuciones simultáneas del motor. Riesgo medio.
     6. **Abrir una canción en Músico más rápido en el celular** (0,6–0,75 s: el ajuste del tamaño de la letra mide la hoja varias veces). Riesgo medio: si se cambia el ajuste puede cambiar cómo se ve.
     7. **Cargar las canciones de a poco** (la letra al abrir cada una). No conviene: sin conexión no habría letra y el ahorro es chico (114 KB).
+
+## Motor (v302, 25-12-2026)
+Medido por partes en un despliegue temporal de PRUEBA con datos inventados (borrados después). Cada número: lo que tarda el motor / lo que se espera desde afuera (Google suma 1,3-2 s o más por pedido). "Vencida": pasaron 10-15 min sin uso. Una a tres corridas por caso, no un promedio largo.
+
+| Acción | Antes | Después |
+|---|---|---|
+| Canciones y reuniones (`todo`), caché al día | 0,2 / 1,6 s | 0,5-1,1 / 2,0-3,8 s |
+| `todo`, vencida | 3,6 / 8,2 s | 1,0 / 3,8 s |
+| `todo`, Actualizar | 3,9 / 6,1 s | 0,5-3,1 / 5,4 s |
+| `todo`, sin nada en caché | 8,9 / 12,4 s | 5,6-7,5 / 9,1-11,5 s |
+| Cuenta, al día | 6,3 / 8,2 s | 0,7 / 2,4 s |
+| Cuenta, vencida | 4,8 / 7,1 s | 1,6 / 4,3 s |
+| Cuenta, sin nada en caché | 9,2 / 12,6 s | 6,2 s |
+| Guardar canciones, al día | 4,5 / 6,4 s | 1,2-1,5 / 3,2-3,6 s |
+| Guardar datos de la reunión | 2,5 / 5,9 s | 1,2 / 3,4 s |
+| Guardar banda | 4,5-5,3 / 6,8-8,7 s | 2,0 (una vez 3,4) / 4,3 s |
+| Sumar a alguien, con aviso | 10,4-12,2 / 13,5-17,9 s | 2,8 / 5,5 s |
+| Usuarios, al día | 1,6 / 3,4 s | 0,8-0,9 / 2,4 s |
+| Usuarios, vencida | 3,1 / 7,3 s | 1,7 / 5,8 s |
+| Usuarios, sin nada en caché | 14,0 / 19,6 s | 3,9 s |

@@ -12,6 +12,11 @@ function personasFilas_(ig) {
   const t = tabla_(planilla_(ig), 'Personas');
   return t.rows.map((r, i) => ({ n: String(r[0] || '').trim(), fila: i + 2, borrada: !!r[1], cuenta: String(r[2] || '').trim().toLowerCase() })).filter(x => x.n);
 }
+/** Las mismas filas desde la caché, solo para mostrar (al escribir hay que leer la pestaña: usa el número de fila). */
+function personasVista_(ig) {
+  const k = ck_(ig, 'personas-filas'), c = cacheGet_(k); if (c) return c;
+  const L = personasFilas_(ig); cachePut_(k, L); return L;
+}
 function hojaPersonas_(ig) {
   const sh = planilla_(ig).getSheetByName('Personas');
   if (!sh) throw apiError_('La planilla no tiene la pestaña Personas.', 'planilla');

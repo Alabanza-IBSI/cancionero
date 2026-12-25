@@ -3,7 +3,7 @@
 const fs = require('fs'), vm = require('vm');
 const src = fs.readFileSync(require('path').join(__dirname, '..', 'motor', 'Store.js'), 'utf8');
 const ctx = { console }; vm.createContext(ctx);
-vm.runInContext(`function apiError_(m, c) { const e = new Error(m); e.code = c; return e; }
+vm.runInContext(`const ck_ = (ig, x) => x; function cacheGet_() { return null; } function cachePut_() {} function apiError_(m, c) { const e = new Error(m); e.code = c; return e; }
   function bandaPublica_(b) { return b; } var HOJA = '[]'; function reunionesTodas_() { return JSON.parse(HOJA); }`, ctx);
 vm.runInContext(src.match(/const conPrivadas_ = [\s\S]*?sin emails\r?\n/)[0], ctx);
 vm.runInContext(src.slice(src.indexOf('function notasPrivadas_')) + '; this.publica_ = publica_;', ctx);

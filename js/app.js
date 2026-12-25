@@ -5416,7 +5416,7 @@ const ponerIglesia = n => { const c = document.querySelector('.church'); if (c &
 if (ds.info) {
   try { INFO = ds._read('info', {}) || {}; } catch (e) { INFO = {}; }
   ponerIglesia(INFO.nombre);
-  ds.info().then(i => { INFO = i || {}; ponerIglesia(INFO.nombre); }).catch(() => {});
+  ds.info(esRecarga()).then(i => { INFO = i || {}; ponerIglesia(INFO.nombre); }).catch(() => {});
 }
 
 (async () => {

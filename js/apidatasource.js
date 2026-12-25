@@ -90,8 +90,9 @@ export class ApiDataSource {
 
   // Un solo pedido para todas las lecturas (v181, a=todo). Cada vuelta (abrir, por detrás, Actualizar) pide cada parte
   // una vez: si una parte ya se usó de este pedido, sale uno nuevo. Motor viejo sin a=todo: una por una, como antes.
+  // v302: fresco también comparte, si el pedido que hay ya salió fresco (al recargar salían dos: el del nombre de la iglesia y este).
   async _pieza(k, fresco) {
-    if (!this._L || fresco || this._L.usado.has(k)) this._L = { p: this._todo(fresco), usado: new Set() };
+    if (!this._L || (fresco && !this._L.fresco) || this._L.usado.has(k)) this._L = { p: this._todo(fresco), usado: new Set(), fresco: !!fresco };
     this._L.usado.add(k);
     const d = await this._L.p;
     if (d === null) return this._get(k, fresco ? { fresco: 1 } : {});
@@ -233,7 +234,7 @@ export class ApiDataSource {
   publicarBorrador(idToken, carga) { return this._post('publicarBorrador', { idToken, ...carga }); }
   registrarUso(id, clave) { return this._post('registrarUso', { id, clave }); }
 
-  info() { return this._pieza('info'); }
+  info(fresco) { return this._pieza('info', fresco); }
   /** Admin: convierte los Word de Drive (por tandas de ~4,5 min; repetir hasta completo). */
   async importar(idToken) {
     this.escrituras++;

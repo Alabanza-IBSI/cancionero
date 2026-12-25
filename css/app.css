@@ -272,6 +272,11 @@ fe-cha { white-space: nowrap; }
 .ctl:has(#sm2) button { padding: 0 var(--s-2); }
 .ctl #rmas { min-width: 40px; padding: 0; font-size: 20px; line-height: 1; }
 .ctl #sm2 { background: var(--acc); border-color: var(--acc); color: var(--on-acc); padding: 0 var(--pad-btn-c); }
+/* v302: a 360 px (y a 375 en Cantante) el ⋯ bajaba solo. Misma letra: el hueco del medio se reparte entre los botones. */
+@media (max-width: 390px) {
+  .ctl:has(#sm2) .sp { display: none; }
+  .ctl:has(#sm2) button:not(#rmas) { flex: 1 1 auto; justify-content: center; padding: 0 var(--s-1); gap: var(--s-1); }
+}
 
 /* ---------- Hoja ---------- */
 .lines { font-family: var(--f-renglon); font-size: var(--fs, 16px); line-height: 1.35; overflow-x: auto; padding-bottom: 8px; }

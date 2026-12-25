@@ -20,7 +20,7 @@ vm.runInContext(`
   function verificarCuenta_(t) { return cuentaSinPerfil_(t); }
   function rolDe_(ig, e) { return e === ig.duenio ? 'duenio' : ig.admins.includes(e) ? 'admin' : 'usuario'; }
   function verificarAdmin_(ig, t) { const e = cuentaSinPerfil_(t).email, r = rolDe_(ig, e); if (r !== 'duenio' && r !== 'admin') throw apiError_('No es admin.', 'admin'); return e; }
-  function conLock_(fn) { return fn(); }
+  function conLock_(fn) { return fn(); } function precargar_() {} function juntar_(d, fn) { return fn(); } function cuentaAnotada_() { return true; } function perfiles_() { return {}; }
   function conNombres_(ig, L) { return L; }
   function pedidos_(ig) { return leerJson_(datos_(ig), 'pedidos.json', []); }
   function sugerenciasPendientes_() { return []; } function planillaParaRevisar_() { return []; }

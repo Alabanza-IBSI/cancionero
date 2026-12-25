@@ -89,23 +89,40 @@ function vencidos_(cola, ahora, enBanda) {
 function avisarReunion_(ig, antes, r, actor) {
   try {
     if (!(antes.banda || []).length && !(r.banda || []).length) return;
-    const d = datos_(ig), c0 = leerJson_(d, 'pushcola.json', {}), p = planAvisos_(antes, r, actor, c0, Date.now());
-    if (JSON.stringify(p.cola) !== JSON.stringify(c0)) { escribirJson_(d, 'pushcola.json', p.cola); programarAvisos_(); }
-    if (p.msgs.length) enviarPush_(ig, p.msgs);
+    const d = datos_(ig);
+    juntar_(d, () => {   // v302: la cola, los que no llegaron y el registro se escriben juntos
+      const c0 = leerJson_(d, 'pushcola.json', {}), p = planAvisos_(antes, r, actor, c0, Date.now()), c = CacheService.getScriptCache();
+      if (JSON.stringify(p.cola) !== JSON.stringify(c0)) {
+        // Al editar seguido, lo único que cambia es la hora del último cambio: va a la caché (escribir en el Drive es ~1 s). Si
+        // se perdiera, el aviso saldría antes, nunca de menos.
+        const sinHora = q => JSON.stringify(q, (k, v) => k === 't' ? 0 : v);
+        if (sinHora(p.cola) !== sinHora(c0)) escribirJson_(d, 'pushcola.json', p.cola);
+        else { c.put(ultimoK_(ig, r.id), String(Date.now()), 900); enCache_(d, 'pushcola.json', JSON.stringify(c0)); }
+        if (!c.get(PROGRAMADO_)) programarAvisos_();
+      }
+      if (p.msgs.length) enviarPush_(ig, p.msgs);
+    });
   } catch (e) { console.log('avisos: ' + e.message); }
 }
-/** Un solo disparador: corre ESPERA_MIN_ (y un poco) después del último cambio; cada cambio lo vuelve a poner. */
+/** Un solo disparador: corre ESPERA_MIN_ (y un poco) después del primer cambio. v302: los cambios que siguen no lo vuelven a
+ *  poner (~1 s cada vez, PROGRAMADO_): si al correr la reunión sigue cambiando, avisosPendientes se programa de nuevo. La marca
+ *  vence sola a los 10 minutos por si el disparador se pierde. */
+const PROGRAMADO_ = 'avisos-programados', ultimoK_ = (ig, rid) => 'ultimo-cambio:' + ig.rootId + ':' + rid;
 function programarAvisos_(min) {
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'avisosPendientes').forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('avisosPendientes').timeBased().after(Math.round((min || ESPERA_MIN_) * 60000 + 15000)).create();
+  CacheService.getScriptCache().put(PROGRAMADO_, '1', 600);
 }
 /** Disparador por tiempo: manda lo que ya esperó; si queda algo, se vuelve a programar. */
 function avisosPendientes() {
-  let falta = 0;
+  // v302: la marca y los disparadores se sacan ANTES de leer la cola: un cambio que entre mientras tanto programa el suyo.
+  let falta = 0; CacheService.getScriptCache().remove(PROGRAMADO_);
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'avisosPendientes').forEach(t => ScriptApp.deleteTrigger(t));
   Object.keys(iglesias_()).forEach(id => { try {
     const ig = iglesia_(id), d = datos_(ig), ahora = Date.now();
     const v = conLock_(() => {
       const c0 = leerJson_(d, 'pushcola.json', {}); if (!Object.keys(c0).length) return null;
+      Object.keys(c0).forEach(rid => { c0[rid].t = Math.max(c0[rid].t, +CacheService.getScriptCache().get(ultimoK_(ig, rid)) || 0); });
       const R = {}; reunionesTodas_(ig).forEach(r => { R[r.id] = r; });
       const v = vencidos_(c0, ahora, rid => R[rid] && !R[rid].borrada ? cuentasEnReunion_(R[rid]) : []);
       if (Object.keys(v.cola).length !== Object.keys(c0).length) escribirJson_(d, 'pushcola.json', v.cola);
@@ -115,7 +132,6 @@ function avisosPendientes() {
     falta += Object.keys(v.cola).length;
     if (v.msgs.length) conLock_(() => enviarPush_(ig, v.msgs));   // v292: con el candado, escribe pushpend.json
   } catch (e) { console.log('avisosPendientes ' + id + ': ' + e.message); } });
-  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'avisosPendientes').forEach(t => ScriptApp.deleteTrigger(t));
   if (falta) programarAvisos_(1);
 }
 
@@ -156,7 +172,9 @@ function motivoFcm_(c, txt) {
  * Manda los avisos por la API HTTP v1 de FCM; saca los tokens que FCM da por muertos (y lo anota con el motivo).
  * solo: manda únicamente a ese token (la prueba de un celular). Devuelve lo anotado en el registro.
  */
-function enviarPush_(ig, msgs, solo) {
+function enviarPush_(ig, msgs, solo) { return juntar_(datos_(ig), () => enviarPush0_(ig, msgs, solo)); }
+function enviarPush0_(ig, msgs, solo) {
+  precargar_(ig, 'avisos');
   const L = mandarFcm_(ig, msgs, solo), llego = {};
   // v292: lo que no llegó a ningún celular de la persona (sin token, rechazado o vencido) queda guardado.
   L.forEach(x => { if (x.res === 'ok') llego[x.m] = 1; });

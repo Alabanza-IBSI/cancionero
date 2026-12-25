@@ -11,11 +11,12 @@ function hojaCuentas_(ss, crear) {
   return sh;
 }
 
+const cuentaAnotada_ = (ig, email) => !!CacheService.getScriptCache().get('cta:' + ig.rootId + ':' + email);
 /** Anota la cuenta (o actualiza su nombre y última vez). Una vez cada 10 minutos por cuenta, como mucho.
  *  v281: devuelve true si la cuenta no estaba (primera vez). */
 function anotarCuenta_(ig, email, nombre) {
   const c = CacheService.getScriptCache(), k = 'cta:' + ig.rootId + ':' + email;
-  if (c.get(k)) return false;
+  if (cuentaAnotada_(ig, email)) return false;
   respaldar_(ig);
   const sh = hojaCuentas_(planilla_(ig), true), n = sh.getLastRow(), ahora = new Date();
   const emails = n > 1 ? sh.getRange(2, 1, n - 1, 1).getValues().map(r => String(r[0]).toLowerCase()) : [];
@@ -92,8 +93,8 @@ function cuentaPorId_(ig, c) {
 /** La lista de Usuarios, cada cuenta con lo que tiene asociado (v300: de una vez para todas; el detalle se abre al instante).
  *  De los borradores, solo título y fecha (el texto lo ve únicamente quien lo cargó). */
 function detallesCuentas_(ig) {
-  const d = datos_(ig); precargarJson_(d, ['perfiles.json', 'cargas.json', 'invitaciones.json']);
-  const L = conNombres_(ig, cuentas_(ig)), P = personasFilas_(ig), R = reuniones_(ig), C = cargasTodas_(ig), tit = titulosPorId_(ig);
+  precargar_(ig, 'cuentas');
+  const L = conNombres_(ig, cuentas_(ig)), P = personasVista_(ig), R = reuniones_(ig), C = cargasTodas_(ig), tit = titulosPorId_(ig);
   const de = {}, I = invitacionesLista_(ig); invitaciones_(ig).forEach(y => { de[y.id] = y.de; });
   return L.map(x => { const e = x.email, fila = P.find(p => p.cuenta === e && !p.borrada), k = fila ? clavePer_(fila.n) : '';
     const reuniones = R.map(r => { const b = (r.banda || []).find(y => y.c === x.c), dirigio = !!k && clavePer_(r.director) === k;

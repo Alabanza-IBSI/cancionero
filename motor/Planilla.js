@@ -63,7 +63,7 @@ function escribirEnPlanilla_(ig, s, valores, version) {
     const j = col_(t.H, COL_LINK_); if (j < 0) throw new Error('falta la columna Link');
     t.sh.getRange(f, j + 1).setValue(celdaLinks_(t.v[f - 1][j], valores));
   }
-  CacheService.getScriptCache().remove(ck_(ig, 'planilla-filas'));
+  cacheDel_(ck_(ig, 'planilla-filas'));
   return f;
 }
 
@@ -90,7 +90,7 @@ function agregarFilaPlanilla_(ig, s, word) {
   const jL = col_(t.H, COL_LINK_); if (jL >= 0) sh.getRange(f, jL + 1).setValue(celdaLinks_('', { link: s.link || '', spotify: s.spotify || '' }));
   const jH = col_(t.H, /letra y acordes|abrir/);
   if (jH >= 0) sh.getRange(f, jH + 1).setFormula('=HYPERLINK("https://drive.google.com/file/d/' + word.id + '/view","Abrir")');
-  CacheService.getScriptCache().remove(ck_(ig, 'planilla-filas'));
+  cacheDel_(ck_(ig, 'planilla-filas'));
   return f;
 }
 
@@ -110,7 +110,7 @@ function ponerAbrir_(ig, f, fid, quien) {
     d[id] = x;
   });
   escribirJson_(datos_(ig), 'datos-canciones.json', d); cacheDel_(ck_(ig, 'datos-canciones'));
-  CacheService.getScriptCache().remove(ck_(ig, 'planilla-filas'));
+  cacheDel_(ck_(ig, 'planilla-filas'));
   return { fila: f, antes: de(antes).nombre || antes, ahora: de(fid).nombre };
 }
 

@@ -998,8 +998,8 @@ function conLock_(fn) {
 
 | Qué | Dónde | Duración | Se invalida |
 |---|---|---|---|
-| Cancionero, registro, personas, reuniones, datos de canciones, perfiles, sesiones, novedades, cuentas | `CacheService` del script, clave `v5:<iglesia>:<qué>` (`ck_`), en trozos de 90 KB | 6 h (`CACHE_TTL`) | `cacheDel_` al guardar: cambia la **generación** de la clave, así una lectura que se cruzó con un guardado no deja la copia vieja (v188) |
-| Datos de la pestaña Canciones | `planilla-datos` | 10 min (`PLANILLA_TTL_`) | `revisarPlanilla_` con `fresco=1` si Drive dice que la planilla cambió |
+| Cancionero, registro, personas, reuniones, datos de canciones, perfiles, sesiones, novedades, cuentas, notas | `CacheService` del script, clave `<CACHE_V_>:<iglesia>:<qué>` (`ck_`), en trozos de 90 KB | 6 h (`CACHE_TTL`); `calentarCache` la renueva cada 4 h (v302) | `cacheDel_` al guardar: cambia la **generación** de la clave, así una lectura que se cruzó con un guardado no deja la copia vieja (v188) |
+| Datos de la pestaña Canciones | `planilla-filas`, con la fecha de la planilla | 6 h; cada 10 min (`planilla-rev`) se pregunta a Drive si cambió y solo entonces se relee (v302) | `revisarPlanilla_` con `fresco=1`; al importar o editar datos |
 | Acceso a la carpeta de la iglesia | `acceso:<iglesia>` | 10 min | vence solo |
 | Token de Google ya verificado | `tok:<hash del token>` | hasta que vence (máx. 1 h) | vence solo |
 | Intentos de clave / bloqueo | `int:` / `blq:<iglesia>:<reunión>` | 10 min | clave correcta |
@@ -1007,7 +1007,9 @@ function conLock_(fn) {
 | Token de FCM | `fcm-token` | 50 min | vence solo |
 | Límites por minuto | contadores de 120 s | 2 min | vencen solos |
 
-El prefijo `v5:` se sube si cambia el formato de lo guardado en caché (v5 = reuniones con partes al día, 28-11-2026). "Actualizar" en Ajustes y F5 mandan `fresco=1`.
+El prefijo (`CACHE_V_`, hoy v7) se sube si cambia el formato de lo guardado en caché.
+
+**Leer y escribir junto (v302):** `precargar_` trae en un viaje los archivos de Datos/ que la acción usa (`PRECARGA_`); `juntar_` escribe en un viaje, antes de responder, los que cambian (`escribirJuntos_`; si uno falla o está en la papelera, por el camino de siempre). `MEM_` recuerda lo leído dentro del pedido y se vacía al tomar el candado, para no pisar lo que guardó otro. "Actualizar" en Ajustes y F5 mandan `fresco=1`.
 
 **Caso conocido:** si alguien edita la planilla **a mano**, Drive tarda unos segundos en actualizar la fecha de modificación; puede hacer falta otro "Actualizar" (`shortcut:` anotado en `revisarPlanilla_`).
 
@@ -1016,7 +1018,8 @@ El prefijo `v5:` se sube si cambia el formato de lo guardado en caché (v5 = reu
 | Función | Cuándo | Cómo se crea | Qué hace |
 |---|---|---|---|
 | `anotarReunionesPasadas` | Todos los días entre las 3 y las 4 (zona `America/Argentina/Buenos_Aires`) | Correr **una vez** `activarRegistroDiario` desde el editor (repetirlo no duplica) | Anota en Registro las reuniones ya pasadas de todas las iglesias. Si falla, se anotan igual en la primera lectura de la app (`anotarPasadas_`). |
-| `avisosPendientes` | Uno solo, ~3 min y 15 s después del último cambio de una reunión | Lo crea solo `programarAvisos_` al editar una reunión | Manda los avisos agrupados de `pushcola.json`; si queda algo, se reprograma a 1 min. |
+| `avisosPendientes` | Uno solo, ~3 min y 15 s después del primer cambio de una reunión | Lo crea solo `programarAvisos_` al editar una reunión | Manda los avisos agrupados de `pushcola.json` de las reuniones que llevan 3 min sin cambios; si queda algo, se reprograma a 1 min. |
+| `calentarCache` (v302) | Cada 4 h | Solo: `activarCalentar_`, con la caché vacía o al Actualizar | Renueva la caché de todas las iglesias. No escribe datos. |
 
 Para verlos: editor de Apps Script → **Activadores** (reloj). [SIN VERIFICAR que hoy estén creados en el proyecto: no se puede ver desde el repo.]
 
@@ -1069,7 +1072,7 @@ Todas las funciones y constantes de primer nivel, por archivo (renglones del com
 | `Push.js` | `FCM_PROYECTO_`, `TOKENS_POR_CUENTA_`, `guardarTokenPush_`, `cambiosReunion_`, `ORDEN_CAMBIOS_`, `textoCambios_`, `planAvisos_`, `ESPERA_MIN_`, `vencidos_`, `avisarReunion_`, `programarAvisos_`, `avisosPendientes`, `enviarPush_`, `tokenFcm_` |
 | `Seguridad.js` | `MAX_INTENTOS`, `hashPin_`, `nuevaClave_`, `verificarPin_`, `autorizar_`, `anotarAdmin_`, `duenioDe_`, `rolDe_`, `verificarCuenta_`, `cuentaSinPerfil_`, `verificarAdmin_`, `verificarDuenio_`, `emailDeToken_`, `IG_PEDIDO_`, `FIN_TOKEN_GOOGLE_`, `tokenInfo_`, `cuentaGoogle_`, `tokenInfoGoogle_` |
 | `Sesiones.js` | `SES_DIAS`, `SES_PREF`, `hashLlave_`, `esLlave_`, `sidDe_`, `sesionesLeer_`, `sesionesGuardar_`, `vencida_`, `conLockSes_`, `crearSesion_`, `cuentaDeLlave_`, `cerrarSesion_`, `sesionesLista_`, `cerrarSesionDe_` |
-| `Store.js` | `CACHE_TTL`, `FRESCO_`, `genDe_`, `cacheGet_`, `cachePut_`, `cacheDel_`, `ck_`, `datos_`, `subcarpeta_`, `leerJson_`, `escribirJson_`, `cancionero_`, `planilla_`, `norm_`, `col_`, `DIAS_`, `nombreDeFecha_`, `isoDe_`, `tabla_`, `idPorTitulo_`, `registro_`, `personas_`, `REU_HEAD`, `hojaReuniones_`, `filaAReunion_`, `reunionesTodas_`, `conPrivadas_`, `publica_`, `reuniones_`, `conLock_`, `respaldar_`, `agregarPersonas_`, `guardarReunion_`, `registrarUso_`, `anotarPasadas_`, `anotarPasadas0_`, `LIM_ACORDES_`, `nuevoPid_`, `TIPOS_LINEA_`, `limpiarLineas_`, `renglonesDin_`, `limpiarItem_`, `partesPorPid_`, `editarAcordes_`, `elegirVariante_`, `itemsPlanos_`, `CAMPOS_DATOS_`, `datosCanciones_`, `conDatos_`, `cancioneroConDatos_`, `NOV_DIAS_`, `novedadesLista_`, `novedades_`, `anotarNovedad_`, `filasCanciones_`, `PLANILLA_TTL_`, `TONO_ORIG_`, `CLAVES_PLANILLA_`, `revisarPlanilla_`, `datosPlanilla_`, `linkYoutubePlaylist_`, `limpiarPlaylist_`, `textoDePlaylist_`, `playlistDeTexto_`, `linkSpotify_`, `linkYoutube_`, `conPlanilla_`, `editarDatos_`, `propioPendiente_`, `notasPrivadas_`, `misNotas_` |
+| `Store.js` | `CACHE_TTL`, `FRESCO_`, `genDe_`, `cacheGet_`, `cachePut_`, `cacheDel_`, `ck_`, `precargar_`, `juntar_`, `escribirJuntos_`, `calentarCache`, `activarCalentar_`, `datos_`, `subcarpeta_`, `leerJson_`, `escribirJson_`, `cancionero_`, `planilla_`, `norm_`, `col_`, `DIAS_`, `nombreDeFecha_`, `isoDe_`, `tabla_`, `idPorTitulo_`, `registro_`, `personas_`, `REU_HEAD`, `hojaReuniones_`, `filaAReunion_`, `reunionesTodas_`, `conPrivadas_`, `publica_`, `reuniones_`, `conLock_`, `respaldar_`, `agregarPersonas_`, `guardarReunion_`, `registrarUso_`, `anotarPasadas_`, `anotarPasadas0_`, `LIM_ACORDES_`, `nuevoPid_`, `TIPOS_LINEA_`, `limpiarLineas_`, `renglonesDin_`, `limpiarItem_`, `partesPorPid_`, `editarAcordes_`, `elegirVariante_`, `itemsPlanos_`, `CAMPOS_DATOS_`, `datosCanciones_`, `conDatos_`, `cancioneroConDatos_`, `NOV_DIAS_`, `novedadesLista_`, `novedades_`, `anotarNovedad_`, `filasCanciones_`, `PLANILLA_TTL_`, `TONO_ORIG_`, `CLAVES_PLANILLA_`, `revisarPlanilla_`, `datosPlanilla_`, `linkYoutubePlaylist_`, `limpiarPlaylist_`, `textoDePlaylist_`, `playlistDeTexto_`, `linkSpotify_`, `linkYoutube_`, `conPlanilla_`, `editarDatos_`, `propioPendiente_`, `notasPrivadas_`, `misNotas_` |
 | `Tonos.js` | `NOTA_PC_`, `NOMBRE_MAY_`, `NOMBRE_MEN_`, `TONO_RE_`, `tonoPc_`, `tonoMas_`, `intervalo_`, `secuenciaTitulo_`, `sinRepetidos_`, `bloques_`, `baseLabel_`, `repLabel_`, `arrBase_`, `nombreParte_`, `distancia_`, `partesNombre_`, `mismoNombre_`, `firmaArr_`, `alWord_`, `arrAlDia_`, `itemAlDia_`, `ACORDE_RE_`, `textoAcordes_`, `sinGrupos_`, `acordesDe_`, `puntaje_`, `PISTA_RE_`, `EN_TONO_RE_`, `TRANS_RE_`, `analizarTonos_`, `completarTonos_`, `aplicarCorreccion_`, `tonosTocados_` |
 | `Word.js` | `DOCX_CT_`, `DOCX_RELS_`, `docxDe_`, `tonoWord_`, `INSTR_RE_`, `textoParaWord_`, `wordDeCarga_` |
 
@@ -1558,7 +1561,7 @@ Hace falta **habilitada** en el proyecto de Google Cloud asociado al script para
 - **Propiedades del script**: `IGLESIAS` (registro maestro), `FCM_SA` (secreto), `GOOGLE_CLIENT_ID` (opcional). Ver capítulo 5.8.
 - **Servicios**: Drive API v3 (servicio avanzado, declarado en `appsscript.json`; aparece en el editor bajo "Servicios").
 - **Permisos (scopes)**: Drive, Hojas, conexiones externas, disparadores, email del usuario (`oauthScopes` de `appsscript.json`). La primera vez que se corre una función, Google pide autorizarlos con la cuenta dueña.
-- **Activadores**: `anotarReunionesPasadas` (diario 3–4 h, creado con `activarRegistroDiario`) y `avisosPendientes` (los crea el motor).
+- **Activadores**: `anotarReunionesPasadas` (diario 3–4 h, creado con `activarRegistroDiario`) , `avisosPendientes` y `calentarCache` (los crea el motor).
 - **Ejecuciones**: menú "Ejecuciones" del editor: cada pedido y cada activador, con sus `console.log`/`console.error` y los errores internos (`exceptionLogging: STACKDRIVER`). Es el primer lugar para diagnosticar (capítulo 13).
 
 ### Rehacer el motor desde cero

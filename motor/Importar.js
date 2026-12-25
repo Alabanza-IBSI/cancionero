@@ -195,7 +195,7 @@ function importarCanciones_(ig, desdeCero) {
   paso('comparar');
   // Sin Word nuevos, cambiados ni borrados, el estado queda igual: no se vuelve a guardar (son ~MB en el Drive).
   const nada = hechos === 0 && borrados === 0;
-  if (!nada) { escribirJson_(datos, 'import-estado.json', estado); paso('guardarEstado'); }
+  if (!nada) { escribirJson_(datos, 'import-estado.json', estado); ['planilla-filas', 'word-ids'].forEach(k => cacheDel_(ck_(ig, k))); paso('guardarEstado'); }
   if (parrafosCambian) { escribirJson_(datos, 'import-parrafos.json', parrafos); paso('guardarParrafos'); }
 
   const A = Object.keys(estado.archivos).map(k => estado.archivos[k]);

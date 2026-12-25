@@ -32,7 +32,7 @@ const run = s => vm.runInContext(s, ctx);
 const ig = { rootId: 'P', planillaId: 'pp', duenio: 'a@x' }; ctx.ig = ig;
 let ok = 0, bad = 0;
 const eq = (n, a, b) => { if (JSON.stringify(a) === JSON.stringify(b)) ok++; else { bad++; console.log('FALLA', n, JSON.stringify(a), '≠', JSON.stringify(b)); } };
-const pedido = s => { run(`GEN_LEIDA_ = {}; FRESCO_ = false;`); return run(s); };   // cada pedido arranca con su estado
+const pedido = s => { run(`GEN_LEIDA_ = {}; FRESCO_ = false; MEM_ = {}; PLAN_ = {}; MOD_ = {};`); return run(s); };   // cada pedido arranca con su estado
 
 // 1) Banda: se guarda en un pedido y se lee en otro
 eq('reunión vieja sin columna banda: abre sin banda', pedido(`'banda' in reunionesTodas_(ig)[0]`), false);

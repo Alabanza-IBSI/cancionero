@@ -64,7 +64,7 @@ function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).se
 let T_ = {};
 function medir_(k, fn) { const t = Date.now(); try { return fn(); } finally { T_[k] = (T_[k] || 0) + Date.now() - t; } }
 function responder_(fn) {
-  T_ = {}; JSON_PRE_ = {}; JSON_ID_ = {}; const t0 = Date.now();
+  T_ = {}; JSON_PRE_ = {}; JSON_ID_ = {}; JSON_DIF_ = null; MEM_ = {}; PLAN_ = {}; MOD_ = {}; const t0 = Date.now();
   try {
     const data = fn(), tj = Date.now(), s = JSON.stringify(data); T_.json = Date.now() - tj;
     return ContentService.createTextOutput('{"ok":true,"ms":' + (Date.now() - t0) + ',"t":' + JSON.stringify(T_) + ',"data":' + s + '}').setMimeType(ContentService.MimeType.JSON);
@@ -82,6 +82,8 @@ function doGet(e) {
   const p = (e && e.parameter) || {};
   return responder_(() => {
     const ig = iglesia_(p.iglesia); APP_V_ = versionDe_(p.v);
+    precargar_(ig, p.a, p.fresco === '1');   // v302
+    if (p.fresco === '1') medir_('activador', activarCalentar_);
     switch (p.a) {
       case 'info': return { nombre: ig.nombre, version: ig.version || '1', prueba: !!ig.prueba, actualizado: ig.importado || null };
       case 'canciones': if (p.fresco === '1') revisarPlanilla_(ig); return cancioneroConDatos_(ig);
@@ -106,6 +108,7 @@ function doPost(e) {
       if (!r) throw apiError_('La reunión ya no existe.', 'no-existe');
       return r;
     };
+    precargar_(ig, b.a);   // v302: los archivos que va a usar, juntos
     exigirPerfil_(ig, b);   // v281: sin Mi perfil completo, las acciones con cuenta que escriben responden 'perfil' (Invitaciones.js)
     switch (b.a) {
       case 'crearReunion': return conLock_(() => {
@@ -219,9 +222,10 @@ function doPost(e) {
       // Todo lo de la cuenta en un pedido (v180): rol, perfil y, según el rol, revisiones, avisos y sesiones abiertas.
       // Antes eran 4 o 5 pedidos (cada uno ~1,3 s de arranque del motor). que: ['revisiones', 'avisos', 'sesiones'].
       case 'cuenta': { const t = verificarCuenta_(b.idToken), g = cuentaSinPerfil_(b.idToken), rol = rolDe_(ig, t.email);
-        conLock_(() => anotarCuenta_(ig, t.email, t.nombre));
         const que = Array.isArray(b.que) ? b.que : [], adm = rol === 'duenio' || rol === 'admin';
-        const r = { email: t.email, rol, perfil: conLock_(() => perfilVista_(ig, t.email, g.nombre)) };
+        // v302: el candado, solo si hay algo para escribir (la última vez, cada 10 minutos, o la pregunta de los parecidos).
+        const ver = () => perfilVista_(ig, t.email, g.nombre), escribe = !cuentaAnotada_(ig, t.email) || (perfiles_(ig)[t.email] || {}).preguntar;
+        const r = { email: t.email, rol, perfil: escribe ? conLock_(() => { anotarCuenta_(ig, t.email, t.nombre); return ver(); }) : ver() };
         if (esLlave_(b.idToken)) r.sid = hashLlave_(b.idToken).slice(0, 12);
         if (adm) r.celulares = (leerJson_(datos_(ig), 'push.json', {})[t.email] || []).length;   // v292: 0 → la app avisa que no le llegan
         if (adm && que.includes('revisiones')) r.revisiones = { cargas: conNombres_(ig, revisiones_(ig)), pedidos: conNombres_(ig, pedidos_(ig).filter(p => !p.resuelto), 'quien'), sugerencias: conNombres_(ig, sugerenciasPendientes_(ig)) };

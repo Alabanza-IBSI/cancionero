@@ -35,6 +35,7 @@ function conLockSes_(fn) {
   const l = LockService.getScriptLock();
   if (l.hasLock()) return fn();
   if (!l.tryLock(10000)) throw apiError_('El motor está ocupado. Probá de nuevo.', 'ocupado');
+  MEM_ = {};
   try { return fn(); } finally { l.releaseLock(); }
 }
 

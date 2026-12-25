@@ -25,7 +25,8 @@ module.exports = function armar() {
     function rolDe_(ig, e) { return e === ig.duenio ? 'duenio' : ig.admins.includes(e) ? 'admin' : 'usuario'; }
     function verificarAdmin_(ig, t) { const e = cuentaSinPerfil_(t).email, r = rolDe_(ig, e); if (r !== 'duenio' && r !== 'admin') throw apiError_('No es admin.', 'admin'); return e; }
     function verificarDuenio_(ig, t) { const e = cuentaSinPerfil_(t).email; if (rolDe_(ig, e) !== 'duenio') throw apiError_('Solo el dueño del cancionero puede hacer esto.', 'duenio'); return e; }
-    function conLock_(fn) { return fn(); }
+    function conLock_(fn) { return fn(); } function precargar_() {} function juntar_(d, fn) { return fn(); } function cuentaAnotada_(ig, e) { return CUENTAS.includes(e); }
+    var CacheService = { getScriptCache: () => ({ get: () => null, put() {}, remove() {} }) };
     function esLlave_() { return false; } function crearSesion_() { return 's1.llave'; } function hashLlave_() { return 'abcdef0123456789'; }
     function anotarCuenta_(ig, email) { if (CUENTAS.includes(email)) return false; CUENTAS.push(email); return true; }
     function filasCuentas_() { return CUENTAS.map(email => ({ email, nombre: email.slice(0, 1).toUpperCase() + email.slice(1).split('@')[0] })); }
