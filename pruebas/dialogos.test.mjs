@@ -88,7 +88,7 @@ const ultimo = () => PEDIDOS[PEDIDOS.length - 1] || {};
 const CAPT = process.env.CAPTURAS || '';
 
 // v273: lista de cuentas que devuelve el motor, cuánto tarda en contestarla y si falla.
-let CTAS = [{ c: 'cf', nombre: 'Felicitas' }, { c: 'cl', nombre: 'Benito López' }], DEMORA = 0, CTAS_FALLA = false;
+let CTAS = [{ c: 'cf', nombre: 'Felicitas', de: '' }, { c: 'cl', nombre: 'Benito López', de: '' }], DEMORA = 0, CTAS_FALLA = false;
 const MEDIR = `(() => { const a = document.querySelector('[data-ask] .askf'), r = e => e.getBoundingClientRect();
   const lab = a.querySelector('.acn'), sel = a.querySelector('.elegir, input:not([hidden])'), t = document.querySelector('#drn'), cs = getComputedStyle(sel), ct = getComputedStyle(t);
   const B = [...a.querySelectorAll('.cbtn button')], pr = B.find(b => b.matches('.primary, .danger')), se = B.find(b => b !== pr), ca = getComputedStyle(a);
@@ -141,7 +141,7 @@ try {
   ok(JSON.stringify(e1.ops) === '["Cargando cuentas…"]' && e1.sel && e1.si, 'sin lista: ' + JSON.stringify(e1));
   await hasta(`document.querySelectorAll('#dvc option').length === 3`, 6000); const e2 = await estado();
   ok(!e2.sel && !e2.si && e2.ops[1] === 'Felicitas', 'al llegar la lista: ' + JSON.stringify(e2)); await cerrar();
-  CTAS = [...CTAS, { c: 'cn', nombre: 'Nueva Persona' }];
+  CTAS = [...CTAS, { c: 'cn', nombre: 'Nueva Persona', de: '' }];
   ms = await abreEn(); const e3 = await estado();
   ok(ms < 600 && JSON.stringify(e3.ops) === '["Elegí una cuenta","Felicitas","Benito López"]' && !e3.si, `con lista guardada (${ms} ms): ` + JSON.stringify(e3));
   await ev(`(() => { const s = document.querySelector('#dvc'); s.value = 'cl'; return true; })()`);

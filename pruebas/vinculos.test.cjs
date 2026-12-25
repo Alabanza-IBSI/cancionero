@@ -140,11 +140,13 @@ eq('aprobado: sin noSoy ni pidio', [perfiles()['mag@x.com'].noSoy, perfiles()['m
 
 // 6. Vincular y desvincular a mano (Dueño y Admin); un usuario no puede.
 const cv = okp('cuentasVincular', { idToken: 'adm' }), cOtra = cv.find(x => x.nombre === 'Felicitas Gómez').c;
+eq('cuentas para vincular: cada una dice de qué director es, o vacío', [cv.find(x => x.nombre === 'Feli Pérez').de, cv.find(x => x.nombre === 'Magdalena').de, cv.find(x => x.nombre === 'Felicitas Gómez').de, cv.some(x => 'e' in x)], ['Feli Pérez', 'Magdalena', '', false]);
 rechaza('usuario no vincula', 'vincularDirector', { idToken: 'otra', n: 'Igor', c: cOtra }, 'admin');
 rechaza('nombre ya vinculado a otra cuenta', 'vincularDirector', { idToken: 'adm', n: 'Feli Pérez', c: cOtra }, 'existe');
 const d1 = okp('desvincularDirector', { idToken: 'due', n: 'Magdalena' });
 eq('desvincular: sin cuenta, mismo nombre', [colC('Magdalena'), 'cuenta' in d1.find(x => x.n === 'Magdalena')], ['', false]);
 okp('vincularDirector', { idToken: 'adm', n: 'Felicio', c: cOtra });
+eq('desvinculada queda libre; vinculada, de su director', ['Magdalena', 'Felicitas Gómez'].map(n => okp('cuentasVincular', { idToken: 'adm' }).find(x => x.nombre === n).de), ['', 'Felicitas Gómez']);
 eq('vincular a mano: cuenta y nombre', colC('Felicitas Gómez'), 'otra@x.com');
 rechaza('una cuenta, un solo director', 'vincularDirector', { idToken: 'adm', n: 'Igor', c: cOtra }, 'existe');
 

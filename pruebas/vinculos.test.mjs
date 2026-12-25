@@ -73,7 +73,7 @@ const otros = (a, b) => {
   if (a === 'cuentas') return CUENTAS;
   if (a === 'ocultarCuenta') { if (ROL !== 'duenio') return { err: 'Solo el dueño del cancionero puede hacer esto.', code: 'duenio' }; CUENTAS.find(c => c.email === b.email).oculto = b.oculto; return CUENTAS; }
   if (a === 'directores') return DIRS;
-  if (a === 'cuentasVincular') return [{ c: 'cf', nombre: 'Felicitas' }, { c: 'cl', nombre: 'Benito López' }];
+  if (a === 'cuentasVincular') return [{ c: 'cf', nombre: 'Felicitas', de: '' }, { c: 'cl', nombre: 'Benito López', de: '' }];
   if (a === 'vincularDirector') { DIRS = DIRS.map(x => x.n === b.n ? { ...x, n: 'Felicitas', cuenta: 'Felicitas' } : x); return DIRS; }
   if (a === 'desvincularDirector') { DIRS = DIRS.map(x => x.n === b.n ? { n: x.n, reuniones: x.reuniones, registro: x.registro } : x); return DIRS; }
   if (a === 'bandaOpciones') return [{ c: 'cm', nombre: 'Magdalena', instrumentos: ['Voz'], fuera: 1 }, { c: 'cf', nombre: 'Felicitas', instrumentos: ['Voz'] }, { c: 'ci', nombre: 'Sin Completar', instrumentos: [] }, { c: 'co', nombre: 'Mario Oculto', instrumentos: [], fuera: 1 }];

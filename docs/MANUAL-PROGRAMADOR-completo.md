@@ -679,6 +679,7 @@ La navegación es por **hash** (`#/…`), en `pantalla()` y `padre()` (`js/app.j
 | `#/ajustes/usuarios/<id>` | Detalle de una cuenta (v295) | `usuario(id)` | 3 |
 
 - **Niveles** (v75): la flecha y el atrás del sistema suben siempre un nivel (`padre`, `nivel`, `irA`, `go`, `atras`). Excepción: a la próxima reunión abierta desde el Inicio se vuelve al Inicio (`DESDE_INICIO`); una canción abierta desde Revisiones vuelve a Revisiones (`DESDE_REV`).
+- **Con una hoja abierta el fondo no se desplaza** (v310): regla `html:has(…)` en `css/app.css`. Una hoja nueva tiene que colgar de `body` o de `#app` (`app.append(w)`); lo cuida `hojas-fondo.test.mjs`.
 - **El atrás cierra primero lo de encima** (v84): hojas (`.tsheetw`), confirmaciones (`.askf`), menús (`.pop`) y la vista previa (`.vista`). Funciones `capas`, `sacarGuarda`, `revisarCapas` (sección "Ventanas encima de la pantalla y el atrás").
 - **Barra de abajo** (v157): Inicio · Canciones · Reuniones · Ajustes, solo en esas cuatro pantallas (`setTabs`, `<nav id="tabbar">` de `index.html`). El numerito de revisiones va en la pestaña Ajustes (`pintarNumerito`).
 - **Deslizar entre pantallas** (v208): en las cuatro principales, deslizar a la izquierda o derecha pasa a la siguiente o anterior. Bordes libres de 28 px (gesto de volver de Android), solo gestos claramente horizontales; cambia si pasó un cuarto del ancho o fue rápido (`PANT`, `PG`, `pantIdx`, `desplazaCostado`, `ponX`, `finGesto`, al final de `app.js`).

@@ -17,7 +17,7 @@ const motor = (a, b) => {
   if (a === 'editarReunion') { Object.assign(REUS[0], { banda: b.cambios.banda }); return REUS[0]; }
   if (a === 'push') { if (PUSH_FALLA) return { __err: { code: 'red', error: 'Sin conexión.' } }; CEL = b.quitar ? 0 : 1; return { activo: !b.quitar }; }
   if (a === 'directores') return [{ n: 'Ana', reuniones: 1, registro: 0 }];
-  if (a === 'cuentasVincular') return OPC.slice(0, 3).map(({ c, nombre, email }) => ({ c, nombre, email }));
+  if (a === 'cuentasVincular') return OPC.slice(0, 3).map(({ c, nombre, email }) => ({ c, nombre, email, de: '' }));
   if (/^(sesiones|misNotas|misBorradores|avisos|pedidos|misPedidosLink)$/.test(a)) return [];
   return null;
 };

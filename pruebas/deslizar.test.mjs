@@ -1,6 +1,7 @@
-// v254: al volver (flecha o atrás del celular) cada pantalla queda donde estaba; ir a una nueva empieza arriba.
-// App real en Chrome sin ventana a 375 y 412 px reales, claro y oscuro, con un motor falso (sesión de Dueño).
-// Correr: node pruebas/volver.test.mjs   (CHROME=ruta si Chrome no está en el lugar de siempre)
+// v255-v262: deslizar entre pantallas. Las dos se ven juntas y se mueven igual, sin huecos ni vuelta de la vieja; umbral, extremos y gesto
+// inclinado; cada una queda en su posición. La página no se ensancha y la barra de abajo no se mueve (unida acá en v310).
+// App real en Chrome sin ventana, toques reales a 375 y 412 px, claro y oscuro, con un motor falso (sesión de Dueño).
+// Correr: node pruebas/deslizar.test.mjs   (CHROME=ruta si Chrome no está en el lugar de siempre)
 import { createServer } from 'node:http';
 import { readFile, mkdtemp, rm } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
@@ -72,6 +73,12 @@ async function deslizar(n, x0, x1, { dy = 0, pasos = 10, soltar = true, cada = 3
   for (let i = 1; i <= pasos; i++) { await toque('touchMove', x0 + (x1 - x0) * i / pasos, y + dy * i / pasos); await pausa(cada); }
   const medio = await ev(titulo); if (soltar) { await toque('touchEnd'); await ev("window.__fase = 'soltado'; true"); } return medio;
 }
+// Mide: la página no queda más ancha que el teléfono, la ventana no se corre y la barra sigue pegada abajo, entera.
+const medir = async (n, cuando) => { const m = await cdp('Page.getLayoutMetrics', {}, S), v = m.result.cssVisualViewport;
+  const r = await ev(`(() => { const t = document.querySelector('#tabbar'); if (!t) return { falta: location.href + ' ' + document.readyState + ' ' + document.body?.innerHTML.slice(0, 200) }; const b = t.getBoundingClientRect(); return { ancho: document.documentElement.scrollWidth, w: innerWidth, h: innerHeight, sx: scrollX, top: Math.round(b.top), bot: Math.round(b.bottom), vis: getComputedStyle(document.querySelector('#tabbar')).display }; })()`);
+  if (r.falta) return fallas.push(`${n} ${cuando}: sin barra: ${r.falta}`);
+  if (r.ancho > r.w + 1 || r.sx || v.pageX > 1 || v.offsetX > 1) fallas.push(`${n} ${cuando}: página más ancha (${r.ancho} > ${r.w}, scrollX ${r.sx}, ventana corrida ${v.pageX})`);
+  if (r.vis === 'none' || Math.abs(r.bot - r.h) > 1) fallas.push(`${n} ${cuando}: barra fuera de lugar (abajo en ${r.bot}, pantalla ${r.h}, ${r.vis})`); };
 const REST = {};
 await cdp('Runtime.enable', {}, S); ws.addEventListener('message', e => { const m = JSON.parse(e.data); if (m.method === 'Runtime.exceptionThrown') console.log('ERROR página:', m.params.exceptionDetails.exception?.description?.slice(0, 300)); });
 try {
@@ -163,9 +170,21 @@ try {
     }
     const lt = await ev('window.__lt'); if (lt.some(d => parseInt(d) > 100 && /gesto/.test(d))) fallas.push(`${n}: tareas largas durante los gestos: ${lt.join(', ')} ms`);
     REST[n] = { msHastaLlegar: q[ms].t - q[0].t, cuadros: ms, tareas: lt };
+    // v255 (antes en barra.test.mjs): desde Ajustes bajado del todo, Ajustes → Reuniones → Ajustes: a medio gesto, al soltar y durante el
+    // cambio, la página no se ensancha y la barra de abajo no se mueve. Pantalla baja (560) para que Ajustes tenga adónde bajar.
+    await cdp('Emulation.setDeviceMetricsOverride', { width: W, height: 560, deviceScaleFactor: 2, mobile: true }, S);
+    await abrir('#/ajustes'); await hasta(`!!document.querySelector('.ajidx')`, 20000); await ev('scrollTo(0, 99999); true'); await pausa(300);
+    if (!await ev('scrollY > 20 && scrollY + innerHeight >= document.documentElement.scrollHeight - 2')) fallas.push(`${n}: Ajustes no quedó bajado (${await ev('scrollY')})`);
+    for (const [x0, x1, dest] of [[60, W - 40, 'r'], [W - 60, 40, 'ajustes']]) {
+      await toque('touchStart', x0, 400);
+      for (let i = 1; i <= 8; i++) { await toque('touchMove', x0 + (x1 - x0) * i / 8, 400 + i); await pausa(16); }
+      await medir(n, 'a medio gesto'); await toque('touchEnd');
+      let t0 = 0; for (const t of [60, 120, 200, 300, 500, 900]) { await pausa(t - t0); t0 = t; await medir(n, `${t} ms después de soltar`); }
+      if (await ev('document.body.dataset.screen') !== dest) fallas.push(`${n}: el gesto no llevó a ${dest}`);
+    }
   }
 } catch (e) { fallas.push(String(e.stack || e)); }
 finally { ch.kill(); srv.close(); try { await rm(perfil, { recursive: true, force: true }); } catch {} }
 if (fallas.length) { console.log('deslizar: FALLA', [...new Set(fallas)].slice(0, 14)); process.exit(1); }
-console.log('deslizar: ok (las dos pantallas juntas a los dos lados, sin huecos ni vuelta de la vieja, umbral, extremos, inclinado, posición; 375/412 claro/oscuro, CPU 4×)', JSON.stringify(REST));
+console.log('deslizar: ok (las dos pantallas juntas a los dos lados, sin huecos ni vuelta de la vieja, umbral, extremos, inclinado, posición, la barra de abajo quieta y la página sin ensancharse; 375/412 claro/oscuro, CPU 4×)', JSON.stringify(REST));
 process.exit(0);

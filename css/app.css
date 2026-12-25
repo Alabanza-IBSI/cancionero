@@ -103,6 +103,8 @@ html { -webkit-text-size-adjust: 100%; overflow-x: clip; }   /* v255: así el cl
 /* v268: en la compu (barra de desplazamiento clásica) se reserva siempre su lugar: el ancho útil no cambia entre una pantalla
    larga y una corta. En el celular la barra flota encima y esto no hace nada; al imprimir no se reserva. */
 html { scrollbar-gutter: stable; }
+/* v310: con una hoja o la vista previa abierta, la pantalla de atrás queda quieta donde estaba. Las hojas cuelgan de body o de #app. */
+html:has(> body.con-vista, > body > .tsheetw:not(.cierra), > body > #app > .tsheetw:not(.cierra)) { overflow: hidden; overscroll-behavior: none; }
 @media print { html { scrollbar-gutter: auto; } }
 body { margin: 0; background: var(--bg); color: var(--ink); font: var(--fs-body)/1.5 var(--f-ui); overflow-x: clip; min-height: 100dvh; min-height: var(--alto, 100dvh); display: flex; flex-direction: column; }
 [hidden] { display: none !important; }
@@ -468,8 +470,8 @@ button.stamp.volver .stamp-l { opacity: 1; white-space: nowrap; }
 .pop.step b { min-width: 40px; text-align: center; font-size: 16px; color: var(--ch); }
 /* Hoja de abajo: tono de una parte */
 /* (.tsheet y no .sheet: .sheet es la hoja de la canción) */
-.tsheetw .veil { position: fixed; inset: 0; z-index: 30; background: var(--veil); }
-.tsheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; max-width: 560px; margin: 0 auto; background: var(--card); border-radius: var(--r-big) var(--r-big) 0 0; padding: var(--s-2) var(--gut) calc(var(--s-4) + env(safe-area-inset-bottom)); }
+.tsheetw .veil { touch-action: none; position: fixed; inset: 0; z-index: 30; background: var(--veil); }
+.tsheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; max-width: 560px; margin: 0 auto; background: var(--card); border-radius: var(--r-big) var(--r-big) 0 0; padding: var(--s-2) var(--gut) calc(var(--s-4) + env(safe-area-inset-bottom)); max-height: 100svh; overflow: hidden auto; overscroll-behavior: contain; }
 .tsheet .bar { width: 40px; height: 4px; border-radius: 2px; background: var(--line); margin: 0 auto var(--s-3); }
 .tsheet h3 { margin: 0; font: var(--w-seccion) var(--t-seccion)/1.25 var(--f-title); }
 .tsheet p { margin: var(--s-05) 0 var(--s-3); color: var(--mute); font-size: 13px; }
@@ -607,7 +609,6 @@ button.stamp.volver .stamp-l { opacity: 1; white-space: nowrap; }
 /* ---------- Vista previa de un tema (Ajustes → Tema, v82) ----------
    Pantalla completa (crece desde el botón tocado). Tarjetas que se pasan deslizando; cada una es una pantalla real con
    los tokens del tema (.tema). La barra de abajo (puntitos, Cancelar, Aplicar) usa el tema que está puesto. */
-body.con-vista { overflow: hidden; }
 .vista { position: fixed; inset: 0; z-index: 35; display: flex; flex-direction: column; background: var(--bg); transform-origin: 0 0; outline: none; }
 .vista-c { flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior: contain; scrollbar-width: none; }
 .vista-c::-webkit-scrollbar { display: none; }
@@ -1386,12 +1387,12 @@ main:has(> .form.solo) { max-width: calc(480px + 2 * var(--gut)); }
 /* v308: ruedas (hora y avisos del ensayo): 3 filas, la del medio es la elegida. Tamaño fijo, nada se mueve. v307: Ensayo en Editar reunión → Datos. */
 .ruedas { --fila-r: 56px; position: relative; display: flex; justify-content: center; align-items: center; gap: var(--s-2); margin-top: var(--s-3); }
 .ruedas::before { content: ""; position: absolute; inset: var(--fila-r) 0; border-radius: var(--r-btn); background: var(--bg); border: 1px solid var(--line); }
-.ruedas > span { position: relative; font-size: 30px; font-weight: 700; line-height: 1; }
+.ruedas > span { position: relative; width: .4em; text-align: center; font-size: var(--l-rueda, 30px); font-weight: 700; line-height: 1; }
+.avh { --l-rueda: 26px; }   /* v310: el número arriba de la hora y "horas antes" arriba de los minutos: mismas columnas y misma letra, la que deja entrar "horas antes" a 360 */
 .rueda { position: relative; flex: 1 1 0; min-width: 0; height: calc(3 * var(--fila-r)); overflow-y: scroll; scroll-snap-type: y mandatory; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; user-select: none; -webkit-user-select: none; border-radius: var(--r-btn); }
 .rueda::-webkit-scrollbar { display: none; }
 .rueda::before, .rueda::after { content: ""; display: block; height: var(--fila-r); }
-.rueda > div { height: var(--fila-r); display: grid; place-items: center; scroll-snap-align: center; font-size: 30px; font-weight: 700; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; cursor: pointer; transform: scale(.64); opacity: .38; -webkit-tap-highlight-color: transparent; }
-.rueda[data-r="u"] { flex-grow: 1.6; } .rueda[data-r="u"] > div { font-size: 24px; }
+.rueda > div { height: var(--fila-r); display: grid; place-items: center; scroll-snap-align: center; font-size: var(--l-rueda, 30px); font-weight: 700; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; cursor: pointer; transform: scale(.64); opacity: .38; -webkit-tap-highlight-color: transparent; }
 .rueda:focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; }
 .calh .cbtn > button { flex: 1 1 0; }
 .ens { max-width: 480px; margin: var(--s-6) 0 0; }

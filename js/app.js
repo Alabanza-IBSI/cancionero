@@ -849,7 +849,7 @@ function hojaCampo(m, cuerpo, clase, pie = '<button type="button" class="ok">Can
 }
 function hojaElegir(m) {
   const ops = [...m.options].filter(o => o.value !== '' && !o.hidden);
-  const { w, cerrar } = hojaCampo(m, `<div class="vars elegirl">${ops.map(o => `<button type="button" data-op="${esc(o.value)}" aria-pressed="${o.selected}"${o.disabled ? ' disabled' : ''}>${esc(o.textContent)}</button>`).join('')}</div>`, 'elegirh');
+  const { w, cerrar } = hojaCampo(m, !ops.length && m.dataset.vacio ? `<p>${esc(m.dataset.vacio)}</p>` : `<div class="vars elegirl">${ops.map(o => `<button type="button" data-op="${esc(o.value)}" aria-pressed="${o.selected}"${o.disabled ? ' disabled' : ''}>${esc(o.textContent)}</button>`).join('')}</div>`, 'elegirh');
   const B = [...w.querySelectorAll('[data-op]')];
   B.forEach((x, i) => { x.onclick = () => { cerrar(); if (x.dataset.op !== m.value || x.dataset.op === '__new') elegirValor(m, x.dataset.op); };
     x.onkeydown = ev => { const j = ev.key === 'ArrowDown' ? i + 1 : ev.key === 'ArrowUp' ? i - 1 : -1; if (B[j]) { ev.preventDefault(); B[j].focus(); } }; });
@@ -2734,7 +2734,7 @@ function ensayoEd(r) {
 /** "Aviso personalizado" (ruedas, v308): días antes a una hora, o horas antes. En horas, la hora se esconde sin dejar su lugar: la hoja no cambia de alto. */
 function hojaAviso(b, fn) {
   b._elegir = b; b.setAttribute('aria-label', 'Aviso personalizado');
-  const { w, cerrar } = hojaCampo(b, `<div class="ruedas">${HTML_R('n', 'Cuántos')}${HTML_R('u', 'Días u horas antes')}</div><div id="avho">${HTML_HORA}</div>`, 'calh', PIE_HOJA('Agregar'));
+  const { w, cerrar } = hojaCampo(b, `<div class="ruedas">${HTML_R('n', 'Cuántos')}<span aria-hidden="true"></span>${HTML_R('u', 'Días u horas antes')}</div><div id="avho">${HTML_HORA}</div>`, 'calh avh', PIE_HOJA('Agregar'));
   const q = s => w.querySelector(s), U = ['días antes', 'horas antes']; let n = () => '3', u = () => U[0];
   const rotular = () => { const uno = n() === '1', D = q('[data-r="u"]').children; if (D.length) { D[0].textContent = uno ? 'día antes' : U[0]; D[1].textContent = uno ? 'hora antes' : U[1]; } };
   const cuantos = () => { const max = u() === U[0] ? 30 : 48, v = String(Math.min(max, +n())); n = rueda(q('[data-r="n"]'), Array.from({ length: max }, (_, i) => String(i + 1)), v, false, rotular); };
@@ -3101,7 +3101,7 @@ function parts(r, i, abrirTono) {
       <button type="button" class="primary ok">Listo</button></div>`;
     app.append(w);
     const chipBtn = () => $(`[data-k="${j}"]`);
-    const cerrar = () => { cerrarHoja(w); document.removeEventListener('keydown', tecla); const b = chipBtn(); if (b) b.focus(); };
+    const cerrar = () => { cerrarHoja(w); document.removeEventListener('keydown', tecla); const b = chipBtn(); if (b) b.focus({ preventScroll: true }); };
     const tecla = ev => { if (ev.key === 'Escape') cerrar(); };
     document.addEventListener('keydown', tecla);
     // Elegir el tono original quita el tono elegido (vuelve a seguir a la parte anterior como en la canción).
@@ -4384,7 +4384,7 @@ function directoresUI() {
       try { listo(await ds.agregarDirector(ADMIN.token, n)); toast('Agregado: ' + n); } catch (x) { b.disabled = false; error(x); } };
     const abrir = (i, html) => { $$('[data-ask]').forEach(a => { if (a.dataset.ask !== String(i)) cerrarAviso(a); }); const a = $(`[data-ask="${i}"]`); a.innerHTML = html; abrirAviso(a); return a; };
     const enviar = async (a, fn, rehacer, aviso) => { const y = a.querySelector('#y'); y.disabled = true; $('#dre').textContent = '';
-      try { listo(await fn(), rehacer); toast(aviso); } catch (x) { y.disabled = false; error(x); } };
+      try { listo(await fn(), rehacer); try { localStorage.removeItem('cancionero.cuentasVincular'); } catch (e) {} toast(aviso); } catch (x) { y.disabled = false; error(x); } };   // qué cuentas están libres cambió
     // v271: Renombrar, Vincular/Desvincular y Borrar van en el menú ⋯ de cada fila (el mismo de la reunión).
     const ACC = {};
     ACC.bor = b => { const x = L[+b.dataset.mas];
@@ -4400,15 +4400,18 @@ function directoresUI() {
     // v273: abre al instante con la última lista de cuentas guardada en este teléfono y la pide de nuevo por detrás (antes
     // esperaba al motor, varios segundos, sin mostrar nada). Sin lista guardada: "Cargando cuentas…" y Vincular apagado.
     ACC.vin = b => { const x = L[+b.dataset.mas], KC = 'cancionero.cuentasVincular';
-      let C = null; try { C = JSON.parse(localStorage.getItem(KC)); } catch (e) {} if (!Array.isArray(C)) C = null;
+      let C = null; try { C = JSON.parse(localStorage.getItem(KC)); } catch (e) {} if (!Array.isArray(C) || C.some(c => c.de == null)) C = null;   // sin `de` (guardada antes de v310) no se sabe cuáles están libres
       const a = abrir(b.dataset.mas, `<form class="askf" id="dvf" aria-labelledby="dvt"><div><p class="dlgt" id="dvt">Vincular a ${esc(x.n)}</p><p class="dlga">Elegí la cuenta de Google de esta persona.</p></div><label class="acn">Cuenta<select id="dvc"></select></label><p class="err" id="dve" role="alert"></p><div class="cbtn"><button type="button" class="neutro" id="dvx">Cancelar</button><button type="submit" class="primary" id="dvy">Vincular</button></div></form>`);
       const sel = a.querySelector('#dvc'), si = a.querySelector('#dvy');
-      const opciones = () => { const v = sel.value; sel.innerHTML = C ? `<option value="">Elegí una cuenta</option>${C.map(c => `<option value="${esc(c.c)}">${esc(c.nombre)}${c.email ? ` (${esc(c.email)})` : ''}</option>`).join('')}` : '<option value="">Cargando cuentas…</option>';
-        if (C && C.some(c => c.c === v)) sel.value = v; sel.disabled = si.disabled = !C; };
+      // v310: solo las libres y, si este director ya tiene una (la vinculó otro recién), la suya, elegida y como "actual".
+      const mia = c => c.de && c.de.trim().toLowerCase() === x.n.trim().toLowerCase(); sel.dataset.vacio = 'No hay cuentas sin vincular.';
+      const opciones = () => { const v = sel.value, V = C && C.filter(c => !c.de || mia(c)), y = V && (V.find(c => c.c === v) || V.find(mia));
+        sel.innerHTML = V ? `<option value="">Elegí una cuenta</option>${V.map(c => `<option value="${esc(c.c)}">${esc(c.nombre)}${c.email ? ` (${esc(c.email)})` : ''}${mia(c) ? ' · actual' : ''}</option>`).join('')}` : '<option value="">Cargando cuentas…</option>';
+        if (y) sel.value = y.c; sel.disabled = !V; si.disabled = !V || !V.length; };
       opciones(); sel.focus(); a.querySelector('#dvx').onclick = () => cerrarAviso(a);
       ds.cuentasVincular(ADMIN.token).then(N => { try { localStorage.setItem(KC, JSON.stringify(N)); } catch (e) {} if (!sel.isConnected) return; C = N; opciones(); })
         .catch(e => { const m = a.querySelector('#dve'); if (m && sel.isConnected) m.textContent = (C ? 'No se pudo actualizar la lista de cuentas: ' : 'No se pudo traer la lista de cuentas: ') + (e.message || 'probá de nuevo.'); });
-      a.querySelector('#dvf').onsubmit = ev => { ev.preventDefault(); const c = C.find(o => o.c === a.querySelector('#dvc').value); if (!c) return;
+      a.querySelector('#dvf').onsubmit = ev => { ev.preventDefault(); const c = C.find(o => o.c === a.querySelector('#dvc').value); if (!c) return; if (mia(c)) return cerrarAviso(a);
         const usos = x.reuniones || x.registro ? ` Cambia en ${usosDir(x).replace(' · ', ' y ')}.` : '';
         a.innerHTML = confirmHTML(`¿Vincular a <b>${esc(x.n)}</b> con la cuenta de <b>${esc(c.nombre)}</b>? ${c.nombre.trim().toLowerCase() !== x.n.toLowerCase() ? `El nombre pasa a ser <b>${esc(c.nombre)}</b>.${usos}` : ''}`, 'Sí, vincular');
         a.querySelector('#n').onclick = () => cerrarAviso(a);

@@ -34,7 +34,7 @@
 //   v269 (Vinculos.js): el perfil trae disponible, noSoy, pidio y, mientras falte contestar, parecidos [{ n, aparece }].
 //   a=miRegistro { idToken, persona? (solo Dueño) } → { persona, canciones: [{ id|null, titulo, f, t, tonos: [{ t, f, veces }] }], reuniones: [{ id, nombre, fecha }] } | { sinVincular, parecidos } (v278)
 //   a=contestarParecido { idToken, n, si } · a=pedirSoy { idToken, n } → perfil · a=resolverPedidoSoy { idToken, pid, acepta } (Dueño/Admin)
-//   a=cuentasVincular { idToken } → [{ c, nombre }] · a=vincularDirector { idToken, n, c } · a=desvincularDirector { idToken, n } → directores (Dueño/Admin)
+//   a=cuentasVincular { idToken } → [{ c, nombre, de }] (de: director al que ya está vinculada, o '') · a=vincularDirector { idToken, n, c } · a=desvincularDirector { idToken, n } → directores (Dueño/Admin)
 //   a=ocultarCuenta  { idToken, email, oculto } → cuentas (solo Dueño)
 //   v281 (Invitaciones.js): a=crearInvitacion { idToken, reunion? } → { token, vence, reunion } (v304: a=invitaciones trae el token de las vigentes, para volver a compartir) · a=verInvitacion { token } → { de, reunion }
 //   a=usarInvitacion { idToken, token } → { inv: 'pendiente' | 'ya', reunion? } · a=invitaciones { idToken } (Dueño) · a=misInvitaciones { idToken } (v305: las que creó la cuenta) · a=anularInvitacion { idToken, id, mias? } · a=borrarInvitacion { idToken, id | '*' } (Dueño, v289: anuladas y vencidas)
@@ -301,7 +301,8 @@ function doPost(e) {
       case 'pedirSoy': { const t = verificarCuenta_(b.idToken), g = cuentaSinPerfil_(b.idToken);
         return conLock_(() => { pedirSoy_(ig, t.email, perfilDe_(ig, t.email, g.nombre).nombre, String(b.n || '')); return perfilVista_(ig, t.email, g.nombre); }); }
       case 'resolverPedidoSoy': { const e = verificarAdmin_(ig, b.idToken); return conLock_(() => resolverPedidoSoy_(ig, String(b.pid || ''), e, !!b.acepta)); }
-      case 'cuentasVincular': verificarAdmin_(ig, b.idToken); return cuentasElegibles_(ig, true).map(x => Object.assign({ c: x.c, nombre: x.nombre }, x.email ? { email: x.email } : {}));
+      case 'cuentasVincular': { verificarAdmin_(ig, b.idToken); const de = {}; personasFilas_(ig).forEach(p => { if (p.cuenta && !p.borrada && !de[p.cuenta]) de[p.cuenta] = p.n; });   // v310: la app muestra solo las libres y la propia
+        return cuentasElegibles_(ig, true).map(x => Object.assign({ c: x.c, nombre: x.nombre, de: de[x.e] || '' }, x.email ? { email: x.email } : {})); }
       case 'vincularDirector': { verificarAdmin_(ig, b.idToken); const x = cuentasBanda_(ig).find(y => y.c === String(b.c || ''));
         if (!x) throw apiError_('Esa cuenta no existe.', 'no-existe');
         return conLock_(() => { vincular_(ig, x.e, String(b.n || '')); return directores_(ig); }); }
