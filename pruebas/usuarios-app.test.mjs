@@ -2,7 +2,7 @@
 // un renglón a 360 px; el detalle con lo asociado; Admin ve y no tiene cómo cambiar nada; el Dueño quita un instrumento y
 // elimina una cuenta (aviso en rojo con lo que tiene asociado; Cancelar no hace nada) y la banda queda con la persona sin
 // cuenta; ni la propia, ni la del Dueño, ni la de un Administrador traen el botón. A 375 y 412 reales, claro y oscuro.
-// v300: el detalle se abre en menos de 300 ms con la CPU 6 veces más lenta y el motor sin contestar; si la respuesta de eliminar
+// v300: el detalle se abre con menos de 300 ms de trabajo con la CPU 6 veces más lenta (v312: 50 ms de procesador, no de reloj) y el motor sin contestar; si la respuesta de eliminar
 // se corta, tarda o dice que ya no está, termina bien y sin error; si de verdad no se eliminó, lo dice.
 // Correr: node pruebas/usuarios-app.test.mjs   (CAPTURAS=carpeta guarda capturas)
 import { arrancar } from './app-comun.mjs';
@@ -99,10 +99,13 @@ try {
   await hasta(`document.querySelector('#usq .err').textContent === 'No se eliminó. Probá de nuevo.'`, 45000); ok(await ev(`!document.querySelector('#usq #y').disabled`), 'no se eliminó: se puede repetir');
 
   // v300: el detalle al instante: CPU 6 veces más lenta y el motor sin contestar. Desde el toque hasta que se pintó.
+  // v312: el reloj sube al doble o al cuádruple si otros programas ocupan la máquina (75 → 600 ms con el mismo código): se mide el tiempo
+  // de procesador de la página (threadTicks, sin contar el frenado: 300 ms a 6x son 50). El reloj queda solo con un tope amplio, por si espera algo.
+  await cdp('Performance.enable', { timeDomain: 'threadTicks' }, S); const cpu = async () => (await cdp('Performance.getMetrics', {}, S)).result.metrics.find(m => m.name === 'TaskDuration').value * 1000;
   const abre = async (c, listo) => ev(`(async () => { const a = document.querySelector('a[href="#/ajustes/usuarios/${c}"]'), t = performance.now(); a.click(); while (!(${listo})) await new Promise(r => requestAnimationFrame(r)); await new Promise(r => requestAnimationFrame(() => setTimeout(r))); return Math.round(performance.now() - t); })()`);
   for (const [w, osc] of [[375, false], [412, true]]) { reiniciar('duenio'); await limpio(); await pantalla(w, osc); await sesion('duenio', { email: 'due@x.com' }); await abrir('#/ajustes/usuarios'); await hasta(`document.querySelectorAll('.usrs li').length === 5`);
     let soltar; FRENO = new Promise(r => { soltar = r; }); await cdp('Emulation.setCPUThrottlingRate', { rate: 6 }, S);
-    for (const c of ['cpab', 'clar']) { const ms = await abre(c, `document.querySelectorAll('.usd').length === 6`); console.log(`  detalle ${c} a ${w} px, CPU 6x: ${ms} ms`); ok(ms < 300, `detalle ${c} ${w}: ${ms} ms`);
+    for (const c of ['cpab', 'clar']) { const c0 = await cpu(), ms = await abre(c, `document.querySelectorAll('.usd').length === 6`), tr = Math.round(await cpu() - c0); console.log(`  detalle ${c} a ${w} px: ${tr} ms de procesador (reloj, CPU 6x: ${ms} ms)`); ok(tr > 0 && tr < 50 && ms < 2000, `detalle ${c} ${w}: ${tr} ms de procesador, ${ms} de reloj`);
       await clic('.back'); await hasta(`!!document.querySelector('.usrs')`); }
     // Lo nuevo llega con la pregunta abierta: no la cierra; al cancelar, se ve.
     await cdp('Emulation.setCPUThrottlingRate', { rate: 1 }, S); await clic('a[href="#/ajustes/usuarios/cpab"]'); await hasta(`!!document.querySelector('#usx')`); await clic('#usx'); await hasta(`!!document.querySelector('#usq #y')`);
