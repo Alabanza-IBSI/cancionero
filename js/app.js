@@ -1246,9 +1246,8 @@ function editarDato(s, c) {
   const w = document.createElement('div'); w.className = 'tsheetw';
   w.innerHTML = `<div class="veil"></div><div class="tsheet" role="dialog" aria-modal="true" aria-labelledby="dd-t"><div class="bar"></div>
     <h3 id="dd-t">${n} de ${esc(s.titulo)}</h3>
-    ${ES_LINK(c) && !antes ? `<p>Lo cargás para todos y queda a tu nombre: después solo vos (o un admin) lo cambia. Queda en el historial con la fecha y la hora. Pegá el link ${c === 'link' ? 'del video (youtube.com o youtu.be)' : 'de la canción (open.spotify.com)'}.</p>`
-      : `<p data-1r>${ES_LINK(c) ? (esMioLink(s, c) ? /*1r S*/'Es tuyo: lo podés cambiar o borrar' : /*1r S*/'Queda en el historial') : c === 'tonoOriginal' ? /*1r S*/'El del intérprete. Si modula: E-F'
-        : !antes ? /*1r S*/'Es para todos y queda en el historial' : esAdmin() ? /*1r S*/'Queda en el historial' : /*1r S*/'Es tuyo y sigue en revisión'}</p>`}
+    <p data-1r>${ES_LINK(c) ? (!antes ? /*1r S*/'Queda a tu nombre: solo vos o un admin lo cambian' : esMioLink(s, c) ? /*1r S*/'Es tuyo: lo podés cambiar o borrar' : /*1r S*/'Queda en el historial') : c === 'tonoOriginal' ? /*1r S*/'El del intérprete. Si modula: E-F'
+        : !antes ? /*1r S*/'Es para todos y queda en el historial' : esAdmin() ? /*1r S*/'Queda en el historial' : /*1r S*/'Es tuyo y sigue en revisión'}</p>
     <label class="acn">${n}<input id="dd-v" value="${esc(antes)}" ${c === 'bpm' ? 'inputmode="numeric" maxlength="3"' : ES_LINK(c) ? 'type="url" inputmode="url" maxlength="300"' : 'maxlength="80"'} autocomplete="off"></label>
     <p class="err" id="dd-err" hidden></p><p id="dd-c" hidden></p>
     <div class="cbtn"><button type="button" class="neutro" id="dd-x">Cancelar</button><button type="button" class="primary" id="dd-ok">Guardar</button></div></div>`;
@@ -3343,9 +3342,9 @@ setTimeout(pushRenovar, 1500);
 async function pushProbar() {
   const t = pushTok(); if (!t) return 'Primero activalas.';
   let x; try { x = await ds.pushPrueba(ADMIN.token, t); } catch (e) { return 'No llegó al servidor: ' + (e.message || 'sin conexión') + '.'; }
-  if (!x.registrado) { PUSH_OK = false; return /*1r A*/'No llega: apagá y prendé el interruptor'; }
+  if (!x.registrado) { PUSH_OK = false; return /*1r A*/'Sin anotar: apagá y prendé el interruptor'; }
   if (x.res === 'ok') return /*1r A*/'Enviada: en segundos tiene que sonar';
-  if (x.borrado) { PUSH_OK = false; return /*1r A*/'No llega: apagá y prendé el interruptor'; }
+  if (x.borrado) { PUSH_OK = false; return /*1r A*/'Vencido: apagá y prendé el interruptor'; }
   return /*1r A*/`No salió: error de Firebase (${x.motivo || x.cod})`;
 }
 /** Apaga los avisos de este celular (también al cerrar sesión: a: la sesión que se cierra). */
@@ -3575,7 +3574,7 @@ function miRegistro(sub) {
   mrDatos(d => { if (!$('#mrb')) return;
     const sv = !!d.sinVincular; $('#mrb').hidden = sv;
     if (!sv) { const [c, r] = app.querySelectorAll('#mrb .rvbtn'); c.textContent = `Canciones (${d.canciones.length})`; r.textContent = `Reuniones (${d.reuniones.length})`; $('#mrsv').innerHTML = ''; return; }
-    $('#mrsv').innerHTML = `<p class="hint">Tu cuenta todavía no está vinculada a ningún director, así que no sabemos qué canciones y reuniones son tuyas.${d.parecidos.length ? '' : ' Pedile al Dueño o a un Administrador que te vinculen en Directores.'}</p>`;
+    $('#mrsv').innerHTML = `<p class="hint" data-1r>${d.parecidos.length ? /*1r H*/'Tu cuenta todavía no está vinculada' : /*1r H*/'Pedile al Dueño o a un Admin que te vinculen'}</p>`;
     if (d.parecidos.length) preguntaSoy(d.parecidos[0], () => { try { localStorage.removeItem('cancionero.v:miRegistro::' + ADMIN.email); } catch (e) {} if ($('#mrb')) miRegistro(); });
   });
 }

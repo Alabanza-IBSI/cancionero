@@ -50,8 +50,13 @@ try {
     ok(await ev(`document.documentElement.scrollWidth <= innerWidth`), `${n}: se ensancha`);
     PRUEBA = { registrado: true, res: 'error', cod: 500, motivo: 'INTERNAL', borrado: false };
     ok(/No salió: error de Firebase \(INTERNAL\)/.test(await probar()), `${n}: prueba 500 → ${await txt('#nth')}`);
+    // v298: sin anotar y vencido se distinguen; en los dos queda apagado.
+    PRUEBA = { registrado: false };
+    ok(/^Sin anotar: apagá y prendé el interruptor$/.test(await probar()), `${n}: prueba sin anotar → ${await txt('#nth')}`);
+    ok(!(await ev(`document.querySelector('#ntsw').checked`)), `${n}: sin anotar, el interruptor sigue prendido`);
+    await tocar('#ntsw'); await hasta(`document.querySelector('#ntsw-d').textContent === 'Notificaciones activadas'`);
     PRUEBA = { registrado: true, res: 'error', cod: 404, motivo: 'NOT_FOUND', borrado: true };
-    ok(/No llega: apagá y prendé el interruptor/.test(await probar()), `${n}: prueba vencido → ${await txt('#nth')}`);
+    ok(/^Vencido: apagá y prendé el interruptor$/.test(await probar()), `${n}: prueba vencido → ${await txt('#nth')}`);
     ok(!(await ev(`document.querySelector('#ntsw').checked`)), `${n}: con el token vencido el interruptor sigue prendido`);
     ok((await txt('#ntsw-d'))[0] === 'No están llegando: volvé a activarlas', `${n}: texto con token vencido ${await txt('#ntsw-d')}`);
     // 3) Al abrir: se re-manda el token; si el motor lo tiene, prendido.
