@@ -842,8 +842,7 @@ function hojaCampo(m, cuerpo, clase, pie = '<button type="button" class="ok">Can
   w.innerHTML = `<div class="veil"></div><div class="tsheet ${clase}" role="dialog" aria-modal="true" aria-label="${esc(etiquetaDe(m))}"><div class="bar"></div><h3 id="el-t">${esc(etiquetaDe(m))}</h3>${cuerpo}${pie}</div>`;
   app.append(w);
   const cerrar = () => { cerrarHoja(w); document.removeEventListener('keydown', tecla, true); if (b.isConnected) b.focus({ preventScroll: true }); };
-  // v307: con una hoja sobre otra (los campos de "Aviso personalizado"), Escape es de la de arriba.
-  const tecla = ev => { if (ev.key === 'Escape' && [...document.querySelectorAll('.tsheetw:not(.cierra)')].pop() === w) { ev.preventDefault(); ev.stopImmediatePropagation(); cerrar(); } };
+  const tecla = ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); cerrar(); } };
   document.addEventListener('keydown', tecla, true);
   w.querySelector('.veil').onclick = cerrar; w.querySelector('.ok, .neutro').onclick = cerrar;
   abrirHoja(w); return { w, cerrar };
@@ -885,16 +884,35 @@ function hojaCalendario(m) {
   pinta().focus({ preventScroll: true });
 }
 const PIE_HOJA = t => `<div class="cbtn"><button type="button" class="neutro">Cancelar</button><button type="button" class="primary" data-listo>${t}</button></div>`;
-/** v307: elegir hora, 24 h y de a 5 minutos. Todo a la vista y del mismo tamaño siempre: nada se mueve al tocar (SPEC §0). */
+/** v308: rueda propia (hora y avisos del ensayo). Se desliza con el dedo y al soltar encaja; tocar un número lleva a él; flechas del teclado.
+ *  gira: después del último sigue el primero (la lista va repetida y, al quedarse quieta, vuelve a la copia del medio sin que se note). */
+const FILA_R = 56;   // igual que --fila-r en css/app.css
+function rueda(el, V, v0, gira, cambio) {
+  const R = gira ? 7 : 1, N = V.length, medio = N * (R >> 1); let v = null, t, dedo = false;
+  el.innerHTML = Array(R).fill(V).flat().map(x => `<div aria-hidden="true">${esc(x)}</div>`).join('');
+  const F = [...el.children], cual = () => Math.max(0, Math.min(F.length - 1, Math.round(el.scrollTop / FILA_R)));
+  const pinta = () => { const p = el.scrollTop / FILA_R, k = cual();
+    for (let j = Math.max(0, k - 3); j <= Math.min(F.length - 1, k + 3); j++) { const d = Math.min(1, Math.abs(j - p)); F[j].style.transform = `scale(${1 - .36 * d})`; F[j].style.opacity = 1 - .62 * d; }
+    const x = V[k % N]; if (x !== v) { v = x; el.setAttribute('aria-valuenow', isNaN(x) ? k % N + 1 : +x); el.setAttribute('aria-valuetext', x); if (cambio) cambio(x); } };
+  const ir = (k, suave) => el.scrollTo({ top: Math.max(0, Math.min(F.length - 1, k)) * FILA_R, behavior: suave && !reduced() ? 'smooth' : 'instant' });
+  const quieta = () => { clearTimeout(t); if (gira) t = setTimeout(() => { if (dedo) return; const k = cual(), c = medio + k % N; if (k !== c && Math.abs(el.scrollTop - k * FILA_R) < 1) { ir(c); pinta(); } }, 150); };
+  el.onscroll = () => { pinta(); quieta(); };
+  el.ontouchstart = () => { dedo = true; }; el.ontouchend = el.ontouchcancel = () => { dedo = false; quieta(); };
+  el.onclick = ev => { const r = el.getBoundingClientRect(), n = Math.round((ev.clientY - r.top - r.height / 2) / FILA_R); if (n) ir(cual() + n, true); };
+  el.onkeydown = ev => { const n = { ArrowUp: -1, ArrowDown: 1 }[ev.key]; if (n) { ev.preventDefault(); ir(cual() + n); } };
+  ir(medio + Math.max(0, V.indexOf(v0))); pinta(); return () => v;
+}
+const HTML_R = (r, que) => `<div class="rueda" data-r="${r}" role="spinbutton" tabindex="0" aria-label="${que}"></div>`, HTML_HORA = `<div class="ruedas">${HTML_R('ho', 'Hora')}<span aria-hidden="true">:</span>${HTML_R('mi', 'Minutos')}</div>`;
+/** Las dos ruedas de una hora, 24 h y de a 5 minutos → () => 'HH:mm'. */
+function ruedasHora(w, v) {
+  const de = (n, paso) => Array.from({ length: n }, (_, i) => String(i * paso).padStart(2, '0')), [h, mi] = v.split(':');
+  const a = rueda(w.querySelector('[data-r="ho"]'), de(24, 1), h, true), b = rueda(w.querySelector('[data-r="mi"]'), de(12, 5), mi, true); return () => `${a()}:${b()}`;
+}
+/** Elegir hora: arranca en la cargada o en 10:00, así siempre hay una válida. Tamaño fijo: nada se mueve (SPEC §0). */
 function hojaHora(m) {
-  let [h, mi] = m.value ? m.value.split(':') : ['', '00'];
-  const dos = n => String(n).padStart(2, '0'), botones = (k, n, paso) => Array.from({ length: n }, (_, i) => dos(i * paso)).map(x => `<button type="button" data-${k}="${x}" aria-label="${x} ${k === 'ho' ? 'horas' : 'minutos'}">${x}</button>`).join('');
-  const { w, cerrar } = hojaCampo(m, `<p class="horat" aria-live="polite"></p><h4>Hora</h4><div class="horag">${botones('ho', 24, 1)}</div><h4>Minutos</h4><div class="horag">${botones('mi', 12, 5)}</div>`, 'calh', PIE_HOJA('Listo'));
-  const B = [...w.querySelectorAll('.horag button')], listo = w.querySelector('[data-listo]');
-  const pinta = () => { w.querySelector('.horat').textContent = `${h || '--'}:${mi}`; listo.disabled = !h; B.forEach(b => b.setAttribute('aria-pressed', b.dataset.ho ? b.dataset.ho === h : b.dataset.mi === mi)); };
-  B.forEach(b => { b.onclick = () => { if (b.dataset.ho) h = b.dataset.ho; else mi = b.dataset.mi; pinta(); }; });
-  listo.onclick = () => { cerrar(); if (`${h}:${mi}` !== m.value) elegirValor(m, `${h}:${mi}`); };
-  pinta(); (w.querySelector('[aria-pressed="true"]') || B[0]).focus({ preventScroll: true });
+  const { w, cerrar } = hojaCampo(m, HTML_HORA, 'calh', PIE_HOJA('Listo')), hora = ruedasHora(w, m.value || '10:00');
+  w.querySelector('[data-listo]').onclick = () => { const v = hora(); cerrar(); if (v !== m.value) elegirValor(m, v); };
+  w.querySelector('.rueda').focus({ preventScroll: true });
 }
 function abrirHoja(w, sinAnim) {
   if (reduced() || sinAnim) return;
@@ -2713,17 +2731,17 @@ function ensayoEd(r) {
   d.oninput = h.oninput = () => { const nuevo = !r.ensayo; if (nuevo) r.ensayo = { av: [] }; r.ensayo.f = d.value; r.ensayo.h = h.value; $('#ede').textContent = ''; if (nuevo) { anotar(); pinta(); } };
   armar(e0 ? e0.av : ENS_AV); if (e0) { d.value = e0.f; h.value = e0.h; } pinta();
 }
-/** "Aviso personalizado": días antes a una hora, o horas antes. En horas, "A las" queda en su lugar pero vacío: la hoja no cambia de alto. */
+/** "Aviso personalizado" (ruedas, v308): días antes a una hora, o horas antes. En horas, la hora se esconde sin dejar su lugar: la hoja no cambia de alto. */
 function hojaAviso(b, fn) {
   b._elegir = b; b.setAttribute('aria-label', 'Aviso personalizado');
-  const ops = n => Array.from({ length: n }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
-  const { w, cerrar } = hojaCampo(b, `<div class="form avp"><div class="seg" role="radiogroup" aria-label="Cuándo"><button type="button" role="radio" data-u="d">Días antes</button><button type="button" role="radio" data-u="h">Horas antes</button></div>
-    <div class="avpf"><label id="avcd">Cuántos días<select id="avdn">${ops(30)}</select></label><label id="avch">Cuántas horas<select id="avhn">${ops(48)}</select></label><label id="avla">A las<input autocomplete="off" type="time" id="avlh" step="300" value="10:00" aria-label="A qué hora"></label></div></div>`, 'calh', PIE_HOJA('Agregar'));
-  let u = 'd'; const q = s => w.querySelector(s); q('#avdn').value = '3'; q('#avhn').value = '3';
-  const pinta = () => { w.querySelectorAll('[data-u]').forEach(x => x.setAttribute('aria-checked', x.dataset.u === u)); q('#avcd').hidden = u !== 'd'; q('#avch').hidden = u !== 'h'; q('#avla').style.visibility = u === 'd' ? '' : 'hidden'; };
-  w.querySelectorAll('[data-u]').forEach(x => { x.onclick = () => { u = x.dataset.u; pinta(); }; }); pinta();
-  q('[data-listo]').onclick = () => { cerrar(); fn(u === 'd' ? { d: +q('#avdn').value, h: q('#avlh').value } : { hs: +q('#avhn').value }); };
-  q('[aria-checked="true"]').focus({ preventScroll: true });
+  const { w, cerrar } = hojaCampo(b, `<div class="ruedas">${HTML_R('n', 'Cuántos')}${HTML_R('u', 'Días u horas antes')}</div><div id="avho">${HTML_HORA}</div>`, 'calh', PIE_HOJA('Agregar'));
+  const q = s => w.querySelector(s), U = ['días antes', 'horas antes']; let n = () => '3', u = () => U[0];
+  const rotular = () => { const uno = n() === '1', D = q('[data-r="u"]').children; if (D.length) { D[0].textContent = uno ? 'día antes' : U[0]; D[1].textContent = uno ? 'hora antes' : U[1]; } };
+  const cuantos = () => { const max = u() === U[0] ? 30 : 48, v = String(Math.min(max, +n())); n = rueda(q('[data-r="n"]'), Array.from({ length: max }, (_, i) => String(i + 1)), v, false, rotular); };
+  const hora = ruedasHora(w, '10:00'); cuantos();
+  u = rueda(q('[data-r="u"]'), U, U[0], false, x => { q('#avho').style.visibility = x === U[0] ? '' : 'hidden'; u = () => x; cuantos(); });
+  q('[data-listo]').onclick = () => { cerrar(); fn(u() === U[0] ? { d: +n(), h: hora() } : { hs: +n() }); };
+  q('.rueda').focus({ preventScroll: true });
 }
 
 /** Admin con sesión de Google vigente (no en el modo demo). */
