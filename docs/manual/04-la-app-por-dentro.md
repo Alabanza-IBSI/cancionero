@@ -101,7 +101,7 @@ La copia `…/cancionero-prueba/` comparte dominio (y `localStorage`) con la app
 ## 4.9 Service worker y caché
 
 `sw.js`:
-- `VERSION` (hoy `v210-2026-12-10`): **cada publicación la sube** (SPEC §0, 05-12). Un `sw.js` distinto hace que el navegador instale la versión nueva.
+- `VERSION` (al 25-12-2026, `v312-2026-12-25`): **cada publicación la sube** (SPEC §0, 05-12). Un `sw.js` distinto hace que el navegador instale la versión nueva.
 - `install`: guarda `FILES` en la caché `shell-<VERSION>` pidiendo al servidor (`cache: 'reload'`), y `skipWaiting`.
 - `activate`: borra los `shell-` viejos y `clients.claim()`. La app escucha `controllerchange` y se recarga sola en la misma pantalla (después de terminar los guardados y nunca encima de una copia para imprimir).
 - `fetch`: fuentes de Google → *stale-while-revalidate* (caché `fonts-v1`); `.json` del mismo origen → red primero (`data-v1`, con `cache: 'no-cache'` para saltar los 10 min de caché de GitHub Pages); el resto → caché primero (para navegar, ignora el `?…`). Los pedidos al motor (otro origen) no pasan por el SW.

@@ -1,6 +1,6 @@
 # Manual del programador — Cancionero
 
-Todo lo necesario para entender, mantener, publicar y seguir programando Cancionero usando solo GitHub y las consolas de Google. Escrito a partir del repositorio (rama `desarrollo`, app v210, motor de PRUEBA @104).
+Todo lo necesario para entender, mantener, publicar y seguir programando Cancionero usando solo GitHub y las consolas de Google. Escrito a partir del repositorio (rama `desarrollo`, app v210, motor de PRUEBA @104; actualizado después en parte: el pase a estable está al día a la v312, motor @195; el mapa del repositorio, el registro de versiones y los índices de funciones siguen en la v210).
 
 ## Cómo usar este manual
 
@@ -64,7 +64,7 @@ Los roles **no** salen de la planilla: viven en la propiedad `IGLESIAS` del moto
 |---|---|---|
 | Rama de GitHub | `desarrollo` | `main` |
 | Link | https://alabanza-ibsi.github.io/cancionero/ (GitHub Pages desde `desarrollo`, SPEC §0 del 30-11) | Mismo repo; ver [capítulo 12](#12-pasar-a-estable-con-ibsi) |
-| Motor | Despliegue "prueba" (`CONFIG.motor.prueba`), versión `@104` (`js/config.js` → `versionMotor`) | Despliegue "estable", versión `@2`, sin tocar (PENDIENTES.md) |
+| Motor | Despliegue "prueba" (`CONFIG.motor.prueba`), versión `@195` al 25-12-2026 (`js/config.js` → `versionMotor`) | Despliegue "estable", versión `@2`, sin tocar (PENDIENTES.md) |
 | Iglesia | "Cancionero PRUEBA": copia de la planilla de IBSI en el Drive del dueño; **lee y escribe la carpeta "Letra y Acordes" real de IBSI** (autorizado el 01-12-2026) | IBSI MAS, datos reales; se registra con `registrarIBSI()` recién al pasar a estable |
 | Candado | `SOLO_PRUEBA = true` en `motor/Config.js`: el motor solo atiende iglesias con `prueba: true` y nunca la carpeta de IBSI | Se pone en `false` en el despliegue estable, con aprobación |
 
@@ -730,7 +730,7 @@ La copia `…/cancionero-prueba/` comparte dominio (y `localStorage`) con la app
 ## 4.9 Service worker y caché
 
 `sw.js`:
-- `VERSION` (hoy `v210-2026-12-10`): **cada publicación la sube** (SPEC §0, 05-12). Un `sw.js` distinto hace que el navegador instale la versión nueva.
+- `VERSION` (al 25-12-2026, `v312-2026-12-25`): **cada publicación la sube** (SPEC §0, 05-12). Un `sw.js` distinto hace que el navegador instale la versión nueva.
 - `install`: guarda `FILES` en la caché `shell-<VERSION>` pidiendo al servidor (`cache: 'reload'`), y `skipWaiting`.
 - `activate`: borra los `shell-` viejos y `clients.claim()`. La app escucha `controllerchange` y se recarga sola en la misma pantalla (después de terminar los guardados y nunca encima de una copia para imprimir).
 - `fetch`: fuentes de Google → *stale-while-revalidate* (caché `fonts-v1`); `.json` del mismo origen → red primero (`data-v1`, con `cache: 'no-cache'` para saltar los 10 min de caché de GitHub Pages); el resto → caché primero (para navegar, ignora el `?…`). Los pedidos al motor (otro origen) no pasan por el SW.
@@ -1496,15 +1496,15 @@ Para volver atrás: repetir el último con el número de versión anterior. **An
 
 ## 9.5 Qué versión lleva cada cosa
 
-| Qué | Dónde | Cuándo se sube | Hoy |
+| Qué | Dónde | Cuándo se sube | Al 25-12-2026 |
 |---|---|---|---|
-| Versión de la app | `VERSION` en `sw.js` | **Cada** publicación que cambia la app (aunque sea CSS o texto) | `v210-2026-12-10` |
-| Versión del motor | Número de versión del despliegue de Apps Script (`@N`) | Cada `clasp create-deployment`; anotarlo en `versionMotor` de `js/config.js` | prueba `@104`, estable `@2` |
-| Versión del conversor | `CONV_V` en `motor/Importar.js` | Cada cambio en `Convertir.js` o `Tonos.js`; después, reimportar | `19` |
+| Versión de la app | `VERSION` en `sw.js` | **Cada** publicación que cambia la app (aunque sea CSS o texto) | `v312-2026-12-25` |
+| Versión del motor | Número de versión del despliegue de Apps Script (`@N`) | Cada `clasp create-deployment`; anotarlo en `versionMotor` de `js/config.js` | prueba `@195`, estable `@2` |
+| Versión del conversor | `CONV_V` en `motor/Importar.js` | Cada cambio en `Convertir.js` o `Tonos.js`; después, reimportar | `20` |
 | Lector de Word | `LECTOR_V` en `motor/Importar.js` | Si cambia `leerDocx_` | `1` |
-| Caché del motor | prefijo `v5:` de `ck_` en `motor/Store.js` | Si cambia el formato de lo que se guarda en caché | `v5` |
+| Caché del motor | `CACHE_V_` en `motor/Store.js` | Si cambia el formato de lo que se guarda en caché (reinstala `calentarCache`) | `v7` |
 
-La app nueva puede necesitar un motor nuevo: PENDIENTES.md lista desde qué `@N` existe cada acción (`a=cuenta` @90, `a=todo` @91, banda @92…). Con un motor viejo, las lecturas siguen andando (de a una) pero Mi perfil y Sesiones abiertas no cargan.
+La app nueva puede necesitar un motor nuevo: SPEC §0 dice, en cada versión, qué `@N` la acompaña. Con un motor viejo, las lecturas siguen andando (de a una) pero Mi perfil y Sesiones abiertas no cargan.
 
 ## 9.6 Probar en local
 
@@ -1596,7 +1596,7 @@ Hace falta **habilitada** en el proyecto de Google Cloud asociado al script para
 
 [← Índice](#índice) · [Siguiente: Pasar a estable →](#12-pasar-a-estable-con-ibsi)
 
-Los tests son scripts de Node sin dependencias (no hay `npm install`). Se corren uno por uno desde la raíz del repo:
+Los tests son scripts de Node sin dependencias (no hay `npm install`). Cada uno se puede correr solo desde la raíz del repo:
 
 ```powershell
 node pruebas/conversor.test.mjs
@@ -1612,7 +1612,9 @@ Corre en paralelo (6 a la vez; `A=<n>` lo cambia), cada prueba con su Chrome, su
 
 Cada uno imprime las fallas y una última línea con el total. Los del motor (`.cjs`) cargan los archivos de `motor/` con `vm` y reemplazan los servicios de Google (CacheService, DriveApp, la planilla…) por objetos falsos en memoria: **no tocan nada real**.
 
-## Resultado al 11-12-2026 (v210)
+## Los primeros, al 11-12-2026 (v210)
+
+Al 25-12-2026 (v312) son 84. Cada archivo de `pruebas/` dice en su comentario de arriba qué cubre; esta tabla quedó con los de la v210.
 
 | Archivo | Qué cubre | Resultado |
 |---|---|---|
@@ -1632,7 +1634,7 @@ Ojo: `links.test.cjs` imprime las fallas pero no termina con código de error (n
 
 Archivos de datos: `canciones-prueba.json` (canciones reales de PRUEBA) y `ejemplos-inventados/*.txt`.
 
-Lo que **no** tiene tests: la interfaz (`js/app.js`), el service worker, `Importar.js`, `Editar.js`, `Word.js`, `Cargas.js` y todo lo que habla con Google de verdad. Eso se prueba en el navegador (capítulo 9.6) y en PRUEBA.
+Desde la v210 se sumaron pruebas de la interfaz con Chrome sin ventana (a 375 y 412 px, con el motor simulado). Lo que **no** se prueba solo es todo lo que habla con Google de verdad (Drive, ingreso, notificaciones) y los teléfonos reales: eso, en PRUEBA y a mano.
 
 **Antes de tocar el conversor o el motor, corré `conversor.test.mjs` y `tonos.test.mjs`** (SPEC §0, 30-11).
 
@@ -1649,27 +1651,51 @@ Lo que **no** tiene tests: la interfaz (`js/app.js`), el service worker, `Import
 
 [← Índice](#índice) · [Siguiente: Problemas conocidos →](#13-problemas-conocidos-y-diagnóstico)
 
-**Solo cuando el Dueño lo diga**, después de la devolución de la banda (PENDIENTES.md, "Más adelante" y §5; SPEC §0.1). Todo lo de esta lista toca datos reales de IBSI: cada paso con aprobación. Esta checklist junta lo que dicen PENDIENTES.md, SPEC y el código; no se ensayó nunca de punta a punta.
+**Solo cuando el Dueño lo diga**, después de la devolución de la banda (PENDIENTES.md §5; SPEC §0.1). Todo lo de esta lista toca datos reales de IBSI: cada paso con aprobación. Esta checklist junta lo que dicen PENDIENTES.md, SPEC y el código; no se ensayó nunca de punta a punta.
 
 ## Antes
 
 - [ ] el Dueño aprobó pasar a estable (por escrito, con fecha en SPEC §0).
-- [ ] En PRUEBA, todos los tests pasan (capítulo 11) y lo de "Probar en el celular" de PENDIENTES.md está confirmado (o el Dueño decide que no frena).
-- [ ] Decidir cómo queda la planilla real: **copiar la pestaña Canciones de PRUEBA** (ya alimentada por la app, con links y datos) a la planilla de IBSI, o apuntar IBSI a esa planilla (PENDIENTES.md "Míos en el Drive"; SPEC §0, 03-12). No cargar dos veces.
+- [ ] En PRUEBA, todos los tests pasan (capítulo 11) y lo de PENDIENTES.md §1 ("Probar en el celular") está confirmado (o el Dueño decide que no frena).
+- [ ] Decidir cómo queda la planilla real: **copiar la pestaña Canciones de PRUEBA** (ya alimentada por la app, con links y datos) a la planilla de IBSI, o apuntar IBSI a esa planilla (PENDIENTES.md §5; SPEC §0, 03-12). No cargar dos veces.
+- [ ] Decidir si la app escribe en la planilla de IBSI. **Hoy no lo haría:** agregar la fila al aprobar una canción y guardar ahí los datos corregidos corre solo si la iglesia es de prueba (`ig.prueba` en `motor/Cargas.js`, `Planilla.js` y `Store.js`), y IBSI se registra con `prueba: false`. Si se quiere, es un cambio de código que hay que probar antes.
+- [ ] Decidir si el motor estable va en **el mismo proyecto de Apps Script o en uno aparte** (ver "Activadores", abajo).
 - [ ] Revisar que la planilla de IBSI tenga las pestañas Canciones, Registro y Personas con encabezados que el motor reconozca (capítulo 7.1). Reuniones y Cuentas las crea el motor.
 - [ ] Hacer una copia manual de la planilla de IBSI (además del respaldo automático del motor).
 
 ## Motor estable
 
-- [ ] En el código que va al despliegue estable: `SOLO_PRUEBA = false` en `motor/Config.js` (PENDIENTES.md §1, "Candado del motor"). **Nunca** desplegar ese cambio en el despliegue "prueba".
+- [ ] En el código que va al despliegue estable: `SOLO_PRUEBA = false` en `motor/Config.js`. **Nunca** desplegar ese cambio en el despliegue "prueba".
 - [ ] Registrar IBSI: correr `registrarIBSI()` desde el editor (crea `Datos/` en la carpeta de IBSI y la registra con la cuenta dueña como admin, `prueba: false`; el email del ministerio se suma como Administrador desde la app). Después `nombrarDuenio('<rootId de IBSI>', '<email del Dueño>')`.
 - [ ] Compartir la carpeta raíz de IBSI con la cuenta dueña del motor **como editor** (si no lo está).
-- [ ] Cargar `FCM_SA` (si el estable usa el mismo proyecto de Apps Script, la propiedad ya está; PENDIENTES.md: "Al pasar a estable: `FCM_SA` en el motor estable").
-- [ ] `clasp create-version "v1.x"` y `clasp create-deployment -i <ID estable> -V <versión>` (capítulo 9.4). La app de `desarrollo` necesita el motor **@93 o más nuevo** (PENDIENTES.md: a=cuenta @90, a=todo @91, banda @92, grupos de notas @93, conversor 19 @94, avisos @95, agrupado @96, banda en planilla @97, playlist @98, Actualizar rápido @99; y lo posterior: mismo Word @101, orden propio @103, notas privadas @104).
+- [ ] Cargar `FCM_SA` (si el estable usa el mismo proyecto de Apps Script, la propiedad ya está). Lo hace el Dueño.
+- [ ] `clasp create-version "v1.x"` y `clasp create-deployment -i <ID estable> -V <versión>` (capítulo 9.4). La app v312 necesita el código del motor **@195** o más nuevo: desplegar en estable el mismo código que PRUEBA, con `SOLO_PRUEBA = false`. Motor y app se pasan **juntos**.
 - [ ] Importar los Word de IBSI desde la app (Ajustes → Importar, con la cuenta Dueño/Admin) hasta que termine. Revisar `Datos/import-log.json` (fallidas y dudas).
-- [ ] Correr `activarRegistroDiario` (el activador recorre todas las iglesias registradas; si ya existe, no se duplica).
-- [ ] Activador de los avisos del ensayo, `avisosEnsayo` cada 15 min (v307): se instala solo al guardar un ensayo. Mirar en Activadores que esté y que corra un código con `SOLO_PRUEBA = false`; si no, saltea IBSI.
-- [ ] Activador de la caché, `calentarCache` cada 4 h (v302): se instala solo al tocar Actualizar. Mirar en Activadores que esté y que corra un código con `SOLO_PRUEBA = false` y el mismo `CACHE_V_`; si no, saltea IBSI.
+
+## Activadores
+
+Tienen que quedar tres fijos, cada uno **una sola vez** y corriendo el código estable (`SOLO_PRUEBA = false`). Con el código de PRUEBA, `iglesia_` rechaza a IBSI y el activador la saltea sin que nadie se entere.
+
+| Activador | Cada cuánto | Cómo se instala | Si falta |
+|---|---|---|---|
+| `calentarCache` (v302) | 4 h | Solo, al tocar Actualizar en Ajustes o con la caché vacía (`activarCalentar_`, `motor/Store.js`). Anota la versión de la caché en la propiedad `calentar` y no se vuelve a instalar mientras coincida | El primero que abre la app después de 6 h sin uso espera unos 10 s |
+| `avisosEnsayo` (v307) | 15 min | Solo, al guardar el primer ensayo (`activarEnsayos_`, `motor/Push.js`), si no hay otro | No sale ningún aviso de ensayo |
+| `anotarReunionesPasadas` | Todos los días, 3 a 4 h | A mano, una vez: correr `activarRegistroDiario` desde el editor (repetirlo no duplica) | Las reuniones pasadas se anotan recién al abrir la app |
+
+`avisosPendientes` y `pdfsPendientes` son de un solo uso: el motor los pone y los saca.
+
+**Si estable y PRUEBA comparten el proyecto de Apps Script, se pisan.** Los activadores y las propiedades son del proyecto, no del despliegue:
+
+- Si PRUEBA ya instaló los suyos, el estable **no** instala otros: `calentar` ya coincide y `avisosEnsayo` ya existe.
+- Cuando PRUEBA sube `CACHE_V_`, borra el `calentarCache` que haya, también el de estable, y pone el suyo.
+- `avisosPendientes` y `pdfsPendientes` también se borran y se crean entre los dos: un aviso de IBSI puede quedar en manos del código de PRUEBA, que la saltea.
+
+Lo más simple es un **proyecto aparte** para el estable; a cambio, hay que cargar ahí las propiedades del capítulo 5.8 (`IGLESIAS` y `FCM_SA`, solo el Dueño) y volver a dar los permisos. Si se deja uno solo, hay que revisar los activadores después de cada despliegue de PRUEBA.
+
+- [ ] Tocar Actualizar y guardar un ensayo de prueba, para que se instalen los dos primeros.
+- [ ] Correr `activarRegistroDiario`.
+- [ ] En el editor → **Activadores**: están los tres, una vez cada uno, y la columna del despliegue muestra el estable. [SIN VERIFICAR con qué versión corre un activador creado por código: la documentación de Google no lo aclara. Mirarlo ahí y, si no es el estable, crearlo a mano eligiendo el despliegue.]
+- [ ] En **Ejecuciones**, al rato: `calentarCache` y `avisosEnsayo` terminan bien y sin "Este motor es solo de prueba" para IBSI.
 
 ## App estable
 
@@ -1681,22 +1707,22 @@ Lo que **no** tiene tests: la interfaz (`js/app.js`), el service worker, `Import
 
 ## Datos que la planilla de IBSI va a necesitar
 
-- [ ] Columna **"banda (JSON)"** (11.ª) y **"playlist"** (12.ª) en la pestaña Reuniones: el motor las agrega solo al guardar la primera reunión (PENDIENTES.md).
+- [ ] Columnas 11 a 14 de la pestaña Reuniones: **"banda (JSON)"**, **"playlist"**, **"banda registrada (JSON)"** y **"ensayo (JSON)"**. El motor las agrega solo al guardar la primera reunión (capítulo 7).
 - [ ] Pestaña **Cuentas**: la crea el motor al primer ingreso.
-- [ ] Desplegable B1 "Ver tonos de:" desde `Personas!A2:A` (PENDIENTES.md §5, pendiente).
+- [ ] Desplegable B1 "Ver tonos de:" desde `Personas!A2:A` (PENDIENTES.md §6, pendiente).
 
 ## Después
 
 - [ ] Borrar las reuniones duplicadas de PRUEBA (tarea del Dueño).
-- [ ] Reemplazar el Word de "Cara a cara" (formato viejo) editando el archivo en el lugar (PENDIENTES.md, "Míos en el Drive").
+- [ ] Reemplazar el Word de "Cara a cara" (formato viejo) editando el archivo en el lugar (PENDIENTES.md §4).
 - [ ] Arreglos chicos de los Word (`referencia/correcciones-word.md`) y reimportar.
 - [ ] Probar en el celular con cuentas reales: entrar, cerrar la app, reiniciar y seguir adentro; notificaciones en Android e iPhone.
 - [ ] Anotar todo en SPEC §0 con fecha y actualizar PENDIENTES.md y este manual.
 
 ## Cosas que no hay que olvidar
 
-- El corte del token de Google directo es el **25-12-2026** (ya programado en el motor; no hace falta desplegar ese día). Después, borrar el código de transición (`migrarSesion` en la app y el camino Google de `tokenInfo_`).
-- "Al pasar a estable: subir también el motor estable" (PENDIENTES.md): una app nueva con un motor viejo pierde Mi perfil y Sesiones abiertas.
+- El corte del token de Google directo fue el **25-12-2026**: solo vale la llave del motor. Falta borrar el código de transición (`migrarSesion` en la app y el camino Google de `tokenInfo_`), mejor antes del pase.
+- Subir motor y app juntos: una app nueva con un motor viejo pierde Mi perfil y Sesiones abiertas.
 
 ---
 
@@ -1985,7 +2011,7 @@ Generado del historial de git: el **primer commit** que menciona cada versión `
 ## Checklist de cada cambio
 
 1. Código + test si es lógica nueva (capítulo 11).
-2. Correr los tests.
+2. Correr las pruebas de lo que se tocó; la suite completa, una sola vez, al final (`node pruebas/correr.mjs`, repetir hasta `FIN`; capítulo 11).
 3. Probar en local (`?demo=1` y/o PRUEBA) a 375 y 412 px, claro y oscuro.
 4. **Subir `VERSION` en `sw.js`** si cambia la app.
 5. Si cambia el motor: `clasp push`, `clasp create-deployment -i <prueba>`, actualizar `versionMotor` en `js/config.js`.

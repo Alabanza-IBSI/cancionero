@@ -18,7 +18,7 @@
 ## Checklist de cada cambio
 
 1. Código + test si es lógica nueva (capítulo 11).
-2. Correr los tests.
+2. Correr las pruebas de lo que se tocó; la suite completa, una sola vez, al final (`node pruebas/correr.mjs`, repetir hasta `FIN`; capítulo 11).
 3. Probar en local (`?demo=1` y/o PRUEBA) a 375 y 412 px, claro y oscuro.
 4. **Subir `VERSION` en `sw.js`** si cambia la app.
 5. Si cambia el motor: `clasp push`, `clasp create-deployment -i <prueba>`, actualizar `versionMotor` en `js/config.js`.

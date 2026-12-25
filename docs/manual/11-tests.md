@@ -2,7 +2,7 @@
 
 [← Índice](README.md) · [Siguiente: Pasar a estable →](12-pasar-a-estable.md)
 
-Los tests son scripts de Node sin dependencias (no hay `npm install`). Se corren uno por uno desde la raíz del repo:
+Los tests son scripts de Node sin dependencias (no hay `npm install`). Cada uno se puede correr solo desde la raíz del repo:
 
 ```powershell
 node pruebas/conversor.test.mjs
@@ -18,7 +18,9 @@ Corre en paralelo (6 a la vez; `A=<n>` lo cambia), cada prueba con su Chrome, su
 
 Cada uno imprime las fallas y una última línea con el total. Los del motor (`.cjs`) cargan los archivos de `motor/` con `vm` y reemplazan los servicios de Google (CacheService, DriveApp, la planilla…) por objetos falsos en memoria: **no tocan nada real**.
 
-## Resultado al 11-12-2026 (v210)
+## Los primeros, al 11-12-2026 (v210)
+
+Al 25-12-2026 (v312) son 84. Cada archivo de `pruebas/` dice en su comentario de arriba qué cubre; esta tabla quedó con los de la v210.
 
 | Archivo | Qué cubre | Resultado |
 |---|---|---|
@@ -38,7 +40,7 @@ Ojo: `links.test.cjs` imprime las fallas pero no termina con código de error (n
 
 Archivos de datos: `canciones-prueba.json` (canciones reales de PRUEBA) y `ejemplos-inventados/*.txt`.
 
-Lo que **no** tiene tests: la interfaz (`js/app.js`), el service worker, `Importar.js`, `Editar.js`, `Word.js`, `Cargas.js` y todo lo que habla con Google de verdad. Eso se prueba en el navegador (capítulo 9.6) y en PRUEBA.
+Desde la v210 se sumaron pruebas de la interfaz con Chrome sin ventana (a 375 y 412 px, con el motor simulado). Lo que **no** se prueba solo es todo lo que habla con Google de verdad (Drive, ingreso, notificaciones) y los teléfonos reales: eso, en PRUEBA y a mano.
 
 **Antes de tocar el conversor o el motor, corré `conversor.test.mjs` y `tonos.test.mjs`** (SPEC §0, 30-11).
 

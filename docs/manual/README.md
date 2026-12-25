@@ -1,6 +1,6 @@
 # Manual del programador — Cancionero
 
-Todo lo necesario para entender, mantener, publicar y seguir programando Cancionero usando solo GitHub y las consolas de Google. Escrito a partir del repositorio (rama `desarrollo`, app v210, motor de PRUEBA @104).
+Todo lo necesario para entender, mantener, publicar y seguir programando Cancionero usando solo GitHub y las consolas de Google. Escrito a partir del repositorio (rama `desarrollo`, app v210, motor de PRUEBA @104; actualizado después en parte: el pase a estable está al día a la v312, motor @195; el mapa del repositorio, el registro de versiones y los índices de funciones siguen en la v210).
 
 ## Cómo usar este manual
 

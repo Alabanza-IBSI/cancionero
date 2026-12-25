@@ -106,15 +106,15 @@ Para volver atrás: repetir el último con el número de versión anterior. **An
 
 ## 9.5 Qué versión lleva cada cosa
 
-| Qué | Dónde | Cuándo se sube | Hoy |
+| Qué | Dónde | Cuándo se sube | Al 25-12-2026 |
 |---|---|---|---|
-| Versión de la app | `VERSION` en `sw.js` | **Cada** publicación que cambia la app (aunque sea CSS o texto) | `v210-2026-12-10` |
-| Versión del motor | Número de versión del despliegue de Apps Script (`@N`) | Cada `clasp create-deployment`; anotarlo en `versionMotor` de `js/config.js` | prueba `@104`, estable `@2` |
-| Versión del conversor | `CONV_V` en `motor/Importar.js` | Cada cambio en `Convertir.js` o `Tonos.js`; después, reimportar | `19` |
+| Versión de la app | `VERSION` en `sw.js` | **Cada** publicación que cambia la app (aunque sea CSS o texto) | `v312-2026-12-25` |
+| Versión del motor | Número de versión del despliegue de Apps Script (`@N`) | Cada `clasp create-deployment`; anotarlo en `versionMotor` de `js/config.js` | prueba `@195`, estable `@2` |
+| Versión del conversor | `CONV_V` en `motor/Importar.js` | Cada cambio en `Convertir.js` o `Tonos.js`; después, reimportar | `20` |
 | Lector de Word | `LECTOR_V` en `motor/Importar.js` | Si cambia `leerDocx_` | `1` |
-| Caché del motor | prefijo `v5:` de `ck_` en `motor/Store.js` | Si cambia el formato de lo que se guarda en caché | `v5` |
+| Caché del motor | `CACHE_V_` en `motor/Store.js` | Si cambia el formato de lo que se guarda en caché (reinstala `calentarCache`) | `v7` |
 
-La app nueva puede necesitar un motor nuevo: PENDIENTES.md lista desde qué `@N` existe cada acción (`a=cuenta` @90, `a=todo` @91, banda @92…). Con un motor viejo, las lecturas siguen andando (de a una) pero Mi perfil y Sesiones abiertas no cargan.
+La app nueva puede necesitar un motor nuevo: SPEC §0 dice, en cada versión, qué `@N` la acompaña. Con un motor viejo, las lecturas siguen andando (de a una) pero Mi perfil y Sesiones abiertas no cargan.
 
 ## 9.6 Probar en local
 
