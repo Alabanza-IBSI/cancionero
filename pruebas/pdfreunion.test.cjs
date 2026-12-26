@@ -4,8 +4,8 @@ const fs = require('fs'), vm = require('vm'), path = require('path');
 const ctx = {}; vm.createContext(ctx);
 const m = f => fs.readFileSync(path.join(__dirname, '../motor', f), 'utf8');
 vm.runInContext("const DIAS_ = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];" + m('Tonos.js') +
-  "\nconst CH_RE = " + /const CH_RE = (.*);\r?\n/.exec(m('Convertir.js'))[1] + ";\n" + m('PdfReunion.js') +
-  ';this.cn = pdfCarpetaYNombre_; this.tr = pdfAcordes_; this.hoja = pdfEnUnaHoja_; this.limpiar = pdfLimpiar_; this.hojas = pdfHojas_;', ctx);
+  "\n" + m('Convertir.js') + "\n" + m('Editar.js') + "\n" + m('PdfReunion.js') +
+  ';this.cn = pdfCarpetaYNombre_; this.tr = pdfAcordes_; this.hoja = pdfEnUnaHoja_; this.limpiar = pdfLimpiar_; this.hojas = pdfHojas_; this.armar = pdfArmar_; this.propio = pdfPropio_; this.extras = pdfExtras_;', ctx);
 let f = 0; const eq = (a, b, msg) => { const x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) { f++; console.log('✗', msg, '\n  esperado', y, '\n  obtenido', x); } };
 eq(ctx.cn('2026-12-12', 'Sábado 12-12-2026'), { carpeta: 'Sábados', nombre: 'Sábado 12-12-2026' }, 'sábado');
 eq(ctx.cn('2026-12-13', 'Domingo 13-12-2026'), { carpeta: 'Domingos', nombre: 'Domingo 13-12-2026' }, 'domingo');
@@ -42,5 +42,26 @@ eq(ctx.hoja(ctx.limpiar(par('T', 32) + par('x'.repeat(9) + ' '.repeat(3), 18).re
 { const h = ctx.hoja(ctx.limpiar(par('T', 32) + par('Una letra larguísima que no entra en un solo renglón de la hoja. '.repeat(4)).repeat(50), '')); eq(h.hojas, 2, 'cuenta los renglones que se parten'); }
 const pdf = x => ({ getDataAsString: () => x });
 eq([ctx.hojas(pdf('<</Type /Pages\n/Count 7\n/Kids [1 0 R]>> <</Type /Page>> <</Type /Outlines /Count 9>>')), ctx.hojas(pdf('nada'))], [7, 0], 'cuenta las hojas del PDF');
+// v322: lo que la reunión cambia y el modo Cantante. Canción inventada: Intro, Estrofa, Coro, Instrumental, Coro en D.
+const pr = (...x) => ({ t: 'pair', segs: x }), se = (v, tono = 'C') => ({ t: 'sec', v, tono }), bl = { t: 'blank' };
+const SG = { x: { id: 'x', titulo: 'Canción', tono: 'C', lineas: [se('Intro'), { t: 'ch', v: 'C - F' }, bl, se('Estrofa'), pr(['C', 'Letra '], ['F', 'uno']), pr(['G', 'Letra dos']), bl, se('Coro'), { t: 'ly', v: '(más fuerte)' }, pr(['F', 'Coro '], ['C', 'uno'], ['[D7]', '']), bl, se('Instrumental'), { t: 'ch', v: 'G F' }, { t: 'ch', v: 'C G' }, bl, se('Coro'), se('Final'), { t: 'ly', v: 'Amén' }] },
+  y: { id: 'y', titulo: 'Otra', tono: 'G', lineas: [se('Coro', 'G'), pr(['G', 'Otra letra'])] } };
+SG.x.lineas[9].modula = true;
+const arm = (it, mus) => { const a = ctx.armar('T [C]', Object.assign({ id: 'x', tono: 'C' }, it), SG, mus); const L = a.texto.split('\n').map((l, i) => l + (a.extras[i] ? '{' + a.extras[i].t + '}' : '')); return L.filter(l => l.trim()).map(l => l.replace(/\s+/g, ' ').trim()); };
+eq(arm({}, false), ['T [C]', '[Estrofa]', 'Letra uno', 'Letra dos', '[Coro] (más fuerte)', 'Coro uno', '[Coro] (más fuerte)', 'Coro uno', '[Final]', 'Amén'], 'Cantante: solo letra, el coro repetido completo');
+const A0 = [{ src: 0, label: 'Intro', rep: 1 }, { src: 1, label: 'Estrofa', rep: 1 }, { src: 2, label: 'Coro', rep: 1 }, { src: 3, label: 'Instrumental', rep: 1 }, { src: 2, label: 'Coro', rep: 1 }, { src: 5, label: 'Final', rep: 1 }];
+const con = (...c) => { const A = A0.map(p => Object.assign({}, p)); c.forEach(([k, o]) => Object.assign(A[k], o)); return A; };
+eq(arm({ arr: con([3, { din: 'Solo piano' }], [1, { din: 'Suave' }], [2, { dinAntes: ['Entra', 'Todos'] }]), dinFin: ['Cortar'] }, false),
+  ['T [C]', '[Estrofa]{ ▸ Suave}', 'Letra uno', 'Letra dos', '{▸ Entra}', '{▸ Todos}', '[Coro] (más fuerte)', 'Coro uno', '[Instrumental]{ ▸ Solo piano}', '[Coro] (más fuerte)', 'Coro uno', '[Final]', 'Amén', '{▸ Cortar}'], 'Cantante con dinámicas');
+eq(arm({ ordenPropio: true, arr: [A0[2], A0[0], A0[1], Object.assign({}, A0[2], { rep: 2 }), Object.assign({}, A0[0], { din: 'Bajo' })] }, true),
+  ['T [C]', '[Coro] (más fuerte)', 'F C', 'Coro uno', '[Intro] C - F', '[Estrofa]', 'C F', 'Letra uno', 'G', 'Letra dos', '[Coro x2]', '[Intro] C - F{ ▸ Bajo}'], 'Músico: orden de la reunión, repetidas con su título');
+eq(arm({ modulante: true, arr: con([3, { tono: 'D' }]).slice(2) }, true), ['T [C]', '[Coro] (más fuerte)', 'F C [E7]', 'Coro uno', '[Instrumental] (Sube a D)', 'A G', 'D A', '[Coro] (más fuerte)', 'G D', 'Coro uno', '[Final]', 'Amén'], 'cambio de tono: la parte repetida completa en su tono, y los acordes [ ] solo antes de cambiar');
+eq(arm({ tipo: 'medley', tono: 'C', canciones: [{ id: 'x' }, { id: 'y' }], arr: [{ cancion: 'x', src: 1, label: 'Estrofa', rep: 1 }, { cancion: 'y', src: 0, label: 'Coro', rep: 1 }] }, false), ['T [C]', '{Canción}', '[Estrofa]', 'Letra uno', 'Letra dos', '{Otra}', '[Coro]', 'Otra letra'], 'medley: el nombre de cada canción');
+eq([{}, { arr: A0 }, { arr: con([1, { din: 'x' }]) }, { arr: [A0[1], A0[0]] }, { arr: [A0[1], A0[0]], ordenPropio: false }, { arr: con([1, { lineas: [bl] }]) }, { dinFin: ['x'] }].map(x => ctx.propio(Object.assign({ id: 'x' }, x), SG.x)), [false, false, true, true, false, true, true], 'cuándo se arma con las partes de la reunión');
+{ const c = ctx.limpiar(ctx.extras(par('T', 32) .replace(/<w:p>/, '<w:p>') + par('[Coro]') + '<w:p><w:pPr></w:pPr></w:p>' + par('[Final]'), { 1: { t: ' ▸ a & b', din: true }, 2: { t: '▸ Entra', din: true, propio: true } }), '');
+  eq(P(c).map(x => x[1]), [0, 120, 120, 120], 'hueco parejo con dinámicas'); eq([/<w:i\/><w:iCs\/><w:color w:val="666666"\/>/.test(c), c.includes('▸ a &amp; b')], [true, true], 'dinámica en cursiva gris'); }
+{ const k = '<w:p><w:pPr><w:keepNext/></w:pPr><w:r><w:t>x</w:t></w:r></w:p>', c = ctx.limpiar(par('T', 32) + k + k + '<w:p></w:p>', '');
+  eq((c.match(/<w:keepNext[^>]*>/g) || []).slice(-2), ['<w:keepNext/>', '<w:keepNext w:val="0"/>'], 'el último renglón no se va a la hoja de la canción siguiente'); }
+eq([vm.runInContext("pdfAcordes_('Amaj(add2)', 8, 'F')", ctx), vm.runInContext("pdfAcordes_('A9/(C#)', 3, 'C')", ctx)], ['Fmaj(add2)', 'C9/(E)'], 'acordes con paréntesis');
 console.log(f ? f + ' fallas' : 'ok');
 process.exit(f ? 1 : 0);

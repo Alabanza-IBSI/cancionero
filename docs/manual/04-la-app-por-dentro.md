@@ -72,7 +72,7 @@ La navegación es por **hash** (`#/…`), en `pantalla()` y `padre()` (`js/app.j
 
 ## 4.4 Impresión
 
-`hojaImpresa`, `ajustarHojas`, `imprimir`, `limpiarImpresion` (sección "Imprimir / PDF"). Desde la v321, Imprimir baja en todos los aparatos el PDF del motor (`imprimirPdf` → `a=pdfImprimir`); lo que sigue es el respaldo, solo si el motor falla o no hay conexión. Se arma una copia limpia para imprimir que queda hasta cambiar de pantalla (Safari y Firefox disparan `afterprint` antes de tiempo). Alto de hoja `HOJA_MM = 279.4` (el menor entre A4 y carta). Si entra, se achica hasta 7,5 pt; con `IMPRESION_GRANDE = true` las que entran cómodas se agrandan hasta 20 pt (`PT_MAX`). Nombre del PDF: "Bautismo - 29-11-2026" o "Clamo a Cristo [C]". **Las notas de la reunión no se imprimen nunca; las dinámicas sí** (v190). Las notas "Solo para mí" tampoco.
+`hojaImpresa`, `ajustarHojas`, `imprimir`, `limpiarImpresion` (sección "Imprimir / PDF"). Desde la v321, Imprimir baja en todos los aparatos el PDF del motor (`imprimirPdf` → `a=pdfImprimir`), con el modo de la persona (v322: Cantante = solo letra); lo que sigue es el respaldo, solo si el motor falla o no hay conexión. Se arma una copia limpia para imprimir que queda hasta cambiar de pantalla (Safari y Firefox disparan `afterprint` antes de tiempo). Alto de hoja `HOJA_MM = 279.4` (el menor entre A4 y carta). Si entra, se achica hasta 7,5 pt; con `IMPRESION_GRANDE = true` las que entran cómodas se agrandan hasta 20 pt (`PT_MAX`). Nombre del PDF: "Bautismo - 29-11-2026" o "Clamo a Cristo [C]". **Las notas de la reunión no se imprimen nunca; las dinámicas sí** (v190). Las notas "Solo para mí" tampoco.
 
 ## 4.5 Temas y estilos
 

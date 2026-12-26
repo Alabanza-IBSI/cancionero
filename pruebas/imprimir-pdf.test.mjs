@@ -1,7 +1,7 @@
 // v321: Imprimir (canción y reunión) baja el mismo PDF del motor en la PC (1280 px) y en el celular (375 y 412 px): mismo
 // pedido, mismo nombre y mismo archivo, sin abrir la impresión del navegador; esa queda de respaldo, con aviso, si el motor falla.
-// Correr: node pruebas/imprimir-pdf.test.mjs   REAL=1: además, la reunión de fecha FECHA con el motor de PRUEBA (no guarda
-// nada); con SALIDA=<carpeta> deja los PDF ahí.
+// Correr: node pruebas/imprimir-pdf.test.mjs   REAL=1: en vez de los datos inventados, la reunión de fecha FECHA con el motor de PRUEBA (no guarda
+// nada); con SALIDA=<carpeta> deja los PDF ahí. MODOS=m, c o mc. DIN=1: con dinámicas inventadas, solo en el pedido del PDF.
 import { arrancar } from './app-comun.mjs';
 import { CONFIG } from '../js/config.js';
 import { writeFile } from 'node:fs/promises';
@@ -14,7 +14,7 @@ const alMotor = async b => (await (await fetch(CONFIG.motor.prueba, { method: 'P
 let DATOS = FALSO, falla = false, real = false;
 const A = await arrancar(async (a, b) => { if (a === 'todo') return DATOS; if (a !== 'pdfImprimir') return [];
   if (falla) return { __err: { code: 'pdf', error: 'Falla inventada' } };
-  if (real) { const j = await alMotor({ a, canciones: b.canciones, fecha: b.fecha, nombre: b.nombre }); return j.ok ? j.data : { __err: j }; }
+  if (real) { const j = await alMotor({ a, canciones: b.canciones, fecha: b.fecha, nombre: b.nombre, modo: b.modo }); return j.ok ? j.data : { __err: j }; }
   return { nombre: (b.fecha ? 'Reunión' : b.nombre) + '.pdf', pdf: Buffer.from('%PDF inventado').toString('base64') }; }, 'imprimir-pdf'), { ev, hasta, abrir, cdp, S, PEDIDOS } = A;
 await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `window.__print = 0; window.print = () => { window.__print++; }; window.__bajo = [];
   HTMLAnchorElement.prototype.click = new Proxy(HTMLAnchorElement.prototype.click, { apply(f, a, x) { if (!a.download) return Reflect.apply(f, a, x);
@@ -25,23 +25,29 @@ const equipo = async w => { await cdp('Emulation.setUserAgentOverride', { userAg
   await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: w > 1000 ? 800 : 812, deviceScaleFactor: w > 1000 ? 1 : 2, mobile: w < 1000 }, S); };
 // La primera vez, la reunión pregunta Cantante o Músico.
 const entrar = async ruta => { await abrir(ruta); await hasta(`!!document.querySelector('#pr, [data-mode="m"]')`); await ev(`document.querySelector('#pr') || document.querySelector('[data-mode="m"]').click(); true`); await hasta(`!!document.querySelector('#pr')`); };
-const bajar = async (w, ruta) => { await equipo(w); await entrar(ruta); const n = PEDIDOS.length;
+const bajar = async (w, ruta, modo = 'm') => { await equipo(w); await entrar(ruta);
+  // En la reunión el botón dice el modo en que está; en la canción, al que pasa.
+  const enModo = `(b => !!b && /${modo === 'm' ? 'Músico' : 'Cantante'}/.test(b.textContent) === (b.id === 'sm2'))(document.querySelector('#sw, #sm2'))`;
+  if (!await ev(enModo)) { await ev(`document.querySelector('#sw, #sm2').click(); true`); await hasta(enModo); }
+  const n = PEDIDOS.length;
   ok(await ev(`innerWidth === ${w}`), `${w}: el ancho no es el pedido`);
   await ev(`document.querySelector('#pr').click(); true`); await hasta('window.__bajo.length === 1', real ? 100000 : 8000);
   const x = await ev('({ ...window.__bajo[0], print: window.__print })'), p = PEDIDOS.slice(n).filter(q => q.a === 'pdfImprimir'); ok(p.length === 1, `${w} ${ruta}: ${p.length} pedidos`); ok(!x.print, `${w} ${ruta}: abrió la impresión del navegador`);
-  return { nombre: x.nombre, b64: x.b64, pedido: J({ c: p[0].b.canciones, f: p[0].b.fecha, n: p[0].b.nombre }) }; };
+  return { nombre: x.nombre, b64: x.b64, pedido: J({ c: p[0].b.canciones, f: p[0].b.fecha, n: p[0].b.nombre, m: p[0].b.modo }), modo: p[0].b.modo }; };
 const ANCHOS = [1280, 375, 412];
 try {
-  for (const ruta of ['#/reunion/r1', '#/reunion/r1/0/m', '#/cancion/uno/m']) { const R = []; for (const w of ANCHOS) R.push(await bajar(w, ruta));
+  if (!process.env.REAL) for (const modo of ['m', 'c']) for (const ruta of ['#/reunion/r1', '#/reunion/r1/0/m', '#/cancion/uno/m']) { const R = []; for (const w of ANCHOS) R.push(await bajar(w, ruta, modo));
+    ok(R.every(x => x.modo === modo), `${ruta} ${modo}: mandó el modo ${R.map(x => x.modo)}`);
     ok(R.every(x => J(x) === J(R[0])), `${ruta}: distinto según el aparato ${J(R)}`); ok(R[0].b64 && R[0].nombre.endsWith('.pdf'), `${ruta}: no bajó el PDF`);
     ok(!/Nota inventada/.test(R[0].pedido), `${ruta}: mandó una nota`); }
   falla = true;
-  for (const w of [1280, 375]) { await equipo(w); await entrar('#/reunion/r1'); await ev(`document.querySelector('#pr').click(); true`); await hasta('window.__print === 1');
+  if (!process.env.REAL) for (const w of [1280, 375]) { await equipo(w); await entrar('#/reunion/r1'); await ev(`document.querySelector('#pr').click(); true`); await hasta('window.__print === 1');
     ok(await ev(`/No se pudo armar el PDF/.test(document.querySelector('#toast').textContent) && !window.__bajo.length`), `${w}: respaldo sin aviso`); }
   falla = false;
   if (process.env.REAL) { real = true; const j = await (await fetch(CONFIG.motor.prueba + '?' + new URLSearchParams({ iglesia: CONFIG.iglesia, a: 'todo', fresco: 1 }))).json(); DATOS = j.data; const r = DATOS.reuniones.find(x => x.fecha === FECHA); console.log('PRUEBA, leído', new Date().toLocaleTimeString());
-    const R = []; for (const w of ANCHOS) { const x = await bajar(w, '#/reunion/' + r.id); R.push(x); console.log(w, x.nombre, Buffer.from(x.b64, 'base64').length, 'bytes'); if (process.env.SALIDA) await writeFile(join(process.env.SALIDA, w + '.pdf'), Buffer.from(x.b64, 'base64')); }
-    ok(R.every(x => x.nombre === R[0].nombre && x.pedido === R[0].pedido), 'real: distinto según el aparato'); }
+    if (process.env.DIN) r.canciones.filter(c => c.id && c.arr.length > 2).forEach(c => { c.arr[0].din = 'Solo piano (inventada)'; c.arr[1].din = 'Suave (inventada)'; c.arr[2].dinAntes = ['Entra la batería (inventada)']; c.dinFin = ['Terminar suave (inventada)']; });   // solo en el navegador de la prueba
+    for (const modo of (process.env.MODOS || 'mc')) { const R = []; for (const w of ANCHOS) { const x = await bajar(w, '#/reunion/' + r.id, modo); R.push(x); console.log(FECHA, modo, w, x.nombre, Buffer.from(x.b64, 'base64').length, 'bytes'); if (process.env.SALIDA) await writeFile(join(process.env.SALIDA, `${FECHA}-${modo}-${w}.pdf`), Buffer.from(x.b64, 'base64')); }
+      ok(R.every(x => x.nombre === R[0].nombre && x.pedido === R[0].pedido), `real ${modo}: distinto según el aparato`); } }
 } catch (e) { fallas.push(String(e.stack || e)); }
 await A.fin();
 if (fallas.length) { console.log('imprimir-pdf: FALLA', fallas); process.exit(1); }

@@ -1696,7 +1696,7 @@ function drawSheet(anim) {
     morphModo(() => drawSheet(), !mus);
   };
   $('#pr').onclick = () => { const dif = c ? difTeclado(shReu - shift) : 0;
-    imprimirPdf({ canciones: [item.tipo === 'medley' ? item : Object.assign({}, item, { id: s.id, tono: kd, extra: dif ? enTonos(dif) : '' })], nombre: `${s.titulo} [${kd}]` },
+    imprimirPdf({ canciones: [item.tipo === 'medley' ? item : Object.assign({}, item, { id: s.id, extra: dif ? enTonos(dif) : '' })], nombre: `${s.titulo} [${kd}]`, modo: mus ? 'm' : 'c' },
       () => imprimir(hojaImpresa(item, mus, '', dif), `${s.titulo} [${kd}]`, r ? encabezadoSes(r) : '')); };
   if (vari) $$('[data-var]').forEach(b => b.onclick = () => hojaVariante(r, i, +b.dataset.var));
   if (puedeEd) {
@@ -2267,7 +2267,7 @@ function openSes(r) {
     // Solo las canciones (v190, SPEC §0): las notas de la reunión no se imprimen nunca, con el ojito abierto o cerrado.
     // Las dinámicas de cada canción sí (son parte de la canción, van en hojaImpresa).
     const its = r.canciones.filter(c => !esNota(c) && itemOk(c)).map(c => { const d = tonoPropio(r, c); return { it: conDelta(c, d), dif: difTeclado(-d) }; });
-    imprimirPdf({ canciones: its.map(({ it, dif }) => Object.assign({}, it, { extra: dif ? enTonos(dif) : '' })), fecha: r.fecha, nombre: r.nombre },
+    imprimirPdf({ canciones: its.map(({ it, dif }) => Object.assign({}, it, { extra: dif ? enTonos(dif) : '' })), fecha: r.fecha, nombre: r.nombre, modo: mus ? 'm' : 'c' },
       () => imprimir(its.map(({ it, dif }) => hojaImpresa(it, mus, '', dif)).join(''), encabezadoSes(r), encabezadoSes(r)));
   };
   $('#ojo') && ($('#ojo').onclick = () => { P.verNotas = P.verNotas === false; savePrefs(); const y = scrollY; openSes(r); scrollTo(0, y); $('#ojo')?.focus(); });

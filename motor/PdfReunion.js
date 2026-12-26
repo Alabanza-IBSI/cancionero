@@ -33,8 +33,8 @@ function pdfNota_(pc, key) {
 /** Texto de acordes transportado sh semitonos al tono key; las palabras ("(la 4ta vez)") quedan como están. */
 function pdfAcordes_(text, sh, key) {
   const nota = n => { const k = tonoPc_(n); return k ? pdfNota_((k.pc + sh + 120) % 12, key) : n; };
-  const acorde = c => c.replace(/^([(\[{]*)([A-G][#b]?)/, (m, p, r) => p + nota(r)).replace(/\/([A-G][#b]?)/, (m, r) => '/' + nota(r));
-  const pza = p => { const m = /^([(\[{\/]*)(.*?)([)\]}\/,.]*)$/.exec(p); return CH_RE.test(m[2]) ? m[1] + acorde(m[2]) + m[3] : p; };
+  const acorde = c => c.replace(/^([(\[{]*)([A-G][#b]?)/, (m, p, r) => p + nota(r)).replace(/\/(\(?)([A-G][#b]?)/, (m, p, r) => '/' + p + nota(r));
+  const pza = p => { const m = /^([(\[{\/]*)(.*?)([)\]}\/,.]*)$/.exec(p); return CH_RE.test(m[2]) || CH_RE.test(m[2].replace(/\/?\([^()]*\)?$/, '')) ? m[1] + acorde(m[2]) + m[3] : p; };
   return String(text).replace(/\S+/g, tok => tok.split(/([-–|])/).map(pza).join(''));
 }
 function pdfLineasEn_(lineas, sh, key) {
@@ -46,24 +46,139 @@ function pdfLineasEn_(lineas, sh, key) {
 // ---- Armado ----
 const pdfTonoNombre_ = n => ((/\[([^\]]+)\]\s*(?:\.docx)?$/i.exec(n) || [])[1] || '').replace(/\s/g, '');
 
-/** Un .docx por canción de la reunión, en orden: { blob, original } (original = Word tal cual, con sus estilos). */
-function pdfDocxs_(ig, r) {
-  const songs = {}; cancionero_(ig).forEach(s => { songs[s.id] = s; });
+// ---- Lo que la reunión cambia y el modo Cantante (v322): la canción se arma con sus partes, con el criterio de la pantalla (sheetRows de js/app.js) ----
+const PDF_INSTR_ = /^(intro|introducci[oó]n|inter|interludio|instrumental|solo|riff)\b/i, PDF_SUBA_ = /^\(?\s*(sube|baja|subida|bajada)\s+(?:a|al)\s+([A-G][#b]?m?)\s*\)?\.?$/i;
+// "Inter para subir a A": el tono del título se transporta (igual que tituloTransportado de js/music.js).
+const PDF_TONO_TIT_ = /((?:[Ss]u[bv]|SU[BV]|[Bb]aj|BAJ)[A-Za-zÁÉÍÓÚáéíóú]*\s+(?:(?:a|al|A|AL)\s+)?)([A-G][#b]?m?)(?![A-Za-z0-9#])/g;
+// Indicación con acordes escrita entre la letra ("Subida a F: (Bb/C C)", "(Solo D)"): en Cantante no va. Una letra puede empezar con "A".
+const pdfConAcordes_ = v => v.split(/[\s–\-,:()|]+|\/\//).filter(x => /^[A-G][#b]?(?:m|maj|sus|add|dim)?\d*(?:\/[A-G][#b]?)?\.*$/.test(x)).length >= (/^\(.*\)$/.test(v) ? 1 : 2);
+const pdfDins_ = L => (Array.isArray(L) ? L : []).map(t => String(t || '').trim().slice(0, 140)).filter(Boolean).slice(0, 20);
+/** ¿La reunión le cambió algo a la canción respecto del Word? (orden, partes, tonos o acordes propios, dinámicas) */
+function pdfPropio_(it, s) {
+  const A = it.arr || [], B = bloques_(s.lineas);
+  return it.tipo === 'medley' || !!pdfDins_(it.dinFin).length || (it.modulante != null && !!it.modulante !== !!s.modulante) ||
+    A.some(p => p.din || pdfDins_(p.dinAntes).length || p.lineas || p.nueva || p.variante || p.tono || p.mostrar) ||
+    (A.length > 0 && it.ordenPropio !== false && firmaArr_(A, B) !== firmaArr_(arrBase_(s), B));
+}
+/** Las partes del ítem con su tono, como tonosDelItem de js/music.js: { e, s, b, escrito, tono, sh, oculta, cambia, sig }. */
+function pdfPartes_(it, songs) {
+  const medley = it.tipo === 'medley', ids = medley ? (it.canciones || []).map(c => c.id) : [it.id], s0 = songs[ids[0]];
+  const modul = medley || (it.modulante != null ? !!it.modulante : !!(s0 && s0.modulante)), B = {};
+  ids.forEach(id => { if (songs[id]) B[id] = bloques_(songs[id].lineas); });
+  const arr = (it.arr || []).length ? it.arr : [].concat(...ids.filter(id => B[id]).map(id => arrBase_(songs[id]).map(p => Object.assign({ cancion: id }, p))));
+  let tocado = null, escrito = null, ant = null;
+  const P = arr.map(e => { const id = medley ? e.cancion : it.id; return { e, id, s: songs[id], b: B[id] && e.src != null ? B[id][e.src] : null, B: B[id] }; }).filter(o => o.s);
+  P.forEach(o => {
+    const sec = o.b && o.b.sec; o.escrito = sec && sec.tono || o.s.tono; o.trans = !!(sec && sec.transicion);
+    if (o.trans) { o.escrito = sec.destino || o.escrito; return; }
+    o.tono = !modul ? it.tono || s0.tono : o.e.tono ? o.e.tono : tocado == null ? it.tono || o.escrito : o.id === ant && escrito ? tonoMas_(tocado, intervalo_(escrito, o.escrito)) : tocado;
+    tocado = o.tono; escrito = o.escrito; ant = o.id;
+  });
+  let prev = null;
+  P.forEach((o, k) => {
+    const n = P.slice(k + 1).find(x => !x.trans);
+    if (o.trans) { o.tono = n ? n.tono : prev ? prev.tono : o.escrito; o.oculta = !(o.e.mostrar || (n && prev && intervalo_(prev.tono, n.tono))); }
+    o.sh = intervalo_(o.escrito, o.tono); if (o.trans) return;
+    const cambia = !!n && intervalo_(o.tono, n.tono) !== 0;
+    // [ ] = para modular: solo si la que sigue cambia de tono (o es la última); { } = para repetir: solo si queda igual.
+    o.modula = modul && (!n || cambia || !!o.e.mostrar); o.shMod = n ? intervalo_(n.escrito, n.tono) : o.sh; o.repite = !cambia;
+    o.sube = prev ? intervalo_(prev.tono, o.tono) : 0; prev = o;
+  });
+  return P;
+}
+/** Líneas de una parte en su tono, sin los acordes [ ] o { } que no van. */
+function pdfLineasParte_(o, L) {
+  const key = tonoMas_(o.escrito, o.sh), ver = { '[': o.modula !== false, '{': o.repite !== false };
+  return L.map(l => {
+    if (l.t !== 'pair' && l.t !== 'ch' && l.t !== 'mix') return l;
+    if (!l.modula && !l.repite) return pdfLineasEn_([l], o.sh, key)[0];
+    let g = '';   // el grupo puede abrir en un acorde y cerrar en otro
+    const pasa = c => String(c).split(/(\[[^\]]*\]?|\{[^}]*\}?|[^\[\]{}]*[\]}])/).filter(Boolean).map(x => {
+      const en = /^[\[{]/.test(x) ? x[0] : g; g = /[\]}]$/.test(x) ? '' : en;
+      return en && !ver[en] ? '' : pdfAcordes_(x, en === '[' && o.shMod != null ? o.shMod : o.sh, key); }).join('');
+    return l.t === 'pair' ? Object.assign({}, l, { segs: l.segs.map(([c, t]) => [c ? pasa(c) : c, t]) }) : Object.assign({}, l, { v: pasa(l.v).trimEnd() });
+  }).filter(l => (l.t !== 'ch' && l.t !== 'mix') || l.v.trim());
+}
+/**
+ * La canción (o el medley) armada con las partes de la reunión: { texto, negrita: Set, extras }, contando el título como renglón 0.
+ * Músico: una parte repetida igual va solo con su título. Cantante: solo letra, las repetidas completas; una parte de solo acordes
+ * no va, salvo que tenga una dinámica. extras: { renglón: { t, din, propio } }, lo que se agrega sin ser del Word (pdfExtras_).
+ */
+function pdfArmar_(titulo, it, songs, mus) {
+  const R = [titulo], negrita = new Set(), extras = {}, vistas = {}, acInter = {}; let ant = null;
+  const propio = (t, din) => { R.push('', ''); extras[R.length - 1] = { t, din, propio: true }; };
+  const esAc = l => l.t === 'ch' || (l.t === 'mix' && l.at == null), blanco = l => l.t === 'blank';
+  pdfPartes_(it, songs).forEach(o => {
+    const e = o.e; pdfDins_(e.dinAntes).forEach(t => propio('▸ ' + t, true));
+    if (it.tipo === 'medley' && o.id !== ant) { propio(o.s.titulo, false); ant = o.id; }
+    if (o.oculta) return;
+    // Un bloque que solo trae "(Baja a F#)" repite el anterior con el mismo nombre (contenidoDe de js/songs.js).
+    let b = o.b; const solo = x => { const L = x.lines.filter(l => !blanco(l)); return L.length > 0 && L.every(l => l.t === 'ly' && PDF_SUBA_.test(l.v.trim())); };
+    if (b && solo(b)) { b = o.B.slice(0, b.id).reverse().find(x => x.base === o.b.base && x.has && !solo(x)) || b; if (b !== o.b && b.sec && b.sec.tono) o = Object.assign({}, o, { escrito: b.sec.tono, sh: intervalo_(b.sec.tono, o.tono) }); }
+    const base = e.lineas || (b && b.lines), rep = e.rep || repLabel_(e.label), nom = e.label == null ? '' : baseLabel_(e.label) + (rep > 1 ? ' x' + rep : ''), instr = PDF_INSTR_.test(nom);
+    const clave = o.id + '#' + (b ? b.id : e.src) + (e.lineas ? JSON.stringify(e.lineas) : '') + '@' + (tonoPc_(o.tono) || {}).pc, ya = mus && vistas[clave];
+    let L = !base ? [] : !ya ? base : instr ? base.filter(esAc) : [];
+    if (base) vistas[clave] = 1;
+    if (mus && instr) { const k = o.id + '|' + nom.toLowerCase(); if (L.some(esAc)) acInter[k] = acInter[k] || L.filter(esAc); else if (acInter[k] && L.every(blanco)) L = acInter[k]; }
+    L = L.filter(l => !(l.t === 'ly' && PDF_SUBA_.test(l.v.trim())));
+    if (mus) L = pdfLineasParte_(o, L);
+    else {
+      L = L.filter(l => l.t !== 'ch' && l.t !== 'mix').map(l => blanco(l) ? l : { t: 'ly', v: (l.t === 'pair' ? l.segs.map(x => x[1]).join('') : String(l.v)).replace(/\s{2,}/g, ' ').trim() }).filter(l => blanco(l) || (l.v && !pdfConAcordes_(l.v)));
+      const letra = L.some(l => !blanco(l) && /[a-zà-ÿ]/i.test(l.v) && !/^\(.*\)$/.test(l.v) && !chordy_(l.v));
+      if (!letra && !e.din && (instr || (base || []).some(l => l.t !== 'blank' && l.t !== 'ly'))) return;
+      if (!letra) L = [];
+    }
+    while (L.length && blanco(L[0])) L = L.slice(1);
+    while (L.length && blanco(L[L.length - 1])) L = L.slice(0, -1);
+    // Título: con su aclaración "(…)", o los acordes si es un solo renglón; "(Sube a X)" si cambia el tono, como en los Word.
+    let tit = nom ? '[' + (o.sh ? nom.replace(PDF_TONO_TIT_, (m, x, k) => x + tonoMas_(k, o.sh)) : nom) + ']' : '';
+    if (tit && L[0] && L[0].t === 'ly' && /^\(.*\)$/.test(L[0].v.trim())) { tit += ' ' + L[0].v.trim(); L = L.slice(1); }
+    else if (tit && L.length === 1 && esAc(L[0]) && chordy_(L[0].v)) { tit += ' ' + L[0].v.trim(); L = []; }
+    if (mus && o.sube && !/(sube|baja) a/i.test(tit)) tit = (tit + ' (' + (o.sube < 0 ? 'Baja' : 'Sube') + ' a ' + o.tono + ')').trim();
+    if (!tit && !e.din && !L.length) return;
+    R.push('');
+    if (tit || e.din) { R.push(tit); if (e.din) extras[R.length - 1] = { t: (tit ? '  ' : '') + '▸ ' + String(e.din).slice(0, 140), din: true }; }
+    const w = textoWordDeLineas_(L), n = R.length; if (w.texto) { R.push(...w.texto.split('\n')); w.negrita.forEach(i => negrita.add(n + i)); }
+  });
+  pdfDins_(it.dinFin).forEach(t => propio('▸ ' + t, true));
+  return { texto: R.join('\n'), negrita, extras };
+}
+const PDF_PROPIO_ = '<w:p w:rsidR="00CA0CA0">';   // renglón que no es del Word: lleva su hueco aunque venga después de un título
+/** Agrega al documento de docxDe_ (un párrafo por renglón) lo que no es del Word; las dinámicas, en cursiva gris. */
+function pdfExtras_(cuerpo, extras) {
+  if (!extras) return cuerpo;
+  let i = -1; const x = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return cuerpo.replace(PDF_P_, p => { const e = extras[++i]; if (!e) return p;
+    return (e.propio ? p.replace(/^<w:p>/, PDF_PROPIO_) : p).replace(/<\/w:p>$/, () => '<w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>' +
+      (e.din ? '<w:i/><w:iCs/><w:color w:val="666666"/>' : '<w:color w:val="212121"/>') + '<w:sz w:val="18"/><w:szCs w:val="18"/><w:lang w:val="es-AR"/></w:rPr><w:t xml:space="preserve">' + x(e.t) + '</w:t></w:r></w:p>'); });
+}
+
+/** Un .docx por canción de la reunión, en orden: { blob, original, extra, extras }. Músico y sin cambios: el Word en ese tono tal
+ *  cual (original) o transportado; en Cantante, o si la reunión le cambió algo, armada con sus partes (pdfArmar_). */
+function pdfDocxs_(ig, r, cantante) {
+  const songs = {}; cancionero_(ig).forEach(s => { if (s.lineas) songs[s.id] = s; });
   const est = leerJson_(datos_(ig), 'import-estado.json', { archivos: {} }).archivos || {};
   const W = Object.keys(est).filter(f => est[f] && est[f].nombre && !est[f].error).map(f => ({ fid: f, id: est[f].id, nombre: est[f].nombre }));
+  const nombre = s => { const w = W.find(x => x.id === s.id); return w ? partesNombreWord_(w.nombre).base : s.titulo; };
   const out = [];
-  itemsPlanos_(ig, r).forEach(it => {
-    const s = songs[it.id]; if (!s || !s.lineas) return;
-    const tonos = String(it.tono || '').split('→').filter(Boolean), t0 = tonos[0] || s.tono;
-    const propio = W.find(w => w.id === s.id), base = propio ? partesNombreWord_(propio.nombre).base : s.titulo;
-    const quiere = (tonos.length ? tonos : [s.tono]).join('-');
-    const w = W.find(x => x.id === s.id && pdfTonoNombre_(x.nombre) === quiere) ||
-      W.find(x => norm_(partesNombreWord_(x.nombre).base) === norm_(base) && pdfTonoNombre_(x.nombre) === quiere);
-    if (w) { try { const f = DriveApp.getFileById(w.fid); if (!f.isTrashed()) { out.push({ blob: f.getBlob(), original: true, extra: it.extra }); return; } } catch (e) {} }
+  (r.canciones || []).forEach(x => {
+    if (!x || x.nota != null) return;                          // nota de la reunión: no se imprime (v190)
+    const medley = x.tipo === 'medley', ids = (medley ? x.canciones || [] : [x]).map(c => c.id).filter(id => songs[id]); if (!ids.length) return;
+    const it = itemAlDia_(x, songs), s = songs[ids[0]];
+    const tonos = tonosTocados_(it, songs)[0].tonos.filter(Boolean), t0 = tonos[0] || s.tono;
+    if (cantante || pdfPropio_(it, s)) {
+      const base = medley ? String(x.nombre || '') || ids.map(id => songs[id].titulo).join(' + ') : nombre(s);
+      const a = pdfArmar_(base + ' [' + (medley ? t0 : (tonos.length ? tonos : [t0]).join('-')) + ']', it, songs, !cantante);
+      out.push({ blob: docxDe_(a.texto, base + '.docx', a.negrita), original: false, extra: x.extra, extras: a.extras }); return;
+    }
+    const base = nombre(s), quiere = (tonos.length ? tonos : [s.tono]).join('-');
+    const w = W.find(y => y.id === s.id && pdfTonoNombre_(y.nombre) === quiere) ||
+      W.find(y => norm_(partesNombreWord_(y.nombre).base) === norm_(base) && pdfTonoNombre_(y.nombre) === quiere);
+    if (w) { try { const f = DriveApp.getFileById(w.fid); if (!f.isTrashed()) { out.push({ blob: f.getBlob(), original: true, extra: x.extra }); return; } } catch (e) {} }
     let sh = ((tonoPc_(t0) || { pc: 0 }).pc - (tonoPc_(s.tono) || { pc: 0 }).pc + 12) % 12; if (sh > 6) sh -= 12;
     const key = tonoMas_(s.tono, sh), tw = textoWordDeLineas_(pdfLineasEn_(s.lineas, sh, key));
     const tt = (s.tonos && s.tonos.length > 1 ? s.tonos.map(t => tonoMas_(t, sh)).join('-') : key);
-    out.push({ blob: docxDe_(base + ' [' + tt + ']\n' + tw.texto, base + '.docx', new Set(tw.negrita.map(i => i + 1))), original: false, extra: it.extra });
+    out.push({ blob: docxDe_(base + ' [' + tt + ']\n' + tw.texto, base + '.docx', new Set(tw.negrita.map(i => i + 1))), original: false, extra: x.extra });
   });
   return out;
 }
@@ -83,7 +198,7 @@ function pdfUnir_(docs, res) {
     return '<w:r>' + rp + '<w:t xml:space="preserve"> (' + String(x).replace(/[<>&]/g, '') + ')</w:t></w:r>' + m; });
   const estilos = files => { const e = files.find(f => f.getName() === 'word/styles.xml'); return e ? e.getDataAsString('UTF-8') : ''; };
   let hojas = 0;
-  const todo = Z.map((f, k) => { const h = pdfEnUnaHoja_(conExtra(pdfLimpiar_(cuerpo(xmlDe(f)), estilos(f)), docs[k].extra), res); hojas += h.hojas; return k ? hojaNueva(h.cuerpo) : h.cuerpo; }).join('');
+  const todo = Z.map((f, k) => { const h = pdfEnUnaHoja_(conExtra(pdfLimpiar_(pdfExtras_(cuerpo(xmlDe(f)), docs[k].extras), estilos(f)), docs[k].extra), res); hojas += h.hojas; return k ? hojaNueva(h.cuerpo) : h.cuerpo; }).join('');
   const a = base.indexOf('>', base.indexOf('<w:body')) + 1, z = base.lastIndexOf('</w:body>');
   // Los prefijos (w14:, wp14:…) que usa cada Word, declarados en la raíz: si la base es un Word que armó la app (solo w:)
   // y otro es de Word, Google rechazaba el documento ("Bad Request"; v233).
@@ -132,10 +247,10 @@ function pdfLimpiar_(cuerpo, estilos) {
     .replace(/(<w:t(?: [^>]*)?>)([^<]*)/g, (m, a, x) => a + x.replace(/_/g, ' '));
   const raro = /<w:(?:tbl|txbxContent|sdt)[ >]/.test(c);   // tablas y cuadros: sus renglones vacíos hacen falta
   let antes = 'inicio', hueco = false;
-  return c.replace(PDF_P_, p => {
+  const L = c.replace(PDF_P_, p => {
     const tx = pdfTexto_(p), vacio = !tx.trim() && !/<w:(?:drawing|pict|object)[ >]/.test(p);
     if (vacio && !raro) { hueco = true; return ''; }
-    const titulo = /^\s*\[/.test(tx), arriba = antes === 'nombre' || (antes !== 'inicio' && titulo) || (hueco && antes === 'texto') ? PDF_HUECO_ : 0;
+    const titulo = /^\s*\[/.test(tx) || p.startsWith(PDF_PROPIO_), arriba = antes === 'nombre' || (antes !== 'inicio' && titulo) || (hueco && antes === 'texto') ? PDF_HUECO_ : 0;
     antes = antes === 'inicio' ? 'nombre' : titulo ? 'parte' : 'texto'; hueco = false;
     if (/^<w:p(?: [^>]*)?\/>$/.test(p)) return p;
     const m = /^(<w:p(?: [^>]*)?>)(?:<w:pPr>([\s\S]*?)<\/w:pPr>|<w:pPr\/>)?([\s\S]*)$/.exec(p);
@@ -149,6 +264,9 @@ function pdfLimpiar_(cuerpo, estilos) {
         /<w:(?:highlight|u|effect|bdr|shd|fitText|vertAlign|rtl|cs|em|lang|eastAsianLayout|specVanish|oMath|rPrChange)[ \/>]|<w14:/) + '</w:rPr>' + q[3];
     });
   });
+  // El último renglón no puede quedar "con el siguiente": lo que sigue es otra canción, y Google lo pasaría a la hoja de ella.
+  const u = L.lastIndexOf('<w:p>') > L.lastIndexOf('<w:p ') ? L.lastIndexOf('<w:p>') : L.lastIndexOf('<w:p ');
+  return u < 0 ? L : L.slice(0, u) + L.slice(u).replace(/<w:keepNext(?: [^>]*)?\/>/, '<w:keepNext w:val="0"/>');
 }
 
 // Ancho de cada letra en Times (milésimas del tamaño), del espacio (32) a "~" (126). Las de afuera cuentan como "a" u "o".
@@ -217,13 +335,13 @@ function pdfBorrarTemporales_() {
 
 /**
  * Imprimir, en cualquier aparato (v233 en el celular; v321 también en la PC): la app pide el PDF ya hecho en A4. Mismo armado que el de la reunión (Word en el tono pedido, una hoja por canción), sin guardarlo en el Drive:
- * vuelve en base64. b = { canciones: [ítems como los de una reunión, con extra "+½" opcional], fecha?, nombre }.
+ * vuelve en base64. b = { canciones: [ítems como los de una reunión, con extra "+½" opcional], fecha?, nombre, modo: 'c' = Cantante, solo letra }.
  * Con fecha, el nombre es el de la reunión ("Domingo 04-10-2026"); sin fecha, el que manda la app ("Nombre [Tono]").
  */
 function pdfAPedido_(ig, b) {
   const canciones = (Array.isArray(b.canciones) ? b.canciones : []).slice(0, 40);
   if (!canciones.length) throw apiError_('No hay canciones para imprimir.', 'datos');
-  const docs = pdfDocxs_(ig, { id: 'imprimir', canciones });
+  const docs = pdfDocxs_(ig, { id: 'imprimir', canciones }, b.modo === 'c');
   if (!docs.length) throw apiError_('No se pudo armar el PDF de esas canciones.', 'datos');
   const nombre = b.fecha ? pdfCarpetaYNombre_(b.fecha, b.nombre).nombre : String(b.nombre || 'Cancionero').replace(/[\\/:*?"<>|]/g, ' ').trim().slice(0, 120);
   let pdf; try { pdf = pdfDeDocs_(docs, nombre, ''); } catch (e) { console.error(e && e.stack || e); throw apiError_('No se pudo armar el PDF (' + String(e && e.message || e).slice(0, 200) + ').', 'pdf'); }
