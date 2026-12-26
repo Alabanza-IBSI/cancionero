@@ -2,13 +2,13 @@
 
 [← Índice](README.md) · [Siguiente: Problemas conocidos →](13-problemas-y-diagnostico.md)
 
-**Solo cuando el Dueño lo diga**, después de la devolución de la banda (PENDIENTES.md §5; SPEC §0.1). Todo lo de esta lista toca datos reales de IBSI: cada paso con aprobación. Esta checklist junta lo que dicen PENDIENTES.md, SPEC y el código; no se ensayó nunca de punta a punta.
+**Solo cuando el Dueño lo diga**, después de la devolución de la banda (PENDIENTES.md §8; SPEC §0.1). Todo lo de esta lista toca datos reales de IBSI: cada paso con aprobación. Esta checklist junta lo que dicen PENDIENTES.md, SPEC y el código; no se ensayó nunca de punta a punta.
 
 ## Antes
 
 - [ ] el Dueño aprobó pasar a estable (por escrito, con fecha en SPEC §0).
-- [ ] En PRUEBA, todos los tests pasan (capítulo 11) y lo de PENDIENTES.md §1 ("Probar en el celular") está confirmado (o el Dueño decide que no frena).
-- [ ] Decidir cómo queda la planilla real: **copiar la pestaña Canciones de PRUEBA** (ya alimentada por la app, con links y datos) a la planilla de IBSI, o apuntar IBSI a esa planilla (PENDIENTES.md §5; SPEC §0, 03-12). No cargar dos veces.
+- [ ] En PRUEBA, todos los tests pasan (capítulo 11) y lo de PENDIENTES.md §3 ("Probar en el celular") está confirmado (o el Dueño decide que no frena).
+- [ ] Decidir cómo queda la planilla real: **copiar la pestaña Canciones de PRUEBA** (ya alimentada por la app, con links y datos) a la planilla de IBSI, o apuntar IBSI a esa planilla (PENDIENTES.md §8; SPEC §0, 03-12). No cargar dos veces.
 - [ ] Decidir si la app escribe en la planilla de IBSI. **Hoy no lo haría:** agregar la fila al aprobar una canción y guardar ahí los datos corregidos corre solo si la iglesia es de prueba (`ig.prueba` en `motor/Cargas.js`, `Planilla.js` y `Store.js`), y IBSI se registra con `prueba: false`. Si se quiere, es un cambio de código que hay que probar antes.
 - [ ] Decidir si el motor estable va en **el mismo proyecto de Apps Script o en uno aparte** (ver "Activadores", abajo).
 - [ ] Revisar que la planilla de IBSI tenga las pestañas Canciones, Registro y Personas con encabezados que el motor reconozca (capítulo 7.1). Reuniones y Cuentas las crea el motor.
@@ -60,12 +60,12 @@ Lo más simple es un **proyecto aparte** para el estable; a cambio, hay que carg
 
 - [ ] Columnas 11 a 14 de la pestaña Reuniones: **"banda (JSON)"**, **"playlist"**, **"banda registrada (JSON)"** y **"ensayo (JSON)"**. El motor las agrega solo al guardar la primera reunión (capítulo 7).
 - [ ] Pestaña **Cuentas**: la crea el motor al primer ingreso.
-- [ ] Desplegable B1 "Ver tonos de:" desde `Personas!A2:A` (PENDIENTES.md §6, pendiente).
+- [ ] Desplegable B1 "Ver tonos de:" desde `Personas!A2:A` (PENDIENTES.md §9, pendiente).
 
 ## Después
 
 - [ ] Borrar las reuniones duplicadas de PRUEBA (tarea del Dueño).
-- [ ] Reemplazar el Word de "Cara a cara" (formato viejo) editando el archivo en el lugar (PENDIENTES.md §4).
+- [ ] Reemplazar el Word de "Cara a cara" (formato viejo) editando el archivo en el lugar (PENDIENTES.md §7).
 - [ ] Arreglos chicos de los Word (`referencia/correcciones-word.md`) y reimportar.
 - [ ] Probar en el celular con cuentas reales: entrar, cerrar la app, reiniciar y seguir adentro; notificaciones en Android e iPhone.
 - [ ] Anotar todo en SPEC §0 con fecha y actualizar PENDIENTES.md y este manual.

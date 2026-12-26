@@ -1,30 +1,54 @@
 # Pendientes
 
-Al 26-12-2026: app v325 y motor de PRUEBA @200 (el código de la rama `tono-cuenta`, ver §0), rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI.
+Al 26-12-2026: app v325 y motor de PRUEBA @200 (el código de la rama `tono-cuenta`, ver §1), rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI.
 
 Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.md` §0; el detalle largo que tenía este archivo, en el historial de git (commit `8297e8c`).
 
-## 0. En pausa: tono personal en la cuenta (el Dueño, 26-12)
+**Orden para retomar (el Dueño, 26-12):** §0, §1, §2, §3 y §4, y después el resto.
 
-El código y sus dos pruebas están en la rama **`tono-cuenta`**, sin publicar: la app publicada no lo tiene. El motor de PRUEBA ya está en @200 con esa parte; la app publicada no la usa. **No desplegar el motor desde `desarrollo` mientras tanto:** sacaría esa parte y gastaría una versión.
+## 0. Borrar versiones viejas del motor (solo el Dueño)
 
-Reglas pedidas: mismo alcance (por canción dentro de cada reunión); se guarda en el aparato al instante y en cola hacia la cuenta; gana el último cambio, por la hora del cambio; la primera subida de cada aparato, una sola vez, con el móvil ganando sobre la PC; sin sesión, solo en el aparato; privado de cada persona.
+El proyecto llegó al tope de Google de 200 versiones: **no se puede desplegar ningún cambio del motor** hasta borrar.
+- [ ] En script.google.com → "Cancionero Motor" → **Activadores**: mirar que ninguno use una versión de la 5 a la 189 (con clasp no se ve).
+- [ ] **Historial del proyecto:** borrar de la **5 a la 189**. No se puede deshacer.
+- No se tocan las que están en uso: **2** (estable), **4** (prueba-test) y **200** (PRUEBA). De la 190 a la 199 quedan para volver atrás.
+- [ ] **Regla de versiones, propuesta y sin confirmar** (cuando el Dueño la confirme, va a `CLAUDE.md`): una versión del motor por tarea, al final y con las pruebas locales pasadas, y otra solo si la prueba real encuentra un error; para probar, nunca versiones ni despliegues temporales (funciones temporales en HEAD desde el editor, y al terminar HEAD igual al repo); antes de desplegar, contar con `clasp list-versions` y avisar desde 180; las borra solo el Dueño.
 
-Falta, en este orden:
-- [ ] **Borrar versiones viejas del motor, de la 5 a la 189 (solo el Dueño):** el proyecto llegó al tope de Google de 200 y no se puede desplegar ningún cambio. En script.google.com → "Cancionero Motor" → Historial del proyecto. En uso, no se tocan: 2 (estable), 4 (prueba-test) y 200 (prueba); de la 190 a la 199 quedan para volver atrás. Antes, mirar en Activadores que ninguno use una versión vieja. No se puede deshacer.
-- [ ] **Prueba con guardado real, desde el editor y sin gastar versiones:** `clasp push` de un archivo temporal con `zzCrear` y `zzLimpiar` (cuentas inventadas; no se llaman desde la web), el Dueño ejecuta `zzCrear`, se corre `pruebas/tonos-cuenta-app.test.mjs` con `REAL` contra la @200, el Dueño ejecuta `zzLimpiar` y se vuelve a subir el código limpio. Las dos funciones hay que escribirlas, y adaptar el modo `REAL` de la prueba: hoy vacía los tonos entre casos con un pedido web que no va a existir (usar más cuentas inventadas).
-- [ ] **Regla de versiones en `CLAUDE.md`, cuando el Dueño la confirme.** Propuesta: una versión del motor por tarea, al final y con las pruebas locales pasadas, y otra solo si la prueba real encuentra un error; para probar, nunca versiones ni despliegues temporales (funciones temporales en HEAD desde el editor, y al terminar HEAD igual al repo); antes de desplegar, contar con `clasp list-versions`, avisar desde 180, y las borra solo el Dueño.
-- [ ] Después: suite completa, SPEC §0, manual, `versionMotor.prueba` @200, `VERSION` nueva (la v323 ya salió con otra cosa: cambiar "v323" en los comentarios de la rama; traer antes lo nuevo de `desarrollo`) y publicar en `desarrollo`.
+## 1. En pausa: tono personal en la cuenta
 
-## 1. Probar en el celular (el Dueño)
+El código y sus dos pruebas están en la rama **`tono-cuenta`** (commit cd90bce, en GitHub), sin publicar. El HEAD del motor es igual a esa rama y PRUEBA @200 ya lo tiene; la app publicada no lo usa. **No desplegar el motor ni hacer `clasp push` desde `desarrollo` mientras tanto:** sacaría esa parte.
+
+Reglas pedidas: mismo alcance (por canción dentro de cada reunión); se guarda en el aparato al instante y en cola hacia la cuenta; gana el último cambio, por la hora del cambio; la primera subida de cada aparato, una sola vez, con el móvil ganando sobre la PC; sin sesión, solo en el aparato; privado de cada persona; la impresión usa el tono de la cuenta.
+
+Falta, en este orden (la prueba real no gasta versiones; solo publicar un arreglo del motor necesita §0):
+- [ ] **Prueba con guardado real, desde el editor:** escribir `zzCrear` y `zzLimpiar` (cuentas inventadas; no se llaman desde la web) en un archivo temporal y hacer `clasp push` desde `tono-cuenta`; el Dueño ejecuta `zzCrear`; se corre `pruebas/tonos-cuenta-app.test.mjs` con `REAL` contra la @200; el Dueño ejecuta `zzLimpiar`; se vuelve a subir el código limpio y se comprueba que HEAD sea igual a la rama. Antes, adaptar el modo `REAL` de la prueba: hoy vacía los tonos entre casos con un pedido web que no va a existir (usar más cuentas inventadas).
+- [ ] **Traer `desarrollo` a la rama** (v323 a v325 tocaron `js/app.js` y `js/music.js`) y cambiar "v323" en sus comentarios: esa versión salió con otra cosa.
+- [ ] Suite completa, SPEC §0, manual, `versionMotor.prueba` @200 (hoy dice @199), `VERSION` nueva, unir a `desarrollo` y publicar.
+
+## 2. Avisos de ensayo cada 5 minutos
+
+Hoy el activador pasa cada 15, así que un aviso puede salir hasta 15 minutos tarde. Necesita una versión nueva del motor: después de §0 y §1.
+- [ ] En `motor/Push.js`, `activarEnsayos_`: `everyMinutes(5)`. **No alcanza con cambiar el número:** solo crea el activador si no hay uno, así que hay que borrar el de 15 y crear el nuevo, una sola vez.
+- [ ] Revisar que correr tres veces más seguido no pase el límite diario de Google para activadores.
+- [ ] Actualizar "hasta 15 minutos después" en SPEC y en el manual (capítulo 12), y `ensayo` en las pruebas.
+
+## 3. Probar en el celular (el Dueño)
 
 Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales. En cada punto, entre paréntesis, la versión en que se hizo.
 
-**Primero: hay reunión el 27-12**
+**Primero, lo de v313 a v325**
+- [ ] Desplazamiento automático en el nivel 1 (v314, v324): que baje suave. En Chrome avanza de a 1 px cada 0,2 s; en un teléfono no se midió.
+- [ ] Borradores (v315–v318): editar una canción y una reunión, recargar o cerrar la app, y que "Seguir editando" abra todo como estaba. "Cancelar" y "Salir igual".
+- [ ] PDF en Músico y en Cantante, de una canción y de una reunión (v320–v322): baja solo, en A4, una hoja por canción.
+- [ ] Usuarios: el detalle de una cuenta con mucho historial abre al instante (v325).
+- [ ] **Aviso de ensayo real:** antes, en Android → Aplicaciones → Chrome → Batería, poner "Sin restricciones" y sacarlo de las apps en suspensión. Después, un ensayo cercano con un aviso personalizado y la pantalla apagada un buen rato. "Enviar prueba" con la app abierta no detecta esta falla. Si vuelve a llegar tarde: que el celular le informe al motor a qué hora recibió cada aviso (necesita versión).
+- [ ] "¿Cerrar sesión?" (v313) y "Tono Original" en una reunión (v319).
+- [ ] **iPhone:** todo lo de arriba, y además lo que dice iPhone en las listas de abajo.
+
+**Hay reunión el 27-12**
 - [ ] La banda de la reunión del 27-12 está completa (una persona se había perdido, v290, v291).
 - [x] Notificaciones (v290), "Enviar prueba" en Android: suena. **Probado en Android (25-12, el Dueño)**.
 - [ ] Notificaciones en iPhone, "Enviar prueba": **nunca se comprobó que lleguen.**
-- [ ] Un aviso de ensayo real, con un ensayo cercano y un aviso personalizado: le llega a la banda y a quien dirige, hasta 15 minutos después de su hora (v307).
 
 **Reuniones**
 - [x] Editar reunión: Guardar, Cancelar y el atrás con cambios, "Salir igual" (v294, v305). **Probado en Android (25-12, el Dueño)**; falta iPhone.
@@ -41,7 +65,6 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 - [ ] Invitar desde Ajustes y desde la banda, cerrar el menú sin elegir y compartir de nuevo (v304); con una cuenta nueva y una vieja (v281); con uno y con varios instrumentos, y "Ahora no" (v282–v284).
 - [x] Mis invitaciones (v305, v311). **Probado en Android (25-12, el Dueño)**; falta iPhone.
 - [ ] "¿Activar notificaciones?" sale una sola vez (v293); los avisos guardados salen al activar (v292).
-- [x] Usuarios, el detalle abre más rápido (v300): "maso", mejora parcial. **Probado en Android (25-12, el Dueño)**.
 - [ ] Usuarios: quitar un instrumento, eliminar una cuenta de prueba y volver a entrar con ella (v295, v300).
 - [ ] Directores → Vincular, renombrar y borrar (v264, v269–v273, v310).
 
@@ -49,26 +72,31 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 - [ ] Editar con ✎ y "Guardar en el Word" como Dueño y como Administrador; "Sugerir cambio" como Usuario, y aprobarlo (v143, v167).
 - [ ] Cargar: pegar una canción de cada sitio, el botón Pegar en iPhone y "Compartir → Cancionero" (v165); publicar, aprobar, corregir y rechazar.
 - [ ] Datos de un Usuario a revisión: aprobar uno y rechazar otro (v151, v152). Links: cargar uno y pedir el cambio con otra cuenta (v127).
-- [ ] Imprimir en Android: el PDF baja solo y sale en A4 (v233). iPhone, sin probar.
 - [ ] Pedal Bluetooth y pantalla siempre encendida (v157–v160).
 
 **Cómo se ve y se mueve**
-- [ ] Deslizar entre pestañas, volver a la posición, tocar una pestaña con la lista en movimiento (v254–v267). De esto depende sacar el medidor (§2).
+- [ ] Deslizar entre pestañas, volver a la posición, tocar una pestaña con la lista en movimiento (v254–v267). De esto depende sacar el medidor (§5).
 - [x] Con una hoja abierta, el fondo quieto (v310). **Probado en Android (25-12, el Dueño)**; falta iPhone.
 - [ ] Textos, fechas y letras con cola (v296–v301, v312).
 - [ ] Avisos de abajo, confirmaciones en la fila, diálogos y hojas de elegir (v272–v275, v287, v288). Ajustes en apartados, Tonos por persona y recuadro de la ficha (v276–v280).
 - [ ] Aviso de versión nueva en oscuro y botón Actualizar (v232); vista previa del link en WhatsApp (v230).
 
-## 2. Para decidir (el Dueño)
+## 4. Personas (el Dueño)
 
-- **Email de contacto:** `privacidad.html` no lo escribe: remite al email de soporte que muestra Google al entrar. Falta confirmar en la consola de Google que sea el correcto y que alguien lo lea (ahí llegan los pedidos de "Borrar mis datos").
+- [ ] **Avisos:** 4 personas de la banda del 27-12 no tienen token (26-12): no les llega nada hasta que activen las notificaciones en su celular. En total, 9 de 12 cuentas estaban sin token.
+- [ ] **Versiones viejas:** dos personas tienen todavía una versión vieja de la app: que toquen Actualizar en Ajustes, o que cierren la app y la vuelvan a abrir.
+
+## 5. Para decidir (el Dueño)
+
+- **Email de contacto, que no sea uno personal:** `privacidad.html` no lo escribe: remite al email de soporte que muestra Google al entrar. Falta confirmar en la consola de Google que sea el correcto y que alguien lo lea (ahí llegan los pedidos de "Borrar mis datos").
 - **Medidor temporal** (`js/medidor.js`, v253): se saca, con sus llamadas `medidorMarca`, cuando confirmes que la navegación anda bien en el celular.
 - **Canciones de una reunión que no se juntan:** si dos personas las editan a la vez, queda la última lista guardada y se pierde el cambio de la otra. La banda sí se junta (v291). Decidir si se hace lo mismo con las canciones.
+- **Clamo a Cristo a F:** decisión abierta. Hoy está escrita en C y con tono original C. No está anotado qué se pensaba hacer: preguntarle al Dueño antes de tocar nada.
 - **15 canciones con renglones que no entran a 375 px** ni con la letra mínima (lista en `referencia/pulido-visual-v230/INFORME.md`). Propuesta: que bajen de renglón solo esos.
 - **`stash@{0}`** (18-12, canciones con acordes corridos): borrarlo o no. No tocarlo sin aviso.
-- **Motor estable, ¿mismo proyecto de Apps Script o uno aparte?** Ver §5.
+- **Motor estable, ¿mismo proyecto de Apps Script o uno aparte?** Los activadores son del proyecto: ver §8. También ahí: IBSI no escribe la pestaña Canciones porque tiene `prueba: false`.
 
-## 3. Código
+## 6. Código
 
 - **Sacar la transición del token de Google:** el corte fue el 25-12-2026; desde entonces solo vale la llave. Borrar `migrarSesion` (app) y el camino de Google en `tokenInfo_` (motor).
 - **Velocidad al guardar:** ✎ sin relecturas; al aprobar, lo no esencial del Word después de responder; el aviso de Revisiones, fuera del candado.
@@ -76,6 +104,7 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
   - `usuarios-app` fallaba 5 de 5 en v317 y v318 (59 a 64 ms contra un límite de 50). El 26-12, con el código de la v324, dio 22 ms y no se pudo repetir: por qué daba 60 queda sin confirmar. Lo que sí era lento, una cuenta con mucho historial, se corrigió en la v325 y ahora la prueba lo mide.
   - `posicion-412-claro` quedó colgada una vez en la suite con v324 (cortada por el tope, sin mensaje, con 0,4 GB de memoria libre); sola pasó 2 de 2 en 90 s. Causa sin confirmar.
   - `ensayo` falló una vez en la suite con v318 (la rueda de la hora quedó entre dos números) y no se repitió: 0 fallas de 5 en cada versión. Causa sin confirmar.
+- **Manual (`docs/manual/`):** sigue escrito sobre la v210, con partes al día (pase a estable, v312). Falta ponerlo al día antes de pasar a estable.
 - **Borrador de Corregir:** probado solo con el guardado simulado. No se prueba con guardado real mientras PRUEBA use la carpeta "Letra y Acordes" de IBSI (el Dueño, 26-12); haría falta una carpeta de Word solo de PRUEBA.
 - **Errores conocidos:**
   - A un Usuario cuyo dato ya se aprobó le sigue apareciendo el ✎ en ese celular; al guardar, el motor lo rechaza.
@@ -86,13 +115,12 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
   - Si Google corta un PDF a la mitad, el documento temporal lo borra el próximo PDF o `calentarCache` (v320); falta comprobarlo con un corte de verdad.
 - **Renombradas (v278):** las filas del Registro con un nombre intermedio quedan como texto y no abren la canción.
 
-## 4. Canciones, Word y Drive (el Dueño)
+## 7. Canciones, Word y Drive (el Dueño)
 
 - **Reimportar PRUEBA** (Ajustes → Importar), una vez hechos los arreglos de abajo. Trae además los acordes anclados (v250) y entre barras (v166). Después mirar El victorioso, Santo, Dios de promesas y No me soltarás.
-- **Acordes corridos, a mano desde la app:** Autoridad, Glorioso Día, Los de nuestro lado, Quiero quemar.
+- **Acordes corridos, a mano desde la app:** Autoridad (el Dueño la editó y guardó el 26-12: confirmar que ya está), Glorioso Día, Los de nuestro lado, Quiero quemar.
 - **Arreglos en los Word:**
   - los 7 chicos de `referencia/correcciones-word.md` ("Después de reimportar");
-  - Clamo a Cristo [C], renglón 50 (la F fuera del paréntesis);
   - Ya no soy esclavo [Bb], renglón 31 (paréntesis sin cerrar);
   - acordes no válidos de `referencia/revision-canciones-2026-11-28.md` §3;
   - Agnus Dei [G], igualarlo a [A] llevado a G;
@@ -104,7 +132,7 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 
 ### Reglas de los Word
 - Un Word aprobado se corrige **editando el mismo archivo** y reimportando. Subir otro en su lugar, aunque se llame igual, es otra canción, y la vieja desaparece de las reuniones.
-- PRUEBA usa la carpeta "Letra y Acordes" real: está autorizado crear Word ahí al aprobar y mandarlos a la papelera al borrar (01-12).
+- PRUEBA usa la carpeta "Letra y Acordes" real: está autorizado crear Word ahí al aprobar y mandarlos a la papelera al borrar (01-12). Las pruebas nunca crean ni borran Word.
 
 ### Revisar (a mano, sin apuro)
 - Word del grupo "acorde distinto por error del Word": lista y acorde exacto en `referencia/agrupacion-por-tono.md`. Algunos pueden ser lecturas del conversor: mirarlos antes de tocar el Word.
@@ -114,17 +142,17 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 - Al estar aquí: el segundo "Verso 1" trae "(Baja a F#)" y otros acordes al final; se corrige en el Word.
 - Acordes en un renglón que no entra: Al que está sentado en el trono (Edgar) [INTRO] y Alabaré al Señor (Anástasis), los 2 Word [Inter 2].
 
-## 5. Pase a estable con IBSI
+## 8. Pase a estable con IBSI
 
 **Solo cuando el Dueño lo pida**, después de la devolución de la banda. La lista completa, en orden, está en `docs/manual/12-pasar-a-estable.md`. Lo que no se puede olvidar:
 
 - **Motor y app juntos:** la app v312 va con el motor @195 o más nuevo.
 - **Los dos activadores**, que tienen que correr con el código estable (`SOLO_PRUEBA = false`): **`calentarCache`** (cada 4 h; sin él, el primero que abre después de 6 h espera unos 10 s) y **`avisosEnsayo`** (cada 15 min; sin él no sale ningún aviso de ensayo). También el diario, `anotarReunionesPasadas`.
-- **Si estable y PRUEBA comparten el proyecto de Apps Script, se pisan:** los activadores son del proyecto. No se instala un segundo si ya hay uno, y un despliegue de PRUEBA puede borrar el de estable y poner el suyo, que saltea a IBSI. Hay que resolverlo antes (§2).
+- **Si estable y PRUEBA comparten el proyecto de Apps Script, se pisan:** los activadores son del proyecto. No se instala un segundo si ya hay uno, y un despliegue de PRUEBA puede borrar el de estable y poner el suyo, que saltea a IBSI. Hay que resolverlo antes (§5).
 - **La app hoy escribe en la pestaña Canciones solo si la iglesia es de prueba** (`ig.prueba` en `motor/Planilla.js`, `Store.js` y `Cargas.js`). Con IBSI no agregaría filas al aprobar ni guardaría ahí los datos corregidos. Decidir si se habilita.
 - La pestaña Canciones de PRUEBA, ya alimentada por la app, hay que pasarla a la planilla real.
 
-## 6. Más adelante
+## 9. Más adelante
 
 - Revisión de canciones: el Dueño la tiene pensada; esperar su planteo.
 - Importar en dos botones: "Agregar canciones nuevas" y "Revisar cambios en la carpeta".
@@ -134,8 +162,10 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 - Ajustes: ~100 ms en la primera visita de cada sesión. Descartado por ahora: precalentarlo.
 - Lo que está sin definir (licencias, APK, duplicados del Registro): SPEC §12.
 
-## 7. Ramas y copias que no se borran
+## 10. Ramas y copias que no se borran
 
+- `tono-cuenta` (también en GitHub): ver §1.
+- `D:\Proyectos\cancionero-rescate`: copia de una edición de Autoridad (26-12). Fuera del repo; no se sube.
 - `prototipos-diseno` (también en GitHub): Atril, Vitral, Cuaderno y otros; el Dueño los quiere retomar.
 - Repo `Alabanza-IBSI/cancionero-prueba` (rama local `prueba-guia`): copia siempre en demo, para probar ideas; tiene los prototipos publicados.
 - `prueba-cargar`: ya está entera en `desarrollo`.
