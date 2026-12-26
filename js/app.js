@@ -52,7 +52,8 @@ function aplicarTema() {
   metas.forEach(m => { m.content = de(t || (m.media.includes('dark') ? 'dark' : 'light')); });
 }
 aplicarTema();
-// Tono propio en una reunión (v211): medios tonos de distancia al tono de la reunión, por reunión y canción, en este celular.
+// Tono propio en una reunión (v211): medios tonos de distancia al tono de la reunión, por reunión y canción. P.tonos es lo que se
+// ve en este aparato; con sesión, es el de la cuenta (v326, ver "Tono personal de la cuenta").
 // Guardar la distancia (no el tono) hace que siga igual si el director cambia el tono.
 const tonoPropioK = (r, c) => r.id + '|' + (c.id || tituloItem(c));
 const tonoPropio = (r, c) => P.tonos[tonoPropioK(r, c)] || 0;
@@ -1090,7 +1091,7 @@ function paintStatus() {
   // Actualizar: datos del motor al momento (la planilla también) y, si hay una versión nueva de la app, la trae ya:
   // el service worker nuevo toma el control y la página se recarga sola en la misma pantalla.
   // v192: por detrás, como al abrir: la app se sigue usando y lo nuevo entra apenas llega (o al cerrar lo que esté a medio hacer).
-  if (b) b.onclick = () => { if (INSTALAR) return INSTALAR(); SWREG && SWREG.update().catch(() => {}); NUEVOS = null; CARGA++; ds.cambio = false; actualizando(porDetras(true)); };
+  if (b) b.onclick = () => { if (INSTALAR) return INSTALAR(); SWREG && SWREG.update().catch(() => {}); NUEVOS = null; CARGA++; ds.cambio = false; actualizando(Promise.all([porDetras(true), tonosSync()])); };
 }
 /** "Actualizando…" en la barra de estado mientras dura el pedido. */
 function actualizando(p) { ACTUALIZANDO = true; paintStatus(); return p.finally(() => { ACTUALIZANDO = false; paintStatus(); }); }
@@ -1666,7 +1667,6 @@ function drawSheet(anim) {
   const shift = view.shift;
   const selloViejo = anim && !reduced() ? $('.stamp') : null, selloRect = selloViejo?.getBoundingClientRect();
   const { html, s, mus, c, item, vari, puedeEd, claveEd, ed, info, arrUsado, r, i, shReu, kd, puedeW, claveW, edW, nW } = hojaHTML(view);
-  if (r && c) { const k = tonoPropioK(r, c), d = difTeclado(shift - shReu); if ((P.tonos[k] || 0) !== d) { if (d) P.tonos[k] = d; else delete P.tonos[k]; savePrefs(); } }
   app.innerHTML = html;
   TOPE = mus ? fitSheet() : fitSinger();
   anchorMixes();
@@ -1678,10 +1678,11 @@ function drawSheet(anim) {
 
   const keep = f => () => { const y = scrollY; f(); scrollTo(0, y); };
   if (mus) {
-    $('#dn').onclick = keep(() => { view.shift--; drawSheet(-1); });
-    $('#up').onclick = keep(() => { view.shift++; drawSheet(1); });
-    $('#orig').onclick = keep(() => { view.shift = shOrig(s); drawSheet(1); });
-    if ($('#vreu')) $('#vreu').onclick = keep(() => { view.shift = shReu; drawSheet(1); });
+    const mover = (sh, a) => { view.shift = sh; if (r && c) tonoCambiar(tonoPropioK(r, c), difTeclado(sh - shReu)); drawSheet(a); };
+    $('#dn').onclick = keep(() => mover(view.shift - 1, -1));
+    $('#up').onclick = keep(() => mover(view.shift + 1, 1));
+    $('#orig').onclick = keep(() => mover(shOrig(s), 1));
+    if ($('#vreu')) $('#vreu').onclick = keep(() => mover(shReu, 1));
     $('#not').onclick = keep(() => { P.not = (P.not + 1) % 3; savePrefs(); drawSheet(); });
   }
   const tam = d => keep(() => { const t = TOPE; if (!t) return; const v = Math.max(t.lo, Math.min(t.hi, t.ef + d)); if (v === t.ef) return;
@@ -3244,7 +3245,7 @@ const guardarAdmin = () => { try { localStorage.setItem(ADM_KEY, JSON.stringify(
 const setAdmin = (tok, forzar) => {
   if (!tok) { if (ADMIN && ADMIN.llave && !forzar) return;
     ADMIN = null; try { localStorage.removeItem(ADM_KEY); localStorage.removeItem('cancionero.cuentas'); localStorage.removeItem('cancionero.cuentasVincular'); localStorage.removeItem('cancionero.mias'); localStorage.removeItem(CTA_K); Object.keys(localStorage).filter(k => k.startsWith('cancionero.v:')).forEach(k => localStorage.removeItem(k)); } catch (e) {} CTA = {}; CTA_P = null;
-    NOTAS_M = null; NOTAS_T = 0; if (!DEMO) SES.forEach(r => { r.canciones = (r.canciones || []).filter(x => !x.priv); });
+    tonosPoner({}); NOTAS_M = null; NOTAS_T = 0; if (!DEMO) SES.forEach(r => { r.canciones = (r.canciones || []).filter(x => !x.priv); });
     try { MIAS = []; MIAS_PEDIDAS = false; } catch (e) {} MI_H = ''; return; }   // las cargas propias se vuelven a pedir al ingresar
   const j = jwtDe(tok); ADMIN = { token: tok, email: j.email || '', exp: j.exp || 0 };
   guardarAdmin(); calcularMiHash();
@@ -3258,7 +3259,7 @@ async function canjearGoogle(cred) {
   if (!ds.entrar) { setAdmin(cred); return; }
   try { const x = await ds.entrar(cred, dispositivo(), invPend());
     ADMIN = { token: x.llave, llave: true, sid: x.sid || '', email: x.email, nombre: x.nombre || '', rol: x.rol, perfilOk: x.perfilOk !== false, exp: Math.floor((Date.now() + LLAVE_MS) / 1000) };
-    guardarAdmin(); calcularMiHash(); NOTAS_T = 0; pedirNotas(); despuesDeEntrar(x); }
+    guardarAdmin(); calcularMiHash(); NOTAS_T = 0; tonosSync(); pedirNotas(); despuesDeEntrar(x); }
   catch (e) { if (e.code === 'accion') setAdmin(cred); else throw e; }   // 'accion': motor sin a=entrar
 }
 // v281: con el link, 'ya' = la cuenta ya existía (no se suma; abre la reunión si existe); 'invalida' = el link no sirve.
@@ -3302,9 +3303,10 @@ const ctaMia = () => ADMIN && CTA.email && CTA.email === ADMIN.email ? CTA : {};
 function datosCuenta(fuerza) {
   if (!ADMIN || !ds.cuenta) return Promise.reject(new Error('Sin sesión.'));
   if (!fuerza && CTA_P && Date.now() - CTA_T < 30000) return CTA_P;
-  CTA_T = Date.now();
-  const p = CTA_P = ds.cuenta(ADMIN.token, ['revisiones', 'avisos', 'sesiones', 'notas', 'borradores']).then(x => {
+  CTA_T = Date.now(); const nTonos = TONOS_N, yo = ADMIN.email;
+  const p = CTA_P = ds.cuenta(ADMIN.token, ['revisiones', 'avisos', 'sesiones', 'notas', 'borradores', 'tonos']).then(x => {
     if (!ADMIN) return x;
+    if (x.tonos && nTonos === TONOS_N && ADMIN.email === yo) tonosPoner(x.tonos);   // v326: si mientras tanto se cambió o se mandó alguno, este ya es viejo
     x.rolCambio = ADMIN.rol !== x.rol;
     ADMIN.rol = x.rol; ADMIN.email = x.email || ADMIN.email; if (x.sid) ADMIN.sid = x.sid; if (x.perfil) { ADMIN.nombre = x.perfil.nombre; ADMIN.perfilOk = x.perfil.ok !== false; } guardarAdmin();
     CTA = { email: ADMIN.email, perfil: x.perfil, avisos: x.avisos, sesiones: x.sesiones, celulares: x.celulares }; guardarCta(); avisoPush();
@@ -3322,6 +3324,48 @@ function datosCuenta(fuerza) {
 const revisarSesion = () => { if (DEMO || !ADMIN || !ADMIN.llave || !navigator.onLine) return;
   datosCuenta().then(x => { if (x.rolCambio && enAjustes()) pantalla(); }).catch(() => {}); };
 addEventListener('online', revisarSesion);
+// ---------- Tono personal de la cuenta (v326) ----------
+// Al cambiarlo queda en el aparato al instante y en la cola (TONOS_Q), que se manda al motor; sin conexión espera. La cola va por
+// cuenta: { "<email>": { clave: [d, hora del cambio] } }; en '' está lo de sin sesión, que sube al entrar (y, la primera vez, lo que
+// el aparato ya tenía: sin hora, 0). El motor decide los conflictos (motor/TonosCuenta.js) y devuelve los de la cuenta.
+const TONOS_K = 'cancionero.tonosCola';
+const TONOS_Q = (() => { try { const q = JSON.parse(localStorage.getItem(TONOS_K)); if (q) return q; } catch (e) {}
+  return { '': Object.fromEntries(Object.entries(P.tonos).map(([k, d]) => [k, [difTeclado(d), 0]])) }; })();
+let TONOS_N = 0, TONOS_T = 0, TONOS_P = null;
+const guardarTonosQ = () => { try { localStorage.setItem(TONOS_K, JSON.stringify(TONOS_Q)); } catch (e) {} };
+if (!DEMO) guardarTonosQ();
+const tonosFaltan = () => ['', ADMIN ? ADMIN.email : ''].some(e => Object.keys(TONOS_Q[e] || {}).length);
+function tonoCambiar(k, d) {
+  if ((P.tonos[k] || 0) === d) return;
+  if (d) P.tonos[k] = d; else delete P.tonos[k]; savePrefs(); if (DEMO) return;
+  const e = ADMIN ? ADMIN.email : ''; (TONOS_Q[e] = TONOS_Q[e] || {})[k] = [d, Date.now()]; guardarTonosQ(); TONOS_N++;
+  tonosLuego(1200);   // varios toques seguidos, un solo pedido
+}
+const tonosLuego = ms => { clearTimeout(TONOS_T); TONOS_T = setTimeout(tonosSync, ms); };
+/** Los de la cuenta, con lo que todavía no subió arriba. La canción abierta se transporta en el lugar. */
+function tonosPoner(M) {
+  const T = {}, poner = o => Object.entries(o || {}).forEach(([k, v]) => { if (v[0]) T[k] = v[0]; else delete T[k]; });
+  poner(M); poner(TONOS_Q['']); if (ADMIN) poner(TONOS_Q[ADMIN.email]);
+  P.tonos = T; savePrefs();
+  const x = view.ctx; if (!x || !x.ses || !x.item || view.editAc || !/^#\/reunion\/[^/]+\/\d+/.test(location.hash) || !$('#sw')) return;
+  const sh = shiftTo(view.song, x.item.tono) + tonoPropio(x.ses, x.item); if (!difTeclado(sh - view.shift)) return;
+  const y = scrollY; view.shift = sh; drawSheet(); scrollTo(0, y);
+}
+/** Manda lo pendiente y trae los de la cuenta. De a uno: lo que cambia mientras tanto sale después. */
+function tonosSync() {
+  clearTimeout(TONOS_T);
+  if (DEMO || !ADMIN || !ds.misTonos || !navigator.onLine) return Promise.resolve();
+  if (TONOS_P) return TONOS_P.then(() => tonosFaltan() ? tonosSync() : undefined);
+  const yo = ADMIN.email, copia = e => ({ ...TONOS_Q[e] }), subir = copia(''), cambios = copia(yo);
+  return TONOS_P = ds.misTonos(ADMIN.token, { subir, cambios, movil: esIOS() || /Android/.test(navigator.userAgent), ahora: Date.now() }).then(M => {
+    [['', subir], [yo, cambios]].forEach(([e, L]) => { const Q = TONOS_Q[e] || {}; Object.keys(L).forEach(k => { if (Q[k] && Q[k][1] === L[k][1] && Q[k][0] === L[k][0]) delete Q[k]; }); if (e && !Object.keys(Q).length) delete TONOS_Q[e]; });
+    guardarTonosQ(); TONOS_N++; if (ADMIN && ADMIN.email === yo) tonosPoner(M);
+  }).catch(e => { if (['red', 'ocupado'].includes(e.code)) tonosLuego(60000); })   // queda en la cola: también sale al volver la conexión, al abrir y con Actualizar
+    .finally(() => { TONOS_P = null; });
+}
+addEventListener('online', tonosSync);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && tonosFaltan()) tonosSync(); });
+setTimeout(() => { if (tonosFaltan()) tonosSync(); }, 1500);
 setTimeout(revisarSesion, 1500);
 // v240: las fuentes que Ajustes usaba recién al entrar (Inter negrita y JetBrains Mono 500) se bajan apenas termina de
 // abrir la app y sin apuro; así la primera visita no recalcula la página. El service worker las guarda (andan sin conexión).
