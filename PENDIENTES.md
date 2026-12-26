@@ -1,6 +1,6 @@
 # Pendientes
 
-Al 26-12-2026: app v315 y motor de PRUEBA @195, rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI.
+Al 26-12-2026: app v316 y motor de PRUEBA @195, rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI.
 
 Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.md` §0; el detalle largo que tenía este archivo, en el historial de git (commit `8297e8c`).
 
@@ -60,7 +60,7 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 
 - **Sacar la transición del token de Google:** el corte fue el 25-12-2026; desde entonces solo vale la llave. Borrar `migrarSesion` (app) y el camino de Google en `tokenInfo_` (motor).
 - **Velocidad al guardar:** ✎ sin relecturas; al aprobar, lo no esencial del Word después de responder; el aviso de Revisiones, fuera del candado.
-- **Editar reunión y Nueva reunión no dejan borrador:** al recargar o cerrarse la app se pierde lo no guardado (medido en v315). La regla del Dueño (26-12) pide que lo dejen. Falta que diga cómo.
+- **Borrador de Corregir con guardado real (v316):** probado con el motor simulado; falta guardar de verdad en PRUEBA una canción descartable, que necesita una sesión de Google. Las reuniones ya se probaron de verdad.
 - **Errores conocidos:**
   - A un Usuario cuyo dato ya se aprobó le sigue apareciendo el ✎ en ese celular; al guardar, el motor lo rechaza.
   - Quien sugiere un cambio no se entera de si lo aceptaron o rechazaron.

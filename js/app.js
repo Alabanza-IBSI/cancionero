@@ -568,7 +568,8 @@ function capas() {
   const sg = $('#sg'); if (abierta(sg) && sg.firstElementChild) pone(sg, () => { sg.innerHTML = ''; $('#ad')?.blur(); });   // la lista del medley va con su recuadro
   $$('.newp').forEach(b => pone(b, () => b.lastElementChild.click()));
   document.querySelectorAll('.tsheetw:not(.cierra)').forEach(w => pone(w, () => tecleaEscape(document)));
-  document.querySelectorAll('.askf').forEach(f => { if (abierta(f)) pone(f, () => { const n = f.querySelector('#n, #cx'); if (n) n.click(); else cerrarAviso(f.parentElement); }); });
+  // "Cambios sin guardar del…" (.cgpend) es parte de la pantalla: con el atrás se sale de ella (v316; antes quedaba en blanco).
+  document.querySelectorAll('.askf:not(.cgpend)').forEach(f => { if (abierta(f)) pone(f, () => { const n = f.querySelector('#n, #cx'); if (n) n.click(); else cerrarAviso(f.parentElement); }); });
   document.querySelectorAll('.pop').forEach(p => pone(p, () => tecleaEscape(document)));
   const v = document.querySelector('.vista:not(.cierra)'); if (v) pone(v, () => tecleaEscape(v));
   return c;
@@ -1034,6 +1035,7 @@ function render() {
 function pantalla() { pantalla0(); avisoSeguir(); }
 function pantalla0() {
   if (!edDe(location.hash)) ED = null;
+  if (location.hash !== '#/reuniones/nueva') NUEVA = null;
   const h = decodeURIComponent(location.hash.slice(1) || '/');
   const p = h.split('/').filter(Boolean);
   {
@@ -2151,6 +2153,7 @@ function historial() {
   $$('[data-r]').forEach(b => b.onclick = () => { desdeInicio(''); go('#/reunion/' + b.dataset.r); });
 }
 
+let NUEVA = null;   // el borrador del formulario abierto (vigilarReu)
 function newSes() {
   if (faltaPerfil()) { toast('Primero completá tu perfil.'); setTimeout(() => go('#/completar')); return; }   // v281
   setTabs(null);
@@ -2163,11 +2166,18 @@ function newSes() {
     <p class="hint" data-1r>Para editar o borrar. No se recupera.</p>
     <p class="err" id="er" role="alert"></p>
     <button class="primary">Crear reunión</button></form>`;
-  const fd = $('#fd'), fn = $('#fn'), fk = $('#fk'), f = $('#f'); let touched = false;
+  const fd = $('#fd'), fn = $('#fn'), fk = $('#fk'), fp = $('#fp'), f = $('#f'); let touched = false;
+  const b = reuPendiente('nueva'), rec = REU_IR === 'nueva'; REU_IR = '';
+  if (b && !rec) { f.hidden = true; ofrecerReu('nueva', b, () => { REU_IR = 'nueva'; pantalla(); }); return; }   // primero, recuperar o descartar
   const auto = () => { if (touched || !fd.value) return; const [y, m, d] = fd.value.split('-').map(Number);
     fn.value = DIAS[new Date(y, m - 1, d).getDay()] + ' ' + String(d).padStart(2, '0') + '-' + String(m).padStart(2, '0') + '-' + y; };
   const t = new Date(); t.setDate(t.getDate() + ((7 - t.getDay()) % 7)); fd.value = isoOf(t); auto();
-  wirePerson($('#fp'), () => {}); fd.oninput = auto;
+  const lee = () => ({ fecha: fd.value, nombre: fn.value, director: fp.value === '__new' ? dir : dir = fp.value, clave: fk.value });
+  let dir = fp.value; const vacia = JSON.stringify(lee());
+  if (b) { if (b.d.director && ![...fp.options].some(o => o.value === b.d.director)) fp.prepend(new Option(b.d.director));
+    fd.value = b.d.fecha; fn.value = b.d.nombre; fp.value = b.d.director; fk.value = b.d.clave; touched = b.d.touched; }
+  const V = NUEVA = vigilarReu('nueva', () => { const d = lee(); return JSON.stringify(d) === vacia ? null : { d: { ...d, touched } }; }, () => NUEVA === V && f.isConnected);
+  wirePerson(fp, () => {}); fd.oninput = auto;
   fn.oninput = () => { touched = fn.value.trim() !== ''; };
   fk.oninput = () => { fk.value = fk.value.replace(/\D/g, '').slice(0, 4); };
   // Un solo envío a la vez (v90): tocar "Crear reunión" otra vez mientras se guarda no crea otra reunión.
@@ -2180,6 +2190,7 @@ function newSes() {
     const btn = f.querySelector('.primary'); creando = true; btn.disabled = true; btn.textContent = 'Creando…'; er.textContent = '';
     try {
       const r = await ds.createReunion({ nombre: fn.value.trim(), fecha: fd.value, director: $('[name=p]').value, clave: fk.value });
+      V.fin(); NUEVA = null;
       SES.unshift(r); unlocked[r.id] = fk.value; P.modos[r.id] = P.modos[r.id] || 'm'; savePrefs();
       replaceHash('#/reunion/' + r.id); go('#/reunion/' + r.id + '/editar'); listo();
     } catch (x) { er.textContent = x.message; creando = false; btn.disabled = false; btn.textContent = 'Crear reunión'; }
@@ -2276,7 +2287,10 @@ function openSes(r) {
       catch (x) { $('#er').textContent = x instanceof ClaveError ? x.message : 'No se pudo verificar la clave.'; kk.select(); } };
   };
   // v305: sin Mi perfil completo el motor no acepta lo de un Dueño o Admin: se avisa antes de editar y no al guardar.
-  $('#ed').onclick = () => { if (esAdmin() && faltaPerfil()) { toast('Primero completá tu perfil.'); go('#/completar'); return; } ask('Editar', () => go(`#/reunion/${r.id}/editar`)); };
+  const editar = rec => { if (esAdmin() && faltaPerfil()) { toast('Primero completá tu perfil.'); go('#/completar'); return; } ask('Editar', () => { REU_IR = rec === true ? r.id : ''; go(`#/reunion/${r.id}/editar`); }); };
+  $('#ed').onclick = editar;
+  const b = reuPendiente(r.id); if (b) ofrecerReu(r.id, b, () => editar(true));
+  if (REU_IR === r.id) { REU_IR = ''; if (b) setTimeout(() => $('#cg-recu')?.click()); }   // desde "Seguir editando" (clave si hace falta)
   if (BANDA_IR === r.id) { BANDA_IR = ''; BANDA_VER = r.id; setTimeout(() => $('#ed')?.click()); }   // v282: desde el aviso, a la banda (clave si hace falta)
   // v266: "Borrar" va en el menú ⋯ (con Modo, Imprimir y Editar no entraba en un renglón a 375 px).
   $('#rmas').onclick = e => pop(e.currentTarget, 'menu', '<button type="button" class="del" id="del">Borrar reunión</button>', (m, cerrar) => {
@@ -2531,7 +2545,7 @@ function bandaEd(r) {
 }
 // v287: la reunión borrada sale de todo lo que podría volver a abrirla: lista, posiciones guardadas, "volver a" y lo pendiente.
 const BORRADAS = new Set();
-const reuBorrada = id => { BORRADAS.add(id); SES = SES.filter(x => x.id !== id);
+const reuBorrada = id => { BORRADAS.add(id); borrarReuB(id); SES = SES.filter(x => x.id !== id);
   for (const k of Object.keys(SCROLLS)) if (k.startsWith('#/reunion/' + id)) delete SCROLLS[k];
   if (DESDE_INICIO === id) desdeInicio(''); if (DESDE_MR === 'r:' + id) desdeMr(''); if (BANDA_IR === id) BANDA_IR = '';
   try { if ((sessionStorage.getItem(RUTA_KEY) || '').startsWith('#/reunion/' + id)) sessionStorage.removeItem(RUTA_KEY); } catch (e) {} };
@@ -2585,8 +2599,42 @@ const copiaEd = x => JSON.parse(JSON.stringify(x));
 const ED_DATOS = { datos: r => [String(r.nombre || '').trim(), r.fecha || '', r.director || '', r.claveN || '', ensK(r.ensayo)], canciones: r => r.canciones || [], banda: r => r.banda || [],
   playlist: r => { const p = r.playlist || {}; return [p.yt || '', p.sp || '']; } };
 const difEd = (k, a, b) => JSON.stringify(ED_DATOS[k](a)) !== JSON.stringify(ED_DATOS[k](b));
-const secSucia = () => !!ED && !!ED.sec && difEd(ED.sec.k, ED.sec.r, ED.r);
-function edSucio() { return !!ED && (secSucia() || Object.keys(ED_SEC).some(k => difEd(k, ED.r, ED.base))); }
+const secSucia = (E = ED) => !!E && !!E.sec && difEd(E.sec.k, E.sec.r, E.r);
+function edSucio(E = ED) { return !!E && (secSucia(E) || Object.keys(ED_SEC).some(k => difEd(k, E.r, E.base))); }
+// v316: Editar reunión y Nueva reunión dejan borrador en este navegador (uno por reunión), sin guardar nada en el motor. Se mira cada
+// medio segundo lo que hay en pantalla: no depende de qué se tocó ni de los eventos de salida. Se borra cuando el motor confirma, al
+// Descartar o si todo volvió a quedar como estaba.
+const REU_K = 'cancionero.reunion.';
+const leerReu = id => { try { return DEMO ? null : JSON.parse(localStorage.getItem(REU_K + id)); } catch (e) { return null; } };
+const borrarReuB = id => { try { localStorage.removeItem(REU_K + id); } catch (e) {} };
+/** estado(): lo que hay que guardar, o null si no hay cambios. vivo(): si la pantalla sigue (al salir se escribe una última vez). */
+function vigilarReu(id, estado, vivo) {
+  let ult = 'null', t = 0;
+  const V = { sucio: () => !!estado(),
+    /** Escribe si algo cambió; false si el teléfono no tiene lugar. */
+    paso() { const e = estado(), s = JSON.stringify(e); if (DEMO || s === ult) return true;
+      try { if (e) localStorage.setItem(REU_K + id, JSON.stringify({ f: Date.now(), yo: ADMIN ? ADMIN.email : '', ...e })); else borrarReuB(id); ult = s; return true; } catch (x) { return false; } },
+    /** El motor confirmó. */
+    fin() { clearInterval(t); borrarReuB(id); } };
+  t = setInterval(() => { V.paso(); if (!vivo()) clearInterval(t); }, 500);
+  return V;
+}
+/** El borrador de esa reunión ('nueva': el formulario) si es de esta cuenta y todavía cambia algo de lo guardado. */
+function reuPendiente(id) {
+  const b = leerReu(id); if (!b || b.yo && b.yo !== (ADMIN || {}).email) return null;
+  if (id === 'nueva') return b.d ? b : null;
+  const r = sesBy(id); if (!r || !b.r || !b.base) return null;
+  return secSucia(b) || Object.keys(ED_SEC).some(k => difEd(k, b.r, b.base) && difEd(k, b.r, r)) ? b : null;
+}
+const pendHTML = (f, peligro) => `<div class="askf confirm cgpend" role="alert"><p class="cq" data-1r>Cambios sin guardar del ${esc(fechaHora(new Date(f).toISOString()))}</p>
+      <div class="cbtn"><button type="button" class="${peligro ? 'danger' : 'neutro'}" id="cg-desc">Descartar</button><button type="button" class="primary" id="cg-recu">Recuperar</button></div></div>`;
+/** "Cambios sin guardar del… / Descartar / Recuperar" debajo del título. */
+function ofrecerReu(id, b, recuperar) {
+  ($('.edtit') || $('.title')).insertAdjacentHTML('afterend', pendHTML(b.f, true));
+  $('#cg-recu').onclick = recuperar;
+  $('#cg-desc').onclick = () => preguntarHoja('¿Descartar los cambios?', 'Cancelar', 'Descartar', () => { borrarReuB(id); pantalla(); });
+}
+let REU_IR = '';   // reunión (o 'nueva') que se abre con su borrador ya recuperado
 /** ¿La ruta es de Editar esta reunión? Devuelve el apartado ('' = índice) o null. */
 const seccionEd = h => { const m = /^#\/reunion\/([^/]+)\/editar(?:\/([^/]+))?/.exec(h || ''); return m && ED && m[1] === ED.id ? m[2] || '' : null; };
 function edDe(h) { return seccionEd(h) != null; }
@@ -2611,7 +2659,15 @@ function retenerEd(h, seguir) {
 function editarSec(r0, sec, n) {
   if (document.querySelector('#toast .tac') && !document.querySelector('#toast').dataset.ver) cerrarToast();   // un "Deshacer" de la pantalla anterior ya no corresponde
   // privOk: si las notas "Solo para mí" todavía no llegaron, el motor conserva las que tiene.
-  if (!ED) { ED = { id: r0.id, base: copiaEd(r0), r: copiaEd(r0), privOk: !ADMIN || !!NOTAS_M, sec: null, va: false }; }
+  if (!ED) {
+    const b = reuPendiente(r0.id), rec = REU_IR === r0.id; REU_IR = '';
+    // Con un borrador sin resolver no se edita encima: primero, recuperarlo o descartarlo.
+    if (b && !rec) { setTabs(null); app.innerHTML = `${back()}<h2 class="title">Editar reunión</h2>`;
+      return ofrecerReu(r0.id, b, () => { REU_IR = r0.id; pantalla(); }); }
+    const E = ED = b ? { id: r0.id, base: b.base, r: b.r, privOk: b.privOk, sec: b.sec, va: false } : { id: r0.id, base: copiaEd(r0), r: copiaEd(r0), privOk: !ADMIN || !!NOTAS_M, sec: null, va: false };
+    E.guarda = vigilarReu(E.id, () => edSucio(E) ? { base: E.base, r: E.r, privOk: E.privOk, sec: secSucia(E) ? E.sec : null } : null, () => ED === E);
+    if (E.sec && !ED_SEC[sec]) { sec = E.sec.k; history.pushState(st(++NIVEL), '', rutaEd(r0, sec)); guardarRuta(); PREV = location.hash; }   // en el apartado donde estaba
+  }
   if (!ED_SEC[sec]) { ED.sec = null;
     // Desde el aviso "se unió a la banda": derecho a Banda, con el índice debajo para la flecha y el atrás.
     if (BANDA_VER !== r0.id) return editSes(ED.r);
@@ -2666,7 +2722,7 @@ async function guardarEd() {
     if (v) { if (c.canciones) v.canciones = r.canciones; tomarIds(v, s); if (!s.playlist) delete v.playlist; if (!s.ensayo) delete v.ensayo; if (!s.banda) v.banda = [];
       if (c.canciones && NOTAS_M) NOTAS_M[E.id] = privDe(v.canciones); }
     if (c.clave && typeof unlocked[E.id] === 'string') unlocked[E.id] = c.clave;
-    E.va = false; salirEd(); listo(); toast('Reunión guardada.');
+    E.guarda.fin(); E.va = false; salirEd(); listo(); toast('Reunión guardada.');
   } catch (x) { E.va = false; si.disabled = no.disabled = false; si.textContent = 'Guardar'; er.textContent = x.message || 'No se pudo guardar.'; if (!er.isConnected) toastError(er.textContent); }
 }
 function edBanda(r) {
@@ -4511,10 +4567,13 @@ const guardarCarga = () => { if (CORRIGE && location.hash.includes('/corregir'))
 // v248: Corregir con cambios sin guardar queda como borrador en este navegador (uno por canción o por carga en revisión)
 // hasta que el motor confirma el guardado. Al volver a abrir Corregir: "Tenés cambios sin guardar de HH:MM".
 const CORR_K = C => 'cancionero.corrige.' + (C.edita || 'r-' + C.revisa);
-const firmaCorr = C => JSON.stringify([C.datos, C.reconocido ? C.partes.map(p => [p.tipo, p.nombre, p.texto, p.rep || 1, p.mod || '', p.de || '']) : C.pegado]);
+const firmaCorr = C => JSON.stringify([C.datos, C.reconocido ? C.partes.map(p => [p.tipo, p.nombre, p.texto, p.rep || 1, p.mod || '', p.de ? C.partes.findIndex(x => x.id === p.de) : '']) : C.pegado]);
+// v316: abrir Corregir o tocar "Ver cómo queda" solo separa las partes: con el mismo texto no es un cambio (firma1: el original ya reconocido).
+const cambiada = (C, o = C) => { const f = firmaCorr(C); return f !== o.firma0 && !(f === o.firma1 && [o.original, o.leido].includes(C.pegado)); };
 function abrirCorrige(C) {
   C.firma0 = firmaCorr(C);
-  try { const b = JSON.parse(localStorage.getItem(CORR_K(C))); if (b && b.C && firmaCorr(b.C) !== C.firma0) C.pendiente = b; } catch (e) {}
+  const R = { ...C, datos: { ...C.datos } }; leerPegada(R, C.pegado); Object.assign(C, { firma1: firmaCorr(R), original: C.pegado, leido: R.pegado });
+  try { const b = JSON.parse(localStorage.getItem(CORR_K(C))); if (b && b.C && cambiada(b.C, C)) C.pendiente = b; } catch (e) {}
   return C;
 }
 /** Corregir una carga en revisión. */
@@ -4533,22 +4592,32 @@ function corrigePendientes() {
     return s && puedeEditarWord(s) ? corrigeCancion(s) : c ? corrigeCarga(c) : null; } catch (e) { return null; } })
     .filter(C => C && C.pendiente).sort((a, b) => b.pendiente.f - a.pendiente.f);
 }
+/** Lo mismo, de reuniones (v316). */
+const reuPendientes = () => Object.keys(localStorage).filter(k => k.startsWith(REU_K)).map(k => { try {
+  const id = k.slice(REU_K.length), b = reuPendiente(id), h = id === 'nueva' ? '#/reuniones/nueva' : '#/reunion/' + id;
+  return b && { id, h, f: b.f, n: id === 'nueva' ? 'Nueva reunión' : nombreSes(sesBy(id)), abrir: () => { REU_IR = id; if (location.hash === h) pantalla(); else go(h); } }; } catch (e) { return null; } }).filter(Boolean);
 function avisoSeguir() {
   const h = location.hash || INICIO;
   if (CORRIGE && /corregir/.test(h) || h !== INICIO && h !== SEG_ABRE || /^#\/(completar|invitacion|canciones\/cargar)/.test(h)) return;
-  const L = corrigePendientes(), C = L[0]; if (!C || C.pendiente.f <= SEG_CERRADO) return;
+  if (ED || NUEVA) return;   // ya se está editando una reunión
+  const L = [...corrigePendientes().map(C => ({ f: C.pendiente.f, n: C.pendiente.C.datos.titulo || C.datos.titulo,
+    abrir: () => { CORRIGE = recuperada(C); go(C.edita ? '#/canciones/corregir' : '#/ajustes/revisiones/corregir'); } })), ...reuPendientes()].sort((a, b) => b.f - a.f), C = L[0];
+  if (!C || C.f <= SEG_CERRADO) return;
   const a = document.createElement('div'); a.className = 'faltan seguir'; a.setAttribute('role', 'status');
-  a.innerHTML = `<button type="button" class="segir">Seguir editando <b>${esc(C.pendiente.C.datos.titulo || C.datos.titulo)}</b>${L.length > 1 ? ` <span>y ${L.length - 1} más</span>` : ''}</button><button type="button" class="faltanx" aria-label="Cerrar aviso">✕</button>`;
-  a.querySelector('.segir').onclick = () => { CORRIGE = Object.assign(C.pendiente.C, { firma0: C.firma0 }); go(C.edita ? '#/canciones/corregir' : '#/ajustes/revisiones/corregir'); };
-  a.querySelector('.faltanx').onclick = () => { SEG_CERRADO = C.pendiente.f; a.remove(); };
+  a.innerHTML = `<button type="button" class="segir">Seguir editando <b>${esc(C.n)}</b>${L.length > 1 ? ` <span>y ${L.length - 1} más</span>` : ''}</button><button type="button" class="faltanx" aria-label="Cerrar aviso">✕</button>`;
+  // En la pantalla de esa misma reunión, el aviso ocupa el lugar de "Recuperar" (que vuelve al cerrarlo).
+  const p = C.id && h === C.h ? $('.cgpend') : null; if (p) p.hidden = true;
+  a.querySelector('.segir').onclick = C.abrir;
+  a.querySelector('.faltanx').onclick = () => { SEG_CERRADO = C.f; a.remove(); if (p) p.hidden = false; };
   app.prepend(a);
 }
-const corrigeSucio = () => !!CORRIGE && /corregir/.test(location.hash) && firmaCorr(CORRIGE) !== CORRIGE.firma0;
+const corrigeSucio = () => !!CORRIGE && /corregir/.test(location.hash) && cambiada(CORRIGE);
+const recuperada = ({ pendiente, firma0, firma1, original, leido }) => Object.assign(pendiente.C, { firma0, firma1, original, leido });
 /** Escribe el borrador y comprueba que quedó (el teléfono puede estar lleno). */
 function asegurarCorrige() { guardarCorrige(); try { return firmaCorr(JSON.parse(localStorage.getItem(CORR_K(CORRIGE))).C) === firmaCorr(CORRIGE); } catch (e) { return false; } }
 function guardarCorrige() {
   const C = CORRIGE; if (!C || !C.firma0) return;
-  try { if (firmaCorr(C) !== C.firma0) { const { pendiente, firma0, ...c } = C; localStorage.setItem(CORR_K(C), JSON.stringify({ f: Date.now(), C: c })); }
+  try { if (cambiada(C)) { const { pendiente, firma0, firma1, original, leido, ...c } = C; localStorage.setItem(CORR_K(C), JSON.stringify({ f: Date.now(), C: c })); }
     else if (!C.pendiente) localStorage.removeItem(CORR_K(C)); } catch (e) {}
 }
 const borrarCorrige = C => { try { localStorage.removeItem(CORR_K(C)); } catch (e) {} };
@@ -4737,6 +4806,29 @@ function tonoSugerido(C, todo) {
   return todo ? r : r.tono;
 }
 
+/** Limpia el texto pegado y lo separa en partes, en C (completa los datos vacíos). Sin partes, C.partes queda como estaba. */
+function leerPegada(C, texto) {
+  const d = C.datos, l = limpiarSitio(texto);
+  let tx = l.texto, tonoSitio = l.tono;
+  if (l.capo && l.capo < 12) {
+    const forma = l.tono || tonoSugerido({ partes: [{ texto: tx }] });
+    if (forma) { tonoSitio = tonoMas(forma, l.capo); tx = transponerTexto(tx, forma, tonoSitio); }
+  }
+  C.pegado = tx;
+  const r = partirCancion(tx), out = { partes: r.partes, quitado: l.quitado, capo: l.capo && tonoSitio ? { capo: l.capo, tono: tonoSitio } : null };
+  if (l.interprete && !d.interprete.trim()) d.interprete = l.interprete;
+  if (l.bpm && !String(d.bpm).trim()) d.bpm = l.bpm;
+  if (!r.titulo && l.titulo) r.titulo = l.titulo;
+  if (!r.tono && tonoSitio) r.tono = tonoSitio;
+  if (!r.partes.length) return out;
+  const ids = new Map(); r.partes.forEach(p => ids.set(p, idParte()));
+  C.partes = r.partes.map(p => ({ id: ids.get(p), tipo: p.tipo, nombre: p.nombre, texto: p.texto, rep: p.rep, ...(p.mod ? { mod: p.mod } : {}), ...(p.de ? { de: ids.get(p.de) } : {}) }));
+  C.reconocido = true;
+  if (r.titulo && !d.titulo.trim()) d.titulo = r.titulo;
+  if (r.tono && !d.tono.trim()) d.tono = r.tono;
+  return out;
+}
+
 let CG_TECLAS = () => {};   // Ctrl+Z / Ctrl+Y del editor de canciones (v210): se cambia en cada cargar()
 function cargar() {
   if (faltaPerfil()) { toast('Primero completá tu perfil.'); setTimeout(() => go('#/completar')); return; }   // v281
@@ -4756,14 +4848,13 @@ function cargar() {
   // v248: el borrador de Corregir que quedó sin guardar (abrirCorrige): recuperarlo tal cual o descartarlo.
   if (rev && C.pendiente) setTimeout(() => {
     const r = $('#cg-recu'), x = $('#cg-desc'); if (!r) return;
-    r.onclick = () => { const f0 = C.firma0; CORRIGE = Object.assign(C.pendiente.C, { firma0: f0 }); cargar(); };
+    r.onclick = () => { CORRIGE = recuperada(C); cargar(); };
     x.onclick = () => { borrarCorrige(C); delete C.pendiente; cargar(); };
   });
   const PUB = edita ? (adm ? 'Guardar en el Word' : 'Sugerir cambio') : rev ? 'Guardar y aprobar' : 'Publicar';
   app.innerHTML = `${edita ? back('#/cancion/' + encodeURIComponent(C.edita)) : back()}<h2 class="title">${edita ? 'Editar canción' : rev ? 'Corregir canción cargada' : 'Cargar canción'}</h2>
     <div class="cgundo" role="toolbar" aria-label="Deshacer y rehacer"><button type="button" id="cg-und" aria-label="Deshacer" title="Deshacer (Ctrl+Z)" disabled>↶</button><button type="button" id="cg-reh" aria-label="Rehacer" title="Rehacer (Ctrl+Y)" disabled>↷</button></div>
-    ${rev && C.pendiente ? `<div class="askf confirm cgpend" role="alert"><p class="cq" data-1r>Cambios sin guardar del ${esc(fechaHora(new Date(C.pendiente.f).toISOString()))}</p>
-      <div class="cbtn"><button type="button" class="neutro" id="cg-desc">Descartar</button><button type="button" class="primary" id="cg-recu">Recuperar</button></div></div>` : ''}
+    ${rev && C.pendiente ? pendHTML(C.pendiente.f) : ''}
     ${edita ? `<p class="hint" data-1r>No cambia nada hasta que guardes</p>`
       : rev ? '<p class="hint" data-1r>No cambia nada hasta “Guardar y aprobar”</p>' : '<p class="cgintro">Cargala con ganas y sin apuro: revisá que la letra, los acordes y las partes queden bien antes de publicar. Una canción bien cargada le ahorra trabajo a todo el equipo y es parte del crecimiento del ministerio.</p>'}
     <form class="form cgdat" id="cgf" novalidate autocomplete="off"${edita ? ' hidden' : ''}>
@@ -4962,25 +5053,11 @@ function cargar() {
   // se sacó se puede ver. Con capo, los acordes pasan al tono que suena; si después se cambia el Tono, al publicar se
   // ofrece pasar los acordes a ese tono (como siempre).
   const reconocer = () => {
-    const l = limpiarSitio(todo.value);
-    let tx = l.texto, tonoSitio = l.tono;
-    if (l.capo && l.capo < 12) {
-      const forma = l.tono || tonoSugerido({ partes: [{ texto: tx }] });
-      if (forma) { tonoSitio = tonoMas(forma, l.capo); tx = transponerTexto(tx, forma, tonoSitio); }
-    }
-    todo.value = C.pegado = tx;
-    const r = partirCancion(tx);
-    if (l.interprete && !d.interprete.trim()) { d.interprete = l.interprete; $('#cg-interprete').value = l.interprete; }
-    if (l.bpm && !String(d.bpm).trim()) { d.bpm = l.bpm; $('#cg-bpm').value = l.bpm; }
-    if (!r.titulo && l.titulo) r.titulo = l.titulo;
-    if (!r.tono && tonoSitio) r.tono = tonoSitio;
-    QUITADO = l.quitado; CAPO = l.capo && tonoSitio ? { capo: l.capo, tono: tonoSitio } : null;
+    const t0 = d.titulo, r = leerPegada(C, todo.value); todo.value = C.pegado;
+    ['titulo', 'interprete', 'tono', 'bpm'].forEach(k => { $('#cg-' + k).value = d[k]; });
+    QUITADO = r.quitado; CAPO = r.capo;
     if (!r.partes.length) { $('#cg-res').innerHTML = '<p class="err" data-1r>Pegá la canción en el cuadro</p>'; return; }
-    const ids = new Map(); r.partes.forEach(p => ids.set(p, idParte()));
-    C.partes = r.partes.map(p => ({ id: ids.get(p), tipo: p.tipo, nombre: p.nombre, texto: p.texto, rep: p.rep, ...(p.mod ? { mod: p.mod } : {}), ...(p.de ? { de: ids.get(p.de) } : {}) }));
-    C.reconocido = true;
-    if (r.titulo && !d.titulo.trim()) { d.titulo = r.titulo; $('#cg-titulo').value = r.titulo; versiones(); }
-    if (r.tono && !d.tono.trim()) { d.tono = r.tono; $('#cg-tono').value = r.tono; }
+    if (d.titulo !== t0) versiones();
     pintarPartes(); cambio(); resumen();
     $('#cg-pv').scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' });
   };
@@ -5481,8 +5558,8 @@ function aplicarNuevos(enRender) {
 // A medio hacer: escribiendo, con una hoja o pregunta abierta, editando (reunión, partes, acordes),
 // guardando o con la copia para imprimir (Ajustes no: v224, ahí los cambios y sugerencias entran al llegar). Ahí se espera: los datos nuevos entran al salir o al cerrar la hoja.
 const ocupada = () => { const a = document.activeElement;
-  return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || !!document.querySelector('.tsheetw:not(.cierra) .tsheet, :not(.cierra) > .askf')
-    || /^#\/(reunion\/[^/]+\/editar|reuniones\/nueva)/.test(location.hash) || !!view.editAc || !!$('#gbtn > *')   // v305: Google abierto desde Ajustes: redibujar cortaría el ingreso
+  return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || !!document.querySelector('.tsheetw:not(.cierra) .tsheet, :not(.cierra) > .askf:not(.cgpend)')
+    || !!ED && edDe(location.hash) || location.hash === '#/reuniones/nueva' || !!view.editAc || !!$('#gbtn > *')   // v305: Google abierto desde Ajustes: redibujar cortaría el ingreso
     || document.body.classList.contains('pcopia')
     || !!document.querySelector('#pfg:not([hidden]), #iopc:not([hidden])'); };   // v225: Mi perfil a medio editar
 const claveVista = (s, ctx) => ctx ? (ctx.item.pid || ctx.item.id || '') + '|' + ctx.item.tono : s.id;
@@ -5526,7 +5603,7 @@ if (ds.info) {
   catch (e) { app.innerHTML = `<p class="err">${/^Sin conexión/.test(e.message) ? /*1r E*/'Sin conexión: revisala y recargá' : esc(e.message) + ' Revisá la conexión y recargá la página.'}</p>`; return; }
   // Desde una notificación, a una reunión que no está en lo guardado (recién creada o cambiada): se esperan los datos nuevos.
   if (guardado && ABRIR_R && !sesBy(ABRIR_R)) { try { aplicar(...await traer()); guardado = false; } catch (e) {} }
-  navInit(); SEG_ABRE = location.hash; paintStatus(); render();
+  navInit(); SEG_ABRE = location.hash.replace(/^(#\/reunion\/[^/]+)\/editar.*/, '$1'); paintStatus(); render();
   // F5 (v188): primero lo normal (rápido) y después lo último del motor sin su caché (fresco, tarda más).
   // F5 (v192): un solo pedido fresco, que ya es rápido (el motor relee la planilla solo si cambió); mientras, "Actualizando…".
   if (guardado) actualizando(porDetras(esRecarga()));
@@ -5553,11 +5630,11 @@ if (ds.info) {
       const t = document.getElementById('toast');
       verToast(t, 'Hay una versión nueva · <button type="button" class="tac">Actualizar</button>', 0); t.dataset.ver = '1';
       const activar = () => { VER_NUEVA = INSTALAR = null; t.hidden = true; pedida = true; w.postMessage('activar'); };
-      INSTALAR = () => { if (edSucio()) { toast('Primero guardá la reunión.'); return; }
-        if (!corrigeSucio()) return activar();
+      INSTALAR = () => { const reu = edSucio() ? ED.guarda : NUEVA && NUEVA.sucio() ? NUEVA : null;
+        if (!reu && !corrigeSucio()) return activar();
         if (document.querySelector('#cs-t')) return;
         t.hidden = true;   // el cartel taparía los botones; vuelve si sigue editando
-        preguntarHoja('Tenés cambios sin guardar', 'Seguir editando', 'Actualizar igual', () => asegurarCorrige() ? activar() : toastError('No se pudo guardar el borrador: guardá la canción antes de actualizar.'), () => VER_NUEVA?.()); };
+        preguntarHoja('Tenés cambios sin guardar', 'Seguir editando', 'Actualizar igual', () => (reu ? reu.paso() : asegurarCorrige()) ? activar() : toastError(`No se pudo guardar el borrador: guardá la ${reu ? 'reunión' : 'canción'} antes de actualizar.`), () => VER_NUEVA?.()); };
       t.querySelector('.tac').onclick = INSTALAR;
     };
     const vigilar = reg => {

@@ -33,7 +33,7 @@ const { result: { targetId } } = await cdp('Target.createTarget', { url: 'about:
 const { result: { sessionId: S } } = await cdp('Target.attachToTarget', { targetId, flatten: true });
 const ev = async expr => { const r = await cdp('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }, S); if (r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || expr); return r.result.result.value; };
 const pausa = ms => new Promise(ok => setTimeout(ok, ms));
-const hasta = async (expr, ms = 8000) => { for (const t0 = Date.now(); Date.now() - t0 < ms; await pausa(100)) if (await ev(expr)) return; throw new Error('no llegó: ' + expr); };
+const hasta = async (expr, ms = 8000) => { for (const t0 = Date.now(); Date.now() - t0 < ms; await pausa(100)) if (await ev(expr).catch(() => false)) return; throw new Error('no llegó: ' + expr); };
 
 
 

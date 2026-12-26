@@ -36,6 +36,10 @@ try {
   for (const [w, osc] of [[375, false], [412, true]]) { const n = `${w}-${osc ? 'oscuro' : 'claro'}`;
     paso = n + ' recargar'; await pantalla(w, osc); await limpio(); await sesion('duenio', { perfilOk: true }); await abrir('#/canciones'); ok(await ev(`innerWidth === ${w} && visualViewport.scale === 1`), `${n}: ancho o zoom`);
     ok(await ev(`!document.querySelector('${AV}')`), `${n}: aviso sin borrador`);
+    // v316: mirar no es cambiar: abrir, "Ver cómo queda" (dos veces), las partes, Músico/Cantante, escribir y borrar.
+    const mirar = async () => { await ev(`location.hash = '#/cancion/${S1.id}/m'; true`); await tocar('#edm'); await tocar('#cg-rec'); if (await ev(`!!document.querySelector('.cgask #y')`)) await tocar('.cgask #y'); await tocar('[data-cgm="c"]'); await tocar('#cg-corr'); await tocar('[data-forma="pegar"]'); await tocar('[data-forma="armar"]'); };
+    await mirar(); ok(await borr(S1.id) === null, `${n}: "Ver cómo queda" sin cambios dejó borrador`); await escribir('x'); ok(!!await borr(S1.id), `${n}: escribir no dejó borrador`); await tocar('#cg-und'); ok(await borr(S1.id) === null, `${n}: deshacer todo y sigue el borrador`);
+    await recargar(); ok(await ev(`!document.querySelector('${AV}') && !localStorage.getItem('${K(S1.id)}')`), `${n}: aviso sin cambios`);
     await corregir(S1, '\nG\nrenglón nuevo'); let antes = await cont(S1.id), vis = await editor(); ok(/renglón nuevo/.test(antes), `${n}: no se guardó el borrador`);
     await recargar(); await hasta(`!!document.querySelector('${AV}')`); ok(await limpiarAv('Seguir editando ' + S1.titulo), `${n}: aviso ${await txt(AV)}`); ok(await cont(S1.id) === antes, `${n}: la recarga cambió el borrador`);
     ok(await ev(`(() => { const r = document.querySelector('${AV}').getBoundingClientRect(), x = document.querySelector('${AV} .faltanx').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && x.width >= 44 && x.height >= 44 && document.documentElement.scrollWidth <= innerWidth; })()`), `${n}: el aviso no entra`); await foto('seguir-' + n);
@@ -57,6 +61,7 @@ try {
     paso = n + ' cerrar el aviso'; await tocar(AV + ' .faltanx'); ok(await ev(`!document.querySelector('${AV}')`) && await cont(S1.id) === antes, `${n}: cerrar el aviso borró algo`);
     await ev(`location.hash = '#/inicio'; true`); await hasta(`document.body.dataset.screen === 'inicio'`); ok(await ev(`!document.querySelector('${AV}')`), `${n}: cerrado, volvió a salir`);
     await ev(`location.hash = '#/cancion/${S1.id}/m'; true`); await tocar('#edm'); await hasta(`!!document.querySelector('#cg-recu')`); await tocar('#cg-recu'); await hasta(`!document.querySelector('#cg-recu')`); ok(await editor() === vis, `${n}: Recuperar`);
+    await ev(`location.hash = '#/inicio'; true`); await hasta(`document.body.dataset.screen === 'inicio'`); await mirar(); ok(await cont(S1.id) === antes && await ev(`!!document.querySelector('#cg-recu')`), `${n}: mirar pisó el borrador que había`);
 
     paso = n + ' varios'; await pausa(5); await corregir(S2, '\notro'); await reabrir(); await hasta(`!!document.querySelector('${AV}')`); ok(await limpiarAv(`Seguir editando ${S2.titulo} y 1 más`), `${n}: con dos ${await txt(AV)}`); ok(await ev('document.documentElement.scrollWidth <= innerWidth'), `${n}: se ensancha`); await foto('varios-' + n);
 

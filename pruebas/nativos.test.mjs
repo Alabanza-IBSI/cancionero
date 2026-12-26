@@ -33,7 +33,7 @@ const cdp = (method, params = {}, sessionId) => new Promise(ok => { const i = ++
 const { result: { targetId } } = await cdp('Target.createTarget', { url: 'about:blank' });
 const { result: { sessionId: S } } = await cdp('Target.attachToTarget', { targetId, flatten: true });
 const pausa = ms => new Promise(ok => setTimeout(ok, ms));
-const hasta = async (expr, ms = 8000) => { for (const t0 = Date.now(); Date.now() - t0 < ms; await pausa(100)) if (await ev(expr)) return; throw new Error('no llegó: ' + expr); };
+const hasta = async (expr, ms = 8000) => { for (const t0 = Date.now(); Date.now() - t0 < ms; await pausa(100)) if (await ev(expr).catch(() => false)) return; throw new Error('no llegó: ' + expr); };
 
 const ev = async expr => { const r = await cdp('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }, S); if (r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || expr); return r.result.result.value; };
 
@@ -58,7 +58,7 @@ ws.addEventListener('message', async e => { const m = JSON.parse(e.data); if (m.
     body: Buffer.from(JSON.stringify({ ok: true, data: d })).toString('base64') }, S); });
 
 const URL0 = `http://localhost:${PUERTO}/`;
-const abrir = async h => { await hasta("!!sessionStorage.getItem('cancionero:ruta')", 20000); await ev(`history.replaceState(null, '', location.pathname + ${JSON.stringify(h)}); true`); await cdp('Page.reload', {}, S); await pausa(500); };
+const abrir = async h => { await hasta("!!sessionStorage.getItem('cancionero:ruta')", 20000); await ev(`localStorage.removeItem('cancionero.reunion.nueva'); history.replaceState(null, '', location.pathname + ${JSON.stringify(h)}); true`); await cdp('Page.reload', {}, S); await pausa(500); };
 const fallas = [], ok = (c, m) => { if (!c) fallas.push(m); };
 const CAPT = process.env.CAPTURAS || '', SOLO = !!process.env.SOLOFOTOS;
 const foto = async nombre => { if (!CAPT) return; const c = await cdp('Page.captureScreenshot', { format: 'png' }, S); await writeFile(join(CAPT, nombre + '.png'), Buffer.from(c.result.data, 'base64')); };

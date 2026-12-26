@@ -126,7 +126,8 @@ try {
 
     // Una sola cosa cambiada: solo eso viaja. Sin cambios: ningún pedido. Cancelar del índice: descarta sin preguntar. Salir igual en el índice.
     paso = n + ' cancelar todo'; await editar(); await tocar('#edsi'); await enRuta(''); ok(!guardados().length, `${n}: guardó sin cambios`);
-    const cambiar = async () => { await tocar('#ed'); await indice(); await entrar('datos', '#drd'); await poner('#drn', 'Vigilia'); await guardarSec(); };
+    // v316: lo que se dejó atrás con Cancelar o Salir igual quedó como borrador; al volver a Editar se elige qué hacer con él.
+    let dejado = false; const cambiar = async () => { await tocar('#ed'); if (dejado) { await tocar('#cg-desc'); await tocar('#cssi'); await hasta(`!document.querySelector('.tsheetw')`); } dejado = true; await indice(); await entrar('datos', '#drd'); await poner('#drn', 'Vigilia'); await guardarSec(); };
     await cambiar(); await tocar('#edno'); await enRuta(''); ok(await sinDialogo() && !guardados().length && R.nombre === 'Martes 28-12-2027', `${n}: Cancelar del índice`);
     for (const g of ['flecha', 'gesto']) { await cambiar(); await atras[g](); await dialogo(); await tocar('#eds'); await enRuta(''); await hasta(`!document.querySelector('#edq')`); ok(!guardados().length && (await txt('h2.title'))[0] === 'Martes 28-12-2027', `${n} ${g}: Salir igual en el índice`); }
     await cambiar(); ok((await txt('.meta'))[0] === 'Vigilia', `${n}: volver a entrar`); await tocar('#edsi'); await enRuta(''); ok(JSON.stringify(guardados()) === '[{"nombre":"Vigilia"}]' && R.nombre === 'Vigilia', `${n}: solo el nombre ${JSON.stringify(guardados())}`);
