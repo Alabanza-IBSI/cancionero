@@ -5347,20 +5347,22 @@ const haceCuanto = f => { const m = Math.floor((Date.now() - Date.parse(f)) / 6e
 // ▶ en los controles de la canción. 5 velocidades a mano (– / + en la pastilla de abajo), la última se recuerda por canción
 // en el dispositivo. Tocar la pantalla pausa; ▶ sigue. Se detiene solo al final y al cambiar de pantalla (siguiente canción).
 // Un requestAnimationFrame por cuadro con posición fraccionaria (sin saltos); el navegador lo frena con la pantalla oculta.
+// v324: avanza según el tiempo real. Si un cuadro se atrasa, lo que falta (AUTO.debe, hasta 1 s) se recupera de a 100 ms por cuadro:
+// ni pierde velocidad en un aparato lento ni salta más de 3,4 px. El tiempo con la app oculta no cuenta.
 const VELS = [5, 10, 16, 24, 34];   // px por segundo (v314; hasta v313: 10, 16, 24, 34, 48)
 const VEL_K = 'cancionero-autovel2';   // si cambia la escala, clave nueva: un nivel viejo es otra velocidad
 try { localStorage.removeItem('cancionero-autovel'); } catch (e) {}
-const AUTO = { on: false, vel: 2, id: '', raf: 0, t: 0, y: 0 };
+const AUTO = { on: false, vel: 2, id: '', raf: 0, t: 0, y: 0, debe: 0 };
 const velesGuardadas = () => { try { return JSON.parse(localStorage.getItem(VEL_K) || '{}'); } catch (e) { return {}; } };
 function autoPrender(id) {
   AUTO.h = location.hash;
   if (AUTO.id !== id) { AUTO.id = id; const v = velesGuardadas()[id]; AUTO.vel = v >= 0 && v < VELS.length ? v : 2; }
   if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) scrollTo(0, 0);   // ya al final: arranca de arriba
-  AUTO.on = true; AUTO.t = 0; AUTO.y = scrollY; autoPintar(); mantenerEncendida();
+  AUTO.on = true; AUTO.t = AUTO.debe = 0; AUTO.y = scrollY; autoPintar(); mantenerEncendida();
   const paso = t => { if (!AUTO.on) return;
     const max = document.documentElement.scrollHeight - innerHeight;
     if (Math.abs(scrollY - AUTO.y) > 2) AUTO.y = scrollY;   // la movieron (pedal AvPág, teclado): sigue desde ahí (v194)
-    if (AUTO.t) { AUTO.y += VELS[AUTO.vel] * Math.min(t - AUTO.t, 100) / 1000; scrollTo(0, AUTO.y); }
+    if (AUTO.t) { AUTO.debe = Math.min(AUTO.debe + t - AUTO.t, 1000); const ms = Math.min(AUTO.debe, 100); AUTO.debe -= ms; AUTO.y += VELS[AUTO.vel] * ms / 1000; scrollTo(0, AUTO.y); }
     AUTO.t = t;
     if (AUTO.y >= max) { autoParar(); return; }   // llegó al final (comparando con lo pedido: scrollY puede quedar medio px antes)
     AUTO.raf = requestAnimationFrame(paso); };
@@ -5400,6 +5402,7 @@ function autoPintar(quitar) {
 }
 // Tocar la pantalla (fuera de los botones del desplazamiento) pausa. Cambiar de pantalla lo apaga del todo.
 document.addEventListener('pointerdown', e => { if (AUTO.on && !e.target.closest('#autop, #auto')) autoParar(); }, true);
+document.addEventListener('visibilitychange', () => { AUTO.t = AUTO.debe = 0; });   // al volver, sigue desde donde estaba
 // (go() cambia la dirección sin hashchange: lo revisa render().)
 const autoSalir = () => { if (AUTO.id && location.hash !== AUTO.h) autoParar(true); };
 
