@@ -84,6 +84,7 @@ La crea el motor en la raíz de la iglesia (`datos_`). **No se edita a mano** sa
 | `avisos.json` | Avisos | `[{ id, fecha, quien, que, cancion, titulo, campo, antes, despues, leido }]`, hasta 200 |
 | `sesiones.json` | Sesiones | `[{ h: hash de la llave, email, nombre, creada, uso, disp }]` |
 | `perfiles.json` | `guardarPerfil` | `{ <email>: { nombre, instrumentos, act } }` |
+| `tonos.json` | `misTonos` (v326) | `{ <id opaco de la cuenta>: { "<reunión>\|<canción>": [medios tonos, hora del cambio, 1 si fue en un celular] } }`. Privado de cada cuenta |
 | `push.json` | `push` | `{ <email>: [{ t: token FCM, d: fecha }] }`, hasta 6 por cuenta |
 | `pushcola.json` | Avisos de reunión | `{ <rid>: { t, nombre, p: { <email>: [qué cambió] } } }` |
 | `Respaldos/` | `respaldar_` | Copias de la planilla antes de la primera escritura |

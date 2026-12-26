@@ -16,6 +16,7 @@ Un solo motor multi-iglesia publicado como Web App. Cada iglesia se identifica p
 | `Seguridad.js` | PIN de 4 dígitos con hash SHA‑256 + sal, bloqueo 10 min tras 5 intentos, verificación de admin con Google |
 | `Convertir.js` | Port de `referencia/archivo/convert.py`: lee el `.docx` como ZIP, sin archivos temporales |
 | `Tonos.js` | Tono por parte, transiciones, acordes puente, Modulante, correcciones del admin y tonos tocados por ítem de reunión (se puede probar con Node) |
+| `TonosCuenta.js` | Tono personal de cada cuenta en las canciones de una reunión (v326, `Datos/tonos.json`) |
 | `Importar.js` | Word de "Letra y Acordes" → `Datos/canciones/<id>.json` + `Datos/cancionero.json` + `Datos/import-log.json` |
 
 ## Tiempos y cachés (29-11-2026)

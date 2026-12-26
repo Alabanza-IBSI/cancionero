@@ -64,7 +64,7 @@ Los roles **no** salen de la planilla: viven en la propiedad `IGLESIAS` del moto
 |---|---|---|
 | Rama de GitHub | `desarrollo` | `main` |
 | Link | https://alabanza-ibsi.github.io/cancionero/ (GitHub Pages desde `desarrollo`, SPEC §0 del 30-11) | Mismo repo; ver [capítulo 12](#12-pasar-a-estable-con-ibsi) |
-| Motor | Despliegue "prueba" (`CONFIG.motor.prueba`), versión `@199` al 26-12-2026 (`js/config.js` → `versionMotor`) | Despliegue "estable", versión `@2`, sin tocar (PENDIENTES.md) |
+| Motor | Despliegue "prueba" (`CONFIG.motor.prueba`), versión `@200` al 26-12-2026 (`js/config.js` → `versionMotor`) | Despliegue "estable", versión `@2`, sin tocar (PENDIENTES.md) |
 | Iglesia | "Cancionero PRUEBA": copia de la planilla de IBSI en el Drive del dueño; **lee y escribe la carpeta "Letra y Acordes" real de IBSI** (autorizado el 01-12-2026) | IBSI MAS, datos reales; se registra con `registrarIBSI()` recién al pasar a estable |
 | Candado | `SOLO_PRUEBA = true` en `motor/Config.js`: el motor solo atiende iglesias con `prueba: true` y nunca la carpeta de IBSI | Se pone en `false` en el despliegue estable, con aprobación |
 
@@ -692,7 +692,7 @@ La navegación es por **hash** (`#/…`), en `pantalla()` y `padre()` (`js/app.j
 
 - Al abrir una canción se elige **Músico** (letra con acordes) o **Cantante** (solo letra); queda recordado por canción en `P.modos` (preferencias).
 - **Hoja**: `hojaHTML`, `sheetRows`, `drawSheet`, `fitSheet` (Músico) y `fitSinger` (Cantante) ajustan el tamaño de letra al ancho; **A− / A+** suman a `P.adj` / `P.sadj` dentro de `ADJ_RANGO`.
-- **Transporte**: `transposer()` de `music.js`. Sin transporte, los acordes quedan como en el Word; con transporte, # o b según el tono de destino (F#, nunca Gb; Db, Eb, Ab, Bb). Botones −½ · tono · +½ · Orig.
+- **Transporte**: `transposer()` de `music.js`. Sin transporte, los acordes quedan como en el Word; con transporte, # o b según el tono de destino (F#, nunca Gb; Db, Eb, Ab, Bb). Botones −½ · tono · +½ · Orig. En una reunión, el tono de cada uno sigue a su cuenta (v326): `P.tonos` es lo que se ve en el aparato; `tonoCambiar` lo pone en la cola (`cancionero.tonosCola`), `tonosSync` la manda (`a=misTonos`) y `tonosPoner` aplica lo que devuelve el motor.
 - **Cifrados** (`P.not`, botón "C"): `0` = americano (C), `1` = latino (Do), `2` = grados (I, ii, V…); `showKey` y `acordeEnLetras`.
 - **Tono que se muestra** (SPEC §0, 28-11): original del intérprete → el más usado en el Registro → el del Word (`tonoRegla`, `tonoHabitual`). Tono original menor con Word en mayor: suena en la relativa pero se muestra el menor (`menorRel`, `enMenor`, v137-v138).
 - **Tono por parte y Modulante**: `tonosDelItem` (`music.js`) calcula el tono de cada parte; el indicador "↑ E (+½)" reemplaza a "(Sube a X)".
@@ -779,6 +779,7 @@ Cada método de `ApiDataSource` y la acción del motor que usa. Lecturas con `_g
 | `checkClave` | `verificarClave` | POST |
 | `updateReunion` | `editarReunion` | POST |
 | `misNotas` | `misNotas` | POST |
+| `misTonos` | `misTonos` | POST |
 | `bandaOpciones` | `bandaOpciones` | POST |
 | `deleteReunion` | `borrarReunion` | POST |
 | `adminReunion` | `adminReunion` | POST |
@@ -930,6 +931,7 @@ Todas llevan `iglesia=<id de carpeta raíz>`. "Cualquiera" = sin cuenta ni clave
 | `entrar` | `idToken` (**de Google**), `disp` | `{ llave, sid, email, nombre, rol }` | Cuenta de Google |
 | `salir` | `idToken` (la llave) | `true` | — |
 | `misNotas` | `idToken` | `{ rid: [{ pid, nota, priv, tras }] }` | Cuenta |
+| `misTonos` | `idToken`, `cambios?`, `subir?`: `{ clave: [d, t] }`, `movil`, `ahora` | `{ clave: [d, t, movil] }`, todos los de la cuenta (v326) | Cuenta |
 | `sesiones` | `idToken` | `[{ sid, email, nombre, creada, uso, disp }]` | Dueño |
 | `cerrarSesion` | `idToken`, `sid` | lista nueva | Dueño |
 | `cuenta` | `idToken`, `que: ['revisiones','avisos','sesiones']` | `{ email, rol, sid?, perfil, revisiones?, avisos?, sesiones? }` (v180) | Cuenta; revisiones solo Dueño/Admin; avisos y sesiones solo Dueño |
@@ -1081,6 +1083,7 @@ Todas las funciones y constantes de primer nivel, por archivo (renglones del com
 | `Sesiones.js` | `SES_DIAS`, `SES_PREF`, `hashLlave_`, `esLlave_`, `sidDe_`, `sesionesLeer_`, `sesionesGuardar_`, `vencida_`, `conLockSes_`, `crearSesion_`, `cuentaDeLlave_`, `cerrarSesion_`, `sesionesLista_`, `cerrarSesionDe_` |
 | `Store.js` | `CACHE_TTL`, `FRESCO_`, `genDe_`, `cacheGet_`, `cachePut_`, `cacheDel_`, `ck_`, `precargar_`, `juntar_`, `escribirJuntos_`, `calentarCache`, `activarCalentar_`, `datos_`, `subcarpeta_`, `leerJson_`, `escribirJson_`, `cancionero_`, `planilla_`, `norm_`, `col_`, `DIAS_`, `nombreDeFecha_`, `isoDe_`, `tabla_`, `idPorTitulo_`, `registro_`, `personas_`, `REU_HEAD`, `hojaReuniones_`, `filaAReunion_`, `reunionesTodas_`, `conPrivadas_`, `publica_`, `reuniones_`, `conLock_`, `respaldar_`, `agregarPersonas_`, `guardarReunion_`, `registrarUso_`, `anotarPasadas_`, `anotarPasadas0_`, `LIM_ACORDES_`, `nuevoPid_`, `TIPOS_LINEA_`, `limpiarLineas_`, `renglonesDin_`, `limpiarItem_`, `partesPorPid_`, `editarAcordes_`, `elegirVariante_`, `itemsPlanos_`, `CAMPOS_DATOS_`, `datosCanciones_`, `conDatos_`, `cancioneroConDatos_`, `NOV_DIAS_`, `novedadesLista_`, `novedades_`, `anotarNovedad_`, `filasCanciones_`, `PLANILLA_TTL_`, `TONO_ORIG_`, `CLAVES_PLANILLA_`, `revisarPlanilla_`, `datosPlanilla_`, `linkYoutubePlaylist_`, `limpiarPlaylist_`, `textoDePlaylist_`, `playlistDeTexto_`, `linkSpotify_`, `linkYoutube_`, `conPlanilla_`, `editarDatos_`, `propioPendiente_`, `notasPrivadas_`, `misNotas_` |
 | `Tonos.js` | `NOTA_PC_`, `NOMBRE_MAY_`, `NOMBRE_MEN_`, `TONO_RE_`, `tonoPc_`, `tonoMas_`, `intervalo_`, `secuenciaTitulo_`, `sinRepetidos_`, `bloques_`, `baseLabel_`, `repLabel_`, `arrBase_`, `nombreParte_`, `distancia_`, `partesNombre_`, `mismoNombre_`, `firmaArr_`, `alWord_`, `arrAlDia_`, `itemAlDia_`, `ACORDE_RE_`, `textoAcordes_`, `sinGrupos_`, `acordesDe_`, `puntaje_`, `PISTA_RE_`, `EN_TONO_RE_`, `TRANS_RE_`, `analizarTonos_`, `completarTonos_`, `aplicarCorreccion_`, `tonosTocados_` |
+| `TonosCuenta.js` | `TONOS_MAX_`, `misTonos_`, `guardarTonos_` |
 | `Word.js` | `DOCX_CT_`, `DOCX_RELS_`, `docxDe_`, `tonoWord_`, `INSTR_RE_`, `textoParaWord_`, `wordDeCarga_` |
 
 ---
@@ -1252,6 +1255,7 @@ La crea el motor en la raíz de la iglesia (`datos_`). **No se edita a mano** sa
 | `avisos.json` | Avisos | `[{ id, fecha, quien, que, cancion, titulo, campo, antes, despues, leido }]`, hasta 200 |
 | `sesiones.json` | Sesiones | `[{ h: hash de la llave, email, nombre, creada, uso, disp }]` |
 | `perfiles.json` | `guardarPerfil` | `{ <email>: { nombre, instrumentos, act } }` |
+| `tonos.json` | `misTonos` (v326) | `{ <id opaco de la cuenta>: { "<reunión>\|<canción>": [medios tonos, hora del cambio, 1 si fue en un celular] } }`. Privado de cada cuenta |
 | `push.json` | `push` | `{ <email>: [{ t: token FCM, d: fecha }] }`, hasta 6 por cuenta |
 | `pushcola.json` | Avisos de reunión | `{ <rid>: { t, nombre, p: { <email>: [qué cambió] } } }` |
 | `Respaldos/` | `respaldar_` | Copias de la planilla antes de la primera escritura |

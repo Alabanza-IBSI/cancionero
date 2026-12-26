@@ -63,7 +63,7 @@ La navegación es por **hash** (`#/…`), en `pantalla()` y `padre()` (`js/app.j
 
 - Al abrir una canción se elige **Músico** (letra con acordes) o **Cantante** (solo letra); queda recordado por canción en `P.modos` (preferencias).
 - **Hoja**: `hojaHTML`, `sheetRows`, `drawSheet`, `fitSheet` (Músico) y `fitSinger` (Cantante) ajustan el tamaño de letra al ancho; **A− / A+** suman a `P.adj` / `P.sadj` dentro de `ADJ_RANGO`.
-- **Transporte**: `transposer()` de `music.js`. Sin transporte, los acordes quedan como en el Word; con transporte, # o b según el tono de destino (F#, nunca Gb; Db, Eb, Ab, Bb). Botones −½ · tono · +½ · Orig.
+- **Transporte**: `transposer()` de `music.js`. Sin transporte, los acordes quedan como en el Word; con transporte, # o b según el tono de destino (F#, nunca Gb; Db, Eb, Ab, Bb). Botones −½ · tono · +½ · Orig. En una reunión, el tono de cada uno sigue a su cuenta (v326): `P.tonos` es lo que se ve en el aparato; `tonoCambiar` lo pone en la cola (`cancionero.tonosCola`), `tonosSync` la manda (`a=misTonos`) y `tonosPoner` aplica lo que devuelve el motor.
 - **Cifrados** (`P.not`, botón "C"): `0` = americano (C), `1` = latino (Do), `2` = grados (I, ii, V…); `showKey` y `acordeEnLetras`.
 - **Tono que se muestra** (SPEC §0, 28-11): original del intérprete → el más usado en el Registro → el del Word (`tonoRegla`, `tonoHabitual`). Tono original menor con Word en mayor: suena en la relativa pero se muestra el menor (`menorRel`, `enMenor`, v137-v138).
 - **Tono por parte y Modulante**: `tonosDelItem` (`music.js`) calcula el tono de cada parte; el indicador "↑ E (+½)" reemplaza a "(Sube a X)".
@@ -150,6 +150,7 @@ Cada método de `ApiDataSource` y la acción del motor que usa. Lecturas con `_g
 | `checkClave` | `verificarClave` | POST |
 | `updateReunion` | `editarReunion` | POST |
 | `misNotas` | `misNotas` | POST |
+| `misTonos` | `misTonos` | POST |
 | `bandaOpciones` | `bandaOpciones` | POST |
 | `deleteReunion` | `borrarReunion` | POST |
 | `adminReunion` | `adminReunion` | POST |

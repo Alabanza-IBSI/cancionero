@@ -52,9 +52,9 @@ const pedido = (quien, a, b = {}) => { run('CACHE = {}'); ctx.__b = JSON.stringi
 run(`var ENVIOS = []; function enviarPush_(ig, msgs) { msgs.forEach(m => ENVIOS.push(JSON.parse(JSON.stringify(m)))); return msgs.length; }
   var duenioDe_ = ig => ig.duenio; function perfiles_() { return {}; }`);
 // Un dato sugerido (Planilla.js datoARevisar_, que llama Store.js al guardar un dato de Usuario): la función real.
-vm.runInContext(fs.readFileSync(M + 'Planilla.js', 'utf8').match(/function datoARevisar_[\s\S]*?\n}\n/)[0], ctx);
+vm.runInContext(fs.readFileSync(M + 'Planilla.js', 'utf8').match(/function datoARevisar_[\s\S]*?\n}\r?\n/)[0], ctx);
 // El agrupado del celular: la función real de sw.js.
-vm.runInContext(fs.readFileSync(require('path').join(__dirname, '..', 'sw.js'), 'utf8').match(/const REV_MAX[^\n]*\nfunction juntarRev[\s\S]*?\n}\n/)[0], ctx);
+vm.runInContext(fs.readFileSync(require('path').join(__dirname, '..', 'sw.js'), 'utf8').match(/const REV_MAX[^\n]*\nfunction juntarRev[\s\S]*?\n}\r?\n/)[0], ctx);
 ctx.F['A/cancionero.json'] = JSON.stringify([{ id: 'lavado', titulo: 'Lavado', lineas: [] }, { id: 'agnus', titulo: 'Agnus Dei', lineas: [] }]);
 ctx.F['A/cargas.json'] = '[]'; ctx.F['A/avisos.json'] = '[]'; ctx.F['A/novedades.json'] = '[]';
 const LETRA = 'X [G]\nG D\nHola hola\nEm C\nchau chau';

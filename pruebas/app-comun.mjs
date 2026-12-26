@@ -6,7 +6,7 @@ import { createServer } from 'node:http';
 import { writeFile, mkdtemp, rm } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { join, extname, dirname } from 'node:path';
-import { tmpdir } from 'node:os';
+import { tmpdir, freemem } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { leerSitio } from './fuentes.mjs';
 
@@ -32,7 +32,10 @@ export async function arrancar(motor, nombre) {
   const wsUrl = await new Promise((ok, mal) => { let t = ''; ch.stderr.on('data', d => { t += d; const m = /ws:\/\/\S+/.exec(t); if (m) ok(m[0]); }); ch.on('exit', () => mal(new Error('Chrome no arrancó'))); });
   const ws = new WebSocket(wsUrl); await new Promise(ok => ws.onopen = ok);
   let id = 0; const esperan = new Map();
-  ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id && esperan.has(m.id)) { esperan.get(m.id)(m); esperan.delete(m.id); } };
+  // v326: si la página se cae (Chrome sin memoria), sus pedidos no contestan nunca y la prueba quedaba colgada hasta el tope, sin decir por qué.
+  const caida = q => { if (!cerrando) { console.log('SE CAYÓ ' + q + ' · memoria libre ' + (freemem() / 2 ** 30).toFixed(1) + ' GB'); ch.kill(); process.exit(1); } }; let cerrando = false;
+  ws.onclose = () => caida('Chrome');
+  ws.onmessage = e => { const m = JSON.parse(e.data); if (m.method === 'Inspector.targetCrashed') caida('la página'); if (m.id && esperan.has(m.id)) { esperan.get(m.id)(m); esperan.delete(m.id); } };
   const cdp = (method, params = {}, sessionId) => new Promise(ok => { const i = ++id; esperan.set(i, ok); ws.send(JSON.stringify({ id: i, method, params, sessionId })); });
   const { result: { targetId } } = await cdp('Target.createTarget', { url: 'about:blank' });
   const { result: { sessionId: S } } = await cdp('Target.attachToTarget', { targetId, flatten: true });
@@ -40,7 +43,7 @@ export async function arrancar(motor, nombre) {
   const ev = async expr => { const r = await cdp('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }, S); if (r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || expr); return r.result.result.value; };
   const hasta = async (expr, ms = 8000) => { for (const t0 = Date.now(); Date.now() - t0 < ms; await pausa(100)) if (await ev(expr).catch(() => false)) return; throw new Error('no llegó: ' + expr); };
   const PEDIDOS = [];
-  await cdp('Page.enable', {}, S);
+  await cdp('Page.enable', {}, S); await cdp('Inspector.enable', {}, S);
   await cdp('Page.addScriptToEvaluateOnNewDocument', { source: FALSOS }, S);
   await cdp('Fetch.enable', { patterns: [{ urlPattern: '*script.google.com*' }, { urlPattern: '*gstatic.com/firebasejs/*' }] }, S);
   // v290: Firebase falso (getToken da window.__fcmTok o uno fijo y cuenta las veces en __fcmN).
@@ -77,6 +80,6 @@ export async function arrancar(motor, nombre) {
   const sinSesion = () => ev(`localStorage.removeItem('cancionero.admin'); localStorage.removeItem('cancionero.cta'); true`);
   const txt = s => ev(`[...document.querySelectorAll(${JSON.stringify(s)})].map(e => e.innerText.replace(/\\s+/g, ' ').trim())`);
   const cred = email => 'x.' + Buffer.from(JSON.stringify({ email, exp: 9999999999 })).toString('base64url') + '.y';
-  const fin = async () => { ch.kill(); srv.close(); await pausa(300); await rm(perfil, { recursive: true, force: true }).catch(() => {}); };
+  const fin = async () => { cerrando = true; ch.kill(); srv.close(); await pausa(300); await rm(perfil, { recursive: true, force: true }).catch(() => {}); };
   return { limpio, cdp, S, ev, hasta, pausa, abrir, foto, pantalla, sesion, sinSesion, txt, cred, PEDIDOS, fin, URL0 };
 }

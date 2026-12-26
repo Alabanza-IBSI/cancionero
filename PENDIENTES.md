@@ -1,25 +1,14 @@
 # Pendientes
 
-Al 26-12-2026: app v325 y motor de PRUEBA @200 (el código de la rama `tono-cuenta`, ver §1), rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI.
+Al 26-12-2026: app v326 y motor de PRUEBA @200, rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI.
 
 Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.md` §0; el detalle largo que tenía este archivo, en el historial de git (commit `8297e8c`).
 
-**Orden para retomar (el Dueño, 26-12):** §1, §2, §3 y §4, y después el resto.
-
-## 1. En pausa: tono personal en la cuenta
-
-El código y sus dos pruebas están en la rama **`tono-cuenta`** (commit cd90bce, en GitHub), sin publicar. El HEAD del motor es igual a esa rama y PRUEBA @200 ya lo tiene; la app publicada no lo usa. **No desplegar el motor ni hacer `clasp push` desde `desarrollo` mientras tanto:** sacaría esa parte.
-
-Reglas pedidas: mismo alcance (por canción dentro de cada reunión); se guarda en el aparato al instante y en cola hacia la cuenta; gana el último cambio, por la hora del cambio; la primera subida de cada aparato, una sola vez, con el móvil ganando sobre la PC; sin sesión, solo en el aparato; privado de cada persona; la impresión usa el tono de la cuenta.
-
-Falta, en este orden (la prueba real no gasta versiones):
-- [ ] **Prueba con guardado real, desde el editor:** escribir `zzCrear` y `zzLimpiar` (cuentas inventadas; no se llaman desde la web) en un archivo temporal y hacer `clasp push` desde `tono-cuenta`; el Dueño ejecuta `zzCrear`; se corre `pruebas/tonos-cuenta-app.test.mjs` con `REAL` contra la @200; el Dueño ejecuta `zzLimpiar`; se vuelve a subir el código limpio y se comprueba que HEAD sea igual a la rama. Antes, adaptar el modo `REAL` de la prueba: hoy vacía los tonos entre casos con un pedido web que no va a existir (usar más cuentas inventadas).
-- [ ] **Traer `desarrollo` a la rama** (v323 a v325 tocaron `js/app.js` y `js/music.js`) y cambiar "v323" en sus comentarios: esa versión salió con otra cosa.
-- [ ] Suite completa, SPEC §0, manual, `versionMotor.prueba` @200 (hoy dice @199), `VERSION` nueva, unir a `desarrollo` y publicar.
+**Orden para retomar (el Dueño, 26-12):** §2, §3 y §4, y después el resto.
 
 ## 2. Avisos de ensayo cada 5 minutos
 
-Hoy el activador pasa cada 15, así que un aviso puede salir hasta 15 minutos tarde. Necesita una versión nueva del motor: después de §1.
+Hoy el activador pasa cada 15, así que un aviso puede salir hasta 15 minutos tarde. Necesita una versión nueva del motor (y revisar qué versión usan los activadores, ver `CLAUDE.md`).
 - [ ] En `motor/Push.js`, `activarEnsayos_`: `everyMinutes(5)`. **No alcanza con cambiar el número:** solo crea el activador si no hay uno, así que hay que borrar el de 15 y crear el nuevo, una sola vez.
 - [ ] Revisar que correr tres veces más seguido no pase el límite diario de Google para activadores.
 - [ ] Actualizar "hasta 15 minutos después" en SPEC y en el manual (capítulo 12), y `ensayo` en las pruebas.
@@ -28,7 +17,8 @@ Hoy el activador pasa cada 15, así que un aviso puede salir hasta 15 minutos ta
 
 Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales. En cada punto, entre paréntesis, la versión en que se hizo.
 
-**Primero, lo de v313 a v325**
+**Primero, lo de v313 a v326**
+- [ ] Tono personal en la cuenta (v326): cambiar el tono de una canción de una reunión en el celular y verlo en la PC al abrir, y al revés.
 - [ ] Desplazamiento automático en el nivel 1 (v314, v324): que baje suave. En Chrome avanza de a 1 px cada 0,2 s; en un teléfono no se midió.
 - [ ] Borradores (v315–v318): editar una canción y una reunión, recargar o cerrar la app, y que "Seguir editando" abra todo como estaba. "Cancelar" y "Salir igual".
 - [ ] PDF en Músico y en Cantante, de una canción y de una reunión (v320–v322): baja solo, en A4, una hoja por canción.
@@ -94,6 +84,7 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 - **Pruebas sensibles a la carga de la PC (26-12, v317 contra v318, 5 corridas de cada una; límites sin tocar):**
   - `usuarios-app` fallaba 5 de 5 en v317 y v318 (59 a 64 ms contra un límite de 50). El 26-12, con el código de la v324, dio 22 ms y no se pudo repetir: por qué daba 60 queda sin confirmar. Lo que sí era lento, una cuenta con mucho historial, se corrigió en la v325 y ahora la prueba lo mide.
   - `posicion-412-claro` quedó colgada una vez en la suite con v324 (cortada por el tope, sin mensaje, con 0,4 GB de memoria libre); sola pasó 2 de 2 en 90 s. Causa sin confirmar.
+  - `preguntar-avisos` quedó colgada igual una vez en la suite con v326, con 0,1 GB libres; sola pasó en 170 s (171 con la v325) y en la suite repetida también. Se comprobó que, si Chrome se cae por falta de memoria, la prueba queda colgada sin decir nada: es lo más probable en las dos, sin confirmar. Desde v326 las que usan `app-comun.mjs` lo informan y cortan ("SE CAYÓ la página"); `posicion` tiene su propio arnés y todavía no.
   - `ensayo` falló una vez en la suite con v318 (la rueda de la hora quedó entre dos números) y no se repitió: 0 fallas de 5 en cada versión. Causa sin confirmar.
 - **Manual (`docs/manual/`):** sigue escrito sobre la v210, con partes al día (pase a estable, v312). Falta ponerlo al día antes de pasar a estable.
 - **Borrador de Corregir:** probado solo con el guardado simulado. No se prueba con guardado real mientras PRUEBA use la carpeta "Letra y Acordes" de IBSI (el Dueño, 26-12); haría falta una carpeta de Word solo de PRUEBA.
@@ -155,7 +146,7 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 
 ## 10. Ramas y copias que no se borran
 
-- `tono-cuenta` (también en GitHub): ver §1.
+- `tono-cuenta` (también en GitHub): ya está entera en `desarrollo` (v326).
 - `D:\Proyectos\cancionero-rescate`: copia de una edición de Autoridad (26-12). Fuera del repo; no se sube.
 - `prototipos-diseno` (también en GitHub): Atril, Vitral, Cuaderno y otros; el Dueño los quiere retomar.
 - Repo `Alabanza-IBSI/cancionero-prueba` (rama local `prueba-guia`): copia siempre en demo, para probar ideas; tiene los prototipos publicados.
