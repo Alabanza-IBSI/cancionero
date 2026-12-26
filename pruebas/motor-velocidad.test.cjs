@@ -44,7 +44,7 @@ const ctx = { console: { ...console, error: (...a) => { ERR.push(a.join(' ')); }
   Session: { getScriptTimeZone: () => 'UTC' }, ContentService: { createTextOutput: s => ({ s, setMimeType() { return this; } }), MimeType: { JSON: 1 } },
   Utilities: { computeHmacSha256Signature: (v, k) => [...crypto.createHmac('sha256', k).update(v).digest()].map(x => x > 127 ? x - 256 : x), formatDate: d => new Date(d).toISOString().slice(0, 10), DigestAlgorithm: {}, Charset: {}, getUuid: () => crypto.randomUUID(), computeDigest: (a, s) => [...crypto.createHash('sha256').update(String(s)).digest()].map(x => x > 127 ? x - 256 : x) } };
 const ERR = []; vm.createContext(ctx);
-for (const f of ['Store', 'Tonos', 'Directores', 'Perfiles', 'Banda', 'Cuentas', 'Cargas', 'Borrar', 'Avisos', 'Seguridad', 'Push', 'Sesiones', 'Vinculos', 'Invitaciones', 'Editar', 'Api']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
+for (const f of ['Store', 'Tonos', 'Directores', 'Perfiles', 'Banda', 'Cuentas', 'Cargas', 'Borrar', 'Avisos', 'Seguridad', 'Push', 'Sesiones', 'Vinculos', 'Invitaciones', 'Editar', 'PdfReunion', 'Api']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
 vm.runInContext(`const IG = { rootId: 'A', planillaId: 'P', datosId: 'Datos', duenio: 'due@x.com', admins: [] }; function respaldar_() {} function iglesias_() { return { A: IG }; } function iglesia_() { return IG; } function tokenFcm_() { return 'tk'; }`, ctx);
 // Cada pedido es otra ejecución: GEN_LEIDA_ arranca vacío; lo demás lo limpia responder_.
 const salida = r => { const x = JSON.parse(r.s); return x.ok ? x.data : { code: x.code, error: x.error }; }, run = s => vm.runInContext(s, ctx);

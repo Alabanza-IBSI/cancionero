@@ -5,7 +5,7 @@ const ctx = {}; vm.createContext(ctx);
 const m = f => fs.readFileSync(path.join(__dirname, '../motor', f), 'utf8');
 vm.runInContext("const DIAS_ = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];" + m('Tonos.js') +
   "\nconst CH_RE = " + /const CH_RE = (.*);\r?\n/.exec(m('Convertir.js'))[1] + ";\n" + m('PdfReunion.js') +
-  ';this.cn = pdfCarpetaYNombre_; this.tr = pdfAcordes_; this.hoja = pdfEnUnaHoja_; this.alto = pdfAlto_; this.MAX = PDF_ALTO_;', ctx);
+  ';this.cn = pdfCarpetaYNombre_; this.tr = pdfAcordes_; this.hoja = pdfEnUnaHoja_; this.limpiar = pdfLimpiar_; this.hojas = pdfHojas_;', ctx);
 let f = 0; const eq = (a, b, msg) => { const x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) { f++; console.log('✗', msg, '\n  esperado', y, '\n  obtenido', x); } };
 eq(ctx.cn('2026-12-12', 'Sábado 12-12-2026'), { carpeta: 'Sábados', nombre: 'Sábado 12-12' }, 'sábado');
 eq(ctx.cn('2026-12-13', 'Domingo 13-12-2026'), { carpeta: 'Domingos', nombre: 'Domingo 13-12' }, 'domingo');
@@ -16,14 +16,29 @@ eq(ctx.cn('2026-12-16', 'Vigilia'), { carpeta: 'Otros días', nombre: 'Miércole
 eq(ctx.tr('G D/F# Em7 (C)', 1, 'Ab'), 'Ab Eb/G Fm7 (Db)', 'transporte G→Ab');
 eq(ctx.tr('A (la 4ta vez se mutea)', 2, 'B'), 'B (la 4ta vez se mutea)', 'palabras quedan');
 eq(ctx.tr('/B-E-F#/', -2, 'A'), '/A-D-E/', 'barras');
-// Canción larga (120 renglones a 9 pt, como los Word): queda en una hoja; una corta no se toca.
-const par = t => '<w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="atLeast"/></w:pPr><w:r><w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:t>' + t + '</w:t></w:r></w:p>';
-const larga = Array.from({ length: 120 }, (_, i) => par(i % 2 ? 'Cristo es mi roca firme, anclado estoy en Él' : 'G      D/F#     Em')).join('');
-eq(ctx.alto(larga, 1) > ctx.MAX, true, 'la larga no entraba');
-const ach = ctx.hoja(larga);
-eq(ctx.alto(ach, 1) <= ctx.MAX, true, 'la larga entra en una hoja');
-eq(/w:sz w:val="(\d+)"/.exec(ach)[1] < 18, true, 'achicó la letra');
-const corta = larga.slice(0, 20 * par('x').length);
-eq(ctx.hoja(corta) === corta, true, 'la corta no cambia');
+// v26-12-2026: una hoja por canción. Se sacan los espacios de más; si no entra, baja la letra hasta 8 pt; si no, otra hoja.
+const run = (x, sz) => `<w:r><w:rPr>${sz ? `<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>` : ''}<w:lang w:val="es-AR"/></w:rPr><w:t xml:space="preserve">${x}</w:t></w:r>`;
+const par = (x, sz = 18) => `<w:p><w:pPr><w:keepNext/><w:spacing w:after="160" w:line="240" w:lineRule="atLeast"/><w:jc w:val="left"/></w:pPr>${x ? run(x, sz) : ''}</w:p>`;
+const P = c => (c.match(/<w:p[ >][\s\S]*?<\/w:p>/g) || []).map(p => [(p.match(/<w:t[^>]*>([^<]*)/) || [])[1], +/w:before="(\d+)"/.exec(p)[1]]);
+const cuerpo = ['', 'Canción [C]', '', '', '[Intro]', '', '', '[Coro]', ' ', 'C      G', 'Le__tra_', '', ' ', 'Otra', '', '[Coro]', '', '[Final]', '', 'C'].map(x => par(x)).join('');
+const lim = ctx.limpiar(cuerpo + '<w:p/><w:p><w:r><w:br w:type="page"/></w:r></w:p>', '');
+eq(P(lim), [['Canción [C]', 0], ['[Intro]', 120], ['[Coro]', 0], ['C      G', 0], ['Le  tra ', 0], ['Otra', 120], ['[Coro]', 120], ['[Final]', 0], ['C', 0]], 'espacios de más y "_"');
+eq(/w:after="160"|atLeast|w:type="page"/.test(lim), false, 'espacio después, renglón con alto fijo y salto de página');
+eq(/<w:keepNext\/><w:spacing [^>]*\/><w:jc /.test(lim), true, 'el espaciado va en su lugar');
+// Sin tamaño escrito: sale del estilo del Word (con lo que hereda), antes de lang.
+const est = '<w:docDefaults><w:rPrDefault><w:rPr><w:sz w:val="22"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"/><w:style w:type="paragraph" w:styleId="A"><w:rPr><w:sz w:val="20"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="B"><w:basedOn w:val="A"/></w:style>';
+eq(/<w:rPr><w:sz w:val="20"\/><w:szCs w:val="20"\/><w:lang/.test(ctx.limpiar('<w:p><w:pPr><w:pStyle w:val="B"/></w:pPr>' + run('x') + '</w:p>', est)), true, 'tamaño heredado del estilo');
+eq(/<w:sz w:val="22"\/>/.test(ctx.limpiar('<w:p>' + run('x') + '</w:p>', est)), true, 'tamaño normal del Word');
+const tabla = '<w:tbl><w:tr><w:tc>' + par('') + '</w:tc></w:tr></w:tbl>';
+eq(ctx.limpiar(tabla, '').includes('</w:p>'), true, 'una celda vacía conserva su renglón');
+const cancion = n => ctx.limpiar(par('Larga [G]', 32) + Array.from({ length: n }, (_, i) => par(i % 2 ? 'Cristo es mi roca firme, anclado estoy en Él' : 'G      D/F#     Em')).join(''), '');
+const tam = c => [...new Set((c.match(/<w:sz w:val="\d+"/g) || []).map(x => +/\d+/.exec(x)[0]))];
+{ const c = cancion(60), h = ctx.hoja(c); eq([h.hojas, h.letra, h.cuerpo === c], [1, 9, true], 'la que entra no cambia'); }
+{ const h = ctx.hoja(cancion(75)); eq([h.hojas, h.letra, tam(h.cuerpo)], [1, 8.5, [30, 17]], 'baja a 8,5'); }
+{ const h = ctx.hoja(cancion(120)); eq([h.hojas, h.letra, tam(h.cuerpo)], [2, 8, [28, 16]], 'nunca menos de 8: sigue en otra hoja'); }
+eq(ctx.hoja(ctx.limpiar(par('T', 32) + par('x'.repeat(9) + ' '.repeat(3), 18).repeat(3), '')).hojas, 1, 'corta');
+{ const h = ctx.hoja(ctx.limpiar(par('T', 32) + par('Una letra larguísima que no entra en un solo renglón de la hoja. '.repeat(4)).repeat(50), '')); eq(h.hojas, 2, 'cuenta los renglones que se parten'); }
+const pdf = x => ({ getDataAsString: () => x });
+eq([ctx.hojas(pdf('<</Type /Pages\n/Count 7\n/Kids [1 0 R]>> <</Type /Page>> <</Type /Outlines /Count 9>>')), ctx.hojas(pdf('nada'))], [7, 0], 'cuenta las hojas del PDF');
 console.log(f ? f + ' fallas' : 'ok');
 process.exit(f ? 1 : 0);

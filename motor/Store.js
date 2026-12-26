@@ -166,6 +166,7 @@ function enCache_(folder, nombre, s) {
 // 4 h la renueva: lo que no cambió se vuelve a guardar tal cual y lo que falta se arma. Se instala solo (activarCalentar_,
 // con la caché vacía o con "Actualizar"). Lo único que escribe: las invitaciones que esperaban pasar a su archivo (v305).
 function calentarCache() {
+  try { pdfBorrarTemporales_(); } catch (e) { console.error('pdfBorrarTemporales_: ' + (e && e.message)); }   // los que dejó un PDF cortado a la mitad
   Object.keys(iglesias_()).forEach(id => { try {
     const ig = iglesia_(id); MEM_ = {}; JSON_PRE_ = {}; MOD_ = {};
     try { pasarInvitaciones_(ig); } catch (e) { console.error('pasarInvitaciones_ ' + id + ': ' + (e && e.message)); }   // queda para la próxima

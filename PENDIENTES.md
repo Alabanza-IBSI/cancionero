@@ -1,6 +1,6 @@
 # Pendientes
 
-Al 26-12-2026: app v319 y motor de PRUEBA @195, rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI.
+Al 26-12-2026: app v320 y motor de PRUEBA @196, rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI.
 
 Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.md` §0; el detalle largo que tenía este archivo, en el historial de git (commit `8297e8c`).
 
@@ -71,7 +71,7 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
   - 14 de 302 Word dan distinto en "Pegar todo" que en el conversor (medido el 01-12).
   - Al volver a escribir el Word, 3 canciones cambian un detalle (Al que es digno, Dios de promesas, Tu proveerás). La app avisa antes; se arregla corrigiendo esos Word.
   - El historial dice "word" en inglés.
-  - Si se corta a la mitad un PDF pedido desde el celular, no se comprobó que el documento temporal siempre se borre del Drive.
+  - Si Google corta un PDF a la mitad, el documento temporal lo borra el próximo PDF o `calentarCache` (v320); falta comprobarlo con un corte de verdad.
 - **Renombradas (v278):** las filas del Registro con un nombre intermedio quedan como texto y no abren la canción.
 
 ## 4. Canciones, Word y Drive (el Dueño)

@@ -65,8 +65,9 @@ function pdfDocxs_(ig, r) {
   return out;
 }
 
-/** Junta los .docx en uno: el paquete (estilos) de un Word original si hay; cada canción desde una hoja nueva. */
-function pdfUnir_(docs) {
+/** Junta los .docx en uno: el paquete (estilos) de un Word original si hay; cada canción desde una hoja nueva, siempre A4.
+ *  Devuelve { docx, hojas } (hojas: las que tiene que ocupar según la cuenta; res: resguardo del alto, ver pdfDeDocs_). */
+function pdfUnir_(docs, res) {
   const xmlDe = files => files.find(f => f.getName() === 'word/document.xml').getDataAsString('UTF-8');
   const Z = docs.map(d => Utilities.unzip(d.blob.setContentType('application/zip')));
   const bi = Math.max(0, docs.findIndex(d => d.original)), base = xmlDe(Z[bi]);
@@ -77,52 +78,138 @@ function pdfUnir_(docs) {
   // Tono personal (imprimir a pedido): "(+½)" al final del título, con el formato de su último pedazo de texto.
   const conExtra = (b, x) => !x ? b : b.replace(/<\/w:p>/, m => { const p = b.slice(0, b.indexOf(m)), rp = (p.match(/<w:rPr>[\s\S]*?<\/w:rPr>/g) || ['']).pop();
     return '<w:r>' + rp + '<w:t xml:space="preserve"> (' + String(x).replace(/[<>&]/g, '') + ')</w:t></w:r>' + m; });
-  const todo = Z.map((f, k) => { const c = pdfEnUnaHoja_(conExtra(cuerpo(xmlDe(f)), docs[k].extra)); return k ? hojaNueva(c) : c; }).join('');
-  const a = base.indexOf('>', base.indexOf('<w:body')) + 1, z = base.lastIndexOf('</w:body>'), s = base.lastIndexOf('<w:sectPr', z);
+  const estilos = files => { const e = files.find(f => f.getName() === 'word/styles.xml'); return e ? e.getDataAsString('UTF-8') : ''; };
+  let hojas = 0;
+  const todo = Z.map((f, k) => { const h = pdfEnUnaHoja_(conExtra(pdfLimpiar_(cuerpo(xmlDe(f)), estilos(f)), docs[k].extra), res); hojas += h.hojas; return k ? hojaNueva(h.cuerpo) : h.cuerpo; }).join('');
+  const a = base.indexOf('>', base.indexOf('<w:body')) + 1, z = base.lastIndexOf('</w:body>');
   // Los prefijos (w14:, wp14:…) que usa cada Word, declarados en la raíz: si la base es un Word que armó la app (solo w:)
   // y otro es de Word, Google rechazaba el documento ("Bad Request"; v233).
   const raiz = base.slice(0, base.indexOf('>', base.indexOf('<w:document')) + 1), ns = {};
   Z.forEach(f => { const x = xmlDe(f), r = x.slice(x.indexOf('<w:document'), x.indexOf('>', x.indexOf('<w:document')));
     (r.match(/xmlns:\w+="[^"]*"/g) || []).forEach(d => { const k = d.split('=')[0]; if (raiz.indexOf(k + '=') < 0) ns[k] = d; }); });
   const raizNs = Object.keys(ns).length ? raiz.replace('<w:document', '<w:document ' + Object.values(ns).join(' ')) : raiz;
-  const doc = raizNs + base.slice(raiz.length, a) + todo + base.slice(s > a ? s : z);
+  const doc = raizNs + base.slice(raiz.length, a) + todo + PDF_HOJA_ + base.slice(z);
   const files = Z[bi].map(f => f.getName() === 'word/document.xml' ? Utilities.newBlob(doc, 'application/xml', 'word/document.xml') : f);
-  return Utilities.zip(files, 'reunion.docx').setContentType(DOCX);
+  return { docx: Utilities.zip(files, 'reunion.docx').setContentType(DOCX), hojas };
 }
 
+// ---- Una hoja por canción (26-12-2026, el Dueño) ----
+// Todo sobre la copia que va al PDF: el Word no se toca. Primero se sacan los espacios de más (pdfLimpiar_); si no entra, se
+// achica la letra de esa canción de a medio punto hasta 8 pt (pdfEnUnaHoja_); si ni así, sigue en otra hoja.
+const PDF_HOJA_ = '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="567" w:right="720" w:bottom="720" w:left="720" w:header="283" w:footer="283" w:gutter="0"/></w:sectPr>';
+const PDF_ALTO_ = (16838 - 567 - 720) / 20, PDF_ANCHO_ = (11906 - 1440) / 20;   // pt útiles
+const PDF_HUECO_ = 120, PDF_MIN_ = 16;   // entre partes: 6 pt; letra mínima: 8 pt (en medios puntos)
+const PDF_P_ = /<w:p(?: [^>]*)?\/>|<w:p(?: [^>]*)?>[\s\S]*?<\/w:p>/g, PDF_R_ = /<w:r(?: [^>]*)?>[\s\S]*?<\/w:r>/g;
+const pdfTexto_ = p => (p.match(/<w:t(?: [^>]*)?>[^<]*/g) || []).map(x => x.replace(/^[^>]*>/, '')).join('');
+
+/** Tamaño de letra (medios puntos) de un estilo del Word, con los que hereda; sin estilo, el normal. */
+function pdfTamanos_(xml) {
+  const E = {}; let normal = '';
+  (xml.match(/<w:style [^>]*[^>\/]>[\s\S]*?<\/w:style>/g) || []).forEach(s => { const id = (/w:styleId="([^"]*)"/.exec(s) || [])[1];
+    E[id] = { sz: +(/<w:sz w:val="(\d+)"/.exec(s) || [])[1] || 0, de: (/<w:basedOn w:val="([^"]*)"/.exec(s) || [])[1] };
+    if (/^<w:style [^>]*w:type="paragraph"[^>]*w:default="1"|^<w:style [^>]*w:default="1"[^>]*w:type="paragraph"/.test(s)) normal = id; });
+  const def = +(/<w:docDefaults>[\s\S]*?<w:sz w:val="(\d+)"[\s\S]*?<\/w:docDefaults>/.exec(xml) || [])[1] || 20;
+  const propio = id => { for (let n = 0; E[id] && n < 10; n++) { if (E[id].sz) return E[id].sz; id = E[id].de; } return 0; };
+  return { propio, normal: propio(normal) || def };
+}
+/** Pone un elemento en un pPr o rPr en su lugar (antes de los que van después según el formato); saca el que hubiera. */
+function pdfPoner_(pr, quitar, nuevo, despues) {
+  pr = pr.replace(quitar, ''); const i = pr.search(despues);
+  return i < 0 ? pr + nuevo : pr.slice(0, i) + nuevo + pr.slice(i);
+}
 /**
- * Una hoja por canción, siempre (14-12-2026): si el cuerpo no entra en una A4 (márgenes de 1,27 cm), se achica la letra
- * (w:sz) en proporción y el interlineado de los renglones con alto fijo. Solo en la copia que va al PDF: el Word no se toca.
- * shortcut: el alto se estima (renglón ≈ 1,15 × letra, más el espacio después; largos que se parten por ~0,45 em por letra);
- * si alguna vez sale una segunda hoja, bajar PDF_ALTO_.
+ * Saca los espacios de más: nada antes del nombre de la canción; ningún renglón vacío debajo del título de una parte (una parte
+ * repetida sin contenido ocupa solo su título); los demás, uno chico (como espacio antes del renglón que sigue). Los "_" de
+ * alineación pasan a un espacio del mismo ancho (U+2002, medio cuadratín como el "_" en Times): los acordes no se corren.
+ * Los saltos de página y secciones del Word se sacan. Deja el tamaño de letra escrito en cada pedazo de texto.
  */
-const PDF_ALTO_ = (16838 - 1440) / 20 * 0.96, PDF_ANCHO_ = (11906 - 1440) / 20;   // pt útiles, con 4 % de resguardo
-function pdfAlto_(cuerpo, f) {
-  let alto = 0;
-  (cuerpo.match(/<w:p[ >][\s\S]*?<\/w:p>|<w:p\/>/g) || []).forEach(p => {
-    const sz = Math.max(0, ...(p.match(/<w:sz w:val="(\d+)"/g) || []).map(x => +/\d+/.exec(x)[0])) || 22;
-    const tx = (p.match(/<w:t[^>]*>[^<]*/g) || []).map(t => t.replace(/<w:t[^>]*>/, '')).join('');
-    const pt = sz / 2 * f, lineas = Math.max(1, Math.ceil(tx.length * pt * 0.45 / PDF_ANCHO_));
-    const after = +((/w:after="(\d+)"/.exec(p) || [])[1] || 0) / 20;
-    const min = +((/w:line="(\d+)"\s+w:lineRule="(?:atLeast|exact)"/.exec(p) || [])[1] || 0) / 20 * f;   // alto mínimo del renglón
-    alto += lineas * Math.max(pt * 1.15, min) + after;
+function pdfLimpiar_(cuerpo, estilos) {
+  const T = pdfTamanos_(estilos || '');
+  const c = cuerpo.replace(/<w:lastRenderedPageBreak\/>|<w:br w:type="page"\/>|<w:pageBreakBefore(?: [^>]*)?\/>/g, '').replace(/<w:sectPr[\s\S]*?<\/w:sectPr>/g, '')
+    .replace(/(<w:t(?: [^>]*)?>)([^<]*)/g, (m, a, x) => a + x.replace(/_/g, ' '));
+  const raro = /<w:(?:tbl|txbxContent|sdt)[ >]/.test(c);   // tablas y cuadros: sus renglones vacíos hacen falta
+  let antes = 'inicio', hueco = false;
+  return c.replace(PDF_P_, p => {
+    const tx = pdfTexto_(p), vacio = !tx.trim() && !/<w:(?:drawing|pict|object)[ >]/.test(p);
+    if (vacio && !raro) { hueco = true; return ''; }
+    const arriba = antes === 'nombre' || (hueco && antes === 'texto') ? PDF_HUECO_ : 0;
+    antes = antes === 'inicio' ? 'nombre' : /^\s*\[/.test(tx) ? 'parte' : 'texto'; hueco = false;
+    if (/^<w:p(?: [^>]*)?\/>$/.test(p)) return p;
+    const m = /^(<w:p(?: [^>]*)?>)(?:<w:pPr>([\s\S]*?)<\/w:pPr>|<w:pPr\/>)?([\s\S]*)$/.exec(p);
+    const ppr = pdfPoner_(m[2] || '', /<w:(?:spacing|contextualSpacing)(?: [^>]*)?\/>/g, '<w:spacing w:before="' + arriba + '" w:beforeAutospacing="0" w:after="0" w:afterAutospacing="0" w:line="240" w:lineRule="auto"/>',
+      /<w:(?:ind|mirrorIndents|suppressOverlap|jc|textDirection|textAlignment|textboxTightWrap|outlineLvl|divId|cnfStyle|rPr|pPrChange)[ \/>]/);
+    const est = T.propio((/<w:pStyle w:val="([^"]*)"/.exec(ppr) || [])[1]) || T.normal;
+    return m[1] + '<w:pPr>' + ppr + '</w:pPr>' + m[3].replace(PDF_R_, r => {
+      if (/<w:sz w:val/.test(r)) return r;
+      const sz = T.propio((/<w:rStyle w:val="([^"]*)"/.exec(r) || [])[1]) || est, q = /^(<w:r(?: [^>]*)?>)(?:<w:rPr>([\s\S]*?)<\/w:rPr>|<w:rPr\/>)?([\s\S]*)$/.exec(r);
+      return q[1] + '<w:rPr>' + pdfPoner_(q[2] || '', /<w:szCs [^>]*\/>/g, '<w:sz w:val="' + sz + '"/><w:szCs w:val="' + sz + '"/>',
+        /<w:(?:highlight|u|effect|bdr|shd|fitText|vertAlign|rtl|cs|em|lang|eastAsianLayout|specVanish|oMath|rPrChange)[ \/>]|<w14:/) + '</w:rPr>' + q[3];
+    });
   });
-  return alto;
-}
-function pdfEnUnaHoja_(cuerpo) {
-  if (pdfAlto_(cuerpo, 1) <= PDF_ALTO_) return cuerpo;
-  let f = 1; while (f > 0.4 && pdfAlto_(cuerpo, f) > PDF_ALTO_) f -= 0.02;
-  return cuerpo.replace(/(<w:sz(?:Cs)? w:val=")(\d+)"/g, (m, a, n) => a + Math.max(10, Math.floor(n * f)) + '"')
-    .replace(/(w:line=")(\d+)("\s+w:lineRule="(?:exact|atLeast)")/g, (m, a, n, b) => a + Math.floor(n * f) + b);
 }
 
-/** Convierte los .docx en un PDF por un Documento de Google temporal (en la carpeta dada, o en Mi unidad), que se borra. */
+// Ancho de cada letra en Times (milésimas del tamaño), del espacio (32) a "~" (126). Las de afuera cuentan como "a" u "o".
+const PDF_ANCHOS_ = [250,333,408,500,500,833,778,180,333,333,500,564,250,333,250,278,500,500,500,500,500,500,500,500,500,500,278,278,564,564,564,444,921,722,667,667,722,611,556,722,722,333,389,722,611,889,722,722,556,722,667,556,611,722,722,944,722,722,611,333,278,333,469,500,333,444,500,444,500,444,333,500,500,278,278,500,278,778,500,500,500,500,333,389,278,500,500,722,500,500,444,480,200,480,541];
+const PDF_ENT_ = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'" };
+/** Los renglones del cuerpo ya limpio: { arriba (pt), R: [{ x: texto, sz, n: negrita }] }. */
+function pdfRenglones_(cuerpo) {
+  return (cuerpo.match(PDF_P_) || []).map(p => ({ arriba: +(/w:before="(\d+)"/.exec(p) || [])[1] / 20 || 0,
+    R: (p.match(PDF_R_) || []).map(r => ({ sz: +(/<w:sz w:val="(\d+)"/.exec(r) || [])[1] || 20, n: /<w:b\/>/.test(r),
+      x: (r.match(/<w:t(?: [^>]*)?>[^<]*|<w:(?:br|cr)(?: [^>]*)?\/>|<w:tab\/>/g) || []).map(y => /^<w:t[ >]/.test(y) ? y.replace(/^[^>]*>/, '').replace(/&\w+;/g, e => PDF_ENT_[e] || 'a') : /tab/.test(y) ? '          ' : '\n').join('') })) }));
+}
+/** Letra de una canción a otro tamaño (medios puntos): todo en proporción, nada por debajo de 8 pt (salvo lo que ya lo estaba). */
+const pdfEscala_ = (n, de, a) => a === de ? n : Math.max(Math.min(n, PDF_MIN_), Math.round(n * a / de));
+/** Alto en pt con la letra pasada de `de` a `a`: renglón de 1,15 × la letra más grande, partiendo por palabras los que no entran. */
+function pdfAlto_(L, de, a) {
+  return L.reduce((alto, l) => {
+    const mayor = Math.max(...l.R.map(r => pdfEscala_(r.sz, de, a)), 0) || a; let n = 1, x = 0, pal = 0;
+    l.R.forEach(r => { const k = pdfEscala_(r.sz, de, a) / 2000 * (r.n ? 1.06 : 1);
+      for (const ch of r.x.normalize('NFD').replace(/[̀-ͯ]/g, '')) {
+        if (ch === '\n') { n++; x = pal = 0; continue; }
+        const w = ch === ' ' ? 500 : PDF_ANCHOS_[ch.charCodeAt(0) - 32] || 500;
+        x += w * k; if (/\s/.test(ch)) { pal = 0; continue; }
+        pal += w * k; if (x > PDF_ANCHO_ && x > pal) { n++; x = pal; }
+      } });
+    return alto + l.arriba + n * mayor / 2 * 1.15;
+  }, 0);
+}
+/** { cuerpo, hojas, letra (pt) }. El tamaño de una canción es el que más se usa en ella. res: qué parte de la hoja se usa. */
+function pdfEnUnaHoja_(cuerpo, res) {
+  const L = pdfRenglones_(cuerpo), usa = {}, alto = PDF_ALTO_ * (res || 0.98);
+  L.slice(1).forEach(l => l.R.forEach(r => { usa[r.sz] = (usa[r.sz] || 0) + r.x.trim().length; }));
+  const de = +Object.keys(usa).sort((a, b) => usa[b] - usa[a])[0] || 18; let a = de;
+  while (a > PDF_MIN_ && pdfAlto_(L, de, a) > alto) a--;
+  return { cuerpo: a === de ? cuerpo : cuerpo.replace(/(<w:sz(?:Cs)? w:val=")(\d+)"/g, (m, b, n) => b + pdfEscala_(+n, de, a) + '"'),
+    hojas: Math.max(1, Math.ceil(pdfAlto_(L, de, a) / alto)), letra: a / 2 };
+}
+
+/** Convierte los .docx en un PDF por un Documento de Google temporal (en la carpeta dada, o en Mi unidad), que se borra. La cuenta
+ *  del alto es una estimación: si salen más hojas que las previstas, se arma de nuevo usando menos de cada hoja. */
 function pdfDeDocs_(docs, nombre, carpetaId) {
-  const meta = { name: 'tmp ' + nombre, mimeType: 'application/vnd.google-apps.document' };
+  pdfBorrarTemporales_();
+  let pdf;
+  for (const res of [0.98, 0.91, 0.84]) {
+    const u = pdfUnir_(docs, res); pdf = pdfConvertir_(u.docx, nombre, carpetaId);
+    if (pdfHojas_(pdf) <= u.hojas) break;
+  }
+  return pdf;
+}
+const pdfHojas_ = pdf => Math.max(0, ...(pdf.getDataAsString('ISO-8859-1').match(/<<[^<>]*\/Type\s*\/Pages\b[^<>]*>>/g) || []).map(x => +(/\/Count\s+(\d+)/.exec(x) || [])[1] || 0));   // 0: no se pudo contar
+const PDF_TMP_ = 'cancioneroTmp';   // marca de los Documentos temporales
+function pdfConvertir_(docx, nombre, carpetaId) {
+  const meta = { name: 'tmp ' + nombre, mimeType: 'application/vnd.google-apps.document', appProperties: { [PDF_TMP_]: 'pdf' } };
   if (carpetaId) meta.parents = [carpetaId];
-  const g = Drive.Files.create(meta, pdfUnir_(docs), { fields: 'id', supportsAllDrives: true });
+  const g = Drive.Files.create(meta, docx, { fields: 'id', supportsAllDrives: true });
   try { return DriveApp.getFileById(g.id).getAs('application/pdf').setName(nombre + '.pdf'); }
   finally { try { Drive.Files.remove(g.id, { supportsAllDrives: true }); } catch (e) { DriveApp.getFileById(g.id).setTrashed(true); } }
+}
+/** Si Google cortó el motor a la mitad, el temporal no llegó a borrarse: se borran los marcados de hace más de 15 minutos (al armar
+ *  otro PDF y en calentarCache). Solo ve los que creó el motor con esa marca. */
+function pdfBorrarTemporales_() {
+  try {
+    const q = "appProperties has { key='" + PDF_TMP_ + "' and value='pdf' } and trashed = false and createdTime < '" + new Date(Date.now() - 15 * 60000).toISOString() + "'";
+    (Drive.Files.list({ q, fields: 'files(id)', pageSize: 50 }).files || []).forEach(f => { try { Drive.Files.remove(f.id); } catch (e) { console.warn('tmp pdf', e && e.message); } });
+  } catch (e) { console.warn('tmp pdf', e && e.message); }
 }
 
 /**
