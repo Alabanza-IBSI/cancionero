@@ -1,6 +1,6 @@
 # Pendientes
 
-Al 26-12-2026: app v317 y motor de PRUEBA @195, rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI.
+Al 26-12-2026: app v318 y motor de PRUEBA @195, rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI.
 
 Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.md` §0; el detalle largo que tenía este archivo, en el historial de git (commit `8297e8c`).
 
@@ -60,8 +60,10 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 
 - **Sacar la transición del token de Google:** el corte fue el 25-12-2026; desde entonces solo vale la llave. Borrar `migrarSesion` (app) y el camino de Google en `tokenInfo_` (motor).
 - **Velocidad al guardar:** ✎ sin relecturas; al aprobar, lo no esencial del Word después de responder; el aviso de Revisiones, fuera del candado.
+- **Pruebas sensibles a la carga de la PC (26-12, v317 contra v318, 5 corridas de cada una; límites sin tocar):**
+  - **Falla conocida:** `usuarios-app` falla 5 de 5 en las dos versiones: abrir el detalle tiene que llevar menos de 50 ms de procesador. Mediana a 375 px: 63 ms (v317) y 64 ms (v318); a 412 px: 59 y 62. La primera corrida fue sola y las otras cuatro con más pruebas a la vez.
+  - `ensayo` falló una vez en la suite con v318 (la rueda de la hora quedó entre dos números) y no se repitió: 0 fallas de 5 en cada versión. Causa sin confirmar.
 - **Borrador de Corregir:** probado solo con el guardado simulado. No se prueba con guardado real mientras PRUEBA use la carpeta "Letra y Acordes" de IBSI (el Dueño, 26-12); haría falta una carpeta de Word solo de PRUEBA.
-- **Salir con la flecha de Corregir y de Nueva reunión:** ahí no hay "Salir igual" ni "Cancelar"; se sale sin preguntar y el borrador queda. Falta que el Dueño diga si tiene que preguntar.
 - **Errores conocidos:**
   - A un Usuario cuyo dato ya se aprobó le sigue apareciendo el ✎ en ese celular; al guardar, el motor lo rechaza.
   - Quien sugiere un cambio no se entera de si lo aceptaron o rechazaron.

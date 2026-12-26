@@ -1,10 +1,10 @@
 # Retomar (25-12-2026)
 
 ## Estado
-- **App:** v317 (`sw.js` VERSION `v317-2026-12-26`), rama `desarrollo`. Publicada en https://alabanza-ibsi.github.io/cancionero/
+- **App:** v318 (`sw.js` VERSION `v318-2026-12-26`), rama `desarrollo`. Publicada en https://alabanza-ibsi.github.io/cancionero/
 - **Motor de PRUEBA:** @195 (`js/config.js` → `versionMotor.prueba`). **Motor estable:** @2, sin tocar. Nada en `main` ni en IBSI.
 - **Conversor:** `CONV_V` 20.
-- **Pruebas:** 88 (`pruebas/`). La suite completa se corrió el 26-12 con v317: pasaron las 88.
+- **Pruebas:** 89 (`pruebas/`). La suite completa se corrió el 26-12 con v318: pasaron 87 de 89. `usuarios-app` es una falla conocida (falla igual en v317) y `ensayo` falló una vez y después pasó 5 de 5 (ver PENDIENTES).
 - **Nada a medias en el código.** Lo único sin commit es `.claude/launch.json`: no es de esta tarea, no se sube.
 
 ## Cómo arrancar

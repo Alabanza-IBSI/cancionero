@@ -2177,6 +2177,7 @@ function newSes() {
   if (b) { if (b.d.director && ![...fp.options].some(o => o.value === b.d.director)) fp.prepend(new Option(b.d.director));
     fd.value = b.d.fecha; fn.value = b.d.nombre; fp.value = b.d.director; touched = b.d.touched; }
   const V = NUEVA = vigilarReu('nueva', () => { const d = lee(); return JSON.stringify(d) === vacia ? null : { d: { ...d, touched } }; }, () => NUEVA === V && f.isConnected);
+  V.cambios = () => V.sucio() || !!fk.value;   // la clave no va al borrador, pero también se pierde al salir
   wirePerson(fp, () => {}); fd.oninput = auto;
   fn.oninput = () => { touched = fn.value.trim() !== ''; };
   fk.oninput = () => { fk.value = fk.value.replace(/\D/g, '').slice(0, 4); };
@@ -2641,12 +2642,15 @@ let REU_IR = '';   // reunión (o 'nueva') que se abre con su borrador ya recupe
 /** ¿La ruta es de Editar esta reunión? Devuelve el apartado ('' = índice) o null. */
 const seccionEd = h => { const m = /^#\/reunion\/([^/]+)\/editar(?:\/([^/]+))?/.exec(h || ''); return m && ED && m[1] === ED.id ? m[2] || '' : null; };
 function edDe(h) { return seccionEd(h) != null; }
+// v318: Corregir canción y Nueva reunión preguntan igual al salir con cambios. PREV: la pantalla que se está viendo.
+const editorSucio = () => NUEVA ? NUEVA.cambios() : !!CORRIGE && /corregir/.test(PREV) && cambiada(CORRIGE);
+const editorGuarda = () => !!$('#f .primary:disabled, #cg-pub:disabled');
 /** ¿Ir a esa ruta pierde cambios sin guardar? (O se está guardando: no se va a ningún lado.) */
-function frenaEd(h) { if (!ED) return false; if (ED.va) return true; const s = seccionEd(h);
+function frenaEd(h) { if (!ED) return h !== PREV && editorSucio(); if (ED.va) return true; const s = seccionEd(h);
   return s == null ? edSucio() : !!ED.sec && s !== ED.sec.k && secSucia(); }
 /** "Si salís, no se guardan los cambios.": Salir igual descarta lo que esa ruta deja atrás y sigue; Cancelar no hace nada. */
 function retenerEd(h, seguir) {
-  if (ED.va || document.querySelector('#ed-t')) return;
+  if ((ED ? ED.va : editorGuarda()) || document.querySelector('#ed-t')) return;
   const w = document.createElement('div'), foco = document.activeElement; w.className = 'tsheetw';
   w.innerHTML = `<div class="veil"></div><div class="tsheet" role="alertdialog" aria-modal="true" aria-labelledby="ed-t"><div class="bar"></div>
     <h3 id="ed-t">Si salís, no se guardan los cambios.</h3><div class="cbtn"><button type="button" class="neutro" id="edq">Cancelar</button><button type="button" class="danger" id="eds">Salir igual</button></div></div>`;
@@ -2656,7 +2660,8 @@ function retenerEd(h, seguir) {
   const tecla = ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); queda(); } };
   document.addEventListener('keydown', tecla, true);
   w.querySelector('.veil').onclick = w.querySelector('#edq').onclick = queda;
-  w.querySelector('#eds').onclick = () => { cerrar(); if (edDe(h)) { ED.sec = null; ED.guarda.paso(); } else { ED.guarda.fin(); ED = null; } seguir(); };
+  w.querySelector('#eds').onclick = () => { cerrar(); if (edDe(h)) { ED.sec = null; ED.guarda.paso(); } else if (ED) { ED.guarda.fin(); ED = null; }
+    else if (NUEVA) { NUEVA.fin(); NUEVA = null; } else if (CORRIGE) { borrarCorrige(CORRIGE); CORRIGE = null; } seguir(); };
   w.querySelector('#edq').focus({ preventScroll: true });
 }
 function editarSec(r0, sec, n) {
