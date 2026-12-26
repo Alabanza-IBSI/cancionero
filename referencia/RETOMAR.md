@@ -5,13 +5,13 @@
 - **Motor de PRUEBA:** @200, con el código de la rama `tono-cuenta` (`js/config.js` todavía dice @199). **Motor estable:** @2, sin tocar. Nada en `main` ni en IBSI.
 - **Conversor:** `CONV_V` 20.
 - **Pruebas:** 92 (`pruebas/`). La suite completa se corrió el 26-12 con v325: pasaron las 92. Las que fallaron antes alguna vez sin causa confirmada (`posicion-412-claro`, `ensayo`, `usuarios-app`) siguen anotadas en PENDIENTES.
-- **El motor no se puede desplegar:** llegó al tope de Google de 200 versiones. El Dueño tiene que borrar de la 5 a la 189 (`PENDIENTES.md` §0). En uso: 2 (estable), 4 (prueba-test) y 200 (PRUEBA).
+- **Versiones del motor:** quedan 15 de 200 (1 a 4 y 190 a 200); en uso 2, 4 y 200. La regla está en `CLAUDE.md`.
 - **En pausa: tono personal en la cuenta**, en la rama `tono-cuenta` (cd90bce), sin publicar. El HEAD del motor es igual a esa rama. No desplegar ni hacer `clasp push` desde `desarrollo` (`PENDIENTES.md` §1).
 - **En `desarrollo`, nada a medias en el código.** Lo único sin commit es `.claude/launch.json`: no es de esta tarea, no se sube.
 
 ## Cómo arrancar
 1. Leer `CLAUDE.md` (reglas) y `referencia/SPEC.md` §0, la primera entrada, "Lo vigente de v313 a v325", y más abajo "Lo vigente de v281 a v312".
-2. Lo que falta, en el orden que puso el Dueño: `PENDIENTES.md`, §0 a §4 primero. Cómo está hecho cada cosa: `docs/manual/` (capítulo 4, la app; 5, el motor; 9, despliegue; 12, pase a estable).
+2. Lo que falta, en el orden que puso el Dueño: `PENDIENTES.md`, §1 a §4 primero. Cómo está hecho cada cosa: `docs/manual/` (capítulo 4, la app; 5, el motor; 9, despliegue; 12, pase a estable).
 3. `git status` y `git log -3`: confirmar que se sigue desde lo de arriba.
 4. Ver la app en local: `npx --yes serve -l 5173 .` y abrir `http://localhost:5173/?demo=1` (datos simulados). Sin `?demo=1` usa los datos de PRUEBA.
 5. Esperar el pedido del Dueño: no empezar nada de PENDIENTES por cuenta propia.

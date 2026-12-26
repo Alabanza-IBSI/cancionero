@@ -4,15 +4,7 @@ Al 26-12-2026: app v325 y motor de PRUEBA @200 (el código de la rama `tono-cuen
 
 Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.md` §0; el detalle largo que tenía este archivo, en el historial de git (commit `8297e8c`).
 
-**Orden para retomar (el Dueño, 26-12):** §0, §1, §2, §3 y §4, y después el resto.
-
-## 0. Borrar versiones viejas del motor (solo el Dueño)
-
-El proyecto llegó al tope de Google de 200 versiones: **no se puede desplegar ningún cambio del motor** hasta borrar.
-- [ ] En script.google.com → "Cancionero Motor" → **Activadores**: mirar que ninguno use una versión de la 5 a la 189 (con clasp no se ve).
-- [ ] **Historial del proyecto:** borrar de la **5 a la 189**. No se puede deshacer.
-- No se tocan las que están en uso: **2** (estable), **4** (prueba-test) y **200** (PRUEBA). De la 190 a la 199 quedan para volver atrás.
-- [ ] **Regla de versiones, propuesta y sin confirmar** (cuando el Dueño la confirme, va a `CLAUDE.md`): una versión del motor por tarea, al final y con las pruebas locales pasadas, y otra solo si la prueba real encuentra un error; para probar, nunca versiones ni despliegues temporales (funciones temporales en HEAD desde el editor, y al terminar HEAD igual al repo); antes de desplegar, contar con `clasp list-versions` y avisar desde 180; las borra solo el Dueño.
+**Orden para retomar (el Dueño, 26-12):** §1, §2, §3 y §4, y después el resto.
 
 ## 1. En pausa: tono personal en la cuenta
 
@@ -20,14 +12,14 @@ El código y sus dos pruebas están en la rama **`tono-cuenta`** (commit cd90bce
 
 Reglas pedidas: mismo alcance (por canción dentro de cada reunión); se guarda en el aparato al instante y en cola hacia la cuenta; gana el último cambio, por la hora del cambio; la primera subida de cada aparato, una sola vez, con el móvil ganando sobre la PC; sin sesión, solo en el aparato; privado de cada persona; la impresión usa el tono de la cuenta.
 
-Falta, en este orden (la prueba real no gasta versiones; solo publicar un arreglo del motor necesita §0):
+Falta, en este orden (la prueba real no gasta versiones):
 - [ ] **Prueba con guardado real, desde el editor:** escribir `zzCrear` y `zzLimpiar` (cuentas inventadas; no se llaman desde la web) en un archivo temporal y hacer `clasp push` desde `tono-cuenta`; el Dueño ejecuta `zzCrear`; se corre `pruebas/tonos-cuenta-app.test.mjs` con `REAL` contra la @200; el Dueño ejecuta `zzLimpiar`; se vuelve a subir el código limpio y se comprueba que HEAD sea igual a la rama. Antes, adaptar el modo `REAL` de la prueba: hoy vacía los tonos entre casos con un pedido web que no va a existir (usar más cuentas inventadas).
 - [ ] **Traer `desarrollo` a la rama** (v323 a v325 tocaron `js/app.js` y `js/music.js`) y cambiar "v323" en sus comentarios: esa versión salió con otra cosa.
 - [ ] Suite completa, SPEC §0, manual, `versionMotor.prueba` @200 (hoy dice @199), `VERSION` nueva, unir a `desarrollo` y publicar.
 
 ## 2. Avisos de ensayo cada 5 minutos
 
-Hoy el activador pasa cada 15, así que un aviso puede salir hasta 15 minutos tarde. Necesita una versión nueva del motor: después de §0 y §1.
+Hoy el activador pasa cada 15, así que un aviso puede salir hasta 15 minutos tarde. Necesita una versión nueva del motor: después de §1.
 - [ ] En `motor/Push.js`, `activarEnsayos_`: `everyMinutes(5)`. **No alcanza con cambiar el número:** solo crea el activador si no hay uno, así que hay que borrar el de 15 y crear el nuevo, una sola vez.
 - [ ] Revisar que correr tres veces más seguido no pase el límite diario de Google para activadores.
 - [ ] Actualizar "hasta 15 minutos después" en SPEC y en el manual (capítulo 12), y `ensayo` en las pruebas.
@@ -91,7 +83,6 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 - **Email de contacto, que no sea uno personal:** `privacidad.html` no lo escribe: remite al email de soporte que muestra Google al entrar. Falta confirmar en la consola de Google que sea el correcto y que alguien lo lea (ahí llegan los pedidos de "Borrar mis datos").
 - **Medidor temporal** (`js/medidor.js`, v253): se saca, con sus llamadas `medidorMarca`, cuando confirmes que la navegación anda bien en el celular.
 - **Canciones de una reunión que no se juntan:** si dos personas las editan a la vez, queda la última lista guardada y se pierde el cambio de la otra. La banda sí se junta (v291). Decidir si se hace lo mismo con las canciones.
-- **Clamo a Cristo a F:** decisión abierta. Hoy está escrita en C y con tono original C. No está anotado qué se pensaba hacer: preguntarle al Dueño antes de tocar nada.
 - **15 canciones con renglones que no entran a 375 px** ni con la letra mínima (lista en `referencia/pulido-visual-v230/INFORME.md`). Propuesta: que bajen de renglón solo esos.
 - **`stash@{0}`** (18-12, canciones con acordes corridos): borrarlo o no. No tocarlo sin aviso.
 - **Motor estable, ¿mismo proyecto de Apps Script o uno aparte?** Los activadores son del proyecto: ver §8. También ahí: IBSI no escribe la pestaña Canciones porque tiene `prueba: false`.

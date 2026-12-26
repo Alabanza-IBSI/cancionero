@@ -6,6 +6,7 @@ Todo lo definido con el Dueño durante el prototipo. La referencia visual y func
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2026-12-26 · **Versiones del motor (el Dueño):** borradas de la 5 a la 189; quedan 15 (1 a 4 y 190 a 200), en uso 2 (estable), 4 (prueba-test) y 200 (PRUEBA). Una versión por tarea, y para probar solo funciones temporales en HEAD, el menor tiempo posible. Los activadores corren con la versión que tienen asignada: `calentarCache` y `avisosEnsayo`, la 200; `anotarReunionesPasadas`, HEAD. Al publicar una versión nueva se revisa si hay que pasárselas. La regla completa, en `CLAUDE.md`.
 - 2026-12-26 · **Lo vigente de v313 a v325, en un solo lugar.** El detalle está en la entrada de cada versión; donde dos se contradicen, vale lo de acá. Lo de antes: "Lo vigente de v281 a v312", más abajo.
   - **Cerrar sesión** pregunta antes (v313).
   - **Desplazamiento automático:** 5, 10, 16, 24 y 34 px/s; arranca en el 3 y recuerda el último por canción y por celular. Clave nueva `cancionero-autovel2`: lo guardado con la escala vieja se borró y todas arrancaron de nuevo en el 3 (v314). Va a su velocidad también si el aparato se traba, porque recupera el tiempo atrasado (v324).

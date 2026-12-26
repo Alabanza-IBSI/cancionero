@@ -14,6 +14,11 @@
   - Siempre con `pruebas/correr.mjs`: en paralelo, cada prueba con su Chrome, su puerto y su carpeta, y cierra los Chrome que queden. La completa es `timeout -k 10 300 node pruebas/correr.mjs`: cada vez corre lo que entra en 5 minutos; se repite el mismo comando hasta que diga `FIN`. Durante la corrida, nada pesado en la máquina.
   - Ninguna prueba se borra sin que el Dueño lo diga.
 - Motor de PRUEBA: `clasp push` y `clasp create-deployment` SIEMPRE autorizados, aunque el pedido no lo diga. Después de desplegar, actualizar `versionMotor.prueba` y avisar al Dueño el número.
+- Versiones del motor (tope de Google: 200):
+  - Una versión por tarea, al final y con las pruebas locales pasadas; otra solo si la prueba real encuentra un error.
+  - Para probar, nunca versiones ni despliegues temporales: funciones temporales en HEAD, ejecutadas desde el editor. Tienen que estar subidas el menor tiempo posible, y al terminar HEAD queda igual al repo.
+  - Los activadores corren con la versión que tienen asignada (al 26-12-2026: la 200, salvo `anotarReunionesPasadas`, que usa HEAD). Al publicar una versión nueva, revisar si hay que pasarles esa versión.
+  - Antes de desplegar, contar con `clasp list-versions` y avisar desde 180. Las borra solo el Dueño.
 - Motor estable, planilla real, IBSI y la rama main: NUNCA sin un pedido explícito del Dueño en ese mismo mensaje. Si hace falta tocarlos, frenar y preguntar. Única excepción, ya autorizada (01-12-2026): PRUEBA crea y borra Word en la carpeta "Letra y Acordes" real al aprobar o borrar una canción.
 - IGLESIAS y FCM_SA: nunca.
 - Nunca nombres, emails ni datos reales de personas en el repo, que es público: tampoco en documentos, commits ni capturas. Las pruebas usan datos inventados.
