@@ -5235,9 +5235,11 @@ const haceCuanto = f => { const m = Math.floor((Date.now() - Date.parse(f)) / 6e
 // ▶ en los controles de la canción. 5 velocidades a mano (– / + en la pastilla de abajo), la última se recuerda por canción
 // en el dispositivo. Tocar la pantalla pausa; ▶ sigue. Se detiene solo al final y al cambiar de pantalla (siguiente canción).
 // Un requestAnimationFrame por cuadro con posición fraccionaria (sin saltos); el navegador lo frena con la pantalla oculta.
-const VELS = [10, 16, 24, 34, 48];   // px por segundo
+const VELS = [5, 10, 16, 24, 34];   // px por segundo (v314; hasta v313: 10, 16, 24, 34, 48)
+const VEL_K = 'cancionero-autovel2';   // si cambia la escala, clave nueva: un nivel viejo es otra velocidad
+try { localStorage.removeItem('cancionero-autovel'); } catch (e) {}
 const AUTO = { on: false, vel: 2, id: '', raf: 0, t: 0, y: 0 };
-const velesGuardadas = () => { try { return JSON.parse(localStorage.getItem('cancionero-autovel') || '{}'); } catch (e) { return {}; } };
+const velesGuardadas = () => { try { return JSON.parse(localStorage.getItem(VEL_K) || '{}'); } catch (e) { return {}; } };
 function autoPrender(id) {
   AUTO.h = location.hash;
   if (AUTO.id !== id) { AUTO.id = id; const v = velesGuardadas()[id]; AUTO.vel = v >= 0 && v < VELS.length ? v : 2; }
@@ -5259,7 +5261,7 @@ function autoParar(quitar) {
 }
 function autoVel(d) {
   AUTO.vel = Math.max(0, Math.min(VELS.length - 1, AUTO.vel + d));
-  const V = velesGuardadas(); V[AUTO.id] = AUTO.vel; try { localStorage.setItem('cancionero-autovel', JSON.stringify(V)); } catch (e) {}
+  const V = velesGuardadas(); V[AUTO.id] = AUTO.vel; try { localStorage.setItem(VEL_K, JSON.stringify(V)); } catch (e) {}
   autoPintar();
 }
 // Pastilla de abajo (fuera de #app: no se borra al redibujar la canción): – velocidad + y ▶ / ❚❚.

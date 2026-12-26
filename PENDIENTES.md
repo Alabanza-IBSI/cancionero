@@ -1,6 +1,6 @@
 # Pendientes
 
-Al 25-12-2026: app v313 y motor de PRUEBA @195, rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI.
+Al 25-12-2026: app v314 y motor de PRUEBA @195, rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI.
 
 Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.md` §0; el detalle largo que tenía este archivo, en el historial de git (commit `8297e8c`).
 
