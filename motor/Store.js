@@ -95,7 +95,8 @@ function precargarJson_(folder, nombres, conIds, modDe) {
 const ARMADO_ = { 'cancionero.json': 'cancionero', 'cargas.json': 'cargas', 'datos-canciones.json': 'datos-canciones', 'novedades.json': 'novedades', 'perfiles.json': 'perfiles', 'sesiones.json': 'sesiones', 'import-estado.json': 'word-ids' };
 const PRECARGA_ = {
   todo: ['cancionero.json', 'cargas.json', 'datos-canciones.json', 'novedades.json', 'perfiles.json', 'import-estado.json'],
-  cuenta: ['sesiones.json', 'perfiles.json', 'push.json', 'cargas.json', 'pedidos.json', 'sugerencias.json', 'avisos.json'],
+  cuenta: ['sesiones.json', 'perfiles.json', 'push.json', 'cargas.json', 'pedidos.json', 'sugerencias.json', 'avisos.json', 'tonos.json'],
+  misTonos: ['sesiones.json', 'perfiles.json', 'tonos.json'],
   cuentas: ['sesiones.json', 'perfiles.json', 'cargas.json', 'invitaciones.json', 'cancionero.json'],
   editarReunion: ['sesiones.json', 'perfiles.json', 'cancionero.json', 'cargas.json', 'pushcola.json'],
   crearInvitacion: ['sesiones.json', 'perfiles.json', 'invitaciones.json'],
