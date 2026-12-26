@@ -40,7 +40,7 @@ try {
     // Acepta: Mi perfil, y la flecha vuelve a Ajustes.
     await acepta(); await hasta(`location.hash === '#/ajustes/perfil' && !!document.querySelector('#pfn')`); ok(await ev(`document.querySelector('#pfn').value`) === 'Mia', `${n}: Mi perfil`);
     // Cerrar sesión: a Ajustes. Mi perfil por la dirección, sin sesión: también a Ajustes.
-    await ev(`document.querySelector('#out').click(); true`); await hasta(`location.hash === '#/ajustes' && !!document.querySelector('#ajgl')`); ok(!(await ev(`!!document.querySelector('#ajmis')`)), `${n}: sin sesión sigue Mis invitaciones`);
+    await ev(`document.querySelector('#out').click(); true`); await hasta(`!!document.querySelector('#cssi')`); await ev(`document.querySelector('#cssi').click(); true`); await hasta(`location.hash === '#/ajustes' && !!document.querySelector('#ajgl')`); ok(!(await ev(`!!document.querySelector('#ajmis')`)), `${n}: sin sesión sigue Mis invitaciones`);
     await ev(`location.hash = '#/ajustes/perfil'; true`); await pausa(200); await hasta(`location.hash === '#/ajustes' && !!document.querySelector('#ajgl')`);
     // Cuenta nueva: Completá tu perfil.
     NUEVA = true; await ajustes(); await toque(.5, .5); await hasta('window.__g.length === 1'); await acepta(); await hasta(`location.hash === '#/completar' && !!document.querySelector('#pfg')`);

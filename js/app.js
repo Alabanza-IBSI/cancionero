@@ -3264,6 +3264,20 @@ addEventListener('load', () => (window.requestIdleCallback || setTimeout)(() => 
 const cerrarSesionMia = () => { const a = ADMIN; if (a && a.llave && navigator.onLine) ds.salir?.(a.token).catch(() => {});
   pushApagar(a, true);
   setAdmin(null, true); window.google?.accounts?.id?.disableAutoSelect(); };
+/** v313: "¿Cerrar sesión?" antes de cerrarla desde Mi perfil. Cancelar, el velo, Escape o el atrás no cierran nada. */
+function preguntarCerrarSesion(si) {
+  const w = document.createElement('div'), foco = document.activeElement; w.className = 'tsheetw';
+  w.innerHTML = `<div class="veil"></div><div class="tsheet" role="alertdialog" aria-modal="true" aria-labelledby="cs-t"><div class="bar"></div>
+    <h3 id="cs-t">¿Cerrar sesión?</h3><div class="cbtn"><button type="button" class="neutro" id="csno">Cancelar</button><button type="button" class="danger" id="cssi">Cerrar sesión</button></div></div>`;
+  document.body.append(w); abrirHoja(w);
+  const cerrar = () => { cerrarHoja(w); document.removeEventListener('keydown', tecla, true); };
+  const queda = () => { cerrar(); if (foco && foco.isConnected) foco.focus({ preventScroll: true }); };
+  const tecla = ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); queda(); } };
+  document.addEventListener('keydown', tecla, true);
+  w.querySelector('.veil').onclick = w.querySelector('#csno').onclick = queda;
+  w.querySelector('#cssi').onclick = () => { cerrar(); si(); };
+  w.querySelector('#csno').focus({ preventScroll: true });
+}
 const ROLES = { duenio: 'Dueño', admin: 'Administrador', usuario: 'Usuario' };
 const GLOG_HTML = '<div class="glog"><button type="button" class="primary" id="glog" tabindex="-1" aria-hidden="true">Iniciar sesión</button><div id="gbtn" class="gbtn"></div></div><p class="err" id="er" role="alert"></p>';
 const anchoGoogle = g => Math.max(200, Math.min(400, Math.round(g.parentElement.getBoundingClientRect().width)));
@@ -3547,7 +3561,7 @@ function ajustesSec(k) {
     perfilUI();
     $$('[data-ir]').forEach(b => b.onclick = () => go(b.dataset.ir));
     $('#bob').onclick = () => go('#/ajustes/borradores');   // v277: desde Mi perfil, y vuelve a Mi perfil
-    $('#out').onclick = () => { cerrarSesionMia(); go('#/ajustes', 'back'); };
+    $('#out').onclick = () => preguntarCerrarSesion(() => { cerrarSesionMia(); go('#/ajustes', 'back'); });
     return;
   }
   // Administración: primero Importar (lo que se usa), después las pantallas, una debajo de la otra.

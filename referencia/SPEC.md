@@ -6,6 +6,7 @@ Todo lo definido con el Dueño durante el prototipo. La referencia visual y func
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2026-12-25 · **"¿Cerrar sesión?" antes de cerrarla (v313, el Dueño):** en Mi perfil, "Cerrar sesión" abre el diálogo de la app con "Cancelar" y "Cerrar sesión" (en rojo). Cancelar, tocar afuera o el atrás no cierran nada. "Mis dispositivos" ya preguntaba en la fila: sigue igual. Prueba: `cerrar-sesion.test.mjs`. (§13.5)
 - 2026-12-25 · **Lo vigente de v281 a v312, en un solo lugar.** El detalle está en la entrada de cada versión; donde dos se contradicen, vale lo de acá.
   - **Notificaciones:** el permiso del sistema nunca se pide sin pasar antes por el diálogo propio "¿Activar notificaciones?", una sola vez por cuenta (v293). Al abrir con sesión, el celular vuelve a mandar su token, y el interruptor muestra lo que dice el motor, no lo que cree el celular (v290). Lo que no llegó a ningún celular espera hasta 7 días (v292); los avisos de ensayo no (v307).
   - **Banda:** el motor junta lo que cambiaron varias personas a la vez y un borrado no vuelve (v290, v291). **Las canciones de la reunión no se juntan:** si dos las editan a la vez, queda la última lista guardada (v305).

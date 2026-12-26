@@ -1,6 +1,6 @@
 # Pendientes
 
-Al 25-12-2026: app v312 y motor de PRUEBA @195, rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI.
+Al 25-12-2026: app v313 y motor de PRUEBA @195, rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI.
 
 Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.md` §0; el detalle largo que tenía este archivo, en el historial de git (commit `8297e8c`).
 
@@ -10,23 +10,27 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 
 **Primero: hay reunión el 27-12**
 - [ ] La banda de la reunión del 27-12 está completa (una persona se había perdido, v290, v291).
-- [ ] Notificaciones (v290): abrir la app en cada celular, Ajustes → Avisos y disponibilidad → "Enviar prueba". **En iPhone nunca se comprobó que lleguen.**
-- [ ] Un ensayo cercano con un aviso personalizado: le llega a la banda y a quien dirige, hasta 15 minutos después de su hora (v307).
+- [x] Notificaciones (v290), "Enviar prueba" en Android: suena. **Probado en Android (25-12, el Dueño)**.
+- [ ] Notificaciones en iPhone, "Enviar prueba": **nunca se comprobó que lleguen.**
+- [ ] Un aviso de ensayo real, con un ensayo cercano y un aviso personalizado: le llega a la banda y a quien dirige, hasta 15 minutos después de su hora (v307).
 
 **Reuniones**
-- [ ] Editar reunión: Guardar del apartado y del índice, Cancelar, y el atrás con cambios (v294, v305).
-- [ ] Calendario: tocar › varias veces seguidas y deslizar entre meses (v306). Ruedas de la hora: deslizar y tocar, en Android y iPhone (v308, v309).
+- [x] Editar reunión: Guardar, Cancelar y el atrás con cambios, "Salir igual" (v294, v305). **Probado en Android (25-12, el Dueño)**; falta iPhone.
+- [x] Calendario propio (v306) y ruedas de la hora (v308, v309). **Probado en Android (25-12, el Dueño)**; falta iPhone.
 - [ ] Banda: hoja de Persona sin teclado al abrir (v285), borrar varios y recargar enseguida, unir a alguien que ya está (v291).
 - [ ] Editar varias veces seguidas: el aviso llega 3 minutos después del último cambio (v302).
 - [ ] Borrar una reunión (v287); banda en el historial y Mi registro con Dirigiste/Tocaste (v278, v286).
 - [ ] Notas y dinámicas (v156), notas "Solo para mí" (v209), playlist (v189).
 
 **Cuentas e invitaciones**
-- [ ] Entrar con Google desde Mi perfil, y cancelar (v305): Android, y en iPhone Safari y la app agregada al inicio. Cerrar la app, reiniciar y seguir adentro.
+- [x] Mi perfil sin sesión abre Google directo (v305). **Probado en Android (25-12, el Dueño)**.
+- [ ] Lo mismo en iPhone: Safari y la app agregada al inicio. En los dos: cancelar el ingreso; cerrar la app, reiniciar y seguir adentro.
+- [x] Compartir invitación (v304). **Probado en Android (25-12, el Dueño)**; falta iPhone.
 - [ ] Invitar desde Ajustes y desde la banda, cerrar el menú sin elegir y compartir de nuevo (v304); con una cuenta nueva y una vieja (v281); con uno y con varios instrumentos, y "Ahora no" (v282–v284).
-- [ ] Mis invitaciones: Compartir, Anular y Borrar (v305, v311).
+- [x] Mis invitaciones (v305, v311). **Probado en Android (25-12, el Dueño)**; falta iPhone.
 - [ ] "¿Activar notificaciones?" sale una sola vez (v293); los avisos guardados salen al activar (v292).
-- [ ] Usuarios: ver el detalle, quitar un instrumento, eliminar una cuenta de prueba y volver a entrar con ella (v295, v300).
+- [x] Usuarios, el detalle abre más rápido (v300): "maso", mejora parcial. **Probado en Android (25-12, el Dueño)**.
+- [ ] Usuarios: quitar un instrumento, eliminar una cuenta de prueba y volver a entrar con ella (v295, v300).
 - [ ] Directores → Vincular, renombrar y borrar (v264, v269–v273, v310).
 
 **Canciones**
@@ -38,7 +42,8 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 
 **Cómo se ve y se mueve**
 - [ ] Deslizar entre pestañas, volver a la posición, tocar una pestaña con la lista en movimiento (v254–v267). De esto depende sacar el medidor (§2).
-- [ ] Con una hoja abierta, el fondo quieto (v310). Textos, fechas y letras con cola (v296–v301, v312).
+- [x] Con una hoja abierta, el fondo quieto (v310). **Probado en Android (25-12, el Dueño)**; falta iPhone.
+- [ ] Textos, fechas y letras con cola (v296–v301, v312).
 - [ ] Avisos de abajo, confirmaciones en la fila, diálogos y hojas de elegir (v272–v275, v287, v288). Ajustes en apartados, Tonos por persona y recuadro de la ficha (v276–v280).
 - [ ] Aviso de versión nueva en oscuro y botón Actualizar (v232); vista previa del link en WhatsApp (v230).
 
