@@ -1,6 +1,6 @@
-// Tono personal de cada cuenta (v323): Datos/tonos.json = { "<id opaco de la cuenta>": { "<reunión>|<canción>": [d, t, movil] } }.
+// Tono personal de cada cuenta (v326): Datos/tonos.json = { "<id opaco de la cuenta>": { "<reunión>|<canción>": [d, t, movil] } }.
 // d: medios tonos de distancia al tono de la reunión (0 = el de la reunión; se guarda, para que un cambio más viejo de otro aparato
-// no lo pise). t: hora del cambio (ms; 0 = de antes de v323, sin hora). movil: 1 si se cambió en un celular o tableta.
+// no lo pise). t: hora del cambio (ms; 0 = de antes de v326, sin hora). movil: 1 si se cambió en un celular o tableta.
 // Es privado: solo lo devuelven a=misTonos y a=cuenta, y siempre el de la cuenta que pregunta.
 const TONOS_MAX_ = 5000;   // por cuenta: quedan los más nuevos
 

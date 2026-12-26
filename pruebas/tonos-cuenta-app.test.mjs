@@ -1,8 +1,9 @@
-// v323: el tono personal sigue a la cuenta. Dos aparatos (dos Chrome, cada uno con lo suyo guardado): celular (375 y 412 px, Android) y
+// v326: el tono personal sigue a la cuenta. Dos aparatos (dos Chrome, cada uno con lo suyo guardado): celular (375 y 412 px, Android) y
 // PC (1280), con la misma cuenta, contra el código real del motor (inv-comun.cjs; datos falsos). Cambio en uno → aparece en el otro al
-// abrir y con Actualizar; los dos a la vez → el último; lo de antes de v323 → gana el celular; sin conexión → sube al volver; otra
+// abrir y con Actualizar; los dos a la vez → el último; lo de antes de v326 → gana el celular; sin conexión → sube al volver; otra
 // cuenta no los ve; sin sesión queda en el aparato y sube al entrar. Correr: node pruebas/tonos-cuenta-app.test.mjs   CAPTURAS=<carpeta>
-// REAL=<archivo json { url, a, b }>: contra el motor de PRUEBA, con dos cuentas inventadas (a y b: { token, email }) ya creadas.
+// REAL=<archivo json { cuentas: [{ email, token }], otra: { email, token } }>: contra el motor de PRUEBA, con cuentas inventadas ya creadas.
+// Cada caso que arranca de cero usa una cuenta nueva (4 por ancho). DESDE=<n>: la primera a usar. ANCHO=375 o 412: uno solo.
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -16,7 +17,7 @@ let motor, MCTX, YO = 'ana@x', OTRA = 'beto@x', tok = e => 'g:' + e;
 if (R) {
   const pedir = async (a, b) => { const j = await (await fetch(CONFIG.motor.prueba, { method: 'POST', body: J({ iglesia: CONFIG.iglesia, a, ...b }) })).json(); return j.ok ? j.data : { __err: j }; };
   DATOS = (await (await fetch(CONFIG.motor.prueba + '?' + new URLSearchParams({ iglesia: CONFIG.iglesia, a: 'todo', fresco: 1 }))).json()).data; console.log('PRUEBA, leído', new Date().toLocaleTimeString());
-  YO = R.a.email; OTRA = R.b.email; tok = e => (e === YO ? R.a : R.b).token; motor = pedir;
+  R.i = +process.env.DESDE || 0; YO = R.cuentas[R.i].email; OTRA = R.otra.email; tok = e => [...R.cuentas, R.otra].find(x => x.email === e).token; motor = pedir;
 } else {
   const M = createRequire(import.meta.url)('./inv-comun.cjs')(); vm.runInContext(readFileSync(new URL('../motor/TonosCuenta.js', import.meta.url), 'utf8'), MCTX = M.ctx);
   [YO, OTRA].forEach(e => M.conPerfil(e, e.split('@')[0]));
@@ -38,7 +39,7 @@ const llego = async (X, desde, a = 'misTonos') => { for (const t0 = Date.now(); 
 const actualizar = async X => { await X.ev(`document.querySelector('#refresh').click(); true`); await X.hasta(`!/Actualizando/.test(document.querySelector('#status').textContent)`, 30000); };
 const vieja = (X, o) => X.ev(`localStorage.setItem('cancionero:prefs', ${J(J({ tonos: o, modos: { [r.id]: 'm' } }))}); true`);   // lo guardado por la versión anterior
 const cuentaDe = e => motor('misTonos', { idToken: tok(e) });   // leído en otro pedido
-let paso = '';
+let paso = ''; const ANCHOS = process.env.ANCHO ? [+process.env.ANCHO] : [375, 412];
 const tanda = async w => {
   const p = x => { paso = w + ': ' + x; }; await CEL.pantalla(w, false);
   for (const X of [CEL, PC]) { await X.limpio(); await vieja(X, {}); await entrar(X); }
@@ -57,15 +58,15 @@ const tanda = async w => {
   ok((await cuentaDe(YO))[K(0)][0] === -2, paso + ': la cuenta cambió antes'); await red(false); await subido(CEL); ok((await cuentaDe(YO))[K(0)][0] === 3, paso + ': no subió'); await actualizarEn(PC); await espera(PC, 3);
   p('otra cuenta'); ok(J(await cuentaDe(OTRA)) === '{}', paso + ': la otra cuenta los ve'); await PC.limpio(); await vieja(PC, {}); await entrar(PC, OTRA); n = PC.PEDIDOS.length; await abrir(PC); await llego(PC, n, 'cuenta'); await PC.pausa(1500); ok(await ver(PC) === 0 && await ver(PC, 1) === 0, paso + ': aparecen en su aparato');
   p('cerrar sesión no se lleva los tonos'); await CEL.ev(`dispatchEvent(new Event('sesion-cerrada')); true`); await espera(CEL, 0); ok((await cuentaDe(YO))[K(0)][0] === 3, paso);
-  for (const orden of [[CEL, PC], [PC, CEL]]) { p('lo de antes de v323, primero ' + (orden[0] === CEL ? 'el celular' : 'la PC')); await enBlanco(); for (const X of [CEL, PC]) { await X.limpio(); await vieja(X, { [K(0)]: X === CEL ? -1 : 2, ...(X === PC ? { [K(1)]: 4 } : {}) }); await entrar(X); }
+  for (const orden of [[CEL, PC], [PC, CEL]]) { p('lo de antes de v326, primero ' + (orden[0] === CEL ? 'el celular' : 'la PC')); await enBlanco(); for (const X of [CEL, PC]) { await X.limpio(); await vieja(X, { [K(0)]: X === CEL ? -1 : 2, ...(X === PC ? { [K(1)]: 4 } : {}) }); await entrar(X); }
     for (const X of orden) { await abrir(X); await subido(X); } await actualizarEn(CEL); await actualizarEn(PC); for (const X of [CEL, PC]) { await espera(X, -1); await espera(X, 4, 1); }
     await abrir(PC); await mover(PC, 2); await subido(PC); await actualizarEn(CEL); await espera(CEL, 1); }   // después, el último
   p('sin sesión'); await enBlanco(); await PC.limpio(); await vieja(PC, {}); n = PC.PEDIDOS.length; await abrir(PC); await mover(PC, 2); await PC.pausa(1500); ok(await ver(PC) === 2 && !PC.PEDIDOS.slice(n).some(x => x.a === 'misTonos'), paso + ': mandó algo');
   await entrar(PC); await abrir(PC); await subido(PC); ok((await cuentaDe(YO))[K(0)][0] === 2, paso + ': no subió al entrar');
 };
 const actualizarEn = async X => { await X.abrir('#/ajustes'); await X.hasta(`!!document.querySelector('#refresh')`, 15000); await actualizar(X); };
-const enBlanco = R ? async () => { const x = await (await fetch(R.url, { method: 'POST', body: J({ a: 'zz', clave: R.clave, que: 'tonos' }) })).json(); if (!x.ok) throw new Error(J(x)); } : async () => vm.runInContext("delete F['A/tonos.json']", MCTX);
-try { for (const w of [375, 412]) { await tanda(w); if (w === 375) await enBlanco(); } } catch (e) { fallas.push(paso + ': ' + String(e.stack || e)); await CEL.foto('falla-cel'); await PC.foto('falla-pc'); }
+const enBlanco = R ? async () => { YO = R.cuentas[++R.i].email; } : async () => vm.runInContext("delete F['A/tonos.json']", MCTX);
+try { for (const w of ANCHOS) { if (w !== ANCHOS[0]) await enBlanco(); await tanda(w); } } catch (e) { fallas.push(paso + ': ' + String(e.stack || e)); await CEL.foto('falla-cel'); await PC.foto('falla-pc'); }
 await CEL.fin(); await PC.fin();
 if (fallas.length) { console.log('tonos-cuenta-app: FALLA', fallas); process.exit(1); }
 console.log('tonos-cuenta-app: ok (celular 375/412 y PC: abrir, Actualizar, a la vez, primera vez, sin conexión, otra cuenta, sin sesión, PDF)' + (R ? ' · motor real' : ''));

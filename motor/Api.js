@@ -39,7 +39,7 @@
 //   v281 (Invitaciones.js): a=crearInvitacion { idToken, reunion? } → { token, vence, reunion } (v304: a=invitaciones trae el token de las vigentes, para volver a compartir) · a=verInvitacion { token } → { de, reunion }
 //   a=usarInvitacion { idToken, token } → { inv: 'pendiente' | 'ya', reunion? } · a=invitaciones { idToken } (Dueño) · a=misInvitaciones { idToken } (v305: las que creó la cuenta) · a=anularInvitacion { idToken, id, mias? } · a=borrarInvitacion { idToken, id | '*' } (Dueño, v289: anuladas y vencidas) o { idToken, id, mias } (v311: quien la creó la saca de su lista)
 //   v282: a=elegirBanda { idToken, instrumentos } → { reunion } (con varios instrumentos, qué toca en la reunión de la invitación; el perfil trae elegir)
-//   v323: a=misTonos { idToken, cambios?, subir?, movil, ahora } → { clave: [d, t, movil] } (tono personal de la cuenta, TonosCuenta.js)
+//   v326: a=misTonos { idToken, cambios?, subir?, movil, ahora } → { clave: [d, t, movil] } (tono personal de la cuenta, TonosCuenta.js)
 //   v293: a=avisosPreguntado { idToken } → { ok } (ya vio "¿Activar notificaciones?"; hasta entonces el perfil trae preguntarAvisos)
 //   a=entrar acepta inv (token) y devuelve perfilOk e inv; a=guardarPerfil exige un instrumento y devuelve union al unirse.
 //   a=directores { idToken } · a=agregarDirector { idToken, nombre } · a=renombrarDirector { idToken, nombre, nuevo, unir? }
@@ -217,7 +217,7 @@ function doPost(e) {
           try { return entrarConInvitacion_(ig, t.email, b.inv, nueva); } catch (e) { if (e.code === 'invitacion') return { inv: 'invalida' }; throw e; } });
         const llave = crearSesion_(ig, t, b.disp);
         return Object.assign({ llave, sid: hashLlave_(llave).slice(0, 12), email: t.email, nombre: t.nombre, rol: rolDe_(ig, t.email), perfilOk: perfilCompleto_(ig, t.email, t.nombre) }, inv); }
-      case 'misTonos': { const t = verificarCuenta_(b.idToken); return guardarTonos_(ig, t.email, b); }   // v323 (TonosCuenta.js)
+      case 'misTonos': { const t = verificarCuenta_(b.idToken); return guardarTonos_(ig, t.email, b); }   // v326 (TonosCuenta.js)
       case 'misNotas': { const t = verificarCuenta_(b.idToken); return misNotas_(ig, t.email); }   // v209: notas "Solo para mí"
       case 'salir': if (esLlave_(b.idToken)) cerrarSesion_(ig, b.idToken); return true;
       case 'sesiones': verificarDuenio_(ig, b.idToken); return sesionesLista_(ig);
@@ -238,7 +238,7 @@ function doPost(e) {
         if (adm && que.includes('revisiones')) r.revisiones = { cargas: conNombres_(ig, revisiones_(ig)), pedidos: conNombres_(ig, pedidos_(ig).filter(p => !p.resuelto), 'quien'), sugerencias: conNombres_(ig, sugerenciasPendientes_(ig)) };
         if (adm && que.includes('avisos')) r.avisos = conNombres_(ig, avisosPara_(ig, t.email), 'quien');
         if (que.includes('sesiones')) r.sesiones = rol === 'duenio' ? sesionesLista_(ig) : sesionesLista_(ig).filter(x => x.email === t.email);
-        if (que.includes('tonos')) r.tonos = misTonos_(ig, t.email);   // v323: el tono personal, solo el propio
+        if (que.includes('tonos')) r.tonos = misTonos_(ig, t.email);   // v326: el tono personal, solo el propio
         if (que.includes('notas')) r.notas = misNotas_(ig, t.email);
         if (que.includes('borradores')) r.borradores = misBorradores_(ig, t.email);   // v243: solo los de esta cuenta   // v226: las notas 'Solo para mí' en el mismo pedido que la cuenta
         return r; }

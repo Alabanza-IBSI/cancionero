@@ -53,7 +53,7 @@ function aplicarTema() {
 }
 aplicarTema();
 // Tono propio en una reunión (v211): medios tonos de distancia al tono de la reunión, por reunión y canción. P.tonos es lo que se
-// ve en este aparato; con sesión, es el de la cuenta (v323, ver "Tono personal de la cuenta").
+// ve en este aparato; con sesión, es el de la cuenta (v326, ver "Tono personal de la cuenta").
 // Guardar la distancia (no el tono) hace que siga igual si el director cambia el tono.
 const tonoPropioK = (r, c) => r.id + '|' + (c.id || tituloItem(c));
 const tonoPropio = (r, c) => P.tonos[tonoPropioK(r, c)] || 0;
@@ -3306,7 +3306,7 @@ function datosCuenta(fuerza) {
   CTA_T = Date.now(); const nTonos = TONOS_N, yo = ADMIN.email;
   const p = CTA_P = ds.cuenta(ADMIN.token, ['revisiones', 'avisos', 'sesiones', 'notas', 'borradores', 'tonos']).then(x => {
     if (!ADMIN) return x;
-    if (x.tonos && nTonos === TONOS_N && ADMIN.email === yo) tonosPoner(x.tonos);   // v323: si mientras tanto se cambió o se mandó alguno, este ya es viejo
+    if (x.tonos && nTonos === TONOS_N && ADMIN.email === yo) tonosPoner(x.tonos);   // v326: si mientras tanto se cambió o se mandó alguno, este ya es viejo
     x.rolCambio = ADMIN.rol !== x.rol;
     ADMIN.rol = x.rol; ADMIN.email = x.email || ADMIN.email; if (x.sid) ADMIN.sid = x.sid; if (x.perfil) { ADMIN.nombre = x.perfil.nombre; ADMIN.perfilOk = x.perfil.ok !== false; } guardarAdmin();
     CTA = { email: ADMIN.email, perfil: x.perfil, avisos: x.avisos, sesiones: x.sesiones, celulares: x.celulares }; guardarCta(); avisoPush();
@@ -3324,7 +3324,7 @@ function datosCuenta(fuerza) {
 const revisarSesion = () => { if (DEMO || !ADMIN || !ADMIN.llave || !navigator.onLine) return;
   datosCuenta().then(x => { if (x.rolCambio && enAjustes()) pantalla(); }).catch(() => {}); };
 addEventListener('online', revisarSesion);
-// ---------- Tono personal de la cuenta (v323) ----------
+// ---------- Tono personal de la cuenta (v326) ----------
 // Al cambiarlo queda en el aparato al instante y en la cola (TONOS_Q), que se manda al motor; sin conexión espera. La cola va por
 // cuenta: { "<email>": { clave: [d, hora del cambio] } }; en '' está lo de sin sesión, que sube al entrar (y, la primera vez, lo que
 // el aparato ya tenía: sin hora, 0). El motor decide los conflictos (motor/TonosCuenta.js) y devuelve los de la cuenta.

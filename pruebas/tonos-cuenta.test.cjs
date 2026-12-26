@@ -1,4 +1,4 @@
-// v323: tono personal en la cuenta (motor/TonosCuenta.js, código real por doPost; datos falsos). Cambios: gana el último por la hora del
+// v326: tono personal en la cuenta (motor/TonosCuenta.js, código real por doPost; datos falsos). Cambios: gana el último por la hora del
 // cambio, llegue cuando llegue. Lo que sube un aparato por primera vez: el móvil gana sobre la PC; iguales, el más nuevo. Cada cuenta ve
 // solo los suyos y nunca viajan en lo público. Correr: node pruebas/tonos-cuenta.test.cjs
 const fs = require('fs'), vm = require('vm'), path = require('path');

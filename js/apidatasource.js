@@ -141,7 +141,7 @@ export class ApiDataSource {
   _poner(r, g) { Object.assign(r, structuredClone(g)); if (!g.playlist) delete r.playlist; if (!g.ensayo) delete r.ensayo; if (!g.banda) delete r.banda; }
   /** Mis notas "Solo para mí" (v209) → { rid: [{ pid, nota, priv, tras }] }. */
   misNotas(idToken) { return this._post('misNotas', { idToken }); }
-  /** Tono personal de la cuenta (v323): manda lo pendiente y trae todos → { clave: [d, t, movil] }. */
+  /** Tono personal de la cuenta (v326): manda lo pendiente y trae todos → { clave: [d, t, movil] }. */
   misTonos(idToken, b) { return this._post('misTonos', { idToken, ...b }); }
   /** PDF en A4 para imprimir desde el celular (v233): { nombre, pdf (base64) }. */
   pdfImprimir(b) { return this._post('pdfImprimir', b); }

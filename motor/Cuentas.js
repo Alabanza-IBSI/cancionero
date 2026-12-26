@@ -172,7 +172,7 @@ function eliminarCuenta_(ig, quien, c) {
   if (P[e]) { delete P[e]; N['perfiles.json'] = P; }
   const T = leerJson_(d, 'push.json', {}); if (T[e]) { delete T[e]; N['push.json'] = T; }
   if (pend[e]) { delete pend[e]; N['pushpend.json'] = pend; }
-  const TP = leerJson_(d, 'tonos.json', {}); if (TP[c]) { delete TP[c]; N['tonos.json'] = TP; }   // v323: privados, no van al respaldo
+  const TP = leerJson_(d, 'tonos.json', {}); if (TP[c]) { delete TP[c]; N['tonos.json'] = TP; }   // v326: privados, no van al respaldo
   const cola = leerJson_(d, 'pushcola.json', {}); if (Object.keys(cola).some(r => cola[r].p[e])) { Object.keys(cola).forEach(r => { delete cola[r].p[e]; }); N['pushcola.json'] = cola; }
   const ses = leerJson_(d, 'sesiones.json', []); if (ses.some(s => s.email === e)) N['sesiones.json'] = ses.filter(s => s.email !== e);
   medir_('escribir', () => escribirJuntos_(d, N));
