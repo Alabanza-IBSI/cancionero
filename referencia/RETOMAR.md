@@ -2,10 +2,11 @@
 
 ## Estado
 - **App:** v322 (`sw.js` VERSION `v322-2026-12-26`), rama `desarrollo`. Publicada en https://alabanza-ibsi.github.io/cancionero/
-- **Motor de PRUEBA:** @199 (`js/config.js` → `versionMotor.prueba`). **Motor estable:** @2, sin tocar. Nada en `main` ni en IBSI.
+- **Motor de PRUEBA:** @200, con el código de la rama `tono-cuenta` (`js/config.js` todavía dice @199). **Motor estable:** @2, sin tocar. Nada en `main` ni en IBSI.
 - **Conversor:** `CONV_V` 20.
 - **Pruebas:** 91 (`pruebas/`). La suite completa se corrió el 26-12 con v322: pasaron las 91. `usuarios-app` y `autoplay` pasaron esta vez, pero siguen anotadas como fallas conocidas (causa sin confirmar): ver PENDIENTES.
-- **Nada a medias en el código.** Lo único sin commit es `.claude/launch.json`: no es de esta tarea, no se sube.
+- **En pausa: tono personal en la cuenta**, en la rama `tono-cuenta`, sin publicar. Falta que el Dueño borre las versiones 5 a 189 del motor (tope de 200: no se puede desplegar nada), la prueba real con `zzCrear`/`zzLimpiar` desde el editor y la regla de versiones en `CLAUDE.md`. No desplegar el motor desde `desarrollo`. Todo en `PENDIENTES.md` §0.
+- **En `desarrollo`, nada a medias en el código.** Lo único sin commit es `.claude/launch.json`: no es de esta tarea, no se sube.
 
 ## Cómo arrancar
 1. Leer `CLAUDE.md` (reglas) y `referencia/SPEC.md` §0, la primera entrada: "Lo vigente de v281 a v312".
