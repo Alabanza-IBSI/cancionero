@@ -2172,10 +2172,10 @@ function newSes() {
   const auto = () => { if (touched || !fd.value) return; const [y, m, d] = fd.value.split('-').map(Number);
     fn.value = DIAS[new Date(y, m - 1, d).getDay()] + ' ' + String(d).padStart(2, '0') + '-' + String(m).padStart(2, '0') + '-' + y; };
   const t = new Date(); t.setDate(t.getDate() + ((7 - t.getDay()) % 7)); fd.value = isoOf(t); auto();
-  const lee = () => ({ fecha: fd.value, nombre: fn.value, director: fp.value === '__new' ? dir : dir = fp.value, clave: fk.value });
+  const lee = () => ({ fecha: fd.value, nombre: fn.value, director: fp.value === '__new' ? dir : dir = fp.value });
   let dir = fp.value; const vacia = JSON.stringify(lee());
   if (b) { if (b.d.director && ![...fp.options].some(o => o.value === b.d.director)) fp.prepend(new Option(b.d.director));
-    fd.value = b.d.fecha; fn.value = b.d.nombre; fp.value = b.d.director; fk.value = b.d.clave; touched = b.d.touched; }
+    fd.value = b.d.fecha; fn.value = b.d.nombre; fp.value = b.d.director; touched = b.d.touched; }
   const V = NUEVA = vigilarReu('nueva', () => { const d = lee(); return JSON.stringify(d) === vacia ? null : { d: { ...d, touched } }; }, () => NUEVA === V && f.isConnected);
   wirePerson(fp, () => {}); fd.oninput = auto;
   fn.oninput = () => { touched = fn.value.trim() !== ''; };
@@ -2603,8 +2603,11 @@ const secSucia = (E = ED) => !!E && !!E.sec && difEd(E.sec.k, E.sec.r, E.r);
 function edSucio(E = ED) { return !!E && (secSucia(E) || Object.keys(ED_SEC).some(k => difEd(k, E.r, E.base))); }
 // v316: Editar reunión y Nueva reunión dejan borrador en este navegador (uno por reunión), sin guardar nada en el motor. Se mira cada
 // medio segundo lo que hay en pantalla: no depende de qué se tocó ni de los eventos de salida. Se borra cuando el motor confirma, al
-// Descartar o si todo volvió a quedar como estaba.
+// Descartar o si todo volvió a quedar como estaba; y (v317) con Cancelar o Salir igual. Las claves no se guardan nunca (v317).
 const REU_K = 'cancionero.reunion.';
+const sinClave = x => JSON.parse(JSON.stringify(x, (k, v) => k === 'clave' || k === 'claveN' ? undefined : v));
+// Los borradores que dejó la v316 pueden tener la clave escrita: se les saca.
+try { Object.keys(localStorage).filter(k => k.startsWith(REU_K)).forEach(k => localStorage.setItem(k, JSON.stringify(sinClave(JSON.parse(localStorage.getItem(k)))))); } catch (e) {}
 const leerReu = id => { try { return DEMO ? null : JSON.parse(localStorage.getItem(REU_K + id)); } catch (e) { return null; } };
 const borrarReuB = id => { try { localStorage.removeItem(REU_K + id); } catch (e) {} };
 /** estado(): lo que hay que guardar, o null si no hay cambios. vivo(): si la pantalla sigue (al salir se escribe una última vez). */
@@ -2614,7 +2617,7 @@ function vigilarReu(id, estado, vivo) {
     /** Escribe si algo cambió; false si el teléfono no tiene lugar. */
     paso() { const e = estado(), s = JSON.stringify(e); if (DEMO || s === ult) return true;
       try { if (e) localStorage.setItem(REU_K + id, JSON.stringify({ f: Date.now(), yo: ADMIN ? ADMIN.email : '', ...e })); else borrarReuB(id); ult = s; return true; } catch (x) { return false; } },
-    /** El motor confirmó. */
+    /** El motor confirmó, o se decidió descartar. */
     fin() { clearInterval(t); borrarReuB(id); } };
   t = setInterval(() => { V.paso(); if (!vivo()) clearInterval(t); }, 500);
   return V;
@@ -2653,7 +2656,7 @@ function retenerEd(h, seguir) {
   const tecla = ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); queda(); } };
   document.addEventListener('keydown', tecla, true);
   w.querySelector('.veil').onclick = w.querySelector('#edq').onclick = queda;
-  w.querySelector('#eds').onclick = () => { cerrar(); if (edDe(h)) ED.sec = null; else ED = null; seguir(); };
+  w.querySelector('#eds').onclick = () => { cerrar(); if (edDe(h)) { ED.sec = null; ED.guarda.paso(); } else { ED.guarda.fin(); ED = null; } seguir(); };
   w.querySelector('#edq').focus({ preventScroll: true });
 }
 function editarSec(r0, sec, n) {
@@ -2665,7 +2668,7 @@ function editarSec(r0, sec, n) {
     if (b && !rec) { setTabs(null); app.innerHTML = `${back()}<h2 class="title">Editar reunión</h2>`;
       return ofrecerReu(r0.id, b, () => { REU_IR = r0.id; pantalla(); }); }
     const E = ED = b ? { id: r0.id, base: b.base, r: b.r, privOk: b.privOk, sec: b.sec, va: false } : { id: r0.id, base: copiaEd(r0), r: copiaEd(r0), privOk: !ADMIN || !!NOTAS_M, sec: null, va: false };
-    E.guarda = vigilarReu(E.id, () => edSucio(E) ? { base: E.base, r: E.r, privOk: E.privOk, sec: secSucia(E) ? E.sec : null } : null, () => ED === E);
+    E.guarda = vigilarReu(E.id, () => { const e = sinClave({ base: E.base, r: E.r, privOk: E.privOk, sec: E.sec }); return edSucio(e) ? { ...e, sec: secSucia(e) ? e.sec : null } : null; }, () => ED === E);
     if (E.sec && !ED_SEC[sec]) { sec = E.sec.k; history.pushState(st(++NIVEL), '', rutaEd(r0, sec)); guardarRuta(); PREV = location.hash; }   // en el apartado donde estaba
   }
   if (!ED_SEC[sec]) { ED.sec = null;
@@ -2684,7 +2687,7 @@ const cabEd = k => { setTabs(null); return `${back()}<h2 class="title">${ED_SEC[
 const pieEd = () => `<div class="edpie"><p class="err" id="ede" role="alert"></p><div class="cbtn"><button type="button" class="neutro" id="edno">Cancelar</button><button type="button" class="primary" id="edsi">Guardar</button></div></div>`;
 /** Guardar pasa el apartado a la reunión en edición (si revisar() no dice qué está mal) y vuelve al índice; Cancelar lo descarta. */
 function activarPieEd(r, revisar) {
-  const volver = () => { ED.sec = null; go(rutaEd(r), 'back'); };
+  const volver = () => { ED.sec = null; ED.guarda.paso(); go(rutaEd(r), 'back'); };
   $('#edno').onclick = volver;
   $('#edsi').onclick = () => { const mal = revisar ? revisar() : ''; $('#ede').textContent = mal; if (mal) return; ED.r = r; volver(); };
 }
@@ -2705,7 +2708,7 @@ function editSes(r) {
     ${pieEd()}`;
   $('#edno').onclick = salirEd; $('#edsi').onclick = guardarEd;
 }
-const salirEd = () => { const id = ED.id; ED = null; go('#/reunion/' + id, 'back'); };
+const salirEd = () => { const id = ED.id; ED.guarda.fin(); ED = null; go('#/reunion/' + id, 'back'); };
 /** Guarda en el motor, en un solo pedido, solo lo que cambió. Si falla, avisa y todo sigue como estaba para volver a tocar. */
 async function guardarEd() {
   const E = ED; if (!E || E.va) return; const { r, base } = E, c = {};
@@ -2722,7 +2725,7 @@ async function guardarEd() {
     if (v) { if (c.canciones) v.canciones = r.canciones; tomarIds(v, s); if (!s.playlist) delete v.playlist; if (!s.ensayo) delete v.ensayo; if (!s.banda) v.banda = [];
       if (c.canciones && NOTAS_M) NOTAS_M[E.id] = privDe(v.canciones); }
     if (c.clave && typeof unlocked[E.id] === 'string') unlocked[E.id] = c.clave;
-    E.guarda.fin(); E.va = false; salirEd(); listo(); toast('Reunión guardada.');
+    E.va = false; salirEd(); listo(); toast('Reunión guardada.');
   } catch (x) { E.va = false; si.disabled = no.disabled = false; si.textContent = 'Guardar'; er.textContent = x.message || 'No se pudo guardar.'; if (!er.isConnected) toastError(er.textContent); }
 }
 function edBanda(r) {

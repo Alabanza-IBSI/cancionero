@@ -74,7 +74,8 @@ try {
     await sesion('usuario'); await reabrir(); ok(await ev(`!document.querySelector('${AV}')`), `${n}: a un Usuario le ofrece una revisión`);
 
     paso = n + ' Cargar canción'; await sesion('duenio', { perfilOk: true }); await ev(`localStorage.removeItem('cancionero.corrige.r-k1'); location.hash = '#/canciones/cargar'; true`); await hasta(`!!document.querySelector('#cg-todo')`); await ev(`document.querySelector('#cg-todo').focus(); true`); await cdp('Input.insertText', { text: '[Coro]\nG\nLo pegado' }, S);
-    await recargar(); ok(await ev(`document.querySelector('#cg-todo')?.value`) === '[Coro]\nG\nLo pegado', `${n}: Cargar canción perdió lo pegado`); }
+    await recargar(); ok(await ev(`document.querySelector('#cg-todo')?.value`) === '[Coro]\nG\nLo pegado', `${n}: Cargar canción perdió lo pegado`);
+    await tocar('#cg-can'); await tocar('.cgask #y'); await enHash('#/canciones'); await ev(`location.hash = '#/canciones/cargar'; true`); await hasta(`!!document.querySelector('#cg-todo')`); await recargar(); ok(await ev(`document.querySelector('#cg-todo')?.value`) === '', `${n}: Cancelar en Cargar canción dejó lo pegado`); }
 } catch (e) { fallas.push(paso + ': ' + String(e.stack || e)); try { fallas.push(await ev('location.href + " " + document.body.innerText.slice(0, 300)')); } catch {} }
 await A.fin();
 if (fallas.length) { console.log('seguir-editando: FALLA', fallas); process.exit(1); }

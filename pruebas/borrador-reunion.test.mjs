@@ -27,6 +27,7 @@ const quieto = () => hasta(`!document.getAnimations().some(a => a.playState === 
 const hay = sel => ev(`!!document.querySelector(${J(sel)})`), AV = '.seguir', PEND = '.cgpend:not([hidden])';
 const tocar = async sel => { await hasta(`!!document.querySelector(${J(sel)})`); await quieto(); await ev(`document.querySelector(${J(sel)}).click(); true`); };
 const poner = (sel, v) => ev(`(() => { const e = document.querySelector(${J(sel)}); e.value = ${J(v)}; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+const sinClaveB = async (id, n) => ok(!/clave|4821|9753/.test(await ev(`localStorage.getItem('cancionero.reunion.${id}') || ''`)), `${n}: el borrador tiene la clave`);
 const enHash = h => hasta(`location.hash === ${J(h)}`, LARGO), borr = async id => JSON.parse(await ev(`localStorage.getItem('cancionero.reunion.${id}')`));
 const campos = sels => ev(`JSON.stringify(${J(sels)}.map(s => document.querySelector(s)?.value))`);
 const lista = async () => hasta(`!document.querySelector('.esq') && document.body.dataset.screen !== undefined`, LARGO).then(quieto);
@@ -45,8 +46,8 @@ try {
     const F = ['#fd', '#fn', '#fp', '#fk'], D2 = await ev(`document.querySelector('#fp').options[1].value`);
     await poner('#fn', NOM); await pausa(700); ok(!!await borr('nueva'), `${n}: Nueva no dejó borrador`);
     await poner('#fn', ''); await poner('#fd', await ev(`document.querySelector('#fd').value`)); await pausa(700); ok(await borr('nueva') === null, `${n}: volvió a quedar igual y sigue el borrador`);
-    await poner('#fd', F1 + (w === 375 ? 3 : 4)); await poner('#fn', NOM); await poner('#fp', D2); await poner('#fk', '48'); await pausa(1000);
-    const c0 = await campos(F); await recargar(); await aviso('Seguir editando Nueva reunión', n + ' nueva'); ok(!await hay(PEND), `${n}: aviso y Recuperar a la vez`); await foto('nueva-' + n);
+    await poner('#fd', F1 + (w === 375 ? 3 : 4)); await poner('#fn', NOM); await poner('#fp', D2); await poner('#fk', '4821'); await pausa(1000); await sinClaveB('nueva', n + ' nueva');
+    const c0 = (await campos(F)).replace('4821', ''); await recargar(); await aviso('Seguir editando Nueva reunión', n + ' nueva'); ok(!await hay(PEND), `${n}: aviso y Recuperar a la vez`); await foto('nueva-' + n);
     await tocar(AV + ' .faltanx'); ok(await hay(PEND) && !!await borr('nueva'), `${n}: la ✕`); await foto('nueva-pend-' + n);
     await reabrir(); await aviso('Seguir editando Nueva reunión', n + ' inicio'); await tocar(AV + ' .segir'); await enHash('#/reuniones/nueva'); await hasta(`!!document.querySelector('#fk')`); ok(await campos(F) === c0 && !await hay(PEND + ', ' + AV), `${n}: Nueva no volvió igual: ${await campos(F)} / ${c0}`);
     await poner('#fk', '4821'); await tocar('#f .primary'); await hasta(`/^#\\/reunion\\/[^/]+\\/editar$/.test(location.hash)`, LARGO); const id = idReal = (await ev('location.hash')).split('/')[2];
@@ -57,7 +58,7 @@ try {
     await tocar('[data-re="playlist"]'); await hasta(`!!document.querySelector('#plyt')`); await poner('#plyt', 'https://youtube.com/playlist?list=PLaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1'); await tocar('#edsi'); await enHash(`#/reunion/${id}/editar`);
     await tocar('[data-re="canciones"]'); await tocar('#nn'); await hasta(`!!document.querySelector('.tsheetw textarea')`); await poner('.tsheetw textarea', 'Lectura inventada'); await quieto(); await ev(`[...document.querySelectorAll('.tsheetw button')].find(b => /Guardar|Listo|Agregar/.test(b.textContent)).click(); true`); await hasta(`!!document.querySelector('.ednota')`); await tocar('#edsi'); await enHash(`#/reunion/${id}/editar`);
     if (!REAL) { await tocar('[data-re="banda"]'); await tocar('#bad'); await hasta(`!!document.querySelector('#bpq')`); await poner('#bpq', 'Diego'); await tocar('[data-pn]'); await hasta(`/Diego/.test(document.querySelector('#bnd').innerText)`); await quieto(); await tocar('#edsi'); await enHash(`#/reunion/${id}/editar`); }
-    await tocar('[data-re="datos"]'); await hasta(`!!document.querySelector('#drn')`); await poner('#drn', NOM + ' cambiada'); await poner('#ensd', '2031-03-01'); await poner('#ensh', '19:30'); await tocar('[data-av="0"]'); await pausa(1000);
+    await tocar('[data-re="datos"]'); await hasta(`!!document.querySelector('#drn')`); await poner('#drn', NOM + ' cambiada'); await poner('#ensd', '2031-03-01'); await poner('#ensh', '19:30'); await tocar('[data-av="0"]'); if (!CL) await poner('#adk', '9753'); await pausa(1000); await sinClaveB(id, n);
     const DS = ['#drd', '#drn', '#drp', '#ensd', '#ensh'], d0 = await campos(DS), av0 = await ev(`[...document.querySelectorAll('[data-av]')].map(x => x.checked).join()`), B0 = await borr(id);
     ok(B0 && B0.r.playlist.yt && B0.r.canciones[0].nota === 'Lectura inventada' && (REAL || B0.r.banda[0].n === 'Diego') && B0.sec.k === 'datos' && B0.sec.r.nombre === NOM + ' cambiada', `${n}: el borrador no tiene todo ${J(B0).slice(0, 400)}`);
     await recargar(); await enHash('#/reunion/' + id); if (!await hay('#ed')) await tocar('[data-mode="m"]');
@@ -86,6 +87,17 @@ try {
     paso = n + ' descartar'; await tocar('#ed'); await clave(CL); await tocar('[data-re="datos"]'); await hasta(`!!document.querySelector('#drn')`); await poner('#drn', 'Otra'); await pausa(700); ok(!!await borr(id), `${n}: sin borrador`);
     await poner('#drn', NOM + ' final'); await pausa(700); ok(await borr(id) === null, `${n}: quedó como lo guardado y sigue el borrador`);
     await poner('#drn', 'Otra'); await pausa(700); await recargar(); await tocar(AV + ' .faltanx'); await descartar(n); await quieto(); await foto('descartar-' + n); await tocar('#cssi'); await hasta(`!document.querySelector('.cgpend')`); ok(await borr(id) === null, `${n}: Descartar`);
+    // v317: Cancelar y Salir igual son descartar; una salida brusca, no.
+    paso = n + ' salir'; const cambiar = async () => { await tocar('#ed'); await clave(CL); await tocar('[data-re="datos"]'); await hasta(`!!document.querySelector('#drn')`); await poner('#drn', 'Otra'); await pausa(700); ok(!!await borr(id), `${n}: sin borrador`); };
+    const nada = async q => { ok(await borr(id) === null, `${n} ${q}: quedó borrador`); await recargar(); await pausa(700); ok(await borr(id) === null && !await hay(PEND + ', ' + AV), `${n} ${q}: al recargar hay aviso`); };
+    await cambiar(); await tocar('#edno'); await enHash(`#/reunion/${id}/editar`); await nada('Cancelar del apartado');
+    await cambiar(); await tocar('#edsi'); await enHash(`#/reunion/${id}/editar`); await tocar('#edno'); await enHash('#/reunion/' + id); await nada('Cancelar del índice');
+    await cambiar(); await tocar('#edsi'); await enHash(`#/reunion/${id}/editar`); await tocar('a.back'); await tocar('#eds'); await enHash('#/reunion/' + id); await nada('Salir igual');
+    // Salir igual de un apartado: se va lo de ese apartado y sigue lo ya aceptado en los otros.
+    await cambiar(); await tocar('#edsi'); await enHash(`#/reunion/${id}/editar`); await tocar('[data-re="playlist"]'); await hasta(`!!document.querySelector('#plyt')`); await poner('#plyt', ''); await pausa(700); ok((await borr(id)).sec.k === 'playlist', `${n}: apartado abierto`); await ev('history.back(); true'); await tocar('#eds'); await enHash(`#/reunion/${id}/editar`);
+    { const b = await borr(id); ok(b && b.sec === null && b.r.nombre === 'Otra' && b.r.playlist.yt, `${n}: Salir igual del apartado ${J(b).slice(0, 200)}`); }
+    await recargar(); ok((await borr(id)) && await hay(AV), `${n}: salida brusca sin aviso`); await tocar(AV + ' .faltanx'); await tocar('#cg-desc'); await tocar('#cssi'); await hasta(`!document.querySelector('.cgpend')`);
+    await ev(`localStorage.setItem('cancionero.reunion.${id}', JSON.stringify({ f: 1, base: { id: '${id}' }, r: { id: '${id}', claveN: '9753' }, sec: null })); localStorage.setItem('cancionero.reunion.nueva', JSON.stringify({ f: 1, d: { nombre: 'x', clave: '4821' } })); true`); await recargar(); await sinClaveB(id, n + ' de v316'); await sinClaveB('nueva', n + ' de v316'); await ev(`localStorage.removeItem('cancionero.reunion.${id}'); localStorage.removeItem('cancionero.reunion.nueva'); true`);
     if (!CL) { await ev(`localStorage.setItem('cancionero.reunion.${id}', JSON.stringify({ f: 1, yo: 'otra@x.com', base: { id: '${id}' }, r: { id: '${id}', nombre: 'x' }, sec: null })); true`); await reabrir(); ok(!await hay(AV), `${n}: ofrece el borrador de otra cuenta`); }
     paso = n + ' borrar'; await motor('borrarReunion', { id, clave: '4821' }).then(x => ok(REAL ? x === true : true, `${n}: no se borró ${J(x)}`)); idReal = '';
     if (REAL) ok(!(await motor('todo', {})).reuniones.some(x => x.id === id), `${n}: la reunión de prueba sigue en el motor`); }
