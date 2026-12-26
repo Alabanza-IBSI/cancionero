@@ -4,7 +4,7 @@ import { LocalDataSource, ClaveError } from './datasource.js';
 import { ApiDataSource } from './apidatasource.js';
 import { CONFIG } from './config.js';
 import { demoSeed, demoNovedades } from './demo.js';
-import { KEYS, keyAt, shiftTo, keyOption, showKey, transposer, tonosDelItem, tonoMas, intervalo, enTonos, tituloTransportado, CHORD, sugerirTono } from './music.js';
+import { KEYS, keyAt, shiftTo, keyOption, showKey, transposer, tonosDelItem, tonoMas, intervalo, enTonos, tituloTransportado, sugerirTono } from './music.js';
 import { lineasATexto, textoALineas, chordy, juntarAcordes, cambiosAlGuardar } from './texto.js';
 import { prepare, blocksOf, contenidoDe, SUBA, defArr, mismoOrden, ordenCambiado, mismaEstructura, variantesDe, blockText, norm, base, rOf, labOf, summary, historyOf, search, fmt, isoOf } from './songs.js';
 import { CONSERVA, OCULTAS, TITULOS } from './grupos.js';
@@ -826,18 +826,20 @@ new MutationObserver(R => { for (const r of R) for (const n of r.addedNodes) if 
 // v301: una fecha nunca se parte ("Domingo 27-" / "12-2026"): cada una que aparece en la pantalla, venga de donde venga (títulos,
 // listas, avisos, nombres escritos a mano), queda en un <fe-cha>, que no corta (SPEC §0). Corre antes de que se dibuje.
 const FECHA = /\d{1,2}[-/]\d{1,2}(?:[-/]\d{2,4})?(?![-/\d])/g, SIN_FECHAS = '.lines, fe-cha, textarea, select, script, style, [contenteditable]';
-function cuidarFechas(t) {
-  const s = t.data, p = t.parentElement; if (!p || !/\d[-/]\d/.test(s) || p.closest(SIN_FECHAS)) return;
+function cuidarFechas(t, flex) {
+  const s = t.data;
   const f = document.createDocumentFragment(); let i = 0;
   for (const m of s.matchAll(FECHA)) { const e = document.createElement('fe-cha'); e.textContent = m[0]; f.append(s.slice(i, m.index), e); i = m.index + m[0].length; }
   if (!i) return; f.append(s.slice(i));
-  if (/flex|grid/.test(getComputedStyle(p).display)) { const e = document.createElement('fe-txt'); e.append(f); t.replaceWith(e); } else t.replaceWith(f);   // en un flex, el texto sigue siendo una sola pieza
+  if (flex) { const e = document.createElement('fe-txt'); e.append(f); t.replaceWith(e); } else t.replaceWith(f);   // en un flex, el texto sigue siendo una sola pieza
 }
-new MutationObserver(R => { for (const r of R) for (const n of r.addedNodes) {
-  if (!n.isConnected) continue; if (n.nodeType === 3) { cuidarFechas(n); continue; }
-  if (n.nodeType !== 1 || n.closest(SIN_FECHAS)) continue;
-  const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT), L = []; while (w.nextNode()) if (/\d[-/]\d/.test(w.currentNode.data)) L.push(w.currentNode);
-  L.forEach(cuidarFechas); }
+// v325: primero se leen todos los estilos y después se cambia la página. De a una, cada fecha obligaba a recalcular los estilos de toda la pantalla.
+new MutationObserver(R => { const L = new Set(), pone = t => { if (/\d[-/]\d/.test(t.data) && t.parentElement && !t.parentElement.closest(SIN_FECHAS)) L.add(t); };
+  for (const r of R) for (const n of r.addedNodes) {
+    if (!n.isConnected) continue; if (n.nodeType === 3) { pone(n); continue; }
+    if (n.nodeType !== 1 || n.closest(SIN_FECHAS)) continue;
+    const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT); while (w.nextNode()) pone(w.currentNode); }
+  [...L].map(t => [t, /flex|grid/.test(getComputedStyle(t.parentElement).display)]).forEach(([t, flex]) => cuidarFechas(t, flex));
 }).observe(document.body, { childList: true, subtree: true });
 const elegirValor = (m, v) => { m.value = v; m.dispatchEvent(new Event('input', { bubbles: true })); m.dispatchEvent(new Event('change', { bubbles: true })); };
 /** Hoja de elegir / calendario: armado común (título, Cancelar, velo, Escape solo para esta hoja, foco de vuelta al campo). */
@@ -1452,8 +1454,6 @@ function gruposAcordes(toks, puente) {
   const esPuente = !!(puente && ult) && g.slice(ult[1] + 1).every((x, j) => x === 'm' || x === 'r' || !/[A-G]/.test(toks[ult[1] + 1 + j] || ''));
   return g.map((x, i) => x === '(' ? (esPuente && i >= ult[0] && i <= ult[1] ? 'p' : null) : x);
 }
-/** Transporta un "token" de acordes ("[B/C#-E/C#", "{A", "(D/F#", "(Para repetir coro: C#/F)"): solo las partes que son acordes. */
-const xpose = (T, tok) => tok.split(/([-–|\s])/).map(p => CHORD.test(p.replace(/[{}]/g, '')) ? T.chord(p) : p).join('');
 
 /**
  * Hoja de un ítem (canción o medley) en HTML: cada parte en su tono (SPEC §7, tono por parte), con puentes,
@@ -1518,7 +1518,7 @@ function sheetRows(item, mus, vari, ed) {
         if (!x) return;
         if (/^\s+$/.test(x)) { out += ' '.repeat(Math.max(1, x.length - pend)); pend = 0; return; }
         if (g[i] && !VER[g[i]]) { pend = 0; return; }
-        const n = l.t === 'mix' && !g[i] ? T.line(x, true) : xpose(g[i] ? TG[g[i]] : T, x);
+        const n = l.t === 'mix' && !g[i] ? T.line(x, true) : (g[i] ? TG[g[i]] : T).chord(x);
         pend = Math.max(0, n.length - x.length); out += n;
       });
       return out.replace(/\s+$/, '');
@@ -1536,7 +1536,7 @@ function sheetRows(item, mus, vari, ed) {
         if (!mus) return `<div${dl()}>${esc(l.segs.map(x => x[1]).join('').trim())}</div>`;
         const g = l.puente || l.modula || l.repite ? gruposAcordes(l.segs.map(x => x[0]), l.puente) : [];
         // Una nota con palabras ("(Para repetir coro: C#/F)") va entera; se transportan solo sus acordes.
-        const ac = (X, c) => /\s|^\([^()]*[-–]/.test(c) ? xpose(X, c) : X.chord(c);
+        const ac = (X, c) => X.chord(c);
         let segs = l.segs.map(([c, t], i) => [!c ? '' : g[i] ? (VER[g[i]] ? ac(TG[g[i]], c) : '') : ac(T, c), t]);
         const ab = abajo(l, nx);
         if (ab) {   // cada acorde de abajo parte la letra en su lugar; después de la última letra va con la última
@@ -1835,7 +1835,7 @@ function hojaAcordes(r, i, k, inf, arrUsado) {
   const e0 = (c.arr || []).length ? c.arr[k] : arrUsado[k]; if (!e0) return;
   const TD = transposer({ tono: inf.escr || 'C' }, inf.sh || 0, 0);                    // escrito → tocado (cifrado americano)
   const TB = transposer({ tono: tonoMas(inf.escr || 'C', inf.sh || 0) }, -(inf.sh || 0), 0);  // tocado → escrito
-  const ac = X => t => /\s|^\([^()]*[-–]/.test(t) ? xpose(X, t) : X.chord(t);
+  const ac = X => X.chord;
   const ln = X => (v, mix) => X.line(v, mix);
   const texto0 = lineasATexto(inf.lines, ac(TD), ln(TD));
   const conPuente = inf.lines.some(l => l.puente);
@@ -1941,7 +1941,7 @@ function hojaParteW(s, k, inf, arr) {
   const e0 = arr[k], b = e0 && contenidoDe(s, e0.src); if (!b || !inf) return;
   const TD = transposer({ tono: inf.escr || 'C' }, inf.sh || 0, 0);
   const TB = transposer({ tono: tonoMas(inf.escr || 'C', inf.sh || 0) }, -(inf.sh || 0), 0);
-  const ac = X => t => /\s|^\([^()]*[-–]/.test(t) ? xpose(X, t) : X.chord(t), ln = X => (v, mix) => X.line(v, mix);
+  const ac = X => X.chord, ln = X => (v, mix) => X.line(v, mix);
   const texto0 = lineasATexto(inf.lines, ac(TD), ln(TD)), conPuente = b.lines.some(l => l.puente);
   const mismas = arr.map((x, j) => j).filter(j => { const o = contenidoDe(s, arr[j].src); return o && o.id === b.id; });
   const nombre = labOf(e0) || 'la parte', cambiada = !!view.edW[b.id];
@@ -5393,20 +5393,22 @@ const haceCuanto = f => { const m = Math.floor((Date.now() - Date.parse(f)) / 6e
 // ▶ en los controles de la canción. 5 velocidades a mano (– / + en la pastilla de abajo), la última se recuerda por canción
 // en el dispositivo. Tocar la pantalla pausa; ▶ sigue. Se detiene solo al final y al cambiar de pantalla (siguiente canción).
 // Un requestAnimationFrame por cuadro con posición fraccionaria (sin saltos); el navegador lo frena con la pantalla oculta.
+// v324: avanza según el tiempo real. Si un cuadro se atrasa, lo que falta (AUTO.debe, hasta 1 s) se recupera de a 100 ms por cuadro:
+// ni pierde velocidad en un aparato lento ni salta más de 3,4 px. El tiempo con la app oculta no cuenta.
 const VELS = [5, 10, 16, 24, 34];   // px por segundo (v314; hasta v313: 10, 16, 24, 34, 48)
 const VEL_K = 'cancionero-autovel2';   // si cambia la escala, clave nueva: un nivel viejo es otra velocidad
 try { localStorage.removeItem('cancionero-autovel'); } catch (e) {}
-const AUTO = { on: false, vel: 2, id: '', raf: 0, t: 0, y: 0 };
+const AUTO = { on: false, vel: 2, id: '', raf: 0, t: 0, y: 0, debe: 0 };
 const velesGuardadas = () => { try { return JSON.parse(localStorage.getItem(VEL_K) || '{}'); } catch (e) { return {}; } };
 function autoPrender(id) {
   AUTO.h = location.hash;
   if (AUTO.id !== id) { AUTO.id = id; const v = velesGuardadas()[id]; AUTO.vel = v >= 0 && v < VELS.length ? v : 2; }
   if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) scrollTo(0, 0);   // ya al final: arranca de arriba
-  AUTO.on = true; AUTO.t = 0; AUTO.y = scrollY; autoPintar(); mantenerEncendida();
+  AUTO.on = true; AUTO.t = AUTO.debe = 0; AUTO.y = scrollY; autoPintar(); mantenerEncendida();
   const paso = t => { if (!AUTO.on) return;
     const max = document.documentElement.scrollHeight - innerHeight;
     if (Math.abs(scrollY - AUTO.y) > 2) AUTO.y = scrollY;   // la movieron (pedal AvPág, teclado): sigue desde ahí (v194)
-    if (AUTO.t) { AUTO.y += VELS[AUTO.vel] * Math.min(t - AUTO.t, 100) / 1000; scrollTo(0, AUTO.y); }
+    if (AUTO.t) { AUTO.debe = Math.min(AUTO.debe + t - AUTO.t, 1000); const ms = Math.min(AUTO.debe, 100); AUTO.debe -= ms; AUTO.y += VELS[AUTO.vel] * ms / 1000; scrollTo(0, AUTO.y); }
     AUTO.t = t;
     if (AUTO.y >= max) { autoParar(); return; }   // llegó al final (comparando con lo pedido: scrollY puede quedar medio px antes)
     AUTO.raf = requestAnimationFrame(paso); };
@@ -5446,6 +5448,7 @@ function autoPintar(quitar) {
 }
 // Tocar la pantalla (fuera de los botones del desplazamiento) pausa. Cambiar de pantalla lo apaga del todo.
 document.addEventListener('pointerdown', e => { if (AUTO.on && !e.target.closest('#autop, #auto')) autoParar(); }, true);
+document.addEventListener('visibilitychange', () => { AUTO.t = AUTO.debe = 0; });   // al volver, sigue desde donde estaba
 // (go() cambia la dirección sin hashchange: lo revisa render().)
 const autoSalir = () => { if (AUTO.id && location.hash !== AUTO.h) autoParar(true); };
 

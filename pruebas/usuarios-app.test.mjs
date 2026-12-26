@@ -3,12 +3,13 @@
 // elimina una cuenta (aviso en rojo con lo que tiene asociado; Cancelar no hace nada) y la banda queda con la persona sin
 // cuenta; ni la propia, ni la del Dueño, ni la de un Administrador traen el botón. A 375 y 412 reales, claro y oscuro.
 // v300: el detalle se abre con menos de 300 ms de trabajo con la CPU 6 veces más lenta (v312: 50 ms de procesador, no de reloj) y el motor sin contestar; si la respuesta de eliminar
+// v325: también con mucho historial (103 canciones dirigidas y 40 reuniones, como la cuenta más grande de verdad), con el mismo límite.
 // se corta, tarda o dice que ya no está, termina bien y sin error; si de verdad no se eliminó, lo dice.
 // Correr: node pruebas/usuarios-app.test.mjs   (CAPTURAS=carpeta guarda capturas)
 import { arrancar } from './app-comun.mjs';
-let ROL, CTAS, BANDA, FALLA = false, ELIM = '', FRENO = null, VIEJA = false;   // ELIM: qué pasa con la respuesta de eliminar · FRENO: cuentaDetalle espera · VIEJA: la lista sin el detalle, como la de antes de v300
+let ROL, CTAS, BANDA, FALLA = false, ELIM = '', FRENO = null, VIEJA = false, GRANDE = false;   // GRANDE: cnad con mucho historial · ELIM: qué pasa con la respuesta de eliminar · FRENO: cuentaDetalle espera · VIEJA: la lista sin el detalle, como la de antes de v300
 const cta = (c, email, nombre, rol, instrumentos, bandas, cargadas) => ({ c, email, nombre, rol, instrumentos, bandas, cargadas, oculto: false });
-const reiniciar = rol => { ROL = rol; FALLA = false; ELIM = ''; FRENO = null; VIEJA = false; BANDA = [{ n: 'Pablo Prueba', c: 'cpab', i: ['Voz', 'Piano'] }];
+const reiniciar = rol => { ROL = rol; FALLA = false; ELIM = ''; FRENO = null; VIEJA = GRANDE = false; BANDA = [{ n: 'Pablo Prueba', c: 'cpab', i: ['Voz', 'Piano'] }];
   CTAS = [cta('cdue', 'due@x.com', 'Dora Dueña', 'duenio', ['Voz'], 1, 0), cta('cadm', 'adm@x.com', 'Ada Admin', 'admin', ['Bajo'], 0, 0),
     cta('cpab', 'pablo@x.com', 'Pablo Prueba', 'usuario', ['Voz', 'Piano'], 2, 1), cta('clar', 'una.cuenta.con.un.email.bien.largo.de.prueba@ejemplo-inventado.com', 'María de los Ángeles Fernández Inventada', 'usuario', ['Voz', 'Piano', 'Teclado', 'Guitarra acústica', 'Guitarra eléctrica'], 112, 128),
     cta('cnad', 'nadie@x.com', '', 'usuario', [], 0, 0)]; };
@@ -16,6 +17,7 @@ const fechas = n => Array.from({ length: n }, (_, i) => ({ titulo: 'Canción inv
 const detalle = c => { const x = CTAS.find(y => y.c === c); if (!x) return { __err: { code: 'no-existe', error: 'Esa cuenta ya no está.' } };
   return { ...x, ...(c === 'cpab' ? { director: 'Pablo Prueba', reuniones: [{ id: 'r1', nombre: 'Domingo especial', fecha: '2027-01-03', dirigio: false, toca: ['Voz', 'Piano'] }, { id: 'r2', nombre: '', fecha: '2026-12-06', dirigio: true, toca: ['Voz'] }],
     cargas: [{ titulo: 'Canción nueva', estado: 'aprobada', fecha: '2026-12-01T10:00:00Z' }, { titulo: 'A medias', estado: 'borrador', fecha: '2026-12-02T10:00:00Z' }], canciones: fechas(7), invitaciones: [{ reunion: 'Domingo especial', creada: '2026-12-20T10:00:00Z', vence: '2026-12-30T10:00:00Z', estado: 'activa', usos: 1 }] }
+    : c === 'cnad' && GRANDE ? { director: 'Otro', bandas: 40, reuniones: Array.from({ length: 40 }, (_, i) => ({ id: 'g' + i, nombre: '', fecha: `2026-${String(1 + i % 12).padStart(2, '0')}-${String(1 + i % 28).padStart(2, '0')}`, dirigio: true, toca: ['Voz'] })), cargas: [], canciones: Array.from({ length: 103 }, (_, i) => ({ titulo: 'Canción inventada ' + i, f: '2026-11-05', t: 'G' })), invitaciones: [] }
     : { director: '', reuniones: [], cargas: [], canciones: [], invitaciones: [] }) }; };
 const solo = f => ROL === 'duenio' ? f() : { __err: { code: 'duenio', error: 'Solo el dueño del cancionero puede hacer esto.' } };
 const YO = { duenio: 'due@x.com', admin: 'adm@x.com' };
@@ -103,9 +105,9 @@ try {
   // de procesador de la página (threadTicks, sin contar el frenado: 300 ms a 6x son 50). El reloj queda solo con un tope amplio, por si espera algo.
   await cdp('Performance.enable', { timeDomain: 'threadTicks' }, S); const cpu = async () => (await cdp('Performance.getMetrics', {}, S)).result.metrics.find(m => m.name === 'TaskDuration').value * 1000;
   const abre = async (c, listo) => ev(`(async () => { const a = document.querySelector('a[href="#/ajustes/usuarios/${c}"]'), t = performance.now(); a.click(); while (!(${listo})) await new Promise(r => requestAnimationFrame(r)); await new Promise(r => requestAnimationFrame(() => setTimeout(r))); return Math.round(performance.now() - t); })()`);
-  for (const [w, osc] of [[375, false], [412, true]]) { reiniciar('duenio'); await limpio(); await pantalla(w, osc); await sesion('duenio', { email: 'due@x.com' }); await abrir('#/ajustes/usuarios'); await hasta(`document.querySelectorAll('.usrs li').length === 5`);
+  for (const [w, osc] of [[375, false], [412, true]]) { reiniciar('duenio'); GRANDE = true; await limpio(); await pantalla(w, osc); await sesion('duenio', { email: 'due@x.com' }); await abrir('#/ajustes/usuarios'); await hasta(`document.querySelectorAll('.usrs li').length === 5`);
     let soltar; FRENO = new Promise(r => { soltar = r; }); await cdp('Emulation.setCPUThrottlingRate', { rate: 6 }, S);
-    for (const c of ['cpab', 'clar']) { const c0 = await cpu(), ms = await abre(c, `document.querySelectorAll('.usd').length === 6`), tr = Math.round(await cpu() - c0); console.log(`  detalle ${c} a ${w} px: ${tr} ms de procesador (reloj, CPU 6x: ${ms} ms)`); ok(tr > 0 && tr < 50 && ms < 2000, `detalle ${c} ${w}: ${tr} ms de procesador, ${ms} de reloj`);
+    for (const c of ['cpab', 'clar', 'cnad']) { const c0 = await cpu(), ms = await abre(c, `document.querySelectorAll('.usd').length === 6`), tr = Math.round(await cpu() - c0); console.log(`  detalle ${c} a ${w} px: ${tr} ms de procesador (reloj, CPU 6x: ${ms} ms)`); ok(tr > 0 && tr < 50 && ms < 2000, `detalle ${c} ${w}: ${tr} ms de procesador, ${ms} de reloj`);
       await clic('.back'); await hasta(`!!document.querySelector('.usrs')`); }
     // Lo nuevo llega con la pregunta abierta: no la cierra; al cancelar, se ve.
     await cdp('Emulation.setCPUThrottlingRate', { rate: 1 }, S); await clic('a[href="#/ajustes/usuarios/cpab"]'); await hasta(`!!document.querySelector('#usx')`); await clic('#usx'); await hasta(`!!document.querySelector('#usq #y')`);

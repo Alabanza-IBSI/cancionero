@@ -69,24 +69,28 @@ export function transposer(song, sh, not) {
     if (not === 1) o = LAT[o[0]] + o.slice(1);
     return o;
   };
-  const chord = c => {
+  const uno = c => {
     if (not === 2) {
       return c.replace(/^([(\[{]*)([A-G][#b]?)([^/\])}]*)/, (m, p, r, q) => {
         let d = degOf(FL[(idx(r) + sh + 120) % 12], tonic);
         if (/^m(?!aj)/.test(q)) { d = d.replace(/[IV]+/, x => x.toLowerCase()); q = q.slice(1); }
         return p + d + q;
-      }).replace(/\/([A-G][#b]?)/, (m, r) => '/' + degOf(FL[(idx(r) + sh + 120) % 12], tonic));
+      }).replace(/\/(\(?)([A-G][#b]?)/, (m, p, r) => '/' + p + degOf(FL[(idx(r) + sh + 120) % 12], tonic));
     }
-    return c.replace(/^([(\[{]*)([A-G][#b]?)/, (m, p, r) => p + note(r)).replace(/\/([A-G][#b]?)/, (m, r) => '/' + note(r));
+    return c.replace(/^([(\[{]*)([A-G][#b]?)/, (m, p, r) => p + note(r)).replace(/\/(\(?)([A-G][#b]?)/, (m, p, r) => '/' + p + note(r));
   };
+  // Mismo criterio que pdfAcordes_ de motor/PdfReunion.js (v323): se separa por guiones y barras, y de cada pieza se transporta lo que
+  // es un acorde, con sus paréntesis, corchetes o barras alrededor ("(G-A)", "C/A-D7/Ab", "|F", "A9/(C#)"). Lo demás ("(FIGURA)") queda.
+  const partir = p => { const m = /^([(\[{\/]*)(.*?)([)\]}\/,.]*)$/.exec(p); return CHORD.test(m[2]) || CHORD.test(m[2].replace(/\/?\([^()]*\)?$/, '')) ? m : null; };
+  const pza = p => { const m = partir(p); return m ? m[1] + uno(m[2]) + m[3] : p; };
+  const chord = c => c.split(/([-–|\s])/).map(pza).join('');
   const line = (text, strict) => {
     let out = '', pend = 0;
     text.replace(/(\s+)|(\S+)/g, (m, sp, tok) => {
       if (sp) { out += ' '.repeat(Math.max(1, sp.length - pend)); pend = 0; return; }
       let n = tok;
-      // Barras pegadas al acorde ("/B-E-F#-B/"): quedan en su lugar y se transporta lo de adentro.
-      const pza = p => { const m = /^(\/*)(.*?)(\/*)$/.exec(p); return CHORD.test(m[2]) ? m[1] + chord(m[2]) + m[3] : p; };
-      if (!strict || CHORD.test(tok.replace(/^\/+|\/+$/g, ''))) n = tok.split(/([-–|])/).map(pza).join('');
+      // strict (renglón con palabras): solo si todas las piezas son acordes, para no tocar "A-mén".
+      if (!strict || tok.split(/[-–|]/).every(p => !p || partir(p))) n = chord(tok);
       pend = Math.max(0, n.length - tok.length); out += n;
     });
     return out;
