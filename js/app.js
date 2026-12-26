@@ -4,7 +4,7 @@ import { LocalDataSource, ClaveError } from './datasource.js';
 import { ApiDataSource } from './apidatasource.js';
 import { CONFIG } from './config.js';
 import { demoSeed, demoNovedades } from './demo.js';
-import { KEYS, keyAt, shiftTo, keyOption, showKey, transposer, tonosDelItem, tonoMas, intervalo, enTonos, tituloTransportado, CHORD, sugerirTono } from './music.js';
+import { KEYS, keyAt, shiftTo, keyOption, showKey, transposer, tonosDelItem, tonoMas, intervalo, enTonos, tituloTransportado, sugerirTono } from './music.js';
 import { lineasATexto, textoALineas, chordy, juntarAcordes, cambiosAlGuardar } from './texto.js';
 import { prepare, blocksOf, contenidoDe, SUBA, defArr, mismoOrden, ordenCambiado, mismaEstructura, variantesDe, blockText, norm, base, rOf, labOf, summary, historyOf, search, fmt, isoOf } from './songs.js';
 import { CONSERVA, OCULTAS, TITULOS } from './grupos.js';
@@ -1451,8 +1451,6 @@ function gruposAcordes(toks, puente) {
   const esPuente = !!(puente && ult) && g.slice(ult[1] + 1).every((x, j) => x === 'm' || x === 'r' || !/[A-G]/.test(toks[ult[1] + 1 + j] || ''));
   return g.map((x, i) => x === '(' ? (esPuente && i >= ult[0] && i <= ult[1] ? 'p' : null) : x);
 }
-/** Transporta un "token" de acordes ("[B/C#-E/C#", "{A", "(D/F#", "(Para repetir coro: C#/F)"): solo las partes que son acordes. */
-const xpose = (T, tok) => tok.split(/([-–|\s])/).map(p => CHORD.test(p.replace(/[{}]/g, '')) ? T.chord(p) : p).join('');
 
 /**
  * Hoja de un ítem (canción o medley) en HTML: cada parte en su tono (SPEC §7, tono por parte), con puentes,
@@ -1517,7 +1515,7 @@ function sheetRows(item, mus, vari, ed) {
         if (!x) return;
         if (/^\s+$/.test(x)) { out += ' '.repeat(Math.max(1, x.length - pend)); pend = 0; return; }
         if (g[i] && !VER[g[i]]) { pend = 0; return; }
-        const n = l.t === 'mix' && !g[i] ? T.line(x, true) : xpose(g[i] ? TG[g[i]] : T, x);
+        const n = l.t === 'mix' && !g[i] ? T.line(x, true) : (g[i] ? TG[g[i]] : T).chord(x);
         pend = Math.max(0, n.length - x.length); out += n;
       });
       return out.replace(/\s+$/, '');
@@ -1535,7 +1533,7 @@ function sheetRows(item, mus, vari, ed) {
         if (!mus) return `<div${dl()}>${esc(l.segs.map(x => x[1]).join('').trim())}</div>`;
         const g = l.puente || l.modula || l.repite ? gruposAcordes(l.segs.map(x => x[0]), l.puente) : [];
         // Una nota con palabras ("(Para repetir coro: C#/F)") va entera; se transportan solo sus acordes.
-        const ac = (X, c) => /\s|^\([^()]*[-–]/.test(c) ? xpose(X, c) : X.chord(c);
+        const ac = (X, c) => X.chord(c);
         let segs = l.segs.map(([c, t], i) => [!c ? '' : g[i] ? (VER[g[i]] ? ac(TG[g[i]], c) : '') : ac(T, c), t]);
         const ab = abajo(l, nx);
         if (ab) {   // cada acorde de abajo parte la letra en su lugar; después de la última letra va con la última
@@ -1834,7 +1832,7 @@ function hojaAcordes(r, i, k, inf, arrUsado) {
   const e0 = (c.arr || []).length ? c.arr[k] : arrUsado[k]; if (!e0) return;
   const TD = transposer({ tono: inf.escr || 'C' }, inf.sh || 0, 0);                    // escrito → tocado (cifrado americano)
   const TB = transposer({ tono: tonoMas(inf.escr || 'C', inf.sh || 0) }, -(inf.sh || 0), 0);  // tocado → escrito
-  const ac = X => t => /\s|^\([^()]*[-–]/.test(t) ? xpose(X, t) : X.chord(t);
+  const ac = X => X.chord;
   const ln = X => (v, mix) => X.line(v, mix);
   const texto0 = lineasATexto(inf.lines, ac(TD), ln(TD));
   const conPuente = inf.lines.some(l => l.puente);
@@ -1940,7 +1938,7 @@ function hojaParteW(s, k, inf, arr) {
   const e0 = arr[k], b = e0 && contenidoDe(s, e0.src); if (!b || !inf) return;
   const TD = transposer({ tono: inf.escr || 'C' }, inf.sh || 0, 0);
   const TB = transposer({ tono: tonoMas(inf.escr || 'C', inf.sh || 0) }, -(inf.sh || 0), 0);
-  const ac = X => t => /\s|^\([^()]*[-–]/.test(t) ? xpose(X, t) : X.chord(t), ln = X => (v, mix) => X.line(v, mix);
+  const ac = X => X.chord, ln = X => (v, mix) => X.line(v, mix);
   const texto0 = lineasATexto(inf.lines, ac(TD), ln(TD)), conPuente = b.lines.some(l => l.puente);
   const mismas = arr.map((x, j) => j).filter(j => { const o = contenidoDe(s, arr[j].src); return o && o.id === b.id; });
   const nombre = labOf(e0) || 'la parte', cambiada = !!view.edW[b.id];

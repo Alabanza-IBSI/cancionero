@@ -1,12 +1,12 @@
 # Pendientes
 
-Al 26-12-2026: app v322 y motor de PRUEBA @200 (el código de la rama `tono-cuenta`, ver §0), rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI.
+Al 26-12-2026: app v323 y motor de PRUEBA @200 (el código de la rama `tono-cuenta`, ver §0), rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI.
 
 Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.md` §0; el detalle largo que tenía este archivo, en el historial de git (commit `8297e8c`).
 
-## 0. En pausa: tono personal en la cuenta (v323, el Dueño, 26-12)
+## 0. En pausa: tono personal en la cuenta (el Dueño, 26-12)
 
-El código y sus dos pruebas están en la rama **`tono-cuenta`**, sin publicar: la app sigue en v322. El motor de PRUEBA ya está en @200 con esa parte; la v322 no la usa. **No desplegar el motor desde `desarrollo` mientras tanto:** sacaría esa parte y gastaría una versión.
+El código y sus dos pruebas están en la rama **`tono-cuenta`**, sin publicar: la app publicada no lo tiene. El motor de PRUEBA ya está en @200 con esa parte; la app publicada no la usa. **No desplegar el motor desde `desarrollo` mientras tanto:** sacaría esa parte y gastaría una versión.
 
 Reglas pedidas: mismo alcance (por canción dentro de cada reunión); se guarda en el aparato al instante y en cola hacia la cuenta; gana el último cambio, por la hora del cambio; la primera subida de cada aparato, una sola vez, con el móvil ganando sobre la PC; sin sesión, solo en el aparato; privado de cada persona.
 
@@ -14,7 +14,7 @@ Falta, en este orden:
 - [ ] **Borrar versiones viejas del motor, de la 5 a la 189 (solo el Dueño):** el proyecto llegó al tope de Google de 200 y no se puede desplegar ningún cambio. En script.google.com → "Cancionero Motor" → Historial del proyecto. En uso, no se tocan: 2 (estable), 4 (prueba-test) y 200 (prueba); de la 190 a la 199 quedan para volver atrás. Antes, mirar en Activadores que ninguno use una versión vieja. No se puede deshacer.
 - [ ] **Prueba con guardado real, desde el editor y sin gastar versiones:** `clasp push` de un archivo temporal con `zzCrear` y `zzLimpiar` (cuentas inventadas; no se llaman desde la web), el Dueño ejecuta `zzCrear`, se corre `pruebas/tonos-cuenta-app.test.mjs` con `REAL` contra la @200, el Dueño ejecuta `zzLimpiar` y se vuelve a subir el código limpio. Las dos funciones hay que escribirlas, y adaptar el modo `REAL` de la prueba: hoy vacía los tonos entre casos con un pedido web que no va a existir (usar más cuentas inventadas).
 - [ ] **Regla de versiones en `CLAUDE.md`, cuando el Dueño la confirme.** Propuesta: una versión del motor por tarea, al final y con las pruebas locales pasadas, y otra solo si la prueba real encuentra un error; para probar, nunca versiones ni despliegues temporales (funciones temporales en HEAD desde el editor, y al terminar HEAD igual al repo); antes de desplegar, contar con `clasp list-versions`, avisar desde 180, y las borra solo el Dueño.
-- [ ] Después: suite completa, SPEC §0, manual, `versionMotor.prueba` @200, `VERSION` v323 y publicar en `desarrollo`.
+- [ ] Después: suite completa, SPEC §0, manual, `versionMotor.prueba` @200, `VERSION` nueva (la v323 ya salió con otra cosa: cambiar "v323" en los comentarios de la rama; traer antes lo nuevo de `desarrollo`) y publicar en `desarrollo`.
 
 ## 1. Probar en el celular (el Dueño)
 
