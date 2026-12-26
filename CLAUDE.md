@@ -6,7 +6,7 @@
 - Cada cambio en el conversor de Word (motor/Convertir.js) sube `CONV_V` en motor/Importar.js; si no, al reimportar no se releen los Word.
 - Para diagnosticar datos de PRUEBA: pedirlos siempre frescos al motor, sin caché (`a=todo&fresco=1`, Drive). Nunca concluir de copias locales bajadas antes; si se usa una copia, decir de qué hora es.
 - TODO comando lleva tope de 5 min (`timeout -k 10 300 …`), también python, node y los que no son pruebas. Sin excepciones. Si se corta, avisar al Dueño en vez de esperar (la suite completa no cuenta: corta sola y se repite, ver abajo). Nunca esperas sin tope (bucles until/sleep), tampoco en segundo plano.
-- Si una tarea chica pasa los 15 minutos: frenar y contarle al Dueño qué la traba y qué opciones hay, en vez de seguir.
+- Las tareas no tienen tope de tiempo. Si una se traba (la misma falla varias veces seguidas, esperas sin avance o un camino que no lleva a nada): frenar y contarle al Dueño qué la traba y qué opciones hay, en vez de seguir.
 - La salida de las pruebas con Chrome va a un archivo, no por `| tail`: si Chrome queda vivo, retiene la tubería y el comando no termina aunque el timeout haya matado a node. Después de cada prueba, cerrar los Chrome sin ventana que hayan quedado.
 - Qué pruebas correr:
   - Mientras se trabaja: solo las de lo que se tocó y las nuevas (`timeout -k 10 300 node pruebas/correr.mjs <nombre> <nombre>`).

@@ -825,18 +825,20 @@ new MutationObserver(R => { for (const r of R) for (const n of r.addedNodes) if 
 // v301: una fecha nunca se parte ("Domingo 27-" / "12-2026"): cada una que aparece en la pantalla, venga de donde venga (títulos,
 // listas, avisos, nombres escritos a mano), queda en un <fe-cha>, que no corta (SPEC §0). Corre antes de que se dibuje.
 const FECHA = /\d{1,2}[-/]\d{1,2}(?:[-/]\d{2,4})?(?![-/\d])/g, SIN_FECHAS = '.lines, fe-cha, textarea, select, script, style, [contenteditable]';
-function cuidarFechas(t) {
-  const s = t.data, p = t.parentElement; if (!p || !/\d[-/]\d/.test(s) || p.closest(SIN_FECHAS)) return;
+function cuidarFechas(t, flex) {
+  const s = t.data;
   const f = document.createDocumentFragment(); let i = 0;
   for (const m of s.matchAll(FECHA)) { const e = document.createElement('fe-cha'); e.textContent = m[0]; f.append(s.slice(i, m.index), e); i = m.index + m[0].length; }
   if (!i) return; f.append(s.slice(i));
-  if (/flex|grid/.test(getComputedStyle(p).display)) { const e = document.createElement('fe-txt'); e.append(f); t.replaceWith(e); } else t.replaceWith(f);   // en un flex, el texto sigue siendo una sola pieza
+  if (flex) { const e = document.createElement('fe-txt'); e.append(f); t.replaceWith(e); } else t.replaceWith(f);   // en un flex, el texto sigue siendo una sola pieza
 }
-new MutationObserver(R => { for (const r of R) for (const n of r.addedNodes) {
-  if (!n.isConnected) continue; if (n.nodeType === 3) { cuidarFechas(n); continue; }
-  if (n.nodeType !== 1 || n.closest(SIN_FECHAS)) continue;
-  const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT), L = []; while (w.nextNode()) if (/\d[-/]\d/.test(w.currentNode.data)) L.push(w.currentNode);
-  L.forEach(cuidarFechas); }
+// v325: primero se leen todos los estilos y después se cambia la página. De a una, cada fecha obligaba a recalcular los estilos de toda la pantalla.
+new MutationObserver(R => { const L = new Set(), pone = t => { if (/\d[-/]\d/.test(t.data) && t.parentElement && !t.parentElement.closest(SIN_FECHAS)) L.add(t); };
+  for (const r of R) for (const n of r.addedNodes) {
+    if (!n.isConnected) continue; if (n.nodeType === 3) { pone(n); continue; }
+    if (n.nodeType !== 1 || n.closest(SIN_FECHAS)) continue;
+    const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT); while (w.nextNode()) pone(w.currentNode); }
+  [...L].map(t => [t, /flex|grid/.test(getComputedStyle(t.parentElement).display)]).forEach(([t, flex]) => cuidarFechas(t, flex));
 }).observe(document.body, { childList: true, subtree: true });
 const elegirValor = (m, v) => { m.value = v; m.dispatchEvent(new Event('input', { bubbles: true })); m.dispatchEvent(new Event('change', { bubbles: true })); };
 /** Hoja de elegir / calendario: armado común (título, Cancelar, velo, Escape solo para esta hoja, foco de vuelta al campo). */

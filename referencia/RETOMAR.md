@@ -1,10 +1,10 @@
 # Retomar (25-12-2026)
 
 ## Estado
-- **App:** v324 (`sw.js` VERSION `v324-2026-12-26`), rama `desarrollo`. Publicada en https://alabanza-ibsi.github.io/cancionero/
+- **App:** v325 (`sw.js` VERSION `v325-2026-12-26`), rama `desarrollo`. Publicada en https://alabanza-ibsi.github.io/cancionero/
 - **Motor de PRUEBA:** @200, con el código de la rama `tono-cuenta` (`js/config.js` todavía dice @199). **Motor estable:** @2, sin tocar. Nada en `main` ni en IBSI.
 - **Conversor:** `CONV_V` 20.
-- **Pruebas:** 92 (`pruebas/`). La suite completa se corrió el 26-12 con v324: pasaron 91 de 92. `posicion-412-claro` se cortó por el tope de tiempo y sola pasó 2 de 2, causa sin confirmar. `usuarios-app` pasó, pero sigue anotada: ver PENDIENTES.
+- **Pruebas:** 92 (`pruebas/`). La suite completa se corrió el 26-12 con v325: pasaron las 92. Las que fallaron antes alguna vez sin causa confirmada (`posicion-412-claro`, `ensayo`, `usuarios-app`) siguen anotadas en PENDIENTES.
 - **En pausa: tono personal en la cuenta**, en la rama `tono-cuenta`, sin publicar. Falta que el Dueño borre las versiones 5 a 189 del motor (tope de 200: no se puede desplegar nada), la prueba real con `zzCrear`/`zzLimpiar` desde el editor y la regla de versiones en `CLAUDE.md`. No desplegar el motor desde `desarrollo`. Todo en `PENDIENTES.md` §0.
 - **En `desarrollo`, nada a medias en el código.** Lo único sin commit es `.claude/launch.json`: no es de esta tarea, no se sube.
 
