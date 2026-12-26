@@ -297,7 +297,8 @@ document.addEventListener('click', e => {
   abrirHoja(w);
 });
 // v266 (SPEC §0 "Encabezado de la canción"): debajo del título, intérprete · BPM en UN renglón (si no entra, se acorta el
-// intérprete con "…"; el BPM queda entero). El tono nunca va en el texto: lo dice el cuadro de la derecha. "▶ Escuchar"
+// intérprete con "…"; el BPM queda entero). El tono no va en el texto: lo dice el cuadro de la derecha (única excepción, v319:
+// el original, en una reunión que la hace en otro tono). "▶ Escuchar"
 // siempre en su propio renglón, abajo, en la ficha y en la hoja, en cualquier ancho.
 const lineaEscuchar = s => { const e = escuchar(s); return e ? `<p class="mesc">${e.trim()}</p>` : ''; };
 const renglonMeta = (s, tono) => { const t = [tono, s.bpm && !s.medley ? esc(s.bpm) + ' BPM' : ''].filter(Boolean).join(' · '), i = esc(interp(s));
@@ -1616,7 +1617,7 @@ function hojaHTML(v, atras = back()) {
   const ctl = (mus ? `<span class="grp"><button type="button" id="dn" aria-label="Bajar medio tono">−½</button>
       <span class="now" id="now" title="Tono actual" aria-live="polite">${esc(kd)}</span>
       <button type="button" id="up" aria-label="Subir medio tono">+½</button></span>
-      <button type="button" id="orig" title="${c ? 'Volver al tono de la reunión' : 'Volver al tono original'}"${shift !== (c ? shiftTo(s, c.tono) : shOrig(s)) ? '' : ' disabled'}>Orig.</button>
+      <button type="button" id="orig" title="Volver al tono original"${(c ? difTeclado(shift - shOrig(s)) : shift !== shOrig(s)) ? '' : ' disabled'}>Orig.</button>
       <button type="button" id="not" title="Cambiar cifrado: C / Do / grados">${['C', 'Do', 'I'][P.not]}</button><span class="sp"></span>` : '<span class="sp"></span>')
     + `<span class="grp"><button type="button" id="sm" aria-label="Achicar letra">A−</button><button type="button" id="bg" aria-label="Agrandar letra">A+</button></span>
        <button type="button" id="sw">${mus ? 'Cantante' : 'Músico'}</button>
@@ -1639,7 +1640,10 @@ function hojaHTML(v, atras = back()) {
   // Recuadro del tono en una reunión: "Reunión" si está en el tono del director; si se transportó, botón "↺ Volver a X".
   const shReu = c ? shiftTo(s, c.tono) : 0, enReu = !!c && shift === shReu, kReu = c ? showKey(c.tono, P.not) : '';
   // Encabezado: intérprete · BPM en un renglón (sin tono: lo dice el cuadro); ▶ Escuchar abajo; "Dirige X" abajo, solo si hay director.
-  const meta = renglonMeta(s, s.medley ? 'Medley' : '') + '</p>' + lineaEscuchar(s)
+  // v319: en una reunión que la hace en otro tono, también el original (si está cargado); si no entra, baja entero y sin el "·".
+  const ton0 = c && !s.medley && difTeclado(shOrig(s) - shReu) ? String(s.tonoOriginal || '').split(/\s*[-→]\s*/)[0].trim() : '';
+  const rm = renglonMeta(s, s.medley ? 'Medley' : '');
+  const meta = (ton0 ? `<span class="mlin">${rm} <span class="mto">Tono Original: ${esc(showKey(ton0, P.not))}</span></span>` : rm) + '</p>' + lineaEscuchar(s)
     + (ctx && ctx.quien ? `<p class="meta"><b>Dirige ${esc(ctx.quien)}</b>` : '<p hidden>');
   // v136 (el Dueño): al bajar en la canción, la flecha de volver queda flotando arriba (sin subir hasta el tope).
   const flot = atras ? atras.replace('class="back"', 'class="back flot" id="volverf" hidden') : '';
@@ -1676,7 +1680,7 @@ function drawSheet(anim) {
   if (mus) {
     $('#dn').onclick = keep(() => { view.shift--; drawSheet(-1); });
     $('#up').onclick = keep(() => { view.shift++; drawSheet(1); });
-    $('#orig').onclick = keep(() => { view.shift = c ? shReu : shOrig(s); drawSheet(1); });
+    $('#orig').onclick = keep(() => { view.shift = shOrig(s); drawSheet(1); });
     if ($('#vreu')) $('#vreu').onclick = keep(() => { view.shift = shReu; drawSheet(1); });
     $('#not').onclick = keep(() => { P.not = (P.not + 1) % 3; savePrefs(); drawSheet(); });
   }

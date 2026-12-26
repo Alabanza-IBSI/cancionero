@@ -216,6 +216,11 @@ fe-cha { white-space: nowrap; }
 .meta .mrow { display: inline-flex; max-width: 100%; vertical-align: bottom; white-space: nowrap; }   /* v263: un solo renglón; "▶ Escuchar" al lado si entra */
 .meta .mi { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .meta .mt { flex: none; }
+/* v319: "Tono Original: C" entra en el renglón o baja entero; su "·" vive en el espacio entre los dos y, al bajar, queda recortado afuera. */
+.meta .mlin { display: flex; flex-wrap: wrap; column-gap: .9em; clip-path: inset(-.3em 0); }
+.meta .mto { position: relative; white-space: nowrap; }
+.meta .mrow:empty { display: none; }
+.meta .mrow:not(:empty) + .mto::before { content: '·'; position: absolute; right: 100%; width: .9em; text-align: center; }
 .meta b { color: var(--ink); font-weight: 600; }
 .stamp { flex: none; display: grid; justify-items: center; align-content: center; min-width: 66px; padding: var(--s-2) var(--s-3) var(--s-2); border: var(--bw-stamp) solid var(--stamp-bd); border-radius: var(--r-card); color: var(--ch); background: var(--stamp-bg); }
 .stamp-k { font: 700 var(--fs-stamp)/1 var(--f-stamp); font-variant-numeric: lining-nums; letter-spacing: -.01em; }
