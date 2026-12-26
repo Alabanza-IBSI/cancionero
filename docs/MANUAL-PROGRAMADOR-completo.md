@@ -64,7 +64,7 @@ Los roles **no** salen de la planilla: viven en la propiedad `IGLESIAS` del moto
 |---|---|---|
 | Rama de GitHub | `desarrollo` | `main` |
 | Link | https://alabanza-ibsi.github.io/cancionero/ (GitHub Pages desde `desarrollo`, SPEC §0 del 30-11) | Mismo repo; ver [capítulo 12](#12-pasar-a-estable-con-ibsi) |
-| Motor | Despliegue "prueba" (`CONFIG.motor.prueba`), versión `@200` al 26-12-2026 (`js/config.js` → `versionMotor`) | Despliegue "estable", versión `@2`, sin tocar (PENDIENTES.md) |
+| Motor | Despliegue "prueba" (`CONFIG.motor.prueba`), versión `@201` al 26-12-2026 (`js/config.js` → `versionMotor`) | Despliegue "estable", versión `@2`, sin tocar (PENDIENTES.md) |
 | Iglesia | "Cancionero PRUEBA": copia de la planilla de IBSI en el Drive del dueño; **lee y escribe la carpeta "Letra y Acordes" real de IBSI** (autorizado el 01-12-2026) | IBSI MAS, datos reales; se registra con `registrarIBSI()` recién al pasar a estable |
 | Candado | `SOLO_PRUEBA = true` en `motor/Config.js`: el motor solo atiende iglesias con `prueba: true` y nunca la carpeta de IBSI | Se pone en `false` en el despliegue estable, con aprobación |
 
@@ -1026,7 +1026,7 @@ El prefijo (`CACHE_V_`, hoy v7) se sube si cambia el formato de lo guardado en c
 | `anotarReunionesPasadas` | Todos los días entre las 3 y las 4 (zona `America/Argentina/Buenos_Aires`) | Correr **una vez** `activarRegistroDiario` desde el editor (repetirlo no duplica) | Anota en Registro las reuniones ya pasadas de todas las iglesias. Si falla, se anotan igual en la primera lectura de la app (`anotarPasadas_`). |
 | `avisosPendientes` | Uno solo, ~3 min y 15 s después del primer cambio de una reunión | Lo crea solo `programarAvisos_` al editar una reunión | Manda los avisos agrupados de `pushcola.json` de las reuniones que llevan 3 min sin cambios; si queda algo, se reprograma a 1 min. |
 | `calentarCache` (v302) | Cada 4 h | Solo: `activarCalentar_`, con la caché vacía o al Actualizar | Renueva la caché de todas las iglesias. Pasa a `invitaciones.json` las invitaciones que esperaban en las Propiedades (v305); no escribe nada más. |
-| `avisosEnsayo` (v307) | Cada 15 min | Solo: `activarEnsayos_`, al guardar un ensayo | Manda los avisos de los ensayos que cumplieron su hora, una vez cada uno. |
+| `avisosEnsayo` (v307) | Cada 5 min (`ENSAYO_CADA_`, v327) | Solo: `activarEnsayos_`, al guardar un ensayo; deja uno solo y cambia el que tenga otra frecuencia (propiedad `ensayo-cada`) | Manda los avisos de los ensayos que cumplieron su hora, una vez cada uno. |
 
 Para verlos: editor de Apps Script → **Activadores** (reloj). [SIN VERIFICAR que hoy estén creados en el proyecto: no se puede ver desde el repo.]
 
@@ -1386,7 +1386,7 @@ Pantallas `sesList`, `newSes`, `openSes`, `openSesSong`, `editSes`, `parts`, `hi
 ## Notificaciones y su agrupado; avisos al Dueño
 
 - **Notificaciones** (fase 5): lado de la app en el [capítulo 4.13](#413-notificaciones-lado-de-la-app). Motor `Push.js`: al guardar una reunión, `avisarReunion_` → `planAvisos_`. "Te agregaron a la banda." sale enseguida; los demás cambios (canciones, tonos, fecha, banda) se juntan en `pushcola.json` por reunión y persona, y cuando la reunión lleva **3 minutos sin cambios** (`ESPERA_MIN_`) sale **un aviso por persona** con todo ("Cambiaron los tonos y la fecha."), enviado por `avisosPendientes` → `enviarPush_`. Nunca a quien hizo el cambio (la sesión de quien edita con clave viaja como `yo`). Solo a la banda con cuenta. Los tokens muertos se borran. Las notas privadas no avisan. Tests: `pruebas/push.test.cjs`.
-- **Ensayo y sus avisos** (v307): Editar → Datos (`ensayoEd`, `hojaHora`, `hojaAviso` en `js/app.js`; las ruedas son `rueda` y `ruedasHora`, v308; minutos de 1 en 1, v309); renglón en la reunión (`ensayoHTML`). Motor: `limpiarEnsayo_` valida y guarda; `avisosEnsayo` (cada 15 min) manda cada aviso a su hora, una vez, a la banda y a quien dirige. Hasta 5 avisos (`ENSAYO_AVISOS_`); atrasado más de una hora no sale (`ENSAYO_TARDE_`); sin celular no se guarda para después.
+- **Ensayo y sus avisos** (v307): Editar → Datos (`ensayoEd`, `hojaHora`, `hojaAviso` en `js/app.js`; las ruedas son `rueda` y `ruedasHora`, v308; minutos de 1 en 1, v309); renglón en la reunión (`ensayoHTML`). Motor: `limpiarEnsayo_` valida y guarda; `avisosEnsayo` (cada 5 min) manda cada aviso a su hora, una vez, a la banda y a quien dirige. Hasta 5 avisos (`ENSAYO_AVISOS_`); atrasado más de una hora no sale (`ENSAYO_TARDE_`); sin celular no se guarda para después.
 - **Avisos al Dueño** (`Avisos.js`, pantalla `avisosDuenio`): un Administrador cambió un dato con valor, borró una canción, guardó en el Word o renombró; o falló escribir en la planilla. "Marcar como leídos".
 - **Novedades del Inicio** (`novedades`, `cuandoNov`): canciones nuevas o actualizadas de los últimos 3 días, iguales para todos.
 
@@ -1683,7 +1683,7 @@ Tienen que quedar tres fijos, cada uno **una sola vez** y corriendo el código e
 | Activador | Cada cuánto | Cómo se instala | Si falta |
 |---|---|---|---|
 | `calentarCache` (v302) | 4 h | Solo, al tocar Actualizar en Ajustes o con la caché vacía (`activarCalentar_`, `motor/Store.js`). Anota la versión de la caché en la propiedad `calentar` y no se vuelve a instalar mientras coincida | El primero que abre la app después de 6 h sin uso espera unos 10 s |
-| `avisosEnsayo` (v307) | 15 min | Solo, al guardar el primer ensayo (`activarEnsayos_`, `motor/Push.js`), si no hay otro | No sale ningún aviso de ensayo |
+| `avisosEnsayo` (v307) | 5 min (v327) | Solo, al guardar un ensayo (`activarEnsayos_`, `motor/Push.js`). Anota la frecuencia en la propiedad `ensayo-cada` y no se vuelve a instalar mientras haya uno solo y coincida | No sale ningún aviso de ensayo |
 | `anotarReunionesPasadas` | Todos los días, 3 a 4 h | A mano, una vez: correr `activarRegistroDiario` desde el editor (repetirlo no duplica) | Las reuniones pasadas se anotan recién al abrir la app |
 
 `avisosPendientes` y `pdfsPendientes` son de un solo uso: el motor los pone y los saca.

@@ -17,7 +17,7 @@
 - Versiones del motor (tope de Google: 200):
   - Una versión por tarea, al final y con las pruebas locales pasadas; otra solo si la prueba real encuentra un error.
   - Para probar, nunca versiones ni despliegues temporales: funciones temporales en HEAD, ejecutadas desde el editor. Tienen que estar subidas el menor tiempo posible, y al terminar HEAD queda igual al repo. `clasp push` no ve un archivo borrado (dice "already up to date" y lo deja): cambiar algo, subir, volver atrás, subir otra vez y comprobar con `clasp pull` en una carpeta aparte.
-  - Los activadores corren con la versión que tienen asignada (al 26-12-2026: la 200, salvo `anotarReunionesPasadas`, que usa HEAD). Al publicar una versión nueva, revisar si hay que pasarles esa versión.
+  - Los activadores que crea el motor (`calentarCache`, `avisosEnsayo`) quedan atados al despliegue "prueba" y pasan solos a la versión nueva al desplegar (comprobado con la 201). `anotarReunionesPasadas` usa HEAD. Al publicar una versión nueva, revisarlo igual en la página Activadores.
   - Antes de desplegar, contar con `clasp list-versions` y avisar desde 180. Las borra solo el Dueño.
 - Motor estable, planilla real, IBSI y la rama main: NUNCA sin un pedido explícito del Dueño en ese mismo mensaje. Si hace falta tocarlos, frenar y preguntar. Única excepción, ya autorizada (01-12-2026): PRUEBA crea y borra Word en la carpeta "Letra y Acordes" real al aprobar o borrar una canción.
 - IGLESIAS y FCM_SA: nunca.

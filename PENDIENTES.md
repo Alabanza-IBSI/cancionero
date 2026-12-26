@@ -1,17 +1,10 @@
 # Pendientes
 
-Al 26-12-2026: app v326 y motor de PRUEBA @200, rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI.
+Al 26-12-2026: app v327 y motor de PRUEBA @201, rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI.
 
 Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.md` §0; el detalle largo que tenía este archivo, en el historial de git (commit `8297e8c`).
 
-**Orden para retomar (el Dueño, 26-12):** §2, §3 y §4, y después el resto.
-
-## 2. Avisos de ensayo cada 5 minutos
-
-Hoy el activador pasa cada 15, así que un aviso puede salir hasta 15 minutos tarde. Necesita una versión nueva del motor (y revisar qué versión usan los activadores, ver `CLAUDE.md`).
-- [ ] En `motor/Push.js`, `activarEnsayos_`: `everyMinutes(5)`. **No alcanza con cambiar el número:** solo crea el activador si no hay uno, así que hay que borrar el de 15 y crear el nuevo, una sola vez.
-- [ ] Revisar que correr tres veces más seguido no pase el límite diario de Google para activadores.
-- [ ] Actualizar "hasta 15 minutos después" en SPEC y en el manual (capítulo 12), y `ensayo` en las pruebas.
+**Orden para retomar (el Dueño, 26-12):** §3 y §4, y después el resto.
 
 ## 3. Probar en el celular (el Dueño)
 
@@ -129,7 +122,7 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 **Solo cuando el Dueño lo pida**, después de la devolución de la banda. La lista completa, en orden, está en `docs/manual/12-pasar-a-estable.md`. Lo que no se puede olvidar:
 
 - **Motor y app juntos:** la app v312 va con el motor @195 o más nuevo.
-- **Los dos activadores**, que tienen que correr con el código estable (`SOLO_PRUEBA = false`): **`calentarCache`** (cada 4 h; sin él, el primero que abre después de 6 h espera unos 10 s) y **`avisosEnsayo`** (cada 15 min; sin él no sale ningún aviso de ensayo). También el diario, `anotarReunionesPasadas`.
+- **Los dos activadores**, que tienen que correr con el código estable (`SOLO_PRUEBA = false`): **`calentarCache`** (cada 4 h; sin él, el primero que abre después de 6 h espera unos 10 s) y **`avisosEnsayo`** (cada 5 min; sin él no sale ningún aviso de ensayo). También el diario, `anotarReunionesPasadas`.
 - **Si estable y PRUEBA comparten el proyecto de Apps Script, se pisan:** los activadores son del proyecto. No se instala un segundo si ya hay uno, y un despliegue de PRUEBA puede borrar el de estable y poner el suyo, que saltea a IBSI. Hay que resolverlo antes (§5).
 - **La app hoy escribe en la pestaña Canciones solo si la iglesia es de prueba** (`ig.prueba` en `motor/Planilla.js`, `Store.js` y `Cargas.js`). Con IBSI no agregaría filas al aprobar ni guardaría ahí los datos corregidos. Decidir si se habilita.
 - La pestaña Canciones de PRUEBA, ya alimentada por la app, hay que pasarla a la planilla real.

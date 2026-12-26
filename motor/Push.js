@@ -136,8 +136,9 @@ function avisosPendientes() {
 }
 
 // ---------- Avisos del ensayo (v307) ----------
-// Cada aviso marcado (r.ensayo.av) sale una vez a la banda de ese momento y al director. Un activador cada 15 minutos (avisosEnsayo)
+// Cada aviso marcado (r.ensayo.av) sale una vez a la banda de ese momento y al director. Un activador cada ENSAYO_CADA_ minutos (avisosEnsayo)
 // manda los que cumplieron su hora desde la última vez. Si el activador estuvo parado, uno atrasado más de ENSAYO_TARDE_ no sale.
+const ENSAYO_CADA_ = 5;   // Google acepta 1, 5, 10, 15 o 30; al cambiarlo, el próximo ensayo que se guarda pone el activador nuevo
 const ENSAYO_TARDE_ = 60 * 60000, AR_ = 3 * 3600000;   // Argentina: UTC-3 todo el año
 const momentoAr_ = (f, h) => Date.parse(f + 'T' + h + ':00-03:00');
 /** Cuándo sale un aviso (ms). */
@@ -160,23 +161,29 @@ function cuentaDirector_(ig, nombre) {
   const p = personasFilas_(ig).find(x => !x.borrada && x.cuenta && clavePer_(x.n) === k); if (p) return p.cuenta;
   const L = cuentasBanda_(ig).filter(x => clavePer_(x.nombre) === k); return L.length === 1 ? L[0].e : '';
 }
-/** Activador cada 15 minutos. Primero se anota y después se manda: si algo falla, no se repite. */
+/** Activador. Primero se anota y después se manda: si algo falla, no se repite. Dos corridas a la vez: van de a una (candado) y la
+ *  segunda ve lo anotado; por si leyó la planilla antes de esperar el candado, cada aviso que salió queda también en la caché. */
 function avisosEnsayo() {
   Object.keys(iglesias_()).forEach(id => { try {
     const ig = iglesia_(id), ahora = Date.now(), toca = r => !r.borrada && avisosQueTocan_(r.ensayo, ahora).length > 0;
     if (!reunionesTodas_(ig).some(toca)) return;
-    conLock_(() => reunionesTodas_(ig).filter(toca).forEach(r => {
-      avisosQueTocan_(r.ensayo, ahora).forEach(a => { a.s = ahora; });   // dos que caen juntos dicen lo mismo: sale uno
-      guardarReunion_(ig, r);
+    const c = CacheService.getScriptCache(), kDe = (r, a) => 'ensayo-salio:' + ig.rootId + ':' + r.id + ':' + momentoAviso_(r.ensayo, a);
+    conLock_(() => { SpreadsheetApp.flush(); reunionesTodas_(ig).filter(toca).forEach(r => {
+      const T = avisosQueTocan_(r.ensayo, ahora); if (T.every(a => c.get(kDe(r, a)))) return;
+      T.forEach(a => { a.s = ahora; });   // dos que caen juntos dicen lo mismo: sale uno
+      guardarReunion_(ig, r); T.forEach(a => c.put(kDe(r, a), '1', 2 * ENSAYO_TARDE_ / 1000));
       const A = cuentasEnReunion_(r).concat(cuentaDirector_(ig, r.director)).map(x => String(x || '').toLowerCase()).filter((x, i, L) => x && L.indexOf(x) === i);
       const ttl = Math.min(86400, Math.round((momentoAr_(r.ensayo.f, r.ensayo.h) - ahora) / 1000)), body = textoEnsayo_(r, ahora);   // con el celular apagado hasta después del ensayo, tampoco llega
       if (A.length) enviarPush_(ig, A.map(email => ({ email, rid: r.id, tipo: 'ensayo', tag: 'e-' + r.id, ttl, title: 'Ensayo', body })));
-    }));
+    }); });
   } catch (e) { console.log('avisosEnsayo ' + id + ': ' + e.message); } });
 }
-/** Al guardar un ensayo: deja puesto el activador (uno solo). */
+/** Al guardar un ensayo: deja puesto el activador, uno solo y cada ENSAYO_CADA_ (Google no dice cada cuánto corre uno: se anota). */
 function activarEnsayos_() {
-  try { if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'avisosEnsayo')) ScriptApp.newTrigger('avisosEnsayo').timeBased().everyMinutes(15).create(); }
+  try { const P = PropertiesService.getScriptProperties(), L = ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'avisosEnsayo');
+    if (L.length === 1 && P.getProperty('ensayo-cada') === String(ENSAYO_CADA_)) return;
+    L.forEach(t => ScriptApp.deleteTrigger(t));
+    ScriptApp.newTrigger('avisosEnsayo').timeBased().everyMinutes(ENSAYO_CADA_).create(); P.setProperty('ensayo-cada', String(ENSAYO_CADA_)); }
   catch (e) { console.error('activarEnsayos_: ' + (e && e.message)); }
 }
 

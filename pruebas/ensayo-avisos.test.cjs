@@ -1,19 +1,19 @@
 // v307: avisos del ensayo, con reloj simulado. El código real del motor (doPost, planilla, cola y FCM falsos): se guarda un ensayo
-// con editarReunion y el activador avisosEnsayo corre cada 15 minutos. Cada aviso marcado sale a su hora y una sola vez, a la banda
+// con editarReunion y el activador avisosEnsayo corre cada 5 minutos. Cada aviso marcado sale a su hora y una sola vez, a la banda
 // de ese momento y al director; lo que ya pasó no sale; cambiar o borrar reprograma o cancela; sin celular no se guarda para después.
 // Las cuentas, la planilla y el Drive falsos son los de motor-velocidad.test.cjs (hasta su paso 1). Datos inventados.
 // Correr: node pruebas/ensayo-avisos.test.cjs
 const fs = require('fs'), P = require('path').join(__dirname, 'motor-velocidad.test.cjs');
 const B = fs.readFileSync(P, 'utf8').split('// 1. Abrir con todo vacío'); if (B.length !== 2) throw new Error('motor-velocidad cambió: no encuentro el armado');
-const K = new Function('require', '__dirname', 'process', B[0] + `; return { post, get, D, H, ctx, run, disparar, id, crear, DUE, EVA, BEA, ARCH, vivos, cuenta: () => [ok, bad], eq, disp: () => DISP, ERR, hora: t => { if (t) AHORA = t; return AHORA; } };`)(require, __dirname, process);
+const K = new Function('require', '__dirname', 'process', B[0] + `; return { esperar: f => { AL_ESPERAR = f; }, post, get, D, H, ctx, run, disparar, id, crear, DUE, EVA, BEA, ARCH, vivos, cuenta: () => [ok, bad], eq, disp: () => DISP, ERR, hora: t => { if (t) AHORA = t; return AHORA; } };`)(require, __dirname, process);
 const { post, get, D, H, eq, DUE, EVA, BEA, id } = K, J = JSON.stringify, MIN = 60000;
 const ar = s => Date.parse(s.replace(' ', 'T') + ':00-03:00'), deAr = t => new Date(t - 180 * MIN).toISOString().slice(5, 16).replace('T', ' ');
 const celulares = o => { K.ARCH[K.vivos('push.json')[0]].s = J(o); K.run(`cacheDel_(jsonK_(datos_(IG), 'push.json'))`); };
 let TTL = [];
 const f0 = K.ctx.UrlFetchApp.fetchAll; K.ctx.UrlFetchApp.fetchAll = L => { L.forEach(x => { if (x.url.includes('fcm')) TTL.push(+JSON.parse(x.payload).message.webpush.headers.TTL); }); return f0(L); };
-// Corre el activador cada 15 minutos hasta esa hora (con 7 minutos de corrimiento: el real no cae justo) → [hora, a quién, texto] de cada envío.
+// Corre el activador cada 5 minutos hasta esa hora (con 7 minutos de corrimiento: el real no cae justo) → [hora, a quién, texto] de cada envío.
 const NOM = { [DUE]: 'Dora', [EVA]: 'Eva', [BEA]: 'Bea' };
-const hasta = (fin, cada = 15) => { const S = []; let n = D('pushlog.json').length;
+const hasta = (fin, cada = 5) => { const S = []; let n = D('pushlog.json').length;
   for (let t = K.hora() + 7 * MIN; t <= ar(fin); t += cada * MIN) { K.hora(t); K.disparar('avisosEnsayo'); K.disp().includes('avisosEnsayo') || K.disp().push('avisosEnsayo');
     const L = D('pushlog.json'); L.slice(0, L.length - n).forEach(x => { if (x.tipo === 'ensayo') S.push([deAr(t), NOM[x.a], x.txt, x.res]); }); n = L.length; }
   K.hora(ar(fin)); return S; };
@@ -26,20 +26,26 @@ const de = (S, q) => S.filter(x => x[1] === q).map(x => [x[0], x[2]]);
 H.Reuniones.v[1][3] = 'Dora'; celulares({ [EVA]: [{ t: 'tokEva' }], [DUE]: [{ t: 'tokDora' }] });
 K.hora(ar('2026-12-20 09:00'));
 
+const CADA = [], nt0 = K.ctx.ScriptApp.newTrigger; K.ctx.ScriptApp.newTrigger = f => { const T = nt0(f), e = T.everyMinutes; T.everyMinutes = n => { if (f === 'avisosEnsayo') CADA.push(n); return e(n); }; return T; };
+K.ctx.PropertiesService.getScriptProperties().setProperty('calentar', K.run('CACHE_V_'));   // calentarCache ya está puesto
+const nEns = () => K.disp().filter(x => x === 'avisosEnsayo').length, otros = () => K.disp().filter(x => x !== 'avisosEnsayo');
+K.disp().push('avisosEnsayo', 'calentarCache', 'anotarReunionesPasadas'); const OTROS = J(otros());   // el activador viejo, de cada 15 minutos
+
 // 1. Guardar: queda en la planilla, vuelve igual en la respuesta y en la lectura (sin lo interno), y el activador se instala una vez.
 let r = guardar(E('2026-12-26', '10:30'));
 eq('la respuesta trae el ensayo', r.ensayo, { f: '2026-12-26', h: '10:30', av: TRES });
 eq('la lectura también', get().reuniones[0].ensayo, { f: '2026-12-26', h: '10:30', av: TRES });
 eq('en la planilla, con su encabezado', [H.Reuniones.v[0][13], JSON.parse(H.Reuniones.v[1][13]).f], ['ensayo (JSON)', '2026-12-26']);
-eq('el activador se instala', K.disp().filter(x => x === 'avisosEnsayo').length, 1);
-guardar(E('2026-12-26', '10:30')); eq('y no se repite', K.disp().filter(x => x === 'avisosEnsayo').length, 1);
+eq('el activador viejo se cambia por uno de 5 minutos y los demás no se tocan', [nEns(), CADA, J(otros())], [1, [5], OTROS]);
+guardar(E('2026-12-26', '10:30')); eq('y no se repite', [nEns(), CADA], [1, [5]]);
+K.disp().push('avisosEnsayo'); guardar(E('2026-12-26', '10:30')); eq('si hubiera dos, queda uno', [nEns(), CADA, J(otros())], [1, [5, 5], OTROS]);
 eq('queda en el historial, una vez', JSON.parse(H.Reuniones.v[1][9]).filter(x => /los datos/.test(x.que)).length, 1);
 
 // 2. Los tres marcados: cada uno a su hora, una sola vez, a la banda y a quien dirige.
 let S = hasta('2026-12-27 12:00');
 const T3 = [['12-24 10:', dias], ['12-25 10:', dias], ['12-26 08:', hoy]], corto = L => L.map(x => [x[0].slice(0, 9), x[1]]);
 eq('Eva: los tres, una vez cada uno', corto(de(S, 'Eva')), T3); eq('quien dirige: igual', corto(de(S, 'Dora')), T3);
-S.forEach(x => { const m = +x[0].slice(-2), b = x[0].startsWith('12-26') ? 30 : 0; eq('sale en los 15 minutos siguientes a su hora: ' + x[0], m >= b && m <= b + 15, true); });
+S.forEach(x => { const m = +x[0].slice(-2), b = x[0].startsWith('12-26') ? 30 : 0; eq('sale en los 5 minutos siguientes a su hora: ' + x[0], m >= b && m <= b + 5, true); });
 eq('no llega después del ensayo (TTL)', [TTL.length, Math.max(...TTL) <= 86400, TTL.slice(-2).every(x => x <= 7200 && x > 6000)], [6, true, true]);
 eq('nada más después', S.length, 6);
 
@@ -90,5 +96,12 @@ eq('minutos de 1 en 1', guardar(E('2027-04-10', '10:32', [{ d: 1, h: '09:07' }])
 const err = x => guardar({ ensayo: x }).code;
 eq('no válidos', [err({ f: '2027-02-30', h: '10:30', av: [] }), err({ f: '2027-04-10', h: '10:60', av: [] }), err({ f: '2027-04-10', h: '24:00', av: [] }), err({ f: '2027-04-10', h: '10:30', av: [{ d: 0, h: '10:00' }] }), err({ f: '2027-04-10', h: '10:30', av: [{ hs: 1.5 }] }),
   err({ f: '2027-04-10', h: '10:30', av: [1, 2, 3, 4, 5, 6].map(hs => ({ hs })) }), err({ f: '2027-04-10', h: '10:30' })], Array(7).fill('formato'));
+// 9. Dos corridas a la vez, y una que lee la planilla vieja: sale una vez. Lo que cambió mientras esperaba el candado no se pisa.
+const enviados = () => D('pushlog.json').filter(x => x.tipo === 'ensayo' && x.a === BEA).length;
+K.hora(ar('2027-04-12 09:00')); guardar(E('2027-04-17', '10:30', [{ d: 1, h: '10:00' }])); K.hora(ar('2027-04-16 10:01'));
+const celda = H.Reuniones.v[1][13], e0 = enviados(); let doble = 0;
+K.esperar(() => { doble++; K.run('avisosEnsayo()'); H.Reuniones.v[1][1] = 'Domingo cambiado'; }); K.disparar('avisosEnsayo');
+eq('dos corridas a la vez: sale una vez', [doble, enviados() - e0, H.Reuniones.v[1][1]], [1, 1, 'Domingo cambiado']);
+H.Reuniones.v[1][13] = celda; K.hora(ar('2027-04-16 10:06')); K.disparar('avisosEnsayo'); eq('con la planilla vieja: tampoco se repite', enviados() - e0, 1);
 eq('sin errores en el motor', K.ERR, []);
 const [ok, bad] = K.cuenta(); console.log(`ensayo-avisos: ${ok} ok, ${bad} fallas`); process.exit(bad ? 1 : 0);

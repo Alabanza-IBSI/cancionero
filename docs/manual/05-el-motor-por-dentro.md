@@ -167,7 +167,7 @@ El prefijo (`CACHE_V_`, hoy v7) se sube si cambia el formato de lo guardado en c
 | `anotarReunionesPasadas` | Todos los días entre las 3 y las 4 (zona `America/Argentina/Buenos_Aires`) | Correr **una vez** `activarRegistroDiario` desde el editor (repetirlo no duplica) | Anota en Registro las reuniones ya pasadas de todas las iglesias. Si falla, se anotan igual en la primera lectura de la app (`anotarPasadas_`). |
 | `avisosPendientes` | Uno solo, ~3 min y 15 s después del primer cambio de una reunión | Lo crea solo `programarAvisos_` al editar una reunión | Manda los avisos agrupados de `pushcola.json` de las reuniones que llevan 3 min sin cambios; si queda algo, se reprograma a 1 min. |
 | `calentarCache` (v302) | Cada 4 h | Solo: `activarCalentar_`, con la caché vacía o al Actualizar | Renueva la caché de todas las iglesias. Pasa a `invitaciones.json` las invitaciones que esperaban en las Propiedades (v305); no escribe nada más. |
-| `avisosEnsayo` (v307) | Cada 15 min | Solo: `activarEnsayos_`, al guardar un ensayo | Manda los avisos de los ensayos que cumplieron su hora, una vez cada uno. |
+| `avisosEnsayo` (v307) | Cada 5 min (`ENSAYO_CADA_`, v327) | Solo: `activarEnsayos_`, al guardar un ensayo; deja uno solo y cambia el que tenga otra frecuencia (propiedad `ensayo-cada`) | Manda los avisos de los ensayos que cumplieron su hora, una vez cada uno. |
 
 Para verlos: editor de Apps Script → **Activadores** (reloj). [SIN VERIFICAR que hoy estén creados en el proyecto: no se puede ver desde el repo.]
 

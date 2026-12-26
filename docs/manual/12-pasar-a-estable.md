@@ -30,7 +30,7 @@ Tienen que quedar tres fijos, cada uno **una sola vez** y corriendo el código e
 | Activador | Cada cuánto | Cómo se instala | Si falta |
 |---|---|---|---|
 | `calentarCache` (v302) | 4 h | Solo, al tocar Actualizar en Ajustes o con la caché vacía (`activarCalentar_`, `motor/Store.js`). Anota la versión de la caché en la propiedad `calentar` y no se vuelve a instalar mientras coincida | El primero que abre la app después de 6 h sin uso espera unos 10 s |
-| `avisosEnsayo` (v307) | 15 min | Solo, al guardar el primer ensayo (`activarEnsayos_`, `motor/Push.js`), si no hay otro | No sale ningún aviso de ensayo |
+| `avisosEnsayo` (v307) | 5 min (v327) | Solo, al guardar un ensayo (`activarEnsayos_`, `motor/Push.js`). Anota la frecuencia en la propiedad `ensayo-cada` y no se vuelve a instalar mientras haya uno solo y coincida | No sale ningún aviso de ensayo |
 | `anotarReunionesPasadas` | Todos los días, 3 a 4 h | A mano, una vez: correr `activarRegistroDiario` desde el editor (repetirlo no duplica) | Las reuniones pasadas se anotan recién al abrir la app |
 
 `avisosPendientes` y `pdfsPendientes` son de un solo uso: el motor los pone y los saca.

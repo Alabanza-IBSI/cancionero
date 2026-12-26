@@ -1,16 +1,16 @@
 # Retomar (26-12-2026)
 
 ## Estado
-- **App:** v326 (`sw.js` VERSION `v326-2026-12-26`), rama `desarrollo`. Publicada en https://alabanza-ibsi.github.io/cancionero/
-- **Motor de PRUEBA:** @200. El HEAD es igual a `desarrollo` (de la 200 lo separan solo comentarios). **Motor estable:** @2, sin tocar. Nada en `main` ni en IBSI.
+- **App:** v327 (`sw.js` VERSION `v327-2026-12-26`), rama `desarrollo`. Publicada en https://alabanza-ibsi.github.io/cancionero/
+- **Motor de PRUEBA:** @201. El HEAD es igual a `desarrollo` y a la 201. **Motor estable:** @2, sin tocar. Nada en `main` ni en IBSI.
 - **Conversor:** `CONV_V` 20.
-- **Pruebas:** 94 (`pruebas/`). La suite completa se corrió el 26-12 con v326: pasaron las 94. Las que fallaron antes alguna vez sin causa confirmada (`posicion-412-claro`, `ensayo`, `usuarios-app`) siguen anotadas en PENDIENTES.
-- **Versiones del motor:** quedan 15 de 200 (1 a 4 y 190 a 200); en uso 2, 4 y 200. La regla está en `CLAUDE.md`.
+- **Pruebas:** 94 (`pruebas/`). La suite completa se corrió el 26-12 con v327: pasaron las 94. Las que fallaron antes alguna vez sin causa confirmada (`posicion-412-claro`, `ensayo`, `usuarios-app`) siguen anotadas en PENDIENTES.
+- **Versiones del motor:** hay 16 de 200 (1 a 4 y 190 a 201); en uso 2, 4 y 201. La regla está en `CLAUDE.md`.
 - **En `desarrollo`, nada a medias en el código.** Lo único sin commit es `.claude/launch.json`: no es de esta tarea, no se sube.
 
 ## Cómo arrancar
 1. Leer `CLAUDE.md` (reglas) y `referencia/SPEC.md` §0, las primeras entradas, hasta "Lo vigente de v313 a v325", y más abajo "Lo vigente de v281 a v312".
-2. Lo que falta, en el orden que puso el Dueño: `PENDIENTES.md`, §2 a §4 primero. Cómo está hecho cada cosa: `docs/manual/` (capítulo 4, la app; 5, el motor; 9, despliegue; 12, pase a estable).
+2. Lo que falta, en el orden que puso el Dueño: `PENDIENTES.md`, §3 y §4 primero. Cómo está hecho cada cosa: `docs/manual/` (capítulo 4, la app; 5, el motor; 9, despliegue; 12, pase a estable).
 3. `git status` y `git log -3`: confirmar que se sigue desde lo de arriba.
 4. Ver la app en local: `npx --yes serve -l 5173 .` y abrir `http://localhost:5173/?demo=1` (datos simulados). Sin `?demo=1` usa los datos de PRUEBA.
 5. Esperar el pedido del Dueño: no empezar nada de PENDIENTES por cuenta propia.
@@ -18,8 +18,8 @@
 ## Qué se hizo de v281 a v312
 Invitaciones y primer ingreso (v281–v284, v289, v304, v305, v311) · banda, foto e historial (v285, v286, v290, v291) · avisos y confirmaciones (v287, v288) · notificaciones (v290, v292, v293) · Editar en apartados y dos niveles de Guardar (v294, v305) · Usuarios y eliminar cuentas (v295, v300) · textos y fechas (v296–v299, v301, v312) · velocidad del motor (v302, v303) · calendario, ensayo y ruedas (v306–v309) · Vincular y fondo quieto (v310) · pruebas en paralelo (v309). El porqué de cada una está en SPEC §0.
 
-## Qué se hizo de v313 a v326
-Confirmación al cerrar sesión (v313) · desplazamiento automático más lento (v314) y siempre a su velocidad (v324) · borradores, "Seguir editando" y freno de Actualizar (v315–v318) · "Tono Original" en la reunión (v319) · un solo PDF para todos los aparatos, según el modo (v320–v322) · transportar igual en pantalla y en el PDF (v323) · detalle de Usuarios al instante (v325) · el tono personal sigue a la cuenta (v326). Sin versión: el rescate de una edición de Autoridad y el diagnóstico de un aviso de ensayo que llegó tarde. El porqué de cada una está en SPEC §0.
+## Qué se hizo de v313 a v327
+Confirmación al cerrar sesión (v313) · desplazamiento automático más lento (v314) y siempre a su velocidad (v324) · borradores, "Seguir editando" y freno de Actualizar (v315–v318) · "Tono Original" en la reunión (v319) · un solo PDF para todos los aparatos, según el modo (v320–v322) · transportar igual en pantalla y en el PDF (v323) · detalle de Usuarios al instante (v325) · el tono personal sigue a la cuenta (v326) · avisos de ensayo cada 5 minutos (v327). Sin versión: el rescate de una edición de Autoridad y el diagnóstico de un aviso de ensayo que llegó tarde. El porqué de cada una está en SPEC §0.
 
 ## Reglas de trabajo
 Están en `CLAUDE.md` y mandan sobre cualquier otro documento. Las que más se olvidan:
