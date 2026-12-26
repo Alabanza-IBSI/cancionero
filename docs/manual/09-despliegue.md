@@ -109,7 +109,7 @@ Para volver atrás: repetir el último con el número de versión anterior. **An
 | Qué | Dónde | Cuándo se sube | Al 25-12-2026 |
 |---|---|---|---|
 | Versión de la app | `VERSION` en `sw.js` | **Cada** publicación que cambia la app (aunque sea CSS o texto) | `v312-2026-12-25` |
-| Versión del motor | Número de versión del despliegue de Apps Script (`@N`) | Cada `clasp create-deployment`; anotarlo en `versionMotor` de `js/config.js` | prueba `@196`, estable `@2` |
+| Versión del motor | Número de versión del despliegue de Apps Script (`@N`) | Cada `clasp create-deployment`; anotarlo en `versionMotor` de `js/config.js` | prueba `@197`, estable `@2` |
 | Versión del conversor | `CONV_V` en `motor/Importar.js` | Cada cambio en `Convertir.js` o `Tonos.js`; después, reimportar | `20` |
 | Lector de Word | `LECTOR_V` en `motor/Importar.js` | Si cambia `leerDocx_` | `1` |
 | Caché del motor | `CACHE_V_` en `motor/Store.js` | Si cambia el formato de lo que se guarda en caché (reinstala `calentarCache`) | `v7` |

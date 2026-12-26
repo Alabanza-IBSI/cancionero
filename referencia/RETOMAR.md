@@ -1,10 +1,10 @@
 # Retomar (25-12-2026)
 
 ## Estado
-- **App:** v320 (`sw.js` VERSION `v320-2026-12-26`), rama `desarrollo`. Publicada en https://alabanza-ibsi.github.io/cancionero/
-- **Motor de PRUEBA:** @196 (`js/config.js` → `versionMotor.prueba`). **Motor estable:** @2, sin tocar. Nada en `main` ni en IBSI.
+- **App:** v321 (`sw.js` VERSION `v321-2026-12-26`), rama `desarrollo`. Publicada en https://alabanza-ibsi.github.io/cancionero/
+- **Motor de PRUEBA:** @197 (`js/config.js` → `versionMotor.prueba`). **Motor estable:** @2, sin tocar. Nada en `main` ni en IBSI.
 - **Conversor:** `CONV_V` 20.
-- **Pruebas:** 90 (`pruebas/`). La suite completa se corrió el 26-12 con v320: 88 de 90 (`motor-velocidad` no cargaba `PdfReunion.js`: corregida y repetida, pasa). `usuarios-app` (falla igual en v317) y `autoplay` (falla igual en v318) son fallas conocidas: ver PENDIENTES.
+- **Pruebas:** 91 (`pruebas/`). La suite completa se corrió el 26-12 con v321: pasaron las 91. `usuarios-app` y `autoplay` pasaron esta vez, pero siguen anotadas como fallas conocidas (causa sin confirmar): ver PENDIENTES.
 - **Nada a medias en el código.** Lo único sin commit es `.claude/launch.json`: no es de esta tarea, no se sube.
 
 ## Cómo arrancar

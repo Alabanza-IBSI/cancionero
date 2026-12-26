@@ -1696,7 +1696,7 @@ function drawSheet(anim) {
     morphModo(() => drawSheet(), !mus);
   };
   $('#pr').onclick = () => { const dif = c ? difTeclado(shReu - shift) : 0;
-    imprimirCelu({ canciones: [item.tipo === 'medley' ? item : Object.assign({}, item, { id: s.id, tono: kd, extra: dif ? enTonos(dif) : '' })], nombre: `${s.titulo} [${kd}]` },
+    imprimirPdf({ canciones: [item.tipo === 'medley' ? item : Object.assign({}, item, { id: s.id, tono: kd, extra: dif ? enTonos(dif) : '' })], nombre: `${s.titulo} [${kd}]` },
       () => imprimir(hojaImpresa(item, mus, '', dif), `${s.titulo} [${kd}]`, r ? encabezadoSes(r) : '')); };
   if (vari) $$('[data-var]').forEach(b => b.onclick = () => hojaVariante(r, i, +b.dataset.var));
   if (puedeEd) {
@@ -2267,7 +2267,7 @@ function openSes(r) {
     // Solo las canciones (v190, SPEC §0): las notas de la reunión no se imprimen nunca, con el ojito abierto o cerrado.
     // Las dinámicas de cada canción sí (son parte de la canción, van en hojaImpresa).
     const its = r.canciones.filter(c => !esNota(c) && itemOk(c)).map(c => { const d = tonoPropio(r, c); return { it: conDelta(c, d), dif: difTeclado(-d) }; });
-    imprimirCelu({ canciones: its.map(({ it, dif }) => Object.assign({}, it, { extra: dif ? enTonos(dif) : '' })), fecha: r.fecha, nombre: r.nombre },
+    imprimirPdf({ canciones: its.map(({ it, dif }) => Object.assign({}, it, { extra: dif ? enTonos(dif) : '' })), fecha: r.fecha, nombre: r.nombre },
       () => imprimir(its.map(({ it, dif }) => hojaImpresa(it, mus, '', dif)).join(''), encabezadoSes(r), encabezadoSes(r)));
   };
   $('#ojo') && ($('#ojo').onclick = () => { P.verNotas = P.verNotas === false; savePrefs(); const y = scrollY; openSes(r); scrollTo(0, y); $('#ojo')?.focus(); });
@@ -2367,13 +2367,12 @@ function limpiarImpresion() {
   document.body.classList.remove('imprimiendo', 'pcopia');
   if (tituloPrevio !== null) { document.title = tituloPrevio; tituloPrevio = null; }
 }
-// Imprimir en el celular (v233): el diálogo de Chrome en Android arranca siempre en Carta (no respeta @page A4 ni recuerda
-// la elección), así que en el celular el motor arma el PDF en A4 (como el de la reunión) y se descarga. En la PC, el diálogo.
-// Si el motor no responde (o es el demo), el diálogo de siempre.
-const CELU = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+// Imprimir (v233 en el celular; v321 en todos los aparatos): el motor arma el PDF en A4 (el mismo que guarda de la reunión) y se
+// descarga. Solo si el motor falla o no hay conexión (o es el demo), el diálogo del navegador con la copia de la app, y se avisa.
 let PDF_EN_CURSO = false;
-async function imprimirCelu(pedido, dialogo) {
-  if (!CELU || !ds.pdfImprimir || !navigator.onLine) return dialogo();
+async function imprimirPdf(pedido, dialogo) {
+  const respaldo = () => { toast('No se pudo armar el PDF. Se abre la impresión del navegador, con otro formato.', true); dialogo(); };
+  if (!ds.pdfImprimir || !navigator.onLine) return respaldo();
   if (PDF_EN_CURSO) return; PDF_EN_CURSO = true;
   const av = document.createElement('div'); av.className = 'impav'; av.setAttribute('role', 'status'); av.textContent = 'Preparando PDF…'; document.body.append(av);
   try {
@@ -2382,7 +2381,7 @@ async function imprimirCelu(pedido, dialogo) {
     const url = URL.createObjectURL(new Blob([u8], { type: 'application/pdf' }));
     const a = document.createElement('a'); a.href = url; a.download = r.nombre; document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
-  } catch (e) { console.warn('pdfImprimir', e); dialogo(); }
+  } catch (e) { console.warn('pdfImprimir', e); respaldo(); }
   finally { av.remove(); PDF_EN_CURSO = false; }
 }
 function imprimir(html, titulo, arriba) {

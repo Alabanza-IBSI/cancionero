@@ -5,16 +5,19 @@
 // cada canción en hoja nueva; Google lo convierte a PDF. Los Word originales no se tocan (solo se leen).
 // Carpeta: <carpeta de "Letra y Acordes">/Reuniones/Domingos | Sábados | Otros días, según la FECHA.
 
-/** "2026-12-13", "Bautismo" → { carpeta: 'Domingos', nombre: 'Domingo 13-12 - Bautismo' }. Sin APIs: se prueba con Node. */
+/** Carpeta según la fecha y nombre de la reunión con su fecha DD-MM-AAAA (v321), el mismo en el Drive y al imprimir: "Domingo 13-12-2026";
+ *  "Bautismo" → "Bautismo - 13-12-2026"; si el nombre ya trae la fecha entera, el nombre tal cual. Sin APIs: se prueba con Node. */
 function pdfCarpetaYNombre_(fecha, nombre) {
   const [y, m, d] = String(fecha).split('-').map(Number), w = new Date(y, m - 1, d).getDay(), dia = DIAS_[w];
-  const dd = n => String(n).padStart(2, '0'), base = dia + ' ' + d + '-' + dd(m);   // como los del Dueño: "Domingo 4-10", "Domingo 12-04"
+  const dd = n => String(n).padStart(2, '0'), f = dd(d) + '-' + dd(m) + '-' + y;
   const sin = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
   let n = String(nombre || '');
   if (/GMT|\d{1,2}:\d{2}:\d{2}/.test(n)) n = '';     // nombre que Hojas convirtió en fecha con hora
-  n = n.replace(/\b\d{1,2}[-/.]\d{1,2}(?:[-/.]\d{2,4})?\b/g, ' ').replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').replace(/^[\s-]+|[\s-]+$/g, '');
+  n = n.replace(/\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})\b/g, (x, a, b, c) => dd(a) + '-' + dd(b) + '-' + c);
+  const entera = /\b\d\d-\d\d-\d{4}\b/.test(n);
+  n = (entera ? n : n.replace(/\b\d{1,2}[-/.]\d{1,2}(?:[-/.]\d{2})?\b/g, ' ')).replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').replace(/^[\s-]+|[\s-]+$/g, '');
   const solo = !n || DIAS_.some(x => sin(x) === sin(n));
-  return { carpeta: w === 0 ? 'Domingos' : w === 6 ? 'Sábados' : 'Otros días', nombre: solo ? base : base + ' - ' + n };
+  return { carpeta: w === 0 ? 'Domingos' : w === 6 ? 'Sábados' : 'Otros días', nombre: entera ? n : solo ? dia + ' ' + f : n + ' - ' + f };
 }
 
 // ---- Transporte de las líneas (mismo criterio que transposer de js/music.js: nombre de la nota según el tono) ----
@@ -118,8 +121,8 @@ function pdfPoner_(pr, quitar, nuevo, despues) {
   return i < 0 ? pr + nuevo : pr.slice(0, i) + nuevo + pr.slice(i);
 }
 /**
- * Saca los espacios de más: nada antes del nombre de la canción; ningún renglón vacío debajo del título de una parte (una parte
- * repetida sin contenido ocupa solo su título); los demás, uno chico (como espacio antes del renglón que sigue). Los "_" de
+ * Saca los espacios de más: nada antes del nombre de la canción; el mismo hueco chico antes de cada título de parte, tenga o no
+ * contenido la anterior (v321); ningún renglón vacío debajo del título; los demás, uno chico (como espacio antes del que sigue). Los "_" de
  * alineación pasan a un espacio del mismo ancho (U+2002, medio cuadratín como el "_" en Times): los acordes no se corren.
  * Los saltos de página y secciones del Word se sacan. Deja el tamaño de letra escrito en cada pedazo de texto.
  */
@@ -132,8 +135,8 @@ function pdfLimpiar_(cuerpo, estilos) {
   return c.replace(PDF_P_, p => {
     const tx = pdfTexto_(p), vacio = !tx.trim() && !/<w:(?:drawing|pict|object)[ >]/.test(p);
     if (vacio && !raro) { hueco = true; return ''; }
-    const arriba = antes === 'nombre' || (hueco && antes === 'texto') ? PDF_HUECO_ : 0;
-    antes = antes === 'inicio' ? 'nombre' : /^\s*\[/.test(tx) ? 'parte' : 'texto'; hueco = false;
+    const titulo = /^\s*\[/.test(tx), arriba = antes === 'nombre' || (antes !== 'inicio' && titulo) || (hueco && antes === 'texto') ? PDF_HUECO_ : 0;
+    antes = antes === 'inicio' ? 'nombre' : titulo ? 'parte' : 'texto'; hueco = false;
     if (/^<w:p(?: [^>]*)?\/>$/.test(p)) return p;
     const m = /^(<w:p(?: [^>]*)?>)(?:<w:pPr>([\s\S]*?)<\/w:pPr>|<w:pPr\/>)?([\s\S]*)$/.exec(p);
     const ppr = pdfPoner_(m[2] || '', /<w:(?:spacing|contextualSpacing)(?: [^>]*)?\/>/g, '<w:spacing w:before="' + arriba + '" w:beforeAutospacing="0" w:after="0" w:afterAutospacing="0" w:line="240" w:lineRule="auto"/>',
@@ -213,10 +216,9 @@ function pdfBorrarTemporales_() {
 }
 
 /**
- * Imprimir desde el celular (v233): el diálogo de Chrome en Android arranca siempre en Carta, así que la app pide el PDF ya
- * hecho en A4. Mismo armado que el de la reunión (Word en el tono pedido, una hoja por canción), sin guardarlo en el Drive:
+ * Imprimir, en cualquier aparato (v233 en el celular; v321 también en la PC): la app pide el PDF ya hecho en A4. Mismo armado que el de la reunión (Word en el tono pedido, una hoja por canción), sin guardarlo en el Drive:
  * vuelve en base64. b = { canciones: [ítems como los de una reunión, con extra "+½" opcional], fecha?, nombre }.
- * Con fecha, el nombre es el de la reunión ("Domingo 4-10"); sin fecha, el que manda la app ("Nombre [Tono]").
+ * Con fecha, el nombre es el de la reunión ("Domingo 04-10-2026"); sin fecha, el que manda la app ("Nombre [Tono]").
  */
 function pdfAPedido_(ig, b) {
   const canciones = (Array.isArray(b.canciones) ? b.canciones : []).slice(0, 40);
