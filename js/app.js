@@ -1031,7 +1031,8 @@ function render() {
   aplicarNuevos(true);
   transition(() => { scrollTo(0, 0); app.classList.remove('con-fab'); pantalla(); });
 }
-function pantalla() {
+function pantalla() { pantalla0(); avisoSeguir(); }
+function pantalla0() {
   if (!edDe(location.hash)) ED = null;
   const h = decodeURIComponent(location.hash.slice(1) || '/');
   const p = h.split('/').filter(Boolean);
@@ -1976,13 +1977,11 @@ function hojaParteW(s, k, inf, arr) {
   abrirHoja(w);
 }
 /** Editar una canción con el editor de la carga: la canción pasa a texto como en los Word y se reconoce sola. */
-function editarConCarga(s) {
-  CORRIGE = abrirCorrige({ edita: s.id, datos: { titulo: s.titulo || '', interprete: s.interprete || '', tono: s.tono || '', bpm: s.bpm ? String(s.bpm) : '', link: '' },
+const corrigeCancion = s => abrirCorrige({ edita: s.id, datos: { titulo: s.titulo || '', interprete: s.interprete || '', tono: s.tono || '', bpm: s.bpm ? String(s.bpm) : '', link: '' },
     partes: [], modo: 'm', forma: 'pegar', reconocido: false, deTexto: !!s.deTexto,
     // v245: cargada desde la app → el texto pegado tal cual (lo guarda el motor); si no, la canción pasada a texto.
     pegado: typeof s.pegado === 'string' ? s.pegado : lineasATexto(s.lineas, c => c, l => l).replace(/^\s*\n+/, '').replace(/\s+$/, '') });
-  go('#/canciones/corregir');
-}
+function editarConCarga(s) { CORRIGE = corrigeCancion(s); go('#/canciones/corregir'); }
 /** Guardar en el Word (Dueño y Administrador; el Dueño recibe un aviso si fue un Administrador) o sugerir el cambio (Usuario). */
 function guardarEdicion(s) {
   const z = $('#edz'), adm = esAdmin(), n = Object.keys(view.edW).length, cw = cambiosAlGuardar(lineasConCambios(s, view.edW));
@@ -3264,18 +3263,18 @@ addEventListener('load', () => (window.requestIdleCallback || setTimeout)(() => 
 const cerrarSesionMia = () => { const a = ADMIN; if (a && a.llave && navigator.onLine) ds.salir?.(a.token).catch(() => {});
   pushApagar(a, true);
   setAdmin(null, true); window.google?.accounts?.id?.disableAutoSelect(); };
-/** v313: "¿Cerrar sesión?" antes de cerrarla desde Mi perfil. Cancelar, el velo, Escape o el atrás no cierran nada. */
-function preguntarCerrarSesion(si) {
+/** Pregunta importante con el molde de diálogos (v313): no a la izquierda, sí en rojo. El no, el velo, Escape o el atrás no hacen nada. */
+function preguntarHoja(titulo, no, si, alSi, alNo) {
   const w = document.createElement('div'), foco = document.activeElement; w.className = 'tsheetw';
   w.innerHTML = `<div class="veil"></div><div class="tsheet" role="alertdialog" aria-modal="true" aria-labelledby="cs-t"><div class="bar"></div>
-    <h3 id="cs-t">¿Cerrar sesión?</h3><div class="cbtn"><button type="button" class="neutro" id="csno">Cancelar</button><button type="button" class="danger" id="cssi">Cerrar sesión</button></div></div>`;
+    <h3 id="cs-t">${titulo}</h3><div class="cbtn"><button type="button" class="neutro" id="csno">${no}</button><button type="button" class="danger" id="cssi">${si}</button></div></div>`;
   document.body.append(w); abrirHoja(w);
   const cerrar = () => { cerrarHoja(w); document.removeEventListener('keydown', tecla, true); };
-  const queda = () => { cerrar(); if (foco && foco.isConnected) foco.focus({ preventScroll: true }); };
+  const queda = () => { cerrar(); if (foco && foco.isConnected) foco.focus({ preventScroll: true }); alNo?.(); };
   const tecla = ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); queda(); } };
   document.addEventListener('keydown', tecla, true);
   w.querySelector('.veil').onclick = w.querySelector('#csno').onclick = queda;
-  w.querySelector('#cssi').onclick = () => { cerrar(); si(); };
+  w.querySelector('#cssi').onclick = () => { cerrar(); alSi(); };
   w.querySelector('#csno').focus({ preventScroll: true });
 }
 const ROLES = { duenio: 'Dueño', admin: 'Administrador', usuario: 'Usuario' };
@@ -3561,7 +3560,7 @@ function ajustesSec(k) {
     perfilUI();
     $$('[data-ir]').forEach(b => b.onclick = () => go(b.dataset.ir));
     $('#bob').onclick = () => go('#/ajustes/borradores');   // v277: desde Mi perfil, y vuelve a Mi perfil
-    $('#out').onclick = () => preguntarCerrarSesion(() => { cerrarSesionMia(); go('#/ajustes', 'back'); });
+    $('#out').onclick = () => preguntarHoja('¿Cerrar sesión?', 'Cancelar', 'Cerrar sesión', () => { cerrarSesionMia(); go('#/ajustes', 'back'); });
     return;
   }
   // Administración: primero Importar (lo que se usa), después las pantallas, una debajo de la otra.
@@ -4116,9 +4115,7 @@ function revisiones() {
     const zona = id => box.querySelector(`li[data-c="${CSS.escape(id)}"] .rva`);
     $$('[data-ver]').forEach(b => b.onclick = () => { const s = songBy(b.dataset.ver); if (s) desdeRev(s.id); if (s) go('#/cancion/' + s.id); else err(/*1r E*/'Todavía no está: actualizá y probá'); });
     $$('[data-cor]').forEach(b => b.onclick = () => {
-      const c = carga(b.dataset.cor), d = c.datos || {};
-      CORRIGE = abrirCorrige({ revisa: c.id, datos: { titulo: d.titulo || '', interprete: d.interprete || '', tono: d.tono || '', bpm: d.bpm ? String(d.bpm) : '', link: d.link || '' },
-        partes: [], modo: 'm', forma: 'pegar', pegado: c.original || c.texto || '', reconocido: false });   // v245: lo pegado, tal cual
+      CORRIGE = corrigeCarga(carga(b.dataset.cor));
       go('#/ajustes/revisiones/corregir');
     });
     $$('[data-apr]').forEach(b => b.onclick = async () => {
@@ -4520,6 +4517,35 @@ function abrirCorrige(C) {
   try { const b = JSON.parse(localStorage.getItem(CORR_K(C))); if (b && b.C && firmaCorr(b.C) !== C.firma0) C.pendiente = b; } catch (e) {}
   return C;
 }
+/** Corregir una carga en revisión. */
+const corrigeCarga = c => { const d = c.datos || {};
+  return abrirCorrige({ revisa: c.id, datos: { titulo: d.titulo || '', interprete: d.interprete || '', tono: d.tono || '', bpm: d.bpm ? String(d.bpm) : '', link: d.link || '' },
+    partes: [], modo: 'm', forma: 'pegar', pegado: c.original || c.texto || '', reconocido: false }); };   // v245: lo pegado, tal cual
+// v315: "Seguir editando X" en la pantalla en que abre la app y en Inicio, si quedó un borrador de Corregir (recarga, Actualizar,
+// app cerrada…). Cerrarlo no borra nada: vuelve al abrir la app de nuevo o si hay cambios más nuevos.
+let SEG_ABRE = '', SEG_CERRADO = 0;
+/** Los borradores que hoy se pueden abrir y tienen algo distinto (los mismos que ofrecen "Recuperar"), el más nuevo primero. */
+function corrigePendientes() {
+  if (DEMO || !ADMIN) return [];
+  let rev = null; const cargas = () => { if (!rev) try { rev = (JSON.parse(localStorage.getItem('cancionero.v:revisiones:' + ADMIN.email)) || {}).cargas || []; } catch (e) { rev = []; } return rev; };
+  return Object.keys(localStorage).filter(k => k.startsWith('cancionero.corrige.')).map(k => { try {
+    const id = k.slice('cancionero.corrige.'.length), s = songBy(id), c = !s && id.startsWith('r-') && esAdmin() && cargas().find(x => x.id === id.slice(2));
+    return s && puedeEditarWord(s) ? corrigeCancion(s) : c ? corrigeCarga(c) : null; } catch (e) { return null; } })
+    .filter(C => C && C.pendiente).sort((a, b) => b.pendiente.f - a.pendiente.f);
+}
+function avisoSeguir() {
+  const h = location.hash || INICIO;
+  if (CORRIGE && /corregir/.test(h) || h !== INICIO && h !== SEG_ABRE || /^#\/(completar|invitacion|canciones\/cargar)/.test(h)) return;
+  const L = corrigePendientes(), C = L[0]; if (!C || C.pendiente.f <= SEG_CERRADO) return;
+  const a = document.createElement('div'); a.className = 'faltan seguir'; a.setAttribute('role', 'status');
+  a.innerHTML = `<button type="button" class="segir">Seguir editando <b>${esc(C.pendiente.C.datos.titulo || C.datos.titulo)}</b>${L.length > 1 ? ` <span>y ${L.length - 1} más</span>` : ''}</button><button type="button" class="faltanx" aria-label="Cerrar aviso">✕</button>`;
+  a.querySelector('.segir').onclick = () => { CORRIGE = Object.assign(C.pendiente.C, { firma0: C.firma0 }); go(C.edita ? '#/canciones/corregir' : '#/ajustes/revisiones/corregir'); };
+  a.querySelector('.faltanx').onclick = () => { SEG_CERRADO = C.pendiente.f; a.remove(); };
+  app.prepend(a);
+}
+const corrigeSucio = () => !!CORRIGE && /corregir/.test(location.hash) && firmaCorr(CORRIGE) !== CORRIGE.firma0;
+/** Escribe el borrador y comprueba que quedó (el teléfono puede estar lleno). */
+function asegurarCorrige() { guardarCorrige(); try { return firmaCorr(JSON.parse(localStorage.getItem(CORR_K(CORRIGE))).C) === firmaCorr(CORRIGE); } catch (e) { return false; } }
 function guardarCorrige() {
   const C = CORRIGE; if (!C || !C.firma0) return;
   try { if (firmaCorr(C) !== C.firma0) { const { pendiente, firma0, ...c } = C; localStorage.setItem(CORR_K(C), JSON.stringify({ f: Date.now(), C: c })); }
@@ -5500,7 +5526,7 @@ if (ds.info) {
   catch (e) { app.innerHTML = `<p class="err">${/^Sin conexión/.test(e.message) ? /*1r E*/'Sin conexión: revisala y recargá' : esc(e.message) + ' Revisá la conexión y recargá la página.'}</p>`; return; }
   // Desde una notificación, a una reunión que no está en lo guardado (recién creada o cambiada): se esperan los datos nuevos.
   if (guardado && ABRIR_R && !sesBy(ABRIR_R)) { try { aplicar(...await traer()); guardado = false; } catch (e) {} }
-  navInit(); paintStatus(); render();
+  navInit(); SEG_ABRE = location.hash; paintStatus(); render();
   // F5 (v188): primero lo normal (rápido) y después lo último del motor sin su caché (fresco, tarda más).
   // F5 (v192): un solo pedido fresco, que ya es rápido (el motor relee la planilla solo si cambió); mientras, "Actualizando…".
   if (guardado) actualizando(porDetras(esRecarga()));
@@ -5526,7 +5552,12 @@ if (ds.info) {
     const avisarNueva = w => { VER_NUEVA = () => avisarNueva(w);
       const t = document.getElementById('toast');
       verToast(t, 'Hay una versión nueva · <button type="button" class="tac">Actualizar</button>', 0); t.dataset.ver = '1';
-      INSTALAR = () => { if (edSucio()) { toast('Primero guardá la reunión.'); return; } VER_NUEVA = INSTALAR = null; t.hidden = true; pedida = true; w.postMessage('activar'); };
+      const activar = () => { VER_NUEVA = INSTALAR = null; t.hidden = true; pedida = true; w.postMessage('activar'); };
+      INSTALAR = () => { if (edSucio()) { toast('Primero guardá la reunión.'); return; }
+        if (!corrigeSucio()) return activar();
+        if (document.querySelector('#cs-t')) return;
+        t.hidden = true;   // el cartel taparía los botones; vuelve si sigue editando
+        preguntarHoja('Tenés cambios sin guardar', 'Seguir editando', 'Actualizar igual', () => asegurarCorrige() ? activar() : toastError('No se pudo guardar el borrador: guardá la canción antes de actualizar.'), () => VER_NUEVA?.()); };
       t.querySelector('.tac').onclick = INSTALAR;
     };
     const vigilar = reg => {

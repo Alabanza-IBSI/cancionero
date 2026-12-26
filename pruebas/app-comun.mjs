@@ -18,10 +18,11 @@ export const FALSOS = `(() => {
   else Object.defineProperty(navigator, 'share', { value: async d => { window.__share = d; }, configurable: true });
   Object.defineProperty(navigator, 'clipboard', { value: { writeText: async t => { window.__copia = t; } }, configurable: true });
 })();`;
+export const SITIO = { cambia: (p, b) => b };   // para servir un archivo cambiado (por ejemplo, un sw.js nuevo)
 export async function arrancar(motor, nombre) {
   const srv = createServer(async (q, r) => {
     const p = join(RAIZ, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
-    try { const b = await leerSitio(p); r.writeHead(200, { 'content-type': TIPOS[extname(p)] || 'application/octet-stream' }); r.end(b); }
+    try { const b = SITIO.cambia(p, await leerSitio(p)); r.writeHead(200, { 'content-type': TIPOS[extname(p)] || 'application/octet-stream' }); r.end(b); }
     catch { r.writeHead(404); r.end(); }
   }).listen(0);
   const PUERTO = srv.address().port;

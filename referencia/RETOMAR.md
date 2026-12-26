@@ -1,10 +1,10 @@
 # Retomar (25-12-2026)
 
 ## Estado
-- **App:** v314 (`sw.js` VERSION `v314-2026-12-25`), rama `desarrollo`. Publicada en https://alabanza-ibsi.github.io/cancionero/
+- **App:** v315 (`sw.js` VERSION `v315-2026-12-26`), rama `desarrollo`. Publicada en https://alabanza-ibsi.github.io/cancionero/
 - **Motor de PRUEBA:** @195 (`js/config.js` → `versionMotor.prueba`). **Motor estable:** @2, sin tocar. Nada en `main` ni en IBSI.
 - **Conversor:** `CONV_V` 20.
-- **Pruebas:** 86 (`pruebas/`). La suite completa se corrió el 25-12 con v314: pasaron las 86.
+- **Pruebas:** 87 (`pruebas/`). La suite completa se corrió el 26-12 con v315: pasaron las 87.
 - **Nada a medias en el código.** Lo único sin commit es `.claude/launch.json`: no es de esta tarea, no se sube.
 
 ## Cómo arrancar
