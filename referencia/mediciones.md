@@ -62,4 +62,12 @@ Lo caro era escribir `invitaciones.json` en el Drive (0,6-2,6 s) y abrir la plan
 | `avisosEnsayo`, sin nada para mandar | 0,42-0,72 s (5 corridas) | 96 | ~1 min |
 | `calentarCache` | 1,8-3,1 s; 11,8 s la primera, con la caché vacía (4 corridas) | 6 | 0,2-1,2 min |
 
+**v327, `avisosEnsayo` cada 5 minutos (26-12-2026, página Ejecuciones, motor @201).** Con el activador de verdad tarda más que corrido a mano:
+
+| | Por corrida | Corridas por día | Por día | Del límite |
+|---|---|---|---|---|
+| Sin nada para mandar (5 corridas) | 1,5-2,2 s | 288 | ~9 min | 10 % |
+| Promedio de las 8, con la que mandó (6,4 s) y las dos siguientes (13,6 y 8,5 s, sin causa confirmada) | 4,7 s | 288 | ~23 min | 25 % |
+| Antes, cada 15 min (5 corridas) | 2,0-3,9 s | 96 | ~4 min | 4 % |
+
 **v309, la suite completa.** Antes, en dos tandas a la vez: ~36 min. Con `pruebas/correr.mjs` (hasta 6 a la vez, según la memoria libre): 14,3 min, en 3 comandos. Una por una serían ~58 min.
