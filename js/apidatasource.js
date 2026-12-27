@@ -194,7 +194,7 @@ export class ApiDataSource {
   /** Solo Dueño: ocultar una cuenta de las bandas nuevas. */
   ocultarCuenta(idToken, email, oculto) { return this._post('ocultarCuenta', { idToken, email, oculto: !!oculto }); }
   // v295: detalle de una cuenta (Dueño y Administradores); editar su perfil y eliminar la cuenta, solo el Dueño.
-  mediciones(idToken) { return this._post('mediciones', { idToken }); }   // v334: cuánto tardó cada pedido en el motor (js/medidor.js, solo Dueño)
+  mediciones(idToken) { return this._post('mediciones', { idToken }); }   // v335: cuánto tardó cada pedido en el motor (js/medidor.js, solo Dueño)
   cuentaDetalle(idToken, c) { return this._post('cuentaDetalle', { idToken, c }); }
   editarPerfil(idToken, c, p) { return this._post('editarPerfil', { idToken, c, nombre: p.nombre, instrumentos: p.instrumentos, base: p.base }); }   // v332
   eliminarCuenta(idToken, c) { return this._post('eliminarCuenta', { idToken, c }); }

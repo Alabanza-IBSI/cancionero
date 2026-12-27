@@ -1,6 +1,6 @@
 // MEDIDOR TEMPORAL (v253, 20-12-2026): mide en el teléfono del Dueño cuánto tarda cada cambio de pantalla y qué pasaba
 // en ese momento (pedidos al motor, tareas largas, service worker, memoria, segundo plano). No manda nada al motor ni
-// cambia cómo funciona la app: solo mira. v334: además muestra los tiempos que el motor anota de cada pedido (a=mediciones); eso es
+// cambia cómo funciona la app: solo mira. v335: además muestra los tiempos que el motor anota de cada pedido (a=mediciones); eso es
 // permanente: al sacar el medidor, esa parte (motorTexto y su botón) queda. Para sacarlo: borrar este archivo, su import y las 2 líneas "medidor" de
 // js/app.js (settings) y su entrada en sw.js.
 const K_ON = 'cancionero.medidor.on', K_LOG = 'cancionero.medidor.log', MAX = 300;   // v262: 300 (antes 200)
@@ -159,7 +159,7 @@ const texto = () => leer().map(r => r.tipo === 'pos' ? textoPos(r) : r.tipo === 
 
 /** Un pedido en el motor: "27-12 01:36:32 · aprobarCarga · 23,0 s · esperó 0,1 · candado 22,1 · planilla 3,1 · Drive 17,0 · avisos 1,2". */
 const seg = n => (n / 1000).toFixed(1).replace('.', ',');
-export const motorTexto = m => [horaAr(m.f), m.a, seg(m.ms) + ' s', ...[['esperó', m.e], ['candado', m.c], ['planilla', m.p], ['Drive', m.d], ['avisos', m.n]].filter(([, n]) => n >= 50).map(([k, n]) => k + ' ' + seg(n)), m.x ? 'error: ' + m.x : '', m.v].filter(Boolean).join(' · ');
+export const motorTexto = m => [horaAr(m.f), m.a, seg(m.ms) + ' s', ...[['esperó', m.e], ['candado', m.c], ['planilla', m.p], ['Drive', m.d], ['avisos', m.n], ['caché', m.k], ['releer Canciones', m.l]].filter(([, n]) => n >= 50).map(([k, n]) => k + ' ' + seg(n)), m.x ? 'error: ' + m.x : '', m.v].filter(Boolean).join(' · ');
 
 /** Sección de Ajustes (solo Dueño). */
 export const medidorHTML = () => `<section class="adm" id="medsec"><h3>Medidor (temporal)</h3>

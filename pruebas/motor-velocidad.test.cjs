@@ -28,7 +28,7 @@ const vivos = n => Object.keys(ARCH).filter(i => ARCH[i].n === n && !ARCH[i].pap
 const archivo = i => ({ getId: () => i, getBlob: () => ({ getDataAsString: () => ARCH[i].s }), setContent: s => { ARCH[i].s = s; } });
 const DATOS = { getId: () => 'Datos', getFilesByName: n => { V.porNombre.push(n); const L = vivos(n); return { hasNext: () => L.length > 0, next: () => archivo(L.shift()) }; }, createFile: (n, s) => archivo(crear(n, s)) };
 const C = new Map(), viva = k => { const x = C.get(k); return x && x.v > AHORA ? x.s : null; }, poner = (k, s, t) => C.set(k, { s: String(s), v: AHORA + t * 1000 });
-const cache = { get: k => { V.cache++; return viva(k); }, put: poner, putAll: (m, t) => Object.keys(m).forEach(k => poner(k, m[k], t)), getAll: L => { V.cache++; if (AL_JUNTAR) { const f = AL_JUNTAR; AL_JUNTAR = null; DESPUES = f; } const o = Object.fromEntries(L.filter(k => viva(k) != null).map(k => [k, viva(k)])); if (DESPUES) { const f = DESPUES; DESPUES = null; f(); } return o; }, remove: k => C.delete(k) };
+const cache = { get: k => { V.cache++; return viva(k); }, put: poner, putAll: (m, t) => Object.keys(m).forEach(k => poner(k, m[k], t)), getAll: L => { V.cache++; if (AL_JUNTAR) { const f = AL_JUNTAR; AL_JUNTAR = null; DESPUES = f; } const o = Object.fromEntries(L.filter(k => viva(k) != null).map(k => [k, viva(k)])); if (DESPUES) { const f = DESPUES; DESPUES = null; f(); } return o; }, remove: k => C.delete(k), removeAll: L => L.forEach(k => C.delete(k)) };
 let AL_JUNTAR = null, DESPUES = null, DISP = [], AL_ESPERAR = null, tiene = false, FALLA_PATCH = 0; const PROP = { 'fotosBanda:A': '1' }, resp = (c, s) => ({ getResponseCode: () => c, getContentText: () => s });
 const red = L => { V.juntas.push(L.map(x => x.url.includes('fcm') ? 'fcm' : (x.method || 'get') + ' ' + (ARCH[(/files\/(f\d+)/.exec(x.url) || [])[1]] || { n: 'planilla' }).n));
   return L.map(x => { if (x.url.includes('fcm')) { V.push.push(JSON.parse(x.payload).message.data.body); return resp(200, '{}'); } const i = (/files\/(f\d+)/.exec(x.url) || [])[1], a = ARCH[i];
@@ -86,7 +86,7 @@ eq('segundo cambio: guardado', JSON.parse(fila()[5])[0].tono, 'B'); eq('segundo 
 pasan(1.5); cero(); disparar('avisosPendientes'); eq('a los 3 min del primero pero 1,5 del último: todavía no, y se reprograma', [V.push, Object.keys(D('pushcola.json')).length, V.disp], [[], 1, 1]);
 pasan(2); disparar('avisosPendientes'); eq('3 min después del último: un aviso con todo', [V.push, D('pushcola.json'), DISP], [['Cambiaron los tonos.'], {}, ['calentarCache']]);
 editar(can('C')); eq('otro cambio vuelve a programar', [DISP.filter(f => f === 'avisosPendientes').length, Object.keys(D('pushcola.json'))], [1, ['r1']]);
-// Suma a alguien sin celular: la cola va con el guardado; el pendiente y el registro, juntos después de avisar (v334: sin el candado).
+// Suma a alguien sin celular: la cola va con el guardado; el pendiente y el registro, juntos después de avisar (v335: sin el candado).
 cero(); const B = [{ n: 'Eva', c: id(EVA), i: ['Voz'] }]; editar({ banda: B.concat({ n: 'Bea', c: id(BEA), i: ['Bajo'] }), bandaBase: B });
 eq('suma: en la planilla', JSON.parse(fila()[10]).map(x => [x.n, x.e]), [['Eva', EVA], ['Bea', BEA]]); eq('suma: pendiente y registro', [D('pushpend.json')[BEA].map(x => x.body), D('pushlog.json').filter(x => x.a === BEA).map(x => x.res)], [['Te agregaron a la banda.'], ['sin-token']]);
 eq('suma: dos escrituras juntas', V.juntas.filter(L => L.some(x => /^patch/.test(x))).map(L => L.length), [1, 2]);

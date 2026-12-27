@@ -106,7 +106,7 @@ function wordDeCarga_(ig, c) {
   for (let k = 2; existe(nombre); k++) nombre = tit + ' ' + k + ' [' + tono + '].docx';
   if (neg) texto = tit + ' [' + tono + ']' + texto;   // el primer renglón, con el nombre ya decidido
   const f = medir_('word-crear', () => medir_('drive', () => carpeta.createFile(docxDe_(texto, nombre, neg))));
-  alDeshacer_(() => f.setTrashed(true));   // v334: si después algo no se pudo guardar, el Word nuevo va a la papelera
+  alDeshacer_(() => f.setTrashed(true));   // v335: si después algo no se pudo guardar, el Word nuevo va a la papelera
   try {
     // Se convierte con los mismos párrafos que tiene el Word (sin volver a bajarlo ni leer la planilla: más rápido).
     const ps = texto.split('\n').map((l, i) => ({ runs: l ? [{ text: l, bold: neg ? neg.has(i) : i > 0 && !/^\s*\[/.test(l) && !!l.trim() && chordy_(l) }] : [] }));

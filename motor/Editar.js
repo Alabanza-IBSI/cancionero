@@ -112,7 +112,7 @@ function wordDeCancion_(ig, id) {
  */
 // v248: fecha del último Word escrito por guardarEnWord_ en este pedido (la app solo dice "Guardado" si la recibe).
 var WORD_UPD_ = 0;
-function guardarEnWord_(ig, id, lineas, nombreNuevo, pegado, ademas) {   // ademas: lo que se guarda en el mismo viaje (v334)
+function guardarEnWord_(ig, id, lineas, nombreNuevo, pegado, ademas) {   // ademas: lo que se guarda en el mismo viaje (v335)
   if (!ig.letrasId) throw apiError_('Falta configurar la carpeta "Letra y Acordes" de esta iglesia.', 'config');
   const w = wordDeCancion_(ig, id), { file, estado } = w, nombre = nombreNuevo || w.nombre, fid = file.getId();
   const viejo = estado.canciones && estado.canciones[id];
@@ -130,7 +130,7 @@ function guardarEnWord_(ig, id, lineas, nombreNuevo, pegado, ademas) {   // adem
     const meta = medir_('word-subir', () => medir_('drive', () => Drive.Files.update(nombre !== w.nombre ? { name: nombre } : {}, fid, docxDe_(texto, nombre, neg), { fields: 'id,modifiedTime,headRevisionId', supportsAllDrives: true })));
     rev = meta.headRevisionId; upd = Date.parse(meta.modifiedTime) || Date.now(); WORD_UPD_ = upd;
   } catch (e) { throw apiError_('No se pudo guardar el Word: ' + (e && e.message || e), 'word'); }
-  // v334: si los datos no se pueden guardar, el Word vuelve a su versión anterior.
+  // v335: si los datos no se pueden guardar, el Word vuelve a su versión anterior.
   const volver = () => volverWord_(fid, rev, w.nombre), afuera = !!TODO_; if (afuera) alDeshacer_(volver);
   let sola; try { sola = conLock_(() => todoONada_(ig, () => medir_('word-datos', () => {
     const datos = datos_(ig), est = leerJson_(datos, 'import-estado.json', { archivos: {}, canciones: {} });
@@ -146,7 +146,8 @@ function guardarEnWord_(ig, id, lineas, nombreNuevo, pegado, ademas) {   // adem
     escribirJson_(subcarpeta_(datos, 'canciones'), id + '.json', r.song);
     const todas = leerJson_(datos, 'cancionero.json', []).map(s => s.id === id ? r.song : s);
     escribirJson_(datos, 'cancionero.json', todas);
-    cacheDel_(ck_(ig, 'cancionero')); cacheDel_(ck_(ig, 'reuniones'));   // v216: las reuniones llevan las partes al día con la canción
+    cacheDel_(ck_(ig, 'cancionero'), true);   // v335: sola; el Word sigue siendo de la misma canción, así que las filas de la planilla no cambian
+    cacheDel_(ck_(ig, 'reuniones'));   // v216: las reuniones llevan las partes al día con la canción
     anotarNovedad_(ig, id, 'actualizada');
     if (ademas) ademas();
     return conDatos_(r.song, leerJson_(datos, 'datos-canciones.json', {}));

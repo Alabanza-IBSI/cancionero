@@ -64,7 +64,7 @@ function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).se
 // Tiempos del motor (29-11-2026): cada respuesta trae "ms" (total en el servidor) y "t" (ms por paso: acceso,
 // cancionero, planilla, json…). Sirven para medir la velocidad; la app no los usa.
 let T_ = {};
-let EN_ = {};   // v334: lo que ya se está midiendo; una cosa dentro de otra igual no se cuenta dos veces
+let EN_ = {};   // v335: lo que ya se está midiendo; una cosa dentro de otra igual no se cuenta dos veces
 function medir_(k, fn) { if (EN_[k]) return fn(); EN_[k] = 1; const t = Date.now(); try { return fn(); } finally { EN_[k] = 0; T_[k] = (T_[k] || 0) + Date.now() - t; } }
 function responder_(fn) {
   T_ = {}; EN_ = {}; ACCION_ = ''; AVISOS_ = null; TODO_ = null; JSON_PRE_ = {}; JSON_ID_ = {}; JSON_DIF_ = null; MEM_ = {}; PLAN_ = {}; MOD_ = {}; const t0 = Date.now(); let error = '';
@@ -76,10 +76,10 @@ function responder_(fn) {
     error = e.code || 'interno'; if (!e.api) console.error(e && e.stack || e);
     return json_({ ok: false, error: e.api ? e.message : 'Error interno del motor.', code: e.code || 'interno' });
   }
-  finally { anotarMedida_(ACCION_, Date.now() - t0, error); }   // v334
+  finally { anotarMedida_(ACCION_, Date.now() - t0, error); }   // v335
 }
-// ---------- Medición permanente (v334) ----------
-// Un renglón por pedido: cuándo, acción, total y, de eso, candado (espera y tomado), planilla, Drive y avisos (ms). Sin nombres, emails
+// ---------- Medición permanente (v335) ----------
+// Un renglón por pedido: cuándo, acción, total y, de eso, candado (espera y tomado), planilla, Drive, avisos, caché y relectura de la pestaña Canciones (ms). Sin nombres, emails
 // ni canciones. Los de más de MED_LENTO_ van aparte para que lo de todos los días no los empuje. Lo lee el Dueño en Ajustes → Medidor.
 // Los tiempos se pisan entre sí: el candado incluye la planilla y el Drive que se usaron con él tomado; los avisos, su candado.
 // Lo que tarda Google en arrancar el motor y la red no están: eso solo lo ve el medidor del teléfono.
@@ -89,7 +89,7 @@ const MED_LENTO_ = 10000, MED_MAX_ = { med: 300, medL: 200 };
 var ACCION_ = '';   // la pone doGet/doPost con la iglesia ya verificada; vacía no se anota
 function anotarMedida_(accion, ms, error) {
   if (!accion) return;
-  const v = JSON.stringify(Object.assign({ a: String(accion).replace(/\W/g, '').slice(0, 40), ms, e: T_['candado-espera'] || 0, c: T_.candado || 0, p: T_.planilla || 0, d: T_.drive || 0, n: T_.avisos || 0 },
+  const v = JSON.stringify(Object.assign({ a: String(accion).replace(/\W/g, '').slice(0, 40), ms, e: T_['candado-espera'] || 0, c: T_.candado || 0, p: T_.planilla || 0, d: T_.drive || 0, n: T_.avisos || 0, k: T_.cache || 0, l: T_['planilla-leer'] || 0 },
     APP_V_ ? { v: APP_V_ } : {}, error ? { x: String(error).slice(0, 20) } : {}));
   const poner = () => PropertiesService.getUserProperties().setProperty((ms > MED_LENTO_ ? 'medL:' : 'med:') + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), v);
   try { poner(); } catch (e) { try { podarMedidas_(); poner(); } catch (y) { console.error('anotarMedida_: ' + (y && y.message)); } }   // lleno
@@ -102,7 +102,7 @@ function podarMedidas_() {
     return T;
   } catch (e) { console.error('podarMedidas_: ' + (e && e.message)); return {}; }
 }
-/** Las más nuevas primero: [{ f: ms, a, ms, e, c, p, d, n, v?, x? }]. */
+/** Las más nuevas primero: [{ f: ms, a, ms, e, c, p, d, n, k, l, v?, x? }]. */
 function medidas_() {
   const T = podarMedidas_();
   return Object.keys(T).filter(k => /^medL?:/.test(k)).map(k => Object.assign({ f: parseInt(k.slice(k.indexOf(':') + 1).slice(0, 8), 36) }, JSON.parse(T[k]))).sort((a, b) => b.f - a.f);
@@ -114,7 +114,7 @@ function activador_(nombre, fn) {
   finally { const ms = Date.now() - t0; if (T_.candado || T_['candado-espera'] || ms > MED_LENTO_) anotarMedida_(nombre, ms, x); }
 }
 
-/** Aprobar, renombrar y corregir: todo junto y todo o nada (v334, Store.js). */
+/** Aprobar, renombrar y corregir: todo junto y todo o nada (v335, Store.js). */
 const guardarCancion_ = (ig, fn) => conLock_(() => todoONada_(ig, fn));
 
 // v247: versión de la app que hizo el pedido ("v247", la pone doGet/doPost); se anota en la sesión cuando cambia.
@@ -124,7 +124,7 @@ function doGet(e) {
   const p = (e && e.parameter) || {};
   return responder_(() => {
     const ig = iglesia_(p.iglesia); APP_V_ = versionDe_(p.v); ACCION_ = p.a || '';
-    precargar_(ig, p.a, p.fresco === '1');   // v302
+    precargar_(ig, p.a, p.fresco === '1');   // v302
     if (p.fresco === '1') medir_('activador', activarCalentar_);
     switch (p.a) {
       case 'info': return { nombre: ig.nombre, version: ig.version || '1', prueba: !!ig.prueba, actualizado: ig.importado || null };
@@ -325,8 +325,8 @@ function doPost(e) {
       case 'push': { const t = verificarCuenta_(b.idToken); return conLock_(() => { const x = guardarTokenPush_(ig, t.email, b.token, !!b.quitar); if (x.activo) entregarPendientes_(ig, t.email); return x; }); }
       case 'avisosPreguntado': { const t = verificarCuenta_(b.idToken); return conLock_(() => avisosPreguntado_(ig, t.email)); }   // v293
       // v290: "Enviar prueba": manda un aviso solo a este celular y devuelve lo que respondió FCM.
-      case 'pushPrueba': { const t = verificarCuenta_(b.idToken); return pushPrueba_(ig, t.email, b.token); }   // v334: sin el candado
-      case 'mediciones': verificarDuenio_(ig, b.idToken); return medidas_();   // v334
+      case 'pushPrueba': { const t = verificarCuenta_(b.idToken); return pushPrueba_(ig, t.email, b.token); }   // v335: sin el candado
+      case 'mediciones': verificarDuenio_(ig, b.idToken); return medidas_();   // v335
       case 'perfil': { const t = verificarCuenta_(b.idToken), g = cuentaSinPerfil_(b.idToken); return conLock_(() => perfilVista_(ig, t.email, g.nombre)); }
       case 'guardarPerfil': { const t = verificarCuenta_(b.idToken), g = cuentaSinPerfil_(b.idToken);
         return conLock_(() => { const x = guardarPerfil_(ig, t.email, g.nombre, b); return Object.assign(perfilVista_(ig, t.email, g.nombre), x.union ? { union: x.union } : {}, x.piso ? { piso: true } : {}); }); }

@@ -1,4 +1,4 @@
-// v334: aprobar, renombrar y corregir una canción escriben sus archivos en un solo viaje, todo o nada: si uno falla, los demás (y el Word)
+// v335: aprobar, renombrar y corregir una canción escriben sus archivos en un solo viaje, todo o nada: si uno falla, los demás (y el Word)
 // vuelven a como estaban. Los avisos salen con el candado suelto. Cada pedido deja su medida. Código real del motor por doPost, con el
 // Drive, la planilla y FCM falsos del armado de motor-velocidad. Canciones inventadas. Correr: node pruebas/todo-o-nada.test.cjs
 const fs = require('fs'), vm = require('vm'), M = require('path').join(__dirname, '..', 'motor') + '/', P = require('path').join(__dirname, 'motor-velocidad.test.cjs');
@@ -79,13 +79,29 @@ eq('corregir con falla: queda en el registro de ediciones', D('ediciones.json')[
   ctx.LockService.getScriptLock = () => Object.assign(g(), { tryLock: () => false }); const r = post(DUE, 'editarCancion', { cancion: a, lineas }); ctx.LockService.getScriptLock = g;
   eq('corregir con el motor ocupado: el Word vuelve', [r.code, ARCH[w].s], ['ocupado', antes]); }
 
+// 3b. La caché, en pocos viajes y sin copias viejas (v335).
+{ const c = ctx.CacheService.getScriptCache(), viajes = f => { let n = 0; const O = {}; Object.keys(c).forEach(k => { O[k] = c[k]; c[k] = (...x) => { n++; return O[k](...x); }; }); try { f(); } finally { Object.assign(c, O); } return n; };
+  const vista = i => canciones().find(s => s.id === i), corr = (i, v) => post(DUE, 'editarCancion', { cancion: i, lineas: [{ t: 'ly', v }] }), PF = 'v7:A:planilla-filas', pone = () => c.put(PF, J({ m: '', d: { t: {}, f: [], marca: 1 } }), 900), marca = () => /marca/.test(c.get(PF) || '');
+  const x = cargar('Prueba Viajes'); pone(); const N = [viajes(() => run(`IG.zz = 1; guardarCancion_(IG, () => aprobarCarga_(IG, '${x}', '${DUE}', {}))`))]; eq('aprobar: la planilla se vuelve a leer (hay Word nuevo)', marca(), false);
+  pone(); N.push(viajes(() => run(`guardarCancion_(IG, () => renombrarCancion_(IG, '${DUE}', 'duenio', '${x}', 'Prueba Viajes B'))`))); eq('renombrar: no se vuelve a leer', marca(), true);
+  N.push(viajes(() => run(`editarCancion_(IG, { email: '${DUE}' }, 'duenio', '${x}', [{ t: 'ly', v: 'viajes inventados' }], '', null)`))); eq('corregir: no se vuelve a leer', marca(), true); c.remove(PF);
+  console.log('viajes a la caché: aprobar, renombrar, corregir = ' + N); eq('pocos viajes a la caché', N.every(n => n <= 45), true);
+  eq('y la app ve lo nuevo', [vista(x).titulo, J(vista(x).lineas).includes('viajes inventados')], ['Prueba Viajes B', true]);
+  // Otro pedido lee lo viejo y lo pone en la caché justo mientras se escribe: después se ve lo nuevo.
+  const f0 = ctx.UrlFetchApp.fetchAll, viejo = D('cancionero.json'); ctx.UrlFetchApp.fetchAll = L => { if (L.some(q => q.method === 'patch')) c.put('v7:A:cancionero', J(viejo), 900); return f0(L); };
+  corr(x, 'mientras otro leía'); ctx.UrlFetchApp.fetchAll = f0; eq('una lectura en el medio no deja la copia vieja', J(vista(x).lineas).includes('mientras otro leía'), true);
+  // La caché no acepta todo junto: va de a uno y nunca queda el texto viejo.
+  const p0 = c.putAll, g0 = c.put; c.putAll = (m, t) => { if (Object.keys(m).some(k => /^json:/.test(k))) throw new Error('muy grande'); return p0(m, t); };
+  corr(x, 'sin lugar en la caché'); c.putAll = p0; eq('la caché rechaza los textos: se ve lo nuevo igual', J(vista(x).lineas).includes('sin lugar'), true);
+}
+
 // 4. La medida de cada pedido, y los lentos aparte.
 const med = () => Object.keys(MED).map(k => [k.split(':')[0], JSON.parse(MED[k])]);
 eq('una medida por pedido, con el código de error', [med().some(([, m]) => m.a === 'aprobarCarga' && !m.x), med().some(([, m]) => m.a === 'aprobarCarga' && m.x === 'drive'), med().some(([, m]) => m.a === 'todo')], [true, true, true]);
 eq('sin nombres, emails ni canciones', /@|Prueba|Ada|n-/.test(J(Object.values(MED))), false);
 Object.keys(MED).forEach(k => delete MED[k]);
-run(`T_ = { 'candado-espera': 4000, candado: 9000, planilla: 2000, drive: 5000, avisos: 700 }; APP_V_ = 'v334'; anotarMedida_('editarReunion', 23000, ''); for (let i = 0; i < 320; i++) anotarMedida_('todo', 5, '');`);
-const LM = post(DUE, 'mediciones'); eq('quedan 300, y el lento no se pierde', [LM.filter(m => m.a === 'todo').length, LM.filter(m => m.ms > 10000).map(({ f, ...m }) => m)], [300, [{ a: 'editarReunion', ms: 23000, e: 4000, c: 9000, p: 2000, d: 5000, n: 700, v: 'v334' }]]);
+run(`T_ = { 'candado-espera': 4000, candado: 9000, planilla: 2000, drive: 5000, avisos: 700, cache: 1500, 'planilla-leer': 1100 }; APP_V_ = 'v335'; anotarMedida_('editarReunion', 23000, ''); for (let i = 0; i < 320; i++) anotarMedida_('todo', 5, '');`);
+const LM = post(DUE, 'mediciones'); eq('quedan 300, y el lento no se pierde', [LM.filter(m => m.a === 'todo').length, LM.filter(m => m.ms > 10000).map(({ f, ...m }) => m)], [300, [{ a: 'editarReunion', ms: 23000, e: 4000, c: 9000, p: 2000, d: 5000, n: 700, k: 1500, l: 1100, v: 'v335' }]]);
 eq('con su hora', Math.abs(LM[0].f - run('Date.now()')) < 1000, true);
 eq('las lee solo el Dueño', post(ADM, 'mediciones').code, 'duenio');
 const esperados = /guardarTodo_|QUEDÓ A MEDIAS|roto/; eq('sin errores inesperados en el motor', ERR.filter(x => !esperados.test(x)), []);

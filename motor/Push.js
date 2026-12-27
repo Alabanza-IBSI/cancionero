@@ -8,7 +8,7 @@
 // Revisiones (v260): todo lo que queda pendiente en Revisiones (y los avisos de Admin al Dueño) avisa enseguida al Dueño y
 // a los Administradores, nunca a quien lo hizo. Sale con tipo 'rev' y una línea ("Juan cargó Lavado"); el celular (sw.js)
 // las junta en UNA notificación por persona ("Para revisar: 8 cambios"), sin mezclarse con las de reuniones.
-// v334: el envío va sin el candado. Con el candado tomado, enviarPush_ solo anota acá y conLock_ (Store.js) manda al soltarlo.
+// v335: el envío va sin el candado. Con el candado tomado, enviarPush_ solo anota acá y conLock_ (Store.js) manda al soltarlo.
 var AVISOS_ = null;
 const FCM_PROYECTO_ = 'cancionero-516004';
 const TOKENS_POR_CUENTA_ = 6;
@@ -99,7 +99,7 @@ function avisarReunion_(ig, antes, r, actor) {
         // se perdiera, el aviso saldría antes, nunca de menos.
         const sinHora = q => JSON.stringify(q, (k, v) => k === 't' ? 0 : v);
         if (sinHora(p.cola) !== sinHora(c0)) escribirJson_(d, 'pushcola.json', p.cola);
-        else { c.put(ultimoK_(ig, r.id), String(Date.now()), 900); enCache_(d, 'pushcola.json', JSON.stringify(c0)); }
+        else { c.put(ultimoK_(ig, r.id), String(Date.now()), 900); enCache_([{ folder: d, nombre: 'pushcola.json', s: JSON.stringify(c0) }]); }
         if (!c.get(PROGRAMADO_)) programarAvisos_();
       }
       if (p.msgs.length) enviarPush_(ig, p.msgs);
@@ -224,7 +224,7 @@ function motivoFcm_(c, txt) {
 
 /**
  * Manda los avisos por la API HTTP v1 de FCM y, después, anota: saca los tokens que FCM da por muertos (con el motivo), guarda lo que
- * no llegó y el registro. Con el candado tomado no manda: queda en la cola y devuelve [] (v334).
+ * no llegó y el registro. Con el candado tomado no manda: queda en la cola y devuelve [] (v335).
  * solo: manda únicamente a ese token (la prueba de un celular). Devuelve lo anotado en el registro.
  */
 function enviarPush_(ig, msgs, solo) {

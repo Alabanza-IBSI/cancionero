@@ -3,7 +3,7 @@ const M = require('path').join(__dirname, '..', 'motor') + '/';
 const files = {};
 const ctx = {
   console,
-  CacheService: { getScriptCache: () => ({ get: () => null, put() {}, remove() {} }) },
+  CacheService: { getScriptCache: () => ({ get: () => null, put() {}, remove() {}, getAll: () => ({}), putAll() {}, removeAll() {} }) },
   Utilities: { computeDigest: (a, s) => [...crypto.createHash('sha256').update(s).digest()].map(x => x > 127 ? x - 256 : x),
     DigestAlgorithm: { SHA_256: 1 }, Charset: { UTF_8: 1 } },
 };

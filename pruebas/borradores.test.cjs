@@ -43,7 +43,7 @@ vm.runInContext(`
 `, ctx);
 for (const f of ['Api', 'Cargas', 'Borrar']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
 vm.runInContext(fs.readFileSync(M + 'Invitaciones.js', 'utf8') + '\nfunction exigirPerfil_() {}', ctx, { filename: 'Invitaciones' });   // v281: el perfil obligatorio se prueba en perfil-obligatorio.test.cjs
-const run = s => vm.runInContext(s, ctx); run('function anotarMedida_() {}');   // v334: se prueba en todo-o-nada.test.cjs
+const run = s => vm.runInContext(s, ctx); run('function anotarMedida_() {}');   // v335: se prueba en todo-o-nada.test.cjs
 let ok = 0, bad = 0;
 const eq = (n, a, b) => { if (JSON.stringify(a) === JSON.stringify(b)) ok++; else { bad++; console.log('FALLA', n, JSON.stringify(a), '≠', JSON.stringify(b)); } };
 // Un pedido nuevo: caché vacía y todo leído de lo guardado.

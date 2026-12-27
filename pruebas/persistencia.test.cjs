@@ -4,7 +4,7 @@
 const fs = require('fs'), vm = require('vm'), crypto = require('crypto'), M = require('path').join(__dirname, '..', 'motor') + '/';
 const MEM = new Map();
 const CacheService = { getScriptCache: () => ({ get: k => MEM.has(k) ? MEM.get(k) : null, put: (k, v) => MEM.set(k, v),
-  putAll: o => Object.entries(o).forEach(([k, v]) => MEM.set(k, v)), getAll: ks => Object.fromEntries(ks.filter(k => MEM.has(k)).map(k => [k, MEM.get(k)])), remove: k => MEM.delete(k) }) };
+  putAll: o => Object.entries(o).forEach(([k, v]) => MEM.set(k, v)), getAll: ks => Object.fromEntries(ks.filter(k => MEM.has(k)).map(k => [k, MEM.get(k)])), remove: k => MEM.delete(k), removeAll: L => L.forEach(k => MEM.delete(k)) }) };
 // Hoja falsa: una matriz que crece como la de Hojas.
 function hoja(filas) {
   const A = filas;

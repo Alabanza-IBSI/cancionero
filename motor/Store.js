@@ -17,6 +17,10 @@ const genDe_ = (c, key) => c.get(key + ':gen') || '0';
 let MEM_ = {};
 function cacheGet_(key) {
   if (key in MEM_ && !FRESCO_) return JSON.parse(MEM_[key]);
+  if (TODO_ && TODO_.cache[key]) return null;   // v335: se olvida recién al guardar; mientras tanto, lo de la caché es lo viejo
+  return medir_('cache', () => cacheLeer_(key));
+}
+function cacheLeer_(key) {
   const c = CacheService.getScriptCache(), head = FRESCO_ ? null : c.get(key);
   if (!head) { GEN_LEIDA_[key] = genDe_(c, key); return null; }
   if (head.indexOf('chunks:') !== 0) return JSON.parse(MEM_[key] = head);
@@ -27,19 +31,28 @@ function cacheGet_(key) {
 }
 function cachePut_(key, val) {
   const c = CacheService.getScriptCache(), s = JSON.stringify(val), size = 90000;
-  if (TODO_) { MEM_[key] = s; return; }   // v334: lo que todavía no se guardó no va a la caché de los demás
+  if (TODO_) { MEM_[key] = s; return; }   // v335: lo que todavía no se guardó no va a la caché de los demás
   const g = GEN_LEIDA_[key]; delete GEN_LEIDA_[key];
+  medir_('cache', () => {
   if (genDe_(c, key) !== (g || '0')) return;   // alguien guardó mientras se leía: no se pone la copia vieja
   MEM_[key] = s;
   if (s.length < size) { c.put(key, s, CACHE_TTL); return; }
   const m = {}; let n = 0;
   for (let i = 0; i < s.length; i += size) m[key + ':' + (n++)] = s.slice(i, i + size);
   c.putAll(m, CACHE_TTL); c.put(key, 'chunks:' + n, CACHE_TTL);
+  });
 }
 // Lo que se arma a partir de otra clave se olvida con ella: los Word de cada fila de la planilla y las notas privadas.
 const ARRASTRA_ = { cancionero: ['planilla-filas', 'word-ids'], reuniones: ['notas'], personas: ['personas-filas'] };
-function cacheDel_(key) { if (TODO_) TODO_.cache[key] = 1; delete MEM_[key]; const q = key.lastIndexOf(':') + 1; (ARRASTRA_[key.slice(q)] || []).forEach(x => cacheDel_(key.slice(0, q) + x));
-  const c = CacheService.getScriptCache(); c.put(key + ':gen', String(Date.now()) + Math.random().toString(36).slice(2, 6), CACHE_TTL); c.remove(key); }
+/** Olvida una clave o varias (y lo que arrastran, salvo sola), en dos viajes. Dentro de todoONada_ se anotan y salen todas juntas. */
+function cacheDel_(claves, sola) {
+  const K = {}, sumar = k => { K[k] = 1; if (sola) return; const q = k.lastIndexOf(':') + 1; (ARRASTRA_[k.slice(q)] || []).forEach(x => sumar(k.slice(0, q) + x)); };
+  [].concat(claves).forEach(sumar);
+  const L = Object.keys(K); L.forEach(k => { delete MEM_[k]; if (TODO_) TODO_.cache[k] = 1; });
+  if (TODO_ || !L.length) return;
+  const G = {}; L.forEach(k => { G[k + ':gen'] = String(Date.now()) + Math.random().toString(36).slice(2, 6); });
+  medir_('cache', () => { const c = CacheService.getScriptCache(); c.putAll(G, CACHE_TTL); c.removeAll(L); });
+}
 // Subirla si cambia la forma de lo que se guarda: descarta lo viejo y reinstala el activador de calentarCache.
 const CACHE_V_ = 'v7';   // v6 (v216): reuniones con partes viejas · v7 (v302): planilla-filas con la fecha de la planilla
 const ck_ = (ig, what) => CACHE_V_ + ':' + ig.rootId + ':' + what;
@@ -54,42 +67,50 @@ function abrirDatos_(ig) {
   registrarIglesia_(ig.rootId, { datosId: d.getId() }); ig.datosId = d.getId();
   return d;
 }
-function subcarpeta_(parent, nombre) { return buscarSubcarpeta_(parent, nombre) || parent.createFolder(nombre); }
+function subcarpeta_(parent, nombre) { return medir_('drive', () => buscarSubcarpeta_(parent, nombre) || parent.createFolder(nombre)); }
 
 // Lo escrito se lee de la caché (15 min): el Drive puede devolverle la copia vieja a otro pedido justo después de
 // escribir (13-12-2026, "Clamo a Cristo": guardado, recargado y volvía la versión vieja unos minutos).
 const JSON_TTL_ = 900, jsonK_ = (folder, nombre) => 'json:' + folder.getId() + ':' + nombre;
-function strPut_(key, s, ttl) {   // en trozos con marca propia: una lectura nunca mezcla trozos de dos escrituras
-  const c = CacheService.getScriptCache(), size = 90000;
-  if (s.length < size) { c.put(key, s, ttl); return; }
-  const m = {}, n0 = Math.random().toString(36).slice(2, 8); let n = 0;
-  for (let i = 0; i < s.length; i += size) m[key + ':' + n0 + ':' + (n++)] = s.slice(i, i + size);
-  c.putAll(m, ttl); c.put(key, 'trozos:' + n0 + ':' + n, ttl);
-}
-function strGet_(key) {
-  const c = CacheService.getScriptCache(), h = c.get(key);
-  if (h == null || h.indexOf('trozos:') !== 0) return h;
-  const [, n0, n] = h.split(':'), keys = []; for (let i = 0; i < +n; i++) keys.push(key + ':' + n0 + ':' + i);
-  const parts = c.getAll(keys); return keys.every(k => parts[k] != null) ? keys.map(k => parts[k]).join('') : null;
-}
+/** D: { clave: texto }. En trozos con marca propia: una lectura nunca mezcla trozos de dos escrituras. Dos viajes para todos (v335). */
+function strPut_(D, ttl) { medir_('cache', () => {
+  const c = CacheService.getScriptCache(), size = 90000, m = {}, cab = {}, n0 = Math.random().toString(36).slice(2, 8);
+  Object.keys(D).forEach(key => { const s = D[key]; let n = 0;
+    if (s.length < size) { m[key] = s; return; }
+    for (let i = 0; i < s.length; i += size) m[key + ':' + n0 + ':' + (n++)] = s.slice(i, i + size);
+    cab[key] = 'trozos:' + n0 + ':' + n; });
+  c.putAll(m, ttl); if (Object.keys(cab).length) c.putAll(cab, ttl);
+}); }
+/** { clave: texto } de las que están enteras en la caché, en dos viajes (v335). */
+function strGet_(claves) { return medir_('cache', () => {
+  const c = CacheService.getScriptCache(), H = c.getAll(claves), T = {}, P = {};
+  claves.forEach(k => { const h = H[k]; if (h == null) return; if (h.indexOf('trozos:') !== 0) { T[k] = h; return; }
+    const [, n0, n] = h.split(':'); P[k] = Array.from({ length: +n }, (_, i) => k + ':' + n0 + ':' + i); });
+  const Q = [].concat.apply([], Object.keys(P).map(k => P[k])), R = Q.length ? c.getAll(Q) : {};
+  Object.keys(P).forEach(k => { if (P[k].every(x => R[x] != null)) T[k] = P[k].map(x => R[x]).join(''); });
+  return T;
+}); }
 // v300: varios archivos de Datos/ a la vez (uno por uno son ~0,7 s cada uno). Lo leído vale solo para este pedido y no va a la
 // caché: si otro guardó en el medio, la caché tiene lo nuevo y gana. Si la lectura junta falla, leerJson_ los lee uno por uno.
 let JSON_PRE_ = {}, JSON_ID_ = {};   // clave → texto (null: el archivo no existe) · clave → id del archivo
 const driveReq_ = (id, o) => Object.assign({ url: 'https://www.googleapis.com/drive/v3/files/' + id + '?alt=media&supportsAllDrives=true', headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true }, o || {});
 /** conIds: busca también los ids de los que ya están en la caché, para escribirJuntos_. modDe: id de la planilla; trae en el
  *  mismo viaje cuándo cambió (modPlanilla_). */
-function precargarJson_(folder, nombres, conIds, modDe) { medir_('drive', () => { try {
-    const faltan = nombres.filter(f => { const k = jsonK_(folder, f); return !(k in JSON_PRE_) && strGet_(k) == null; });
+function precargarJson_(folder, nombres, conIds, modDe) { try {
+  const K = nombres.map(f => jsonK_(folder, f)), hay = strGet_(K);
+  medir_('drive', () => {
+    const faltan = nombres.filter((f, i) => !(K[i] in JSON_PRE_) && hay[K[i]] == null);
     if (!faltan.length && !conIds && !modDe) return;
     const ids = {}; if (faltan.length || conIds) Drive.Files.list({ q: "'" + folder.getId() + "' in parents and trashed = false and (" + (conIds ? nombres : faltan).map(f => "name = '" + f + "'").join(' or ') + ')', fields: 'files(id,name)', pageSize: 100, supportsAllDrives: true, includeItemsFromAllDrives: true })
       .files.forEach(x => { if (!ids[x.name]) { ids[x.name] = x.id; JSON_ID_[jsonK_(folder, x.name)] = x.id; } });
     if (conIds) { const m = {}; Object.keys(ids).forEach(f => { m['id:' + jsonK_(folder, f)] = ids[f]; }); if (Object.keys(m).length) CacheService.getScriptCache().putAll(m, CACHE_TTL); }
-    const hay = faltan.filter(f => ids[f]), Q = hay.map(f => driveReq_(ids[f])).concat(modDe ? driveReq_('', { url: 'https://www.googleapis.com/drive/v3/files/' + modDe + '?fields=modifiedTime&supportsAllDrives=true' }) : []), R = Q.length ? UrlFetchApp.fetchAll(Q) : [];
+    const estan = faltan.filter(f => ids[f]), Q = estan.map(f => driveReq_(ids[f])).concat(modDe ? driveReq_('', { url: 'https://www.googleapis.com/drive/v3/files/' + modDe + '?fields=modifiedTime&supportsAllDrives=true' }) : []), R = Q.length ? UrlFetchApp.fetchAll(Q) : [];
     faltan.filter(f => !ids[f]).forEach(f => { JSON_PRE_[jsonK_(folder, f)] = null; });
-    hay.forEach((f, i) => { const k = jsonK_(folder, f); if (R[i].getResponseCode() !== 200) return; JSON_PRE_[k] = R[i].getContentText('UTF-8'); });
-    if (modDe && R[hay.length].getResponseCode() === 200) MOD_[modDe] = String(Date.parse(JSON.parse(R[hay.length].getContentText()).modifiedTime));
-  } catch (e) { console.error('precargarJson_: ' + (e && e.message)); } });
-}
+    estan.forEach((f, i) => { const k = jsonK_(folder, f); if (R[i].getResponseCode() !== 200) return; JSON_PRE_[k] = R[i].getContentText('UTF-8'); });
+    if (modDe && R[estan.length].getResponseCode() === 200) MOD_[modDe] = String(Date.parse(JSON.parse(R[estan.length].getContentText()).modifiedTime));
+  });
+  if (TODO_) K.forEach(k => { const s = hay[k] != null ? hay[k] : JSON_PRE_[k]; if (s !== undefined) TODO_.leido[k] = s; });
+} catch (e) { console.error('precargarJson_: ' + (e && e.message)); } }
 // v302: los archivos que usa cada pedido, traídos juntos antes de empezar. Los que ya están en la caché (tal cual o armados,
 // ARMADO_) no se piden. Si falla, cada uno se lee cuando haga falta, como siempre.
 const ARMADO_ = { 'cancionero.json': 'cancionero', 'cargas.json': 'cargas', 'datos-canciones.json': 'datos-canciones', 'novedades.json': 'novedades', 'perfiles.json': 'perfiles', 'sesiones.json': 'sesiones', 'import-estado.json': 'word-ids' };
@@ -115,13 +136,18 @@ function precargar_(ig, accion, fresco) {
   medir_('precarga', () => { try {
     // v303: alcanza con el id; abrir la carpeta son ~0,2 s, también cuando no hay nada para leer del Drive.
     const c = CacheService.getScriptCache(), d = ig.datosId ? { getId: () => ig.datosId } : datos_(ig), A = (ADELANTA_[accion] || []).map(x => ck_(ig, x)), K = f => [jsonK_(d, f)].concat(ARMADO_[f] ? ck_(ig, ARMADO_[f]) : []), rev = ck_(ig, 'planilla-rev'), ids = (ESCRIBE_JSON_[accion] || []).map(f => 'id:' + jsonK_(d, f));
-    const hay = c.getAll([].concat.apply([rev].concat(ids, A), L.map(K))), conIds = ids.some(k => !hay[k]);
+    const hay = medir_('cache', () => c.getAll([].concat.apply([rev].concat(ids, A), L.map(K)))), conIds = ids.some(k => !hay[k]);
     precargarJson_(d, conIds ? L : L.filter(f => !K(f).some(k => hay[k] != null)), conIds, accion === 'todo' && (fresco || !hay[rev]) ? ig.planillaId : '');
-    adelantar_(c, A, hay);
+    medir_('cache', () => adelantar_(c, A, hay));
   } catch (e) { console.error('precargar_: ' + (e && e.message)); } });
 }
 /** Id del archivo, si ya se sabe (de este pedido o recordado 6 h): escribir por id evita buscarlo por nombre. */
-function idJson_(k) { return JSON_ID_[k] || (JSON_ID_[k] = CacheService.getScriptCache().get('id:' + k)); }
+function idJson_(k) { if (!JSON_ID_[k]) idsJson_([k]); return JSON_ID_[k]; }
+/** Lo mismo para varias claves, en un viaje. Dice si están todos. */
+function idsJson_(K) {
+  const F = K.filter(k => !JSON_ID_[k]), R = F.length ? medir_('cache', () => CacheService.getScriptCache().getAll(F.map(k => 'id:' + k))) : {};
+  F.forEach(k => { JSON_ID_[k] = R['id:' + k] || null; }); return K.every(k => JSON_ID_[k]);
+}
 /** Manda varios { folder, nombre, s } en un solo viaje. Dice cuáles quedaron escritos: el que no (sin id, borrado, en la papelera o
  *  con error de Google) lo hace quien llama con escribirUno_. antes === null: se sabe que no existe y se crea acá mismo. */
 function mandarJuntos_(L) {
@@ -138,9 +164,9 @@ function mandarJuntos_(L) {
 /** Escribe varios { archivo: datos } a la vez. El que no se pudo va por escribirUno_, que tira el error. */
 function escribirJuntos_(folder, D) {
   const L = Object.keys(D).map(f => ({ folder, nombre: f, s: JSON.stringify(D[f]) })), bien = mandarJuntos_(L);
-  L.forEach((x, i) => { if (bien[i]) enCache_(folder, x.nombre, x.s); else escribirUno_(folder, x.nombre, x.s); });
+  enCache_(L.filter((x, i) => bien[i])); L.forEach((x, i) => { if (!bien[i]) escribirUno_(folder, x.nombre, x.s); });
 }
-// v334: TODO O NADA. Una canción toca varios archivos (estado, su JSON, cancionero, datos, cargas, novedades, avisos) y el Word. Lo que fn
+// v335: TODO O NADA. Una canción toca varios archivos (estado, su JSON, cancionero, datos, cargas, novedades, avisos) y el Word. Lo que fn
 // escribe queda en memoria (leerJson_ ya lo ve) y sale junto al final; si fn falla no se escribió nada. Si falla el envío de un archivo
 // (dos veces), todos vuelven a como estaban y se deshace lo de afuera (alDeshacer: el Word). Siempre con el candado tomado.
 // shortcut: si Google mata el motor justo durante el envío (~2 s) no hay quién vuelva atrás; pasar a un diario en el Drive si alguna vez se ve.
@@ -149,15 +175,15 @@ const GUARDAR_CANCION_ = ['import-estado.json', 'cancionero.json', 'datos-cancio
 const PUEDE_FALTAR_ = ['novedades.json', 'avisos.json', 'ediciones.json'];   // si uno de estos no se pudo escribir, el guardado sigue (v248)
 function todoONada_(ig, fn) {
   if (TODO_) return fn();
-  const d = datos_(ig), T = { L: {}, cache: {}, deshacer: [], despues: [] }; let x;
-  precargarJson_(d, GUARDAR_CANCION_, GUARDAR_CANCION_.some(f => !idJson_(jsonK_(d, f))));
+  const d = datos_(ig), T = { L: {}, cache: {}, leido: {}, deshacer: [], despues: [] }; let x;   // leido: clave → texto; con el candado tomado nadie más lo cambia
   try {
-    TODO_ = T; try { x = fn(); } finally { TODO_ = null; }
-    guardarTodo_(Object.keys(T.L).map(k => T.L[k]));
+    TODO_ = T; try { precargarJson_(d, GUARDAR_CANCION_, !idsJson_(GUARDAR_CANCION_.map(f => jsonK_(d, f)))); x = fn(); } finally { TODO_ = null; }
+    cacheDel_(Object.keys(T.cache), true);
+    guardarTodo_(Object.keys(T.L).map(k => T.L[k]), T.leido);
   } catch (e) {
     T.deshacer.forEach(f => { try { f(); } catch (y) { console.error('no se pudo deshacer: ' + (y && y.message)); } });
     throw e;
-  } finally { Object.keys(T.cache).forEach(cacheDel_); }   // otra vez: alguien pudo releer lo viejo antes de que se escribiera
+  } finally { cacheDel_(Object.keys(T.cache), true); }   // otra vez: alguien pudo releer lo viejo antes de que se escribiera
   T.despues.forEach(f => f());
   return x;
 }
@@ -165,15 +191,15 @@ function todoONada_(ig, fn) {
 function alDeshacer_(fn) { TODO_.deshacer.push(fn); }
 /** Lo que se hace recién cuando la canción quedó guardada (la fila de la planilla). Fuera de todoONada_, en el momento. */
 function trasGuardar_(fn) { if (TODO_) TODO_.despues.push(fn); else fn(); }
-function guardarTodo_(L) {
+function guardarTodo_(L, leido) {
   // Sin el id (el JSON de cada canción): se busca junto con lo que tiene, y así entra en el mismo viaje.
-  L.forEach(x => { if (!idJson_(jsonK_(x.folder, x.nombre))) precargarJson_(x.folder, [x.nombre], true); x.antes = textoJson_(x.folder, x.nombre); });
+  L.forEach(x => { const k = jsonK_(x.folder, x.nombre); if (!idJson_(k)) precargarJson_(x.folder, [x.nombre], true); x.antes = k in leido ? leido[k] : textoJson_(x.folder, x.nombre); });
   L = L.filter(x => x.s !== x.antes);
   const bien = mandarJuntos_(L); let falla = null;
   L.forEach((x, i) => { if (bien[i] || falla) return;
     try { escribirUno_(x.folder, x.nombre, x.s); bien[i] = true; }
     catch (e) { console.error('guardarTodo_ ' + x.nombre + ': ' + (e && e.message)); if (PUEDE_FALTAR_.indexOf(x.nombre) < 0) falla = e; } });
-  if (!falla) { L.forEach((x, i) => { if (bien[i]) enCache_(x.folder, x.nombre, x.s); }); return; }
+  if (!falla) { enCache_(L.filter((x, i) => bien[i])); return; }
   // Todos, también los que fallaron: Google pudo escribir uno y contestar error.
   let faltan = L;
   for (let n = 0; n < 3 && faltan.length; n++) { if (n) Utilities.sleep(1500 * n);
@@ -202,7 +228,8 @@ function leerJson_(folder, nombre, def) {
 /** El texto guardado de un archivo (caché, lo precargado o el Drive), o null si no existe. */
 function textoJson_(folder, nombre) {
   const k = jsonK_(folder, nombre);
-  try { const s = strGet_(k); if (s != null) return s; } catch (e) {}
+  if (TODO_ && k in TODO_.leido) return TODO_.leido[k];
+  try { const s = strGet_([k])[k]; if (s != null) return s; } catch (e) {}
   if (JSON_PRE_[k] !== undefined) return JSON_PRE_[k];
   return medir_('drive', () => { const it = folder.getFilesByName(nombre); return it.hasNext() ? it.next().getBlob().getDataAsString('UTF-8') : null; });
 }
@@ -214,13 +241,15 @@ function escribirJson_(folder, nombre, data) {
 function escribirUno_(folder, nombre, s) {
   const f = medir_('drive', () => { const it = folder.getFilesByName(nombre); if (!it.hasNext()) return folder.createFile(nombre, s, 'application/json');
     const x = it.next(); x.setContent(s); return x; });
-  enCache_(folder, nombre, s);
+  enCache_([{ folder, nombre, s }]);
   const k = jsonK_(folder, nombre); delete JSON_ID_[k];
   try { CacheService.getScriptCache().put('id:' + k, f.getId(), CACHE_TTL); } catch (e) { CacheService.getScriptCache().remove('id:' + k); }
 }
-function enCache_(folder, nombre, s) {
+/** Lo recién escrito, [{ folder, nombre, s }], a la caché. Si juntos no entran, de a uno; el que no se pudo se olvida. */
+function enCache_(L) {
+  const D = {}; let grande = false; L.forEach(x => { const k = jsonK_(x.folder, x.nombre); delete JSON_PRE_[k]; D[k] = x.s; if (x.s.length > 1.5e6) grande = true; });
   // shortcut: los JSON de más de 1,5 MB (import-parrafos) no van a la caché; se releen del Drive.
-  const k = jsonK_(folder, nombre); delete JSON_PRE_[k]; try { if (s.length > 1.5e6) throw 0; strPut_(k, s, JSON_TTL_); } catch (e) { CacheService.getScriptCache().remove(k); }
+  if (L.length) try { if (grande) throw 0; strPut_(D, JSON_TTL_); } catch (e) { if (L.length > 1) L.forEach(x => enCache_([x])); else CacheService.getScriptCache().remove(Object.keys(D)[0]); }
 }
 
 // ---------- Caché siempre lista (v302) ----------
@@ -368,7 +397,7 @@ function conLock_(fn) {
   MEM_ = {}; const cola = AVISOS_ = [];
   // v291: lo escrito en la planilla baja ANTES de soltar el lock; si no, el guardado siguiente podía leer la fila vieja y pisarla.
   const x = medir_('candado', () => { try { const y = fn(); medir_('planilla', () => SpreadsheetApp.flush()); return y; } finally { AVISOS_ = null; lock.releaseLock(); } });
-  // v334: los avisos salen con lo de arriba ya guardado y el candado suelto. Si fn falló, no sale ninguno.
+  // v335: los avisos salen con lo de arriba ya guardado y el candado suelto. Si fn falló, no sale ninguno.
   cola.forEach(a => { try { enviarPush_(a[0], a[1], a[2]); } catch (e) { console.error('avisos: ' + (e && e.message)); } });
   return x;
 }
@@ -706,7 +735,7 @@ const TONO_ORIG_ = /^[A-G][#b]?m?(\s*[-–]\s*[A-G][#b]?m?)*$/;
 // shortcut: Drive tarda unos segundos en actualizar la fecha de modificación de una planilla; editado a mano recién, puede
 // hacer falta otro "Actualizar".
 let MOD_ = {};
-function modPlanilla_(ig) { return MOD_[ig.planillaId] || (MOD_[ig.planillaId] = String(DriveApp.getFileById(ig.planillaId).getLastUpdated().getTime())); }
+function modPlanilla_(ig) { return MOD_[ig.planillaId] || (MOD_[ig.planillaId] = medir_('drive', () => String(DriveApp.getFileById(ig.planillaId).getLastUpdated().getTime()))); }
 const CLAVES_PLANILLA_ = ['reuniones', 'registro', 'personas', 'planilla-filas'];
 function revisarPlanilla_(ig) {
   const c = CacheService.getScriptCache(), k = ck_(ig, 'planilla-mod');

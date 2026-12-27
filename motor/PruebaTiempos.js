@@ -1,4 +1,4 @@
-// TEMPORAL (tiempos): se sube a HEAD para correr perfilTiempos y fallaCorregir desde el editor, y se borra. Canciones inventadas; los Word van a una carpeta aparte.
+// TEMPORAL (tiempos): se sube a HEAD para correr antesYDespues y fallasForzadas desde el editor, y se borra. Canciones inventadas; los Word van a una carpeta aparte.
 const ZZ_ = 'ZZ Prueba tiempos', ZZ_MAIL_ = 'prueba-tiempos@ejemplo.invalid', ZZ_CARP_ = 'Prueba tiempos (temporal)';
 function zzIg_() {
   const id = Object.keys(iglesias_()).find(x => iglesias_()[x].prueba), ig = iglesia_(id);
@@ -20,60 +20,133 @@ function zzArmado_(ig) {
     renombrar: (id, n) => guardarCancion_(ig, () => renombrarCancion_(ig, t.email, 'duenio', id, ZZ_ + ' ' + n)),
     corregir: (id, v) => editarCancion_(ig, t, 'duenio', id, [{ t: 'sec', v: 'Coro' }, { t: 'ly', v }], '', null) };
 }
-/** Dónde se va el tiempo: envuelve todas las funciones del motor y suma lo que tarda cada una por su cuenta (sin lo que llama). */
-function zzPerfil_() {
-  const N = {}, pila = [], g = globalThis, orig = {};
-  const en = (n, fn) => { const m = { n, h: 0, t: Date.now(), c: pila.some(x => x.c) || n === '[candado]' }; pila.push(m);
-    try { return fn(); } finally { pila.pop(); const d = Date.now() - m.t, p = pila[pila.length - 1]; if (p) p.h += d;
-      const k = (m.c ? '' : 'FUERA ') + (n[0] === '[' && p ? p.n + ' ' : '') + n, x = N[k] = N[k] || { ms: 0, v: 0 }; x.ms += d - m.h; x.v++; } };
-  const medir0 = medir_, no = { medir_: 1, zzPerfil_: 1, zzCero_: 1, norm_: 1, ancho_: 1, responder_: 1 };
-  Object.getOwnPropertyNames(g).filter(n => /_$/.test(n) && !no[n] && n.indexOf('zz') !== 0 && typeof g[n] === 'function').forEach(n => { const f = orig[n] = g[n]; let v = 0;
-    g[n] = function () { return ++v > 3000 ? f.apply(this, arguments) : en(n, () => f.apply(this, arguments)); }; });   // las chiquitas dejan de contarse
-  medir_ = (k, fn) => en('[' + k + ']', () => medir0(k, fn));
-  return { envueltas: Object.keys(orig).length, tomar: () => { const L = Object.keys(N).map(k => [k, N[k].ms, N[k].v]).sort((a, b) => b[1] - a[1]); Object.keys(N).forEach(k => delete N[k]); return L; },
-    sacar: () => { Object.keys(orig).forEach(n => { g[n] = orig[n]; }); medir_ = medir0; } };
-}
-function perfilTiempos() {
-  const t00 = Date.now(), R = [], di = s => { R.push(s); Logger.log(s); }, ig = zzIg_(), A = zzArmado_(ig); let P = null;
-  const mide = (n, fn) => { zzCero_(); P.tomar(); const t = Date.now(), x = fn(), ms = Date.now() - t, L = P.tomar(), T = T_;
-    const suma = re => L.filter(y => re.test(y[0])).reduce((a, y) => a + y[1], 0);
-    di('== ' + n + ': ' + zzSeg_(ms) + ' s · espera ' + zzSeg_(T['candado-espera'] || 0) + ' · candado ' + zzSeg_(T.candado || 0) + ' · planilla ' + zzSeg_(T.planilla || 0) + ' · planilla-leer ' + zzSeg_(T['planilla-leer'] || 0) + ' · Drive ' + zzSeg_(T.drive || 0) + ' · fuera del candado ' + zzSeg_(suma(/^FUERA /)));
-    di(L.filter(y => y[1] >= 60).slice(0, 25).map(y => '   ' + y[1] + ' ms ×' + y[2] + '  ' + y[0]).join('\n') + '\n   el resto: ' + L.filter(y => y[1] < 60).reduce((a, y) => a + y[1], 0) + ' ms'); return x; };
+/** Las funciones de Store.js como están publicadas (@205, desarrollo): el "antes". */
+const VIEJO_ = {
+  cacheGet_: function cacheGet_(key) {
+  if (key in MEM_ && !FRESCO_) return JSON.parse(MEM_[key]);
+  const c = CacheService.getScriptCache(), head = FRESCO_ ? null : c.get(key);
+  if (!head) { GEN_LEIDA_[key] = genDe_(c, key); return null; }
+  if (head.indexOf('chunks:') !== 0) return JSON.parse(MEM_[key] = head);
+  const n = +head.slice(7), keys = []; for (let i = 0; i < n; i++) keys.push(key + ':' + i);
+  const parts = c.getAll(keys), out = [];
+  for (const k of keys) { if (parts[k] == null) return null; out.push(parts[k]); }
+  return JSON.parse(MEM_[key] = out.join(''));
+},
+  cachePut_: function cachePut_(key, val) {
+  const c = CacheService.getScriptCache(), s = JSON.stringify(val), size = 90000;
+  const g = GEN_LEIDA_[key]; delete GEN_LEIDA_[key];
+  if (genDe_(c, key) !== (g || '0')) return;   // alguien guardó mientras se leía: no se pone la copia vieja
+  MEM_[key] = s;
+  if (s.length < size) { c.put(key, s, CACHE_TTL); return; }
+  const m = {}; let n = 0;
+  for (let i = 0; i < s.length; i += size) m[key + ':' + (n++)] = s.slice(i, i + size);
+  c.putAll(m, CACHE_TTL); c.put(key, 'chunks:' + n, CACHE_TTL);
+},
+  cacheDel_: function cacheDel_(key) { delete MEM_[key]; const q = key.lastIndexOf(':') + 1; (ARRASTRA_[key.slice(q)] || []).forEach(x => cacheDel_(key.slice(0, q) + x));
+  const c = CacheService.getScriptCache(); c.put(key + ':gen', String(Date.now()) + Math.random().toString(36).slice(2, 6), CACHE_TTL); c.remove(key); },
+  subcarpeta_: function subcarpeta_(parent, nombre) { return buscarSubcarpeta_(parent, nombre) || parent.createFolder(nombre); },
+  strPut_: function strPut_(key, s, ttl) {   // en trozos con marca propia: una lectura nunca mezcla trozos de dos escrituras
+  const c = CacheService.getScriptCache(), size = 90000;
+  if (s.length < size) { c.put(key, s, ttl); return; }
+  const m = {}, n0 = Math.random().toString(36).slice(2, 8); let n = 0;
+  for (let i = 0; i < s.length; i += size) m[key + ':' + n0 + ':' + (n++)] = s.slice(i, i + size);
+  c.putAll(m, ttl); c.put(key, 'trozos:' + n0 + ':' + n, ttl);
+},
+  strGet_: function strGet_(key) {
+  const c = CacheService.getScriptCache(), h = c.get(key);
+  if (h == null || h.indexOf('trozos:') !== 0) return h;
+  const [, n0, n] = h.split(':'), keys = []; for (let i = 0; i < +n; i++) keys.push(key + ':' + n0 + ':' + i);
+  const parts = c.getAll(keys); return keys.every(k => parts[k] != null) ? keys.map(k => parts[k]).join('') : null;
+},
+  precargarJson_: function precargarJson_(folder, nombres, conIds, modDe) {
   try {
-    // Lo que cuesta cada cosa suelta (solo lee; la caché, con una clave propia).
-    const c = CacheService.getScriptCache(), d = datos_(ig), s90 = 'x'.repeat(90000), diez = {}; for (let i = 0; i < 10; i++) diez['zz' + i] = s90;
-    const sh = planilla_(ig).getSheetByName('Canciones');
-    [['caché: guardar 1 chico', () => c.put('zz', '1', 60)], ['caché: borrar 1', () => c.remove('zz')], ['caché: guardar 900 KB', () => c.putAll(diez, 60)], ['caché: leer 900 KB', () => c.getAll(Object.keys(diez))],
-      ['Drive: buscar carpeta por nombre', () => d.getFoldersByName('canciones').hasNext()], ['Drive: buscar archivo por nombre', () => d.getFilesByName('cancionero.json').hasNext()], ['Drive: fecha de un archivo', () => DriveApp.getFileById(ig.planillaId).getLastUpdated()],
-      ['planilla: valores de Canciones', () => sh.getDataRange().getValues()], ['planilla: fórmulas de una columna', () => sh.getRange(1, 1, sh.getLastRow(), 1).getFormulas()], ['planilla: links de una columna', () => sh.getRange(1, 1, sh.getLastRow(), 1).getRichTextValues()],
-      ['propiedades: leer', () => PropertiesService.getScriptProperties().getKeys().length]]
-      .forEach(([n, fn]) => { try { const V = []; for (let i = 0; i < 3; i++) { const t = Date.now(); fn(); V.push(Date.now() - t); } di('suelto · ' + n + ': ' + V.join(' / ') + ' ms'); } catch (e) { di('suelto · ' + n + ': no se pudo'); } });
-    c.removeAll(Object.keys(diez));
-    di('tamaños (KB): ' + GUARDAR_CANCION_.map(f => f + ' ' + Math.round((textoJson_(d, f) || '').length / 1024)).join(' · ') + ' · filas de Canciones ' + sh.getLastRow());
-    P = zzPerfil_(); di('funciones envueltas: ' + P.envueltas);
-    for (const n of ['A', 'B']) { const id = A.cargar(n); mide('aprobar ' + n, () => A.aprobar(id)); mide('renombrar ' + n, () => A.renombrar(id, n + n)); mide('corregir ' + n, () => A.corregir(id, 'letra corregida ' + n)); mide('corregir ' + n + ' otra vez', () => A.corregir(id, 'letra corregida dos ' + n)); }
-  } catch (e) { di('MAL se cortó: ' + (e && e.stack || e)); }
-  finally { if (P) P.sacar(); di(limpiarTiempos()); }
-  di('FIN · ' + zzSeg_(Date.now() - t00) + ' s'); return R.join('\n');
+    const faltan = nombres.filter(f => { const k = jsonK_(folder, f); return !(k in JSON_PRE_) && strGet_(k) == null; });
+    if (!faltan.length && !conIds && !modDe) return;
+    const ids = {}; if (faltan.length || conIds) Drive.Files.list({ q: "'" + folder.getId() + "' in parents and trashed = false and (" + (conIds ? nombres : faltan).map(f => "name = '" + f + "'").join(' or ') + ')', fields: 'files(id,name)', pageSize: 100, supportsAllDrives: true, includeItemsFromAllDrives: true })
+      .files.forEach(x => { if (!ids[x.name]) { ids[x.name] = x.id; JSON_ID_[jsonK_(folder, x.name)] = x.id; } });
+    if (conIds) { const m = {}; Object.keys(ids).forEach(f => { m['id:' + jsonK_(folder, f)] = ids[f]; }); if (Object.keys(m).length) CacheService.getScriptCache().putAll(m, CACHE_TTL); }
+    const hay = faltan.filter(f => ids[f]), Q = hay.map(f => driveReq_(ids[f])).concat(modDe ? driveReq_('', { url: 'https://www.googleapis.com/drive/v3/files/' + modDe + '?fields=modifiedTime&supportsAllDrives=true' }) : []), R = Q.length ? UrlFetchApp.fetchAll(Q) : [];
+    faltan.filter(f => !ids[f]).forEach(f => { JSON_PRE_[jsonK_(folder, f)] = null; });
+    hay.forEach((f, i) => { const k = jsonK_(folder, f); if (R[i].getResponseCode() !== 200) return; JSON_PRE_[k] = R[i].getContentText('UTF-8'); });
+    if (modDe && R[hay.length].getResponseCode() === 200) MOD_[modDe] = String(Date.parse(JSON.parse(R[hay.length].getContentText()).modifiedTime));
+  } catch (e) { console.error('precargarJson_: ' + (e && e.message)); }
+},
+  idJson_: function idJson_(k) { return JSON_ID_[k] || (JSON_ID_[k] = CacheService.getScriptCache().get('id:' + k)); },
+  escribirJuntos_: function escribirJuntos_(folder, D) {
+  const L = Object.keys(D), con = L.filter(f => idJson_(jsonK_(folder, f))); let R = [];
+  if (con.length) try { R = UrlFetchApp.fetchAll(con.map(f => driveReq_('', { url: 'https://www.googleapis.com/upload/drive/v3/files/' + JSON_ID_[jsonK_(folder, f)] + '?uploadType=media&fields=trashed&supportsAllDrives=true', method: 'patch', contentType: 'application/json', payload: JSON.stringify(D[f]) }))); }
+    catch (e) { console.error('escribirJuntos_: ' + (e && e.message)); }
+  L.forEach(f => { const i = con.indexOf(f); if (i >= 0 && R[i] && R[i].getResponseCode() === 200 && !/"trashed":\s*true/.test(R[i].getContentText())) enCache_(folder, f, JSON.stringify(D[f])); else escribirUno_(folder, f, D[f]); });
+},
+  leerJson_: function leerJson_(folder, nombre, def) {
+  if (JSON_DIF_ && nombre in JSON_DIF_.D && JSON_DIF_.id === folder.getId()) return JSON.parse(JSON.stringify(JSON_DIF_.D[nombre]));
+  try { const s = strGet_(jsonK_(folder, nombre)); if (s != null) return JSON.parse(s); } catch (e) {}
+  const pre = JSON_PRE_[jsonK_(folder, nombre)]; if (pre === null) return def;
+  if (pre !== undefined) try { return JSON.parse(pre); } catch (e) { return def; }
+  const it = folder.getFilesByName(nombre);
+  if (!it.hasNext()) return def;
+  try { return JSON.parse(it.next().getBlob().getDataAsString('UTF-8')); } catch (e) { return def; }
+},
+  escribirJson_: function escribirJson_(folder, nombre, data) {
+  if (JSON_DIF_ && JSON_DIF_.id === folder.getId()) { JSON_DIF_.D[nombre] = JSON.parse(JSON.stringify(data)); return; }
+  escribirJuntos_(folder, { [nombre]: data });
+},
+  escribirUno_: function escribirUno_(folder, nombre, data) {
+  const s = JSON.stringify(data), it = folder.getFilesByName(nombre); let f;
+  if (it.hasNext()) { f = it.next(); f.setContent(s); }
+  else f = folder.createFile(nombre, s, 'application/json');
+  enCache_(folder, nombre, s);
+  const k = jsonK_(folder, nombre); delete JSON_ID_[k];
+  try { CacheService.getScriptCache().put('id:' + k, f.getId(), CACHE_TTL); } catch (e) { CacheService.getScriptCache().remove('id:' + k); }
+},
+  enCache_: function enCache_(folder, nombre, s) {
+  // shortcut: los JSON de más de 1,5 MB (import-parrafos) no van a la caché; se releen del Drive.
+  const k = jsonK_(folder, nombre); delete JSON_PRE_[k]; try { if (s.length > 1.5e6) throw 0; strPut_(k, s, JSON_TTL_); } catch (e) { CacheService.getScriptCache().remove(k); }
+},
+  modPlanilla_: function modPlanilla_(ig) { return MOD_[ig.planillaId] || (MOD_[ig.planillaId] = String(DriveApp.getFileById(ig.planillaId).getLastUpdated().getTime())); },
+  todoONada_: (ig, fn) => fn(), alDeshacer_: () => {} };
+/** Aprobar, renombrar y corregir, con lo publicado y con lo nuevo, intercalados en la misma corrida. */
+function antesYDespues() {
+  const t00 = Date.now(), R = [], di = s => { R.push(s); Logger.log(s); }, ig = zzIg_(), A = zzArmado_(ig), g = globalThis, S = {}, nuevo = {}; let mal = 0;
+  Object.keys(VIEJO_).forEach(n => { nuevo[n] = g[n]; }); const poner = v => Object.keys(VIEJO_).forEach(n => { g[n] = (v ? VIEJO_ : nuevo)[n]; });
+  const mide = (v, que, fn) => { zzCero_(); poner(v); const t = Date.now(); let x; try { x = fn(); } finally { poner(false); } const ms = Date.now() - t, k = (v ? 'ANTES ' : 'AHORA ') + que, T = T_; (S[k] = S[k] || []).push([ms, T.candado || 0]);
+    di(k + ': ' + zzSeg_(ms) + ' s · candado ' + zzSeg_(T.candado || 0) + ' · planilla ' + zzSeg_(T.planilla || 0) + ' · releer Canciones ' + zzSeg_(T['planilla-leer'] || 0) + ' · Drive ' + zzSeg_(T.drive || 0) + (v ? '' : ' · caché ' + zzSeg_(T.cache || 0))); return x; };
+  // Lo que ve la app (por la caché) contra lo que quedó en el Drive.
+  const revisar = (que, id, re) => { zzCero_(); const v = cancioneroConDatos_(ig).find(s => s.id === id), d = JSON.parse(zzDrive_(ig, 'cancionero.json')).find(s => s.id === id), e = JSON.parse(zzDrive_(ig, 'import-estado.json')).canciones[id];
+    const ok = v && d && e && re.test(JSON.stringify([v.titulo, v.lineas])) && JSON.stringify([d.titulo, d.lineas]) === JSON.stringify([e.titulo, e.lineas]) && JSON.stringify(v.lineas) === JSON.stringify(d.lineas) && v.interprete === 'Grupo Inventado' && v.bpm === 80; if (!ok) mal++; di((ok ? 'BIEN ' : 'MAL ') + que + ': la app y el Drive dicen lo mismo'); };
+  try {
+    [true, false, false, true].forEach((v, i) => { if (Date.now() - t00 > 230000) { di('SIN TIEMPO: falta la vuelta ' + (i + 1)); return; }
+      const n = 'ABCD'[i], id = A.cargar(n); mide(v, 'aprobar', () => A.aprobar(id)); if (!v) revisar('aprobar ' + n, id, /inventada de prueba/);
+      mide(v, 'renombrar', () => A.renombrar(id, n + n)); if (!v) revisar('renombrar ' + n, id, new RegExp(ZZ_ + ' ' + n + n));
+      mide(v, 'corregir', () => A.corregir(id, 'letra corregida ' + n)); if (!v) revisar('corregir ' + n, id, new RegExp('letra corregida ' + n)); });
+    ['aprobar', 'renombrar', 'corregir'].forEach(q => { const p = (k, i) => { const L = S[k + ' ' + q] || []; return L.length ? zzSeg_(L.reduce((a, x) => a + x[i], 0) / L.length) : '?'; };
+      di('PROMEDIO ' + q + ': ' + p('ANTES', 0) + ' → ' + p('AHORA', 0) + ' s · candado ' + p('ANTES', 1) + ' → ' + p('AHORA', 1) + ' s'); });
+  } catch (e) { mal++; di('MAL se cortó: ' + (e && e.stack || e)); }
+  finally { poner(false); di(limpiarTiempos()); }
+  di((mal ? mal + ' MAL' : 'TODO BIEN') + ' · ' + zzSeg_(Date.now() - t00) + ' s'); return R.join('\n');
 }
-/** Falla forzada al corregir: el viaje junto manda ese archivo a un id que no existe y el de a uno tira error una vez. */
-function fallaCorregir() {
+/** Fallas forzadas: el viaje junto manda ese archivo a un id que no existe y el de a uno tira error una vez. */
+function fallasForzadas() {
   const t00 = Date.now(), R = [], di = s => { R.push(s); Logger.log(s); }, ig = zzIg_(), A = zzArmado_(ig), mandar0 = mandarJuntos_, uno0 = escribirUno_; let mal = 0;
   const eq = (n, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) mal++; di((ok ? 'BIEN ' : 'MAL ') + n + (ok ? '' : ' ' + JSON.stringify(a).slice(0, 200) + ' / ' + JSON.stringify(b).slice(0, 200))); };
   try {
-    const id = A.cargar('F'); zzCero_(); A.aprobar(id); zzCero_(); A.corregir(id, 'letra buena');
-    const foto = () => { zzCero_(); const L = GUARDAR_CANCION_.map(f => zzDrive_(ig, f)), e = JSON.parse(L[0]), f = Object.keys(e.archivos).find(k => e.archivos[k].id === id), m = Drive.Files.get(f, { fields: 'name,md5Checksum,trashed', supportsAllDrives: true });
-      const it = subcarpeta_(datos_(ig), 'canciones').getFilesByName(id + '.json'); return { L, suyo: it.hasNext() ? it.next().getBlob().getDataAsString('UTF-8') : null, word: [m.name, m.md5Checksum, m.trashed] }; };
-    for (const archivo of ['import-estado.json', 'cancionero.json']) {
-      const a = foto(); let una = true, code = ''; zzCero_();
-      mandarJuntos_ = function (X) { X.filter(x => x.nombre === archivo).forEach(x => { idJson_(jsonK_(x.folder, x.nombre)); JSON_ID_[jsonK_(x.folder, x.nombre)] = 'f999999'; }); return mandar0(X); };
+    const id = A.cargar('F'); zzCero_(); A.aprobar(id); const nueva = A.cargar('N');
+    const words = () => { const it = DriveApp.getFolderById(ig.letrasId).getFiles(), L = []; while (it.hasNext()) { const f = it.next(); L.push([f.getName(), Drive.Files.get(f.getId(), { fields: 'md5Checksum', supportsAllDrives: true }).md5Checksum]); } return L.sort(); };
+    const foto = () => { zzCero_(); const c = subcarpeta_(datos_(ig), 'canciones'), suyo = i => { const it = c.getFilesByName(i + '.json'); return it.hasNext() ? it.next().getBlob().getDataAsString('UTF-8') : null; };
+      const L = GUARDAR_CANCION_.map(f => zzDrive_(ig, f)), W = words(); zzCero_(); const v = cancioneroConDatos_(ig).filter(s => s.id === id || s.id === nueva).map(s => [s.id, s.titulo, s.lineas, s.interprete, s.bpm]); return { L, suyos: [suyo(id), suyo(nueva)], W, v }; };
+    const casos = [['corregir', () => A.corregir(id, 'esto no tiene que quedar')], ['renombrar', () => A.renombrar(id, 'ROTA')], ['aprobar', () => A.aprobar(nueva)]];
+    let a = foto();
+    for (const archivo of ['import-estado.json', 'cancionero.json']) for (const [que, fn] of casos) {
+      if (Date.now() - t00 > 270000) { mal++; di('SIN TIEMPO para la falla de ' + que + ' (' + archivo + ')'); continue; }
+      let una = true, code = ''; zzCero_();
+      mandarJuntos_ = function (X) { X.filter(x => x.nombre === archivo).forEach(x => { JSON_ID_[jsonK_(x.folder, x.nombre)] = 'f999999'; }); return mandar0(X); };
       escribirUno_ = function (f, n, s) { if (n === archivo && una) { una = false; throw new Error('falla forzada'); } return uno0(f, n, s); };
-      const t = Date.now(); try { A.corregir(id, 'esto no tiene que quedar'); } catch (e) { code = e.code || String(e); } finally { mandarJuntos_ = mandar0; escribirUno_ = uno0; }
+      const t = Date.now(); try { fn(); } catch (e) { code = e.code || String(e); } finally { mandarJuntos_ = mandar0; escribirUno_ = uno0; }
       const seg = zzSeg_(Date.now() - t), b = foto();
-      eq('falla al corregir (' + archivo + '): avisa', [code, una], ['drive', false]); eq('  los ' + GUARDAR_CANCION_.length + ' archivos iguales, letra por letra', GUARDAR_CANCION_.filter((f, i) => a.L[i] !== b.L[i]), []);
-      eq('  el archivo propio de la canción, igual', a.suyo === b.suyo && !!a.suyo, true); eq('  el Word, igual (nombre y contenido)', b.word, a.word);
-      zzCero_(); eq('  lo que ve la app sigue siendo la letra buena', /letra buena/.test(JSON.stringify(cancioneroConDatos_(ig).find(s => s.id === id).lineas)), true); di('  tardó ' + seg + ' s'); }
-    zzCero_(); A.corregir(id, 'ahora sí'); zzCero_(); eq('después de la falla se puede corregir', /ahora sí/.test(JSON.stringify(cancioneroConDatos_(ig).find(s => s.id === id).lineas)), true);
+      eq('falla al ' + que + ' (' + archivo + '): avisa', [code, una], ['drive', false]); eq('  los ' + GUARDAR_CANCION_.length + ' archivos iguales, letra por letra', GUARDAR_CANCION_.filter((f, i) => a.L[i] !== b.L[i]), []);
+      eq('  el archivo propio de cada canción, igual', b.suyos, a.suyos); eq('  los Word, iguales (cuáles, nombre y contenido)', b.W, a.W); eq('  lo que ve la app, igual', b.v, a.v); di('  tardó ' + seg + ' s'); a = b; }
+    zzCero_(); A.corregir(id, 'ahora sí'); zzCero_(); eq('después de las fallas se puede corregir', /ahora sí/.test(JSON.stringify(cancioneroConDatos_(ig).find(s => s.id === id).lineas)), true);
+    zzCero_(); A.aprobar(nueva); zzCero_(); eq('y aprobar la que había fallado', JSON.parse(zzDrive_(ig, 'cargas.json')).find(c => c.id === nueva).estado, 'aprobada');
   } catch (e) { mal++; di('MAL se cortó: ' + (e && e.stack || e)); }
   finally { mandarJuntos_ = mandar0; escribirUno_ = uno0; di(limpiarTiempos()); }
   di((mal ? mal + ' MAL' : 'TODO BIEN') + ' · ' + zzSeg_(Date.now() - t00) + ' s'); return R.join('\n');
