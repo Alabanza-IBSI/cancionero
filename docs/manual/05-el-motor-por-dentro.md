@@ -207,7 +207,7 @@ Todas las funciones y constantes de primer nivel, por archivo (renglones del com
 | Archivo | Nombres |
 |---|---|
 | `Api.js` | `apiError_`, `json_`, `T_`, `medir_`, `responder_`, `doGet`, `doPost` |
-| `Avisos.js` | `avisos_`, `agregarAviso_`, `avisarDuenio_` (v332), `avisosLeidos_` |
+| `Avisos.js` | `avisos_`, `agregarAviso_`, `avisarCambioAdmin_` (v333), `avisosLeidos_` |
 | `Banda.js` | `BANDA_MAX_`, `cuentaId_`, `opcionesBanda_`, `cuentasBanda_`, `limpiarBanda_`, `bandaPublica_`, `cuentasEnReunion_`, `instrumentosEn_` |
 | `Borrar.js` | `esCargaPropia_`, `pedidos_`, `borrarCancion_`, `pedirBorrar_`, `descartarPedido_` |
 | `Cargas.js` | `LIM_CARGA_`, `cargas_`, `cancionesCargadas_`, `convertirCarga_`, `publicarCarga_`, `SIN_REVISAR_`, `revisiones_`, `aprobarCarga_`, `rechazarCarga_`, `misCargasDetalle_` |

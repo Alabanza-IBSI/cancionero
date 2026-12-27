@@ -64,7 +64,7 @@ Los roles **no** salen de la planilla: viven en la propiedad `IGLESIAS` del moto
 |---|---|---|
 | Rama de GitHub | `desarrollo` | `main` |
 | Link | https://alabanza-ibsi.github.io/cancionero/ (GitHub Pages desde `desarrollo`, SPEC §0 del 30-11) | Mismo repo; ver [capítulo 12](#12-pasar-a-estable-con-ibsi) |
-| Motor | Despliegue "prueba" (`CONFIG.motor.prueba`), versión `@202` al 26-12-2026 (`js/config.js` → `versionMotor`) | Despliegue "estable", versión `@2`, sin tocar (PENDIENTES.md) |
+| Motor | Despliegue "prueba" (`CONFIG.motor.prueba`), versión `@203` al 27-12-2026 (`js/config.js` → `versionMotor`) | Despliegue "estable", versión `@2`, sin tocar (PENDIENTES.md) |
 | Iglesia | "Cancionero PRUEBA": copia de la planilla de IBSI en el Drive del dueño; **lee y escribe la carpeta "Letra y Acordes" real de IBSI** (autorizado el 01-12-2026) | IBSI MAS, datos reales; se registra con `registrarIBSI()` recién al pasar a estable |
 | Candado | `SOLO_PRUEBA = true` en `motor/Config.js`: el motor solo atiende iglesias con `prueba: true` y nunca la carpeta de IBSI | Se pone en `false` en el despliegue estable, con aprobación |
 
@@ -1066,7 +1066,7 @@ Todas las funciones y constantes de primer nivel, por archivo (renglones del com
 | Archivo | Nombres |
 |---|---|
 | `Api.js` | `apiError_`, `json_`, `T_`, `medir_`, `responder_`, `doGet`, `doPost` |
-| `Avisos.js` | `avisos_`, `agregarAviso_`, `avisarDuenio_` (v332), `avisosLeidos_` |
+| `Avisos.js` | `avisos_`, `agregarAviso_`, `avisarCambioAdmin_` (v333), `avisosLeidos_` |
 | `Banda.js` | `BANDA_MAX_`, `cuentaId_`, `opcionesBanda_`, `cuentasBanda_`, `limpiarBanda_`, `bandaPublica_`, `cuentasEnReunion_`, `instrumentosEn_` |
 | `Borrar.js` | `esCargaPropia_`, `pedidos_`, `borrarCancion_`, `pedirBorrar_`, `descartarPedido_` |
 | `Cargas.js` | `LIM_CARGA_`, `cargas_`, `cancionesCargadas_`, `convertirCarga_`, `publicarCarga_`, `SIN_REVISAR_`, `revisiones_`, `aprobarCarga_`, `rechazarCarga_`, `misCargasDetalle_` |
@@ -1387,7 +1387,7 @@ Pantallas `sesList`, `newSes`, `openSes`, `openSesSong`, `editSes`, `parts`, `hi
 
 - **Notificaciones** (fase 5): lado de la app en el [capítulo 4.13](#413-notificaciones-lado-de-la-app). Motor `Push.js`: al guardar una reunión, `avisarReunion_` → `planAvisos_`. "Te agregaron a la banda." sale enseguida; los demás cambios (canciones, tonos, fecha, banda) se juntan en `pushcola.json` por reunión y persona, y cuando la reunión lleva **3 minutos sin cambios** (`ESPERA_MIN_`) sale **un aviso por persona** con todo ("Cambiaron los tonos y la fecha."), enviado por `avisosPendientes` → `enviarPush_`. Nunca a quien hizo el cambio (la sesión de quien edita con clave viaja como `yo`). Solo a la banda con cuenta. Los tokens muertos se borran. Las notas privadas no avisan. Tests: `pruebas/push.test.cjs`.
 - **Ensayo y sus avisos** (v307): Editar → Datos (`ensayoEd`, `hojaHora`, `hojaAviso` en `js/app.js`; las ruedas son `rueda` y `ruedasHora`, v308; minutos de 1 en 1, v309); renglón en la reunión (`ensayoHTML`). Motor: `limpiarEnsayo_` valida y guarda; `avisosEnsayo` (cada 5 min) manda cada aviso a su hora, una vez, a la banda y a quien dirige. Hasta 5 avisos (`ENSAYO_AVISOS_`); atrasado más de una hora no sale (`ENSAYO_TARDE_`); sin celular no se guarda para después.
-- **Avisos al Dueño** (`Avisos.js`, pantalla `avisosDuenio`): un Administrador cambió un dato con valor, borró una canción, guardó en el Word, renombró o cargó desde un borrador; o falló escribir en la planilla. "Marcar como leídos". Lo de un Administrador le llega además al celular, solo al Dueño (`avisarDuenio_`, tipo `adm`, v332), y `sw.js` lo junta (`juntarAdm`): "Ana cargó 2 canciones". Lo pendiente de Revisiones va aparte (`avisarRevision_`, tipo `rev`, `juntarRev`), al Dueño y a los Administradores.
+- **Avisos al Dueño** (`Avisos.js`, pantalla `avisosDuenio`): un Administrador cambió un dato con valor, borró una canción, guardó en el Word, renombró o cargó desde un borrador; o falló escribir en la planilla. "Marcar como leídos". Lo de un Administrador les llega además al celular al Dueño y a los demás Administradores (`avisarCambioAdmin_`, tipo `adm`, v333), y `sw.js` lo junta (`juntarAdm`): "Ana cargó 2 canciones". Lo pendiente de Revisiones va aparte (`avisarRevision_`, tipo `rev`, `juntarRev`), al Dueño y a los Administradores.
 - **Novedades del Inicio** (`novedades`, `cuandoNov`): canciones nuevas o actualizadas de los últimos 3 días, iguales para todos.
 
 ---

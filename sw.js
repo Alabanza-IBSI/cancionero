@@ -1,7 +1,7 @@
 // Service worker: la app abre con los archivos guardados en el teléfono, sin esperar a la red (29-11-2026); los .json,
 // red primero y caché si no hay conexión. Una versión nueva llega con un sw.js nuevo (VERSION): se instala con los
 // archivos frescos del servidor y espera: toma el control en la próxima apertura o al tocar "Actualizar" en el aviso (js/app.js).
-const VERSION = 'v332-2026-12-26';
+const VERSION = 'v333-2026-12-27';
 // La copia de prueba (alabanza-ibsi.github.io/cancionero-prueba/) comparte el dominio con la app real: sus cachés llevan
 // otro nombre, así ninguna de las dos borra ni lee las de la otra.
 const PFX = self.registration.scope.includes('/cancionero-prueba/') ? 'prueba-' : '';
@@ -70,7 +70,7 @@ function juntarRev(prev, linea) {
   return { total, lineas, title: 'Para revisar: ' + total + (total === 1 ? ' cambio' : ' cambios'),
     body: lineas.join('\n') + (total > lineas.length ? '\n…y ' + (total - lineas.length) + ' más' : '') };
 }
-// v332: lo que hizo un Administrador (solo le llega al Dueño), en otra que también se junta: "Ana cargó 2 canciones". Dos cambios en la
+// v332: lo que hizo un Administrador (le llega al Dueño y a los demás Administradores, v333), en otra que también se junta: "Ana cargó 2 canciones". Dos cambios en la
 // misma canción cuentan una. Si hay de más de un tipo, "Ana: 3 cambios"; de más de una persona, "Administradores: 3 cambios".
 function juntarAdm(prev, d) {
   const p = prev || { q: [], v: [], c: [] }, mas = (L, x) => L.includes(x) ? L : L.concat(x), r = juntarRev(prev, d.body || '');

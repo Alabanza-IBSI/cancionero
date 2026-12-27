@@ -6,6 +6,7 @@ Todo lo definido con el Dueño durante el prototipo. La referencia visual y func
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2026-12-27 · **Lo que hace un Administrador les llega también a los demás Administradores (v333, motor @203, el Dueño; reemplaza el "solo al Dueño" de v332):** lo que un Administrador carga, corrige o borra directo, sin Revisiones, les avisa al Dueño y a los otros Administradores, nunca a quien lo hizo. Es solo para enterarse: no queda nada por aprobar. Lo demás sigue como en v332: notificación propia, aparte de "Para revisar", junta ("Ana cargó 2 canciones"), y al tocarla abre Ajustes → Avisos. Lo que hace el Dueño no avisa a nadie. Prueba: `revaviso`. En la misma versión, el id de una invitación es más largo: dos creadas en el mismo milisegundo podían salir iguales y una se perdía (visto solo en la prueba).
 - 2026-12-26 · **El Dueño edita el perfil de app de otra cuenta (v332, motor @202, el Dueño; reemplaza el punto 2 de v295, la × con pregunta en el detalle):**
   - Ajustes → Usuarios → detalle → **"Editar perfil"**: nombre en la app e instrumentos, los mismos de Mi perfil; al menos uno. Nada cambia hasta Guardar; Cancelar deja todo igual. También las cuentas de los Administradores; la propia, en Mi perfil.
   - Solo el Dueño (lo revisa el motor, a=editarPerfil); un Administrador ve los instrumentos y nada para tocar. La cuenta de Google y el email no se tocan nunca. A la persona no le llega ningún aviso.
@@ -15,10 +16,10 @@ Una línea por decisión. Lo que está acá ya se decidió: no volver a pregunta
   - "Disponible para reuniones" manda solo la disponibilidad: antes mandaba también el nombre y los instrumentos guardados en ese celular, y podía deshacer la corrección.
   - Guardado real en PRUEBA (27-12-2026) con cuentas inventadas, ya borradas: 17 comprobaciones bien (Usuarios, banda, Vincular, dos a la vez; un Administrador u otra persona, no pueden).
   - Pruebas: `editar-perfil`, `editar-perfil-app`, `usuarios-app`, `cuentas-eliminar`, `vinculos`.
-- 2026-12-26 · **Lo que hace un Administrador le llega solo al Dueño, aparte (v332, motor @202, el Dueño; reemplaza en v260 que esos avisos fueran también a los otros Administradores y dentro de "Para revisar"):**
-  - Cuando un Administrador carga, corrige (letra y acordes, datos, nombre) o borra una canción, al Dueño le llega una notificación que se junta: "Ana cargó 2 canciones" (dos cambios en la misma canción cuentan una), con una línea por acción. Si hizo cosas distintas, "Ana: 3 cambios"; si son varias personas, "Administradores: 4 cambios". Nunca a quien lo hizo ni a otro Administrador. Al tocarla abre Ajustes → Avisos.
+- 2026-12-26 · **Lo que hace un Administrador, en una notificación aparte (v332, motor @202, el Dueño; reemplaza en v260 que esos avisos fueran dentro de "Para revisar"; a quién le llega, en v333):**
+  - Cuando un Administrador carga, corrige (letra y acordes, datos, nombre) o borra una canción, llega una notificación que se junta: "Ana cargó 2 canciones" (dos cambios en la misma canción cuentan una), con una línea por acción. Si hizo cosas distintas, "Ana: 3 cambios"; si son varias personas, "Administradores: 4 cambios". Nunca a quien lo hizo. Al tocarla abre Ajustes → Avisos.
   - "Para revisar" queda solo para lo pendiente, que sigue llegando al Dueño y a los Administradores como en v260 (y el error al escribir la planilla).
-  - Cargar: si el Administrador publica desde un borrador, queda aprobada (v243) y avisa solo al Dueño; sin borrador queda en Revisiones y avisa como siempre. Lo primero queda además en la lista de Avisos, que los Administradores siguen viendo (v236).
+  - Cargar: si el Administrador publica desde un borrador, queda aprobada (v243) y avisa así; sin borrador queda en Revisiones y avisa como siempre. Lo primero queda además en la lista de Avisos, que los Administradores siguen viendo (v236).
   - Pruebas: `revaviso`, `notif`.
 - 2026-12-26 · **Lo vigente de v326 a v331, en un solo lugar.** El detalle está en la entrada de cada versión; donde dos se contradicen, vale lo de acá.
   - **Tono personal:** se guarda en la cuenta y aparece en todos los aparatos; gana el último cambio y es privado (v326, motor @200).

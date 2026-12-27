@@ -33,10 +33,12 @@ export async function arrancar(motor, nombre) {
   const ws = new WebSocket(wsUrl); await new Promise(ok => ws.onopen = ok);
   let id = 0; const esperan = new Map();
   // v326: si la página se cae (Chrome sin memoria), sus pedidos no contestan nunca y la prueba quedaba colgada hasta el tope, sin decir por qué.
-  const caida = q => { if (!cerrando) { console.log('SE CAYÓ ' + q + ' · memoria libre ' + (freemem() / 2 ** 30).toFixed(1) + ' GB'); ch.kill(); process.exit(1); } }; let cerrando = false;
+  const caida = q => { if (!cerrando) { console.log('SE CAYÓ O SE TRABÓ ' + q + ' · memoria libre ' + (freemem() / 2 ** 30).toFixed(1) + ' GB'); ch.kill(); process.exit(1); } }; let cerrando = false;
   ws.onclose = () => caida('Chrome');
   ws.onmessage = e => { const m = JSON.parse(e.data); if (m.method === 'Inspector.targetCrashed') caida('la página'); if (m.id && esperan.has(m.id)) { esperan.get(m.id)(m); esperan.delete(m.id); } };
-  const cdp = (method, params = {}, sessionId) => new Promise(ok => { const i = ++id; esperan.set(i, ok); ws.send(JSON.stringify({ id: i, method, params, sessionId })); });
+  // v333: un pedido sin respuesta en 60 s (la página o Chrome trabados) corta la prueba y dice cuál fue; antes quedaba colgada en silencio.
+  const cdp = (method, params = {}, sessionId) => new Promise(ok => { const i = ++id, t = setTimeout(() => caida(method + ' sin respuesta en 60 s: ' + String(params.expression || params.url || '').slice(0, 160)), 60000).unref();
+    esperan.set(i, m => { clearTimeout(t); ok(m); }); ws.send(JSON.stringify({ id: i, method, params, sessionId })); });
   const { result: { targetId } } = await cdp('Target.createTarget', { url: 'about:blank' });
   const { result: { sessionId: S } } = await cdp('Target.attachToTarget', { targetId, flatten: true });
   const pausa = ms => new Promise(ok => setTimeout(ok, ms));

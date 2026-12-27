@@ -1,6 +1,6 @@
 # Pendientes
 
-Al 26-12-2026: app v332 y motor de PRUEBA @202, rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI.
+Al 26-12-2026: app v333 y motor de PRUEBA @203, rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI.
 
 Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.md` §0; el detalle largo que tenía este archivo, en el historial de git (commit `8297e8c`).
 
@@ -14,9 +14,9 @@ Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.
 
 Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales. En cada punto, entre paréntesis, la versión en que se hizo.
 
-**Primero, lo de v313 a v332**
+**Primero, lo de v313 a v333**
 - [ ] Editar perfil (v332): corregir el nombre y el instrumento de una cuenta desde Usuarios y verla en "Elegir su cuenta" de la banda.
-- [ ] Notificación de un Administrador (v332): que uno cargue y corrija canciones y al Dueño le llegue una sola, junta; a los otros Administradores, nada. Al tocarla, Ajustes → Avisos.
+- [ ] Notificación de un Administrador (v333): que uno cargue y corrija canciones y al Dueño y a los otros Administradores les llegue una sola, junta; a quien lo hizo, nada. Al tocarla, Ajustes → Avisos.
 - [ ] Tono personal en la cuenta (v326): cambiar el tono de una canción de una reunión en el celular y verlo en la PC al abrir, y al revés.
 - [ ] Desplazamiento automático en el nivel 1 (v314, v324): que baje suave. En Chrome avanza de a 1 px cada 0,2 s; en un teléfono no se midió.
 - [ ] Borradores (v315–v318): editar una canción y una reunión, recargar o cerrar la app, y que "Seguir editando" abra todo como estaba. "Cancelar" y "Salir igual".
@@ -85,6 +85,7 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
   - `usuarios-app` fallaba 5 de 5 en v317 y v318 (59 a 64 ms contra un límite de 50). El 26-12, con el código de la v324, dio 22 ms y no se pudo repetir: por qué daba 60 queda sin confirmar. Lo que sí era lento, una cuenta con mucho historial, se corrigió en la v325 y ahora la prueba lo mide.
   - `posicion-412-claro` quedó colgada una vez en la suite con v324 (cortada por el tope, sin mensaje, con 0,4 GB de memoria libre); sola pasó 2 de 2 en 90 s. Causa sin confirmar.
   - `preguntar-avisos` quedó colgada igual una vez en la suite con v326, con 0,1 GB libres; sola pasó en 170 s (171 con la v325) y en la suite repetida también. Se comprobó que, si Chrome se cae por falta de memoria, la prueba queda colgada sin decir nada: es lo más probable en las dos, sin confirmar. Desde v326 las que usan `app-comun.mjs` lo informan y cortan ("SE CAYÓ la página"); `posicion` tiene su propio arnés y todavía no.
+  - `fechas` quedó colgada una vez en la suite con v333, con 0,1 GB libres; sola pasó 2 de 2, y con carga y en la suite repetida también. Causa sin confirmar. Desde v333 un pedido a Chrome sin respuesta en 60 s corta la prueba y dice cuál fue ("SE CAYÓ O SE TRABÓ", `app-comun.mjs`): si vuelve a pasar, se sabe dónde.
   - `ensayo` falló una vez en la suite con v318 (la rueda de la hora quedó entre dos números) y no se repitió: 0 fallas de 5 en cada versión. Causa sin confirmar.
 - **Manual (`docs/manual/`):** sigue escrito sobre la v210, con partes al día (pase a estable, v312). Falta ponerlo al día antes de pasar a estable.
 - **Borrador de Corregir:** probado solo con el guardado simulado. No se prueba con guardado real mientras PRUEBA use la carpeta "Letra y Acordes" de IBSI (el Dueño, 26-12); haría falta una carpeta de Word solo de PRUEBA.
@@ -127,7 +128,7 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 
 **Solo cuando el Dueño lo pida**, después de la devolución de la banda. La lista completa, en orden, está en `docs/manual/12-pasar-a-estable.md`. Lo que no se puede olvidar:
 
-- **Motor y app juntos:** la app v332 va con el motor @202 ("Editar perfil" y "Disponible para reuniones" lo necesitan).
+- **Motor y app juntos:** la app v333 va con el motor @203 ("Editar perfil" y "Disponible para reuniones" lo necesitan).
 - **Los dos activadores**, que tienen que correr con el código estable (`SOLO_PRUEBA = false`): **`calentarCache`** (cada 4 h; sin él, el primero que abre después de 6 h espera unos 10 s) y **`avisosEnsayo`** (cada 5 min; sin él no sale ningún aviso de ensayo). También el diario, `anotarReunionesPasadas`.
 - **Si estable y PRUEBA comparten el proyecto de Apps Script, se pisan:** los activadores son del proyecto. No se instala un segundo si ya hay uno, y un despliegue de PRUEBA puede borrar el de estable y poner el suyo, que saltea a IBSI. Hay que resolverlo antes (§5).
 - **La app hoy escribe en la pestaña Canciones solo si la iglesia es de prueba** (`ig.prueba` en `motor/Planilla.js`, `Store.js` y `Cargas.js`). Con IBSI no agregaría filas al aprobar ni guardaría ahí los datos corregidos. Decidir si se habilita.

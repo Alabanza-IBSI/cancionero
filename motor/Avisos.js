@@ -9,16 +9,17 @@ function agregarAviso_(ig, a) {
   L.unshift(Object.assign({ id: 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), fecha: new Date().toISOString(), leido: false }, a));
   if (L.length > 200) L.length = 200;
   escribirJson_(datos_(ig), 'avisos.json', L);
-  // v260: también al celular. v332: lo que hizo un Administrador, solo al Dueño y en su propia notificación (sw.js juntarAdm).
-  if (a.que === 'planilla') avisarRevision_(ig, a.quien, lineaAviso_(ig, a)); else avisarDuenio_(ig, a);
+  // v260: también al celular. Lo que hizo un Administrador, en su propia notificación (v332, sw.js juntarAdm).
+  if (a.que === 'planilla') avisarRevision_(ig, a.quien, lineaAviso_(ig, a)); else avisarCambioAdmin_(ig, a);
 }
-/** v332: aviso al Dueño de lo que cargó, corrigió o borró un Administrador. Nunca hace fallar la acción. */
-function avisarDuenio_(ig, a) {
+/** Lo que cargó, corrigió o borró un Administrador: al Dueño y a los demás Administradores (v333), nunca a quien lo hizo. Solo para
+ *  enterarse, no queda nada por aprobar. Nunca hace fallar la acción. */
+function avisarCambioAdmin_(ig, a) {
   try {
-    const e = String(duenioDe_(ig) || '').toLowerCase(); if (!e || e === String(a.quien || '').toLowerCase()) return;
+    const D = destinosRevision_(ig, a.quien); if (!D.length) return;
     const quien = quienAviso_(ig, a.quien);
-    enviarPush_(ig, [{ email: e, tipo: 'adm', title: 'Cambios de ' + quien, body: lineaAviso_(ig, a), quien, que: a.que === 'cargo' || a.que === 'borro' ? a.que : 'corrigio', cancion: a.cancion || '' }]);
-  } catch (x) { console.log('avisos al Dueño: ' + x.message); }
+    enviarPush_(ig, D.map(email => ({ email, tipo: 'adm', title: 'Cambios de ' + quien, body: lineaAviso_(ig, a), quien, que: a.que === 'cargo' || a.que === 'borro' ? a.que : 'corrigio', cancion: a.cancion || '' })));
+  } catch (x) { console.log('avisos de un Administrador: ' + x.message); }
 }
 /** "Ana cambió BPM de Lavado", "Ana borró Lavado"… para la notificación. */
 function lineaAviso_(ig, a) {

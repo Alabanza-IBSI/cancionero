@@ -55,7 +55,7 @@ function crearInvitacion_(ig, email, reunion) {
   if (reunion) { r = reuniones_(ig).find(y => y.id === String(reunion));   // v304: la lista ya armada (sin las borradas), sin abrir la planilla
     if (!r) throw apiError_('La reunión ya no existe.', 'no-existe');
     if (r.fecha < hoyInv_()) throw apiError_('Esa reunión ya pasó.', 'formato'); }
-  const id = 'i' + ahora.toString(36) + Math.random().toString(36).slice(2, 5), token = tokenInv_(id);
+  const id = 'i' + ahora.toString(36) + Utilities.getUuid().slice(0, 8), token = tokenInv_(id);
   const x = { id, k: 1, h: hashInv_(token), de: email, reunion: r ? r.id : null,
     rnombre: r ? r.nombre : '', creada: new Date(ahora).toISOString(), vence: new Date(ahora + INV_DIAS_ * 864e5).toISOString(), usos: [] };
   agregarInvitacion_(ig, x, L);

@@ -85,8 +85,8 @@ eq('aprobar: no le llega al Admin', run('ENVIOS').filter(m => m.email === 'admin
 run('ENVIOS = []'); run(`agregarAviso_(IG, { quien: 'admin@x', que: 'dato', campo: 'bpm', cancion: 'lavado', titulo: 'Lavado', antes: 70, despues: 72 })`);
 eq('aviso de Admin: solo al Dueño', run('ENVIOS').map(m => [m.email, m.body]), [['duenio@x', 'admin cambió BPM de Lavado']]);
 
-// v332: lo que carga, corrige, renombra o borra un Administrador va solo al Dueño, en su propia notificación (tipo adm); nunca a quien
-// lo hizo ni a otro Administrador. Lo del Usuario sigue yendo a todos los que revisan. Con el código real de Editar.js (el Word, falso).
+// v332: lo que carga, corrige, renombra o borra un Administrador va al Dueño y a los demás Administradores (v333), en su propia
+// notificación (tipo adm); nunca a quien lo hizo. Lo del Usuario sigue yendo a todos los que revisan. Con el código real de Editar.js (el Word, falso).
 run(`IG.admins.push('beto@x'); ENVIOS = []`);
 vm.runInContext(fs.readFileSync(M + 'Editar.js', 'utf8') + '\nfunction guardarEnWord_(ig, id) { return { id }; } function sugerenciasPendientes_() { return []; }', ctx);
 const lin = [{ t: 'ly', v: 'Hola' }], quienes = () => run('ENVIOS').map(m => m.email + ':' + m.tipo);
@@ -96,16 +96,17 @@ run('ENVIOS = []'); pedido('juan@x', 'publicar', carga('De un usuario')); eq('ca
 run('ENVIOS = []');
 const deBorrador = (q, t) => { const b = pedido(q, 'guardarBorrador', carga(t)); return pedido(q, 'publicarBorrador', { id: b.id }); };
 eq('Admin publica dos borradores: aprobadas', [deBorrador('admin@x', 'Una').estado, deBorrador('admin@x', 'Dos').estado], ['aprobada', 'aprobada']);
-eq('solo al Dueño', quienes(), ['duenio@x:adm', 'duenio@x:adm']);
+eq('al Dueño y al otro Admin, no a quien lo hizo', quienes(), ['duenio@x:adm', 'beto@x:adm', 'duenio@x:adm', 'beto@x:adm']);
 eq('y queda en Avisos', pedido('duenio@x', 'avisos').slice(0, 2).map(a => [a.que, a.titulo]), [['cargo', 'Dos'], ['cargo', 'Una']]);
-const juntas = () => { let n = null; for (const m of run('JSON.parse(JSON.stringify(ENVIOS))')) n = run(`juntarAdm(${JSON.stringify(n)}, ${JSON.stringify(m)})`); return [n.title, n.body.split('\n')]; };
-eq('una notificación', juntas(), ['admin cargó 2 canciones', ['admin cargó Dos', 'admin cargó Una']]);
+const juntas = (e = 'duenio@x') => { let n = null; for (const m of run('JSON.parse(JSON.stringify(ENVIOS))').filter(m => m.email === e)) n = run(`juntarAdm(${JSON.stringify(n)}, ${JSON.stringify(m)})`); return [n.title, n.body.split('\n')]; };
+for (const e of ['duenio@x', 'beto@x']) eq('una notificación ' + e, juntas(e), ['admin cargó 2 canciones', ['admin cargó Dos', 'admin cargó Una']]);
 run('ENVIOS = []'); eq('Admin corrige la letra', pedido('admin@x', 'editarCancion', { cancion: 'lavado', lineas: lin }).guardada, true);
 run(`agregarAviso_(IG, { quien: 'admin@x', que: 'dato', campo: 'bpm', cancion: 'lavado', titulo: 'Lavado' }); agregarAviso_(IG, { quien: 'admin@x', que: 'nombre', cancion: 'agnus', titulo: 'Agnus → Agnus Dei' })`);
-eq('corregir: solo al Dueño; la misma canción cuenta una', [quienes(), juntas()[0]], [['duenio@x:adm', 'duenio@x:adm', 'duenio@x:adm'], 'admin corrigió 2 canciones']);
+eq('corregir: a los dos; la misma canción cuenta una', [quienes(), juntas()[0], juntas('beto@x')[0]], [Array(3).fill(['duenio@x:adm', 'beto@x:adm']).flat(), 'admin corrigió 2 canciones', 'admin corrigió 2 canciones']);
 pedido('admin@x', 'borrarCancion', { id: 'agnus' }); run(`agregarAviso_(IG, { quien: 'admin@x', que: 'borro', cancion: 'x', titulo: 'X' })`);
-eq('mezclado', [quienes().every(x => x === 'duenio@x:adm'), juntas()[0].replace(/\d+/, 'N')], [true, 'admin: N cambios']);
+eq('mezclado', [quienes().every(x => x === 'duenio@x:adm' || x === 'beto@x:adm'), juntas()[0].replace(/\d+/, 'N')], [true, 'admin: N cambios']);
 run(`agregarAviso_(IG, { quien: 'beto@x', que: 'borro', cancion: 'y', titulo: 'Y' })`); eq('dos personas', juntas()[0].replace(/\d+/, 'N'), 'Administradores: N cambios');
+eq('cada Admin, sin lo suyo', [juntas('admin@x'), juntas('beto@x')[1].some(l => l.startsWith('beto'))], [['beto borró 1 canción', ['beto borró Y']], false]);
 run('ENVIOS = []'); deBorrador('duenio@x', 'Propia'); pedido('duenio@x', 'editarCancion', { cancion: 'lavado', lineas: lin }); eq('lo del Dueño no avisa a nadie', quienes(), []);
 run(`ENVIOS = []; agregarAviso_(IG, { quien: 'admin@x', que: 'planilla', titulo: 'Z' })`); eq('error de la planilla: como siempre', quienes(), ['duenio@x:rev', 'beto@x:rev']);
 run(`IG.admins.pop()`);
