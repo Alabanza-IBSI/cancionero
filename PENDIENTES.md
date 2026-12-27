@@ -10,7 +10,7 @@ Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.
 
 **Títulos que Corregir cambió en los Word antes de la v328 (el Dueño).** La v328 no arregla lo ya guardado. Mirar en el Drive (Administrar versiones del Word) y corregir los títulos a mano desde Corregir:
 - [ ] **El nombre de Jesús [C]**: seguro, guardado el 26-12 a las 19:55. Al 28-11 decía Coro 2 (x2), Instrumental 1 x2, Puente, Coro 2 (x4), Instrumental 1, Coro 2, Instrumental 2, Coro 2, Coro 3.
-- [ ] Posibles (guardados desde la app y con títulos distintos a los del 28-11; pueden ser cambios a propósito): Clamo a Cristo [C], Lo harás otra vez [Bb], Quién más [Ab], Alabaré al Señor (Anástasis) [C], Ya no soy esclavo [Bb], Al estar aqui [F# - A], Al único que es digno [D].
+- [ ] **Autoridad**: la revisa el Dueño (la editó y guardó el 26-12; tenía acordes corridos).
 
 ## 3. Probar en el celular (el Dueño)
 
