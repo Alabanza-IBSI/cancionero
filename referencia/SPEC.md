@@ -6,6 +6,13 @@ Todo lo definido con el Dueño durante el prototipo. La referencia visual y func
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2026-12-27 · **Impresión: letra grande, acordes al lado del título y "[Coro] x2" (v334, motor @205, el Dueño; amplía v320 y corrige v321):**
+  - **Regla: el formato de impresión no se cambia sin preguntarle al Dueño.** La v321 lo cambió sin avisar: al reemplazar la impresión de la PC por el PDF del motor se perdieron estas tres cosas, que la app hacía y el motor no.
+  - **Letra:** cada canción en una hoja, con la letra más grande que entre, entre 8 y 14 pt. El nombre de la canción no crece. No crece si un renglón se partiría en dos, porque los acordes quedarían corridos.
+  - **Partes de solo acordes** (Intro, Inter, Instrumental, Final…): los acordes van al lado del título. Con dos renglones de acordes o más, abajo, como en la pantalla. Intro, Inter y parecidas repetidas sin nada escrito llevan los de la primera vez (v205).
+  - **Repeticiones** afuera del corchete, "[Coro] x2", aunque el Word las tenga adentro.
+  - **Canción equivocada:** si hay otro Word con el mismo nombre en el tono pedido, se usa solo si es del mismo intérprete. "Agnus Dei" en F salía con la letra de la versión de otro intérprete.
+  - Todo sobre la copia: los Word no se tocan. Prueba: `pdfreunion`. (§7)
 - 2026-12-27 · **Lo que hace un Administrador les llega también a los demás Administradores (v333, motor @203, el Dueño; reemplaza el "solo al Dueño" de v332):** lo que un Administrador carga, corrige o borra directo, sin Revisiones, les avisa al Dueño y a los otros Administradores, nunca a quien lo hizo. Es solo para enterarse: no queda nada por aprobar. Lo demás sigue como en v332: notificación propia, aparte de "Para revisar", junta ("Ana cargó 2 canciones"), y al tocarla abre Ajustes → Avisos. Lo que hace el Dueño no avisa a nadie. Prueba: `revaviso`. En la misma versión, el id de una invitación es más largo: dos creadas en el mismo milisegundo podían salir iguales y una se perdía (visto solo en la prueba).
 - 2026-12-26 · **El Dueño edita el perfil de app de otra cuenta (v332, motor @202, el Dueño; reemplaza el punto 2 de v295, la × con pregunta en el detalle):**
   - Ajustes → Usuarios → detalle → **"Editar perfil"**: nombre en la app e instrumentos, los mismos de Mi perfil; al menos uno. Nada cambia hasta Guardar; Cancelar deja todo igual. También las cuentas de los Administradores; la propia, en Mi perfil.
@@ -53,7 +60,7 @@ Una línea por decisión. Lo que está acá ya se decidió: no volver a pregunta
   - **Desplazamiento automático:** 5, 10, 16, 24 y 34 px/s; arranca en el 3 y recuerda el último por canción y por celular. Clave nueva `cancionero-autovel2`: lo guardado con la escala vieja se borró y todas arrancaron de nuevo en el 3 (v314). Va a su velocidad también si el aparato se traba, porque recupera el tiempo atrasado (v324).
   - **Borradores:** una salida brusca (Actualizar, recargar, cerrar, quedarse sin batería) no pierde nada en Corregir, Editar reunión ni Nueva reunión: al volver sale "Seguir editando X" (v315, v316). "Actualizar" con cambios sin guardar pregunta antes. Salir a propósito con cambios abre "Cancelar" / "Salir igual", y Salir igual borra el borrador (v317, v318). La clave de la reunión nunca se guarda en el borrador (v317).
   - **Tono en una reunión:** si la hace en otro tono, dice "Tono Original: C", y "Orig." lleva al original (v319).
-  - **Imprimir:** el PDF del motor en todos los aparatos; el del navegador, solo si el motor falla (v321). Una hoja por canción, con la letra hasta 8 pt; hueco de 6 pt antes de cada parte; los "_" salen como espacio (v320, v321). Nombre "Domingo 27-12-2026.pdf" (v321). En Cantante, solo letra y las partes repetidas completas; lleva las dinámicas y los arreglos de la reunión; el automático, siempre en Músico (v322).
+  - **Imprimir:** el PDF del motor en todos los aparatos; el del navegador, solo si el motor falla (v321). Una hoja por canción, con la letra más grande que entre, de 8 a 14 pt (v334); hueco de 6 pt antes de cada parte; los "_" salen como espacio (v320, v321). Nombre "Domingo 27-12-2026.pdf" (v321). En Cantante, solo letra y las partes repetidas completas; lleva las dinámicas y los arreglos de la reunión; el automático, siempre en Músico (v322).
   - **Transportar:** la pantalla y el PDF usan el mismo criterio (v323).
   - **Fechas que no se cortan:** se leen todos los estilos y después se cambian todas juntas; nunca de a una (v325).
   - **Word:** PRUEBA escribe en la carpeta "Letra y Acordes" real de IBSI. La app puede crear y borrar Word ahí al aprobar o borrar una canción (01-12), pero **las pruebas nunca crean ni borran Word**: el guardado de canciones se prueba simulado.
@@ -593,7 +600,7 @@ Es multi-iglesia: cada iglesia conecta su propio Google Drive. Es gratis y sin f
 - Versión limpia para papel: sin botones ni menús, acordes alineados, salto de página entre canciones.
 - Sin encabezado ni pie del navegador (fecha, título, URL, número de página).
 - Título como en los documentos de la iglesia: "Nombre [Tono]" centrado, en una línea; ningún otro dato.
-- Cada canción intenta entrar en una hoja, como el documento original: márgenes chicos y, si no entra, la letra se achica hasta 7,5 pt antes de pasar a otra hoja. En el PDF que arma el motor (celular y reunión) el mínimo es 8 pt (v320, §0).
+- Cada canción intenta entrar en una hoja, como el documento original: márgenes chicos y, si no entra, la letra se achica hasta 7,5 pt antes de pasar a otra hoja. En el PDF que arma el motor (celular y reunión) la letra va de 8 a 14 pt, la más grande que entre (v334, §0).
 - A prueba (29-11-2026, `IMPRESION_GRANDE` en `js/app.js`): la que entra cómoda se agranda hasta ocupar la hoja (máximo 20 pt), sin partir renglones que antes entraban.
 - Reunión: arriba de la primera canción, una sola línea con el nombre de la reunión. Cada canción empieza en hoja nueva. Solo las canciones: las notas de la reunión no se imprimen nunca (v190); las dinámicas de cada canción sí.
 - Una parte nunca se corta entre hojas; si no entra, pasa entera a la siguiente.

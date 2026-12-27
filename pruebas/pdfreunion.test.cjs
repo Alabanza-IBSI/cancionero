@@ -24,7 +24,7 @@ const par = (x, sz = 18) => `<w:p><w:pPr><w:keepNext/><w:spacing w:after="160" w
 const P = c => (c.match(/<w:p[ >][\s\S]*?<\/w:p>/g) || []).map(p => [(p.match(/<w:t[^>]*>([^<]*)/) || [])[1], +/w:before="(\d+)"/.exec(p)[1]]);
 const cuerpo = ['', 'Canción [C]', '', '', '[Intro]', '', '', '[Coro]', ' ', 'C      G', 'Le__tra_', '', ' ', 'Otra', '', '[Coro]', '', '[Final]', '', 'C'].map(x => par(x)).join('');
 const lim = ctx.limpiar(cuerpo + '<w:p/><w:p><w:r><w:br w:type="page"/></w:r></w:p>', '');
-eq(P(lim), [['Canción [C]', 0], ['[Intro]', 120], ['[Coro]', 120], ['C      G', 0], ['Le  tra ', 0], ['Otra', 120], ['[Coro]', 120], ['[Final]', 120], ['C', 0]], 'el mismo hueco antes de cada título y "_"');
+eq(P(lim), [['Canción [C]', 0], ['[Intro]', 120], ['[Coro]', 120], ['C      G', 0], ['Le  tra ', 0], ['Otra', 120], ['[Coro]', 120], ['[Final]', 120]], 'el mismo hueco antes de cada título y "_"');
 eq(/w:after="160"|atLeast|w:type="page"/.test(lim), false, 'espacio después, renglón con alto fijo y salto de página');
 eq(/<w:keepNext\/><w:spacing [^>]*\/><w:jc /.test(lim), true, 'el espaciado va en su lugar');
 // Sin tamaño escrito: sale del estilo del Word (con lo que hereda), antes de lang.
@@ -35,11 +35,22 @@ const tabla = '<w:tbl><w:tr><w:tc>' + par('') + '</w:tc></w:tr></w:tbl>';
 eq(ctx.limpiar(tabla, '').includes('</w:p>'), true, 'una celda vacía conserva su renglón');
 const cancion = n => ctx.limpiar(par('Larga [G]', 32) + Array.from({ length: n }, (_, i) => par(i % 2 ? 'Cristo es mi roca firme, anclado estoy en Él' : 'G      D/F#     Em')).join(''), '');
 const tam = c => [...new Set((c.match(/<w:sz w:val="\d+"/g) || []).map(x => +/\d+/.exec(x)[0]))];
-{ const c = cancion(60), h = ctx.hoja(c); eq([h.hojas, h.letra, h.cuerpo === c], [1, 9, true], 'la que entra no cambia'); }
+// v334: la letra crece hasta llenar la hoja (14 pt como mucho; el nombre no crece), salvo que un renglón se parta y corra los acordes.
+{ const h = ctx.hoja(cancion(20)); eq([h.hojas, h.letra, tam(h.cuerpo)], [1, 14, [32, 28]], 'corta: 14 pt'); }
+{ const h = ctx.hoja(cancion(60)); eq([h.hojas, h.letra], [1, 10.5], 'media: la más grande que entra'); }
+{ const largo = 'Una letra muy larga que ocupa casi todo el ancho de la hoja con la letra de nueve puntos del Word, sin pasarse', h = ctx.hoja(ctx.limpiar(par('T', 32) + par(largo).repeat(4), '')); eq(h.letra >= 9 && h.letra < 14, true, 'no parte renglones: ' + h.letra); }
 { const h = ctx.hoja(cancion(75)); eq([h.hojas, h.letra, tam(h.cuerpo)], [1, 8.5, [30, 17]], 'baja a 8,5'); }
 { const h = ctx.hoja(cancion(120)); eq([h.hojas, h.letra, tam(h.cuerpo)], [2, 8, [28, 16]], 'nunca menos de 8: sigue en otra hoja'); }
 eq(ctx.hoja(ctx.limpiar(par('T', 32) + par('x'.repeat(9) + ' '.repeat(3), 18).repeat(3), '')).hojas, 1, 'corta');
 { const h = ctx.hoja(ctx.limpiar(par('T', 32) + par('Una letra larguísima que no entra en un solo renglón de la hoja. '.repeat(4)).repeat(50), '')); eq(h.hojas, 2, 'cuenta los renglones que se parten'); }
+// v334: títulos como en la app. Los textos pueden venir en varios pedazos y con formato propio.
+{ const ac = (x, sz = 18) => par(x, sz).replace('<w:rPr>', '<w:rPr><w:b/>'), T = (...x) => { const c = ctx.limpiar(par('T [C]', 32) + x.map(y => typeof y === 'string' ? par(y) : y.join('')).join(''), ''); return (c.match(/<w:p[ >][\s\S]*?<\/w:p>/g) || []).slice(1).map(p => (p.match(/<w:t[^>]*>[^<]*/g) || []).map(t => t.replace(/^[^>]*>/, '')).join('')); };
+  eq(T('[Intro]', '', [ac('  C - Bb2/D - F2')], '', '[Final]', [ac('| C | F (x2) |')]), ['[Intro] C - Bb2/D - F2', '[Final] | C | F (x2) |'], 'los acordes al lado del título');
+  eq(T('[Coro x2]', 'Letra', '[Puente 2 X 3]', 'Otra', '[Coro 2 (x2)]', '[Coro] (2x)', '[Puente 2a] [x2]', '[Tag] x4', '[Coro 2]', '[Coro 1 (y 2)]'), ['[Coro] x2', 'Letra', '[Puente 2] x3', 'Otra', '[Coro 2] x2', '[Coro] x2', '[Puente 2a] x2', '[Tag] x4', '[Coro 2]', '[Coro 1 (y 2)]'], 'las veces, afuera');
+  eq(T('[Inter x2]', [ac('Dm - F')], '[Coro]', 'Letra', '[Inter]', '[Final]'), ['[Inter] x2 Dm - F', '[Coro]', 'Letra', '[Inter] Dm - F', '[Final]'], 'Inter repetido');
+  eq(T('[Intro]', [ac('C F')], [ac('G C')], '[Intro]', '[Coro]', [ac('[C7] F')], 'Letra', '[Inter] (suave)', [ac('C')]), ['[Intro]', 'C F', 'G C', '[Intro]', 'C F', 'G C', '[Coro]', '[C7] F', 'Letra', '[Inter] (suave)', 'C'], 'dos renglones, abajo; "[C7] F" no es título');
+  const c = ctx.limpiar(par('T', 32) + '<w:p>' + run('[Co', 18) + run('ro x', 18) + run('2]', 18) + '</w:p>' + par('[Intro]') + ac('C'), '');
+  eq([c.includes('>[Co<'), c.includes('>ro] x2<'), /<w:b\/>[^§]*>C</.test(c)], [true, true, true], 'conserva el formato de cada pedazo'); }
 const pdf = x => ({ getDataAsString: () => x });
 eq([ctx.hojas(pdf('<</Type /Pages\n/Count 7\n/Kids [1 0 R]>> <</Type /Page>> <</Type /Outlines /Count 9>>')), ctx.hojas(pdf('nada'))], [7, 0], 'cuenta las hojas del PDF');
 // v322: lo que la reunión cambia y el modo Cantante. Canción inventada: Intro, Estrofa, Coro, Instrumental, Coro en D.
@@ -63,5 +74,14 @@ eq([{}, { arr: A0 }, { arr: con([1, { din: 'x' }]) }, { arr: [A0[1], A0[0]] }, {
 { const k = '<w:p><w:pPr><w:keepNext/></w:pPr><w:r><w:t>x</w:t></w:r></w:p>', c = ctx.limpiar(par('T', 32) + k + k + '<w:p></w:p>', '');
   eq((c.match(/<w:keepNext[^>]*>/g) || []).slice(-2), ['<w:keepNext/>', '<w:keepNext w:val="0"/>'], 'el último renglón no se va a la hoja de la canción siguiente'); }
 eq([vm.runInContext("pdfAcordes_('Amaj(add2)', 8, 'F')", ctx), vm.runInContext("pdfAcordes_('A9/(C#)', 3, 'C')", ctx)], ['Fmaj(add2)', 'C9/(E)'], 'acordes con paréntesis');
+// v334: dos canciones con el mismo nombre. El Word de la otra en el tono pedido solo sirve si es del mismo intérprete, que está en la
+// planilla: cancionero_ no lo trae (con él, "Agnus Dei" salía con la letra de la otra versión).
+{ const C = { a: 'Uno', b: 'Dos', c: 'Uno' }, S = Object.keys(C).map(id => ({ id, titulo: 'Igual', tono: 'C', lineas: [se('Coro'), pr(['C', 'Letra ' + id])] }));
+  Object.assign(ctx, { S_: S, C_: C, leidos: [] });
+  vm.runInContext(`norm_ = x => String(x).toLowerCase().trim(); cancionero_ = () => S_; cancioneroConDatos_ = () => S_.map(s => Object.assign({ interprete: C_[s.id] }, s)); datos_ = () => 1; partesNombreWord_ = n => ({ base: n.replace(/ \\[.*/, '') });
+    leerJson_ = () => ({ archivos: { wa: { id: 'a', nombre: 'Igual [C].docx' }, wb: { id: 'b', nombre: 'Igual [F].docx' }, wc: { id: 'c', nombre: 'Igual [G].docx' } } });
+    docxDe_ = t => t; DriveApp = { getFileById: f => ({ isTrashed: () => false, getBlob: () => f }) };`, ctx);
+  const de = tono => vm.runInContext(`pdfDocxs_({}, { canciones: [{ id: 'a', tono: '${tono}' }] })[0].blob`, ctx);
+  eq([de('C'), de('G'), de('F').split('\n')[0], /Letra a/.test(de('F'))], ['wa', 'wc', 'Igual [F]', true], 'nunca el Word de otra canción con el mismo nombre'); }
 console.log(f ? f + ' fallas' : 'ok');
 process.exit(f ? 1 : 0);
