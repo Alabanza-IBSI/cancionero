@@ -6,23 +6,22 @@ Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.
 
 **Orden para retomar (el Dueño, 26-12):** §2, §3 y §4, y después el resto.
 
-## 2. Títulos de parte
+## 2. Autoridad (el Dueño)
 
-**Títulos que Corregir cambió en los Word antes de la v328 (el Dueño).** La v328 no arregla lo ya guardado. Mirar en el Drive (Administrar versiones del Word) y corregir los títulos a mano desde Corregir:
-- [ ] **El nombre de Jesús [C]**: seguro, guardado el 26-12 a las 19:55. Al 28-11 decía Coro 2 (x2), Instrumental 1 x2, Puente, Coro 2 (x4), Instrumental 1, Coro 2, Instrumental 2, Coro 2, Coro 3.
-- [ ] **Autoridad**: la revisa el Dueño (la editó y guardó el 26-12; tenía acordes corridos).
+- [ ] Confirmar si sus acordes corridos se arreglaron: el Dueño la editó y guardó el 26-12.
 
 ## 3. Probar en el celular (el Dueño)
 
 Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales. En cada punto, entre paréntesis, la versión en que se hizo.
 
-**Primero, lo de v313 a v326**
+**Primero, lo de v313 a v331**
 - [ ] Tono personal en la cuenta (v326): cambiar el tono de una canción de una reunión en el celular y verlo en la PC al abrir, y al revés.
 - [ ] Desplazamiento automático en el nivel 1 (v314, v324): que baje suave. En Chrome avanza de a 1 px cada 0,2 s; en un teléfono no se midió.
 - [ ] Borradores (v315–v318): editar una canción y una reunión, recargar o cerrar la app, y que "Seguir editando" abra todo como estaba. "Cancelar" y "Salir igual".
 - [ ] PDF en Músico y en Cantante, de una canción y de una reunión (v320–v322): baja solo, en A4, una hoja por canción.
 - [ ] Usuarios: el detalle de una cuenta con mucho historial abre al instante (v325).
 - [ ] **Aviso de ensayo real:** antes, en Android → Aplicaciones → Chrome → Batería, poner "Sin restricciones" y sacarlo de las apps en suspensión. Después, un ensayo cercano con un aviso personalizado y la pantalla apagada un buen rato. "Enviar prueba" con la app abierta no detecta esta falla. Si vuelve a llegar tarde: que el celular le informe al motor a qué hora recibió cada aviso (necesita versión).
+- [ ] Títulos de parte (v328–v331): abrir Corregir, tocar "Ver cómo queda" y que los títulos salgan como están escritos, con su (xN). Los Intro e Inter repetidos, con sus acordes en Músico.
 - [ ] "¿Cerrar sesión?" (v313) y "Tono Original" en una reunión (v319).
 - [ ] **iPhone:** todo lo de arriba, y además lo que dice iPhone en las listas de abajo.
 
@@ -99,7 +98,7 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 ## 7. Canciones, Word y Drive (el Dueño)
 
 - **Reimportar PRUEBA** (Ajustes → Importar), una vez hechos los arreglos de abajo. Trae además los acordes anclados (v250) y entre barras (v166). Después mirar El victorioso, Santo, Dios de promesas y No me soltarás.
-- **Acordes corridos, a mano desde la app:** Autoridad (el Dueño la editó y guardó el 26-12: confirmar que ya está), Glorioso Día, Los de nuestro lado, Quiero quemar.
+- **Acordes corridos, a mano desde la app:** Glorioso Día, Los de nuestro lado, Quiero quemar. Autoridad: ver §2.
 - **Arreglos en los Word:**
   - los 7 chicos de `referencia/correcciones-word.md` ("Después de reimportar");
   - Ya no soy esclavo [Bb], renglón 31 (paréntesis sin cerrar);
@@ -109,7 +108,6 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
   - carpeta Revisar: 7 Word sin subir (Al que está sentado en el trono [B] y [C], Solo hay uno [C], No me soltarás [B], Ven ante Su trono [Eb], Roca firme [Bb], Tal como soy [D]).
 - **Planilla:** 9 Word sin fila; "Lo unico que quiero [G]" sin tilde y duplicado en "Planilla para revisar"; intérpretes de `referencia/planilla-pendientes.md` §B.
 - **Drive:** lo de `referencia/tareas-drive.md` (§2a repetidos y §6), las reuniones duplicadas de PRUEBA, 2 PDF de prueba en Reuniones/Sábados y `Datos/tmp-lectura.json`.
-- **7 canciones con una parte "Letra" de más al editarlas** (letra o acordes antes del primer título): Alaba, Mas allá de todo, Mi testimonio, No me soltarás, Socorro, Ven ante Su trono, Yeshua. Se renombra en el editor.
 
 ### Reglas de los Word
 - Un Word aprobado se corrige **editando el mismo archivo** y reimportando. Subir otro en su lugar, aunque se llame igual, es otra canción, y la vieja desaparece de las reuniones.
@@ -127,7 +125,7 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 
 **Solo cuando el Dueño lo pida**, después de la devolución de la banda. La lista completa, en orden, está en `docs/manual/12-pasar-a-estable.md`. Lo que no se puede olvidar:
 
-- **Motor y app juntos:** la app v312 va con el motor @195 o más nuevo.
+- **Motor y app juntos:** la app v331 va con el motor @201 (el tono personal en la cuenta necesita @200 o más nuevo).
 - **Los dos activadores**, que tienen que correr con el código estable (`SOLO_PRUEBA = false`): **`calentarCache`** (cada 4 h; sin él, el primero que abre después de 6 h espera unos 10 s) y **`avisosEnsayo`** (cada 5 min; sin él no sale ningún aviso de ensayo). También el diario, `anotarReunionesPasadas`.
 - **Si estable y PRUEBA comparten el proyecto de Apps Script, se pisan:** los activadores son del proyecto. No se instala un segundo si ya hay uno, y un despliegue de PRUEBA puede borrar el de estable y poner el suyo, que saltea a IBSI. Hay que resolverlo antes (§5).
 - **La app hoy escribe en la pestaña Canciones solo si la iglesia es de prueba** (`ig.prueba` en `motor/Planilla.js`, `Store.js` y `Cargas.js`). Con IBSI no agregaría filas al aprobar ni guardaría ahí los datos corregidos. Decidir si se habilita.

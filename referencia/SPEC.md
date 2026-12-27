@@ -6,6 +6,23 @@ Todo lo definido con el Dueño durante el prototipo. La referencia visual y func
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2026-12-26 · **Lo vigente de v326 a v331, en un solo lugar.** El detalle está en la entrada de cada versión; donde dos se contradicen, vale lo de acá.
+  - **Tono personal:** se guarda en la cuenta y aparece en todos los aparatos; gana el último cambio y es privado (v326, motor @200).
+  - **Avisos de ensayo:** el activador `avisosEnsayo` pasa cada 5 minutos y corre con la 201. Uso diario de activadores: entre el 11 y el 27 % del límite de Google (90 min por día), sin contar `anotarReunionesPasadas`, que está sin medir (v327).
+  - **Títulos de parte:** quedan tal cual están escritos; la app no los abrevia, numera ni une. "(xN)" va al campo de veces y vuelve igual al Word (v328).
+  - **Partes repetidas:** en Músico, solo el título; Intro, Inter, Interludio, Instrumental, Solo y Riff muestran además sus acordes (v329). En Cantante, la letra completa.
+  - **Equivalencias:** solo las de la lista aprobada, al Cargar y al Corregir. Cambian la palabra y los números romanos, nunca el número (v330).
+  - **Choque de títulos:** si la equivalencia deja dos partes distintas con el mismo título, las dos conservan la palabra escrita (v331).
+  - **Antes del primer título:** esa parte queda sin título, nunca "[Letra]" (v331).
+  - **Choque de identificadores:** dos partes ya no pueden recibir el mismo id, que hacía que una tomara el título de la otra (v330).
+  - **Trabajo:** si un cambio contradice una decisión anterior o hay más de una forma de hacerlo, se frena y se pregunta.
+- 2026-12-26 · **Words con títulos que Corregir había cambiado antes de la v328, corregidos (el Dueño):** solo títulos, guardados desde Corregir con la v331 y releídos en fresco: letra y acordes iguales.
+  - Clamo a Cristo [C]: "Inter" → "Instrumental". Los puentes quedan del 1 al 6 (decisión del Dueño; al 28-11 eran 1a, 2a, 2b, 3, 1b y 3).
+  - Lo harás otra vez [Bb]: "Inter 1" → "Inter", "Inter 2" → "Instrumental".
+  - Ya no soy esclavo [Bb]: "Inter 1" e "Inter 2" → "Inter"; "Estrofa 1" queda.
+  - Al estar aqui [F# - A]: la segunda "Estrofa 1" había quedado como "Estrofa 3".
+  - Sin cambios: Alabaré al Señor (Anástasis) [C] ("Inter 1" queda), Quién más [Ab] y Al único que es digno [D].
+  - El nombre de Jesús [C]: lo corrigió el Dueño por su cuenta (guardado el 26-12 a las 22:54; no entró en esa comparación).
 - 2026-12-26 · **Intro e Inter repetidos, otra vez con sus acordes (v329, el Dueño):** sigue vigente la v205 (y v214), que la v328 había sacado sin preguntar: en Músico, Intro, Inter, Interludio, Instrumental, Solo o Riff repetido muestra al lado del título sus acordes de la primera vez, como el PDF. Los demás repetidos, solo el título. Prueba: `titulos`. (§4)
 - 2026-12-26 · **No decidir solo (el Dueño):** si un cambio contradice una decisión anterior o hay más de una forma razonable de hacerlo, se frena y se pregunta. Regla en `CLAUDE.md`.
 - 2026-12-26 · **Equivalencias que chocan (v331, el Dueño):** si la equivalencia deja dos partes distintas de la misma canción con el mismo título, las dos conservan la palabra escrita (Coro y Refrain; Final y Outro; Verse 1 y Verso 1). No es choque si solo cambian las mayúsculas o si es la misma parte (misma letra y mismos acordes). `queChocan` en js/pegar.js. (§13.2)

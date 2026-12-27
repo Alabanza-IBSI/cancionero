@@ -9,7 +9,7 @@
 - **En `desarrollo`, nada a medias en el código.** Lo único sin commit es `.claude/launch.json`: no es de esta tarea, no se sube.
 
 ## Cómo arrancar
-1. Leer `CLAUDE.md` (reglas) y `referencia/SPEC.md` §0, las primeras entradas, hasta "Lo vigente de v313 a v325", y más abajo "Lo vigente de v281 a v312".
+1. Leer `CLAUDE.md` (reglas) y `referencia/SPEC.md` §0, las primeras entradas, desde "Lo vigente de v326 a v331"; después "Lo vigente de v313 a v325" y, más abajo, "Lo vigente de v281 a v312".
 2. Lo que falta, en el orden que puso el Dueño: `PENDIENTES.md`, §2 a §4 primero. Cómo está hecho cada cosa: `docs/manual/` (capítulo 4, la app; 5, el motor; 9, despliegue; 12, pase a estable).
 3. `git status` y `git log -3`: confirmar que se sigue desde lo de arriba.
 4. Ver la app en local: `npx --yes serve -l 5173 .` y abrir `http://localhost:5173/?demo=1` (datos simulados). Sin `?demo=1` usa los datos de PRUEBA.
@@ -19,10 +19,11 @@
 Invitaciones y primer ingreso (v281–v284, v289, v304, v305, v311) · banda, foto e historial (v285, v286, v290, v291) · avisos y confirmaciones (v287, v288) · notificaciones (v290, v292, v293) · Editar en apartados y dos niveles de Guardar (v294, v305) · Usuarios y eliminar cuentas (v295, v300) · textos y fechas (v296–v299, v301, v312) · velocidad del motor (v302, v303) · calendario, ensayo y ruedas (v306–v309) · Vincular y fondo quieto (v310) · pruebas en paralelo (v309). El porqué de cada una está en SPEC §0.
 
 ## Qué se hizo de v313 a v331
-Confirmación al cerrar sesión (v313) · desplazamiento automático más lento (v314) y siempre a su velocidad (v324) · borradores, "Seguir editando" y freno de Actualizar (v315–v318) · "Tono Original" en la reunión (v319) · un solo PDF para todos los aparatos, según el modo (v320–v322) · transportar igual en pantalla y en el PDF (v323) · detalle de Usuarios al instante (v325) · el tono personal sigue a la cuenta (v326) · avisos de ensayo cada 5 minutos (v327) · títulos de parte tal cual están escritos, con sus equivalencias (v328–v331). Sin versión: el rescate de una edición de Autoridad y el diagnóstico de un aviso de ensayo que llegó tarde. El porqué de cada una está en SPEC §0.
+Confirmación al cerrar sesión (v313) · desplazamiento automático más lento (v314) y siempre a su velocidad (v324) · borradores, "Seguir editando" y freno de Actualizar (v315–v318) · "Tono Original" en la reunión (v319) · un solo PDF para todos los aparatos, según el modo (v320–v322) · transportar igual en pantalla y en el PDF (v323) · detalle de Usuarios al instante (v325) · el tono personal sigue a la cuenta (v326) · avisos de ensayo cada 5 minutos (v327) · títulos de parte tal cual están escritos, con sus equivalencias (v328–v331). Sin versión: el rescate de una edición de Autoridad, el diagnóstico de un aviso de ensayo que llegó tarde y los títulos corregidos en 5 Words (4 desde Corregir y El nombre de Jesús, que corrigió el Dueño). Falta que el Dueño confirme los acordes de Autoridad (PENDIENTES §2). El porqué de cada una está en SPEC §0.
 
 ## Reglas de trabajo
 Están en `CLAUDE.md` y mandan sobre cualquier otro documento. Las que más se olvidan:
+- Si un cambio contradice una decisión anterior o hay más de una forma de hacerlo: frenar y preguntar.
 - Todo comando con tope de 5 minutos. Las tareas no tienen tope de tiempo: si una se traba, se frena y se avisa.
 - Las pruebas nunca crean ni borran Word: PRUEBA usa la carpeta real de IBSI.
 - Mientras se trabaja, solo las pruebas de lo tocado; la suite completa, una vez y al final (`timeout -k 10 300 node pruebas/correr.mjs`, repetir hasta `FIN`).
