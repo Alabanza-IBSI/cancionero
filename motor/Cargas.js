@@ -249,7 +249,8 @@ function publicarBorrador_(ig, email, nombre, rol, b) {
   L[i] = p;
   escribirJson_(datos_(ig), 'cargas.json', L);
   cacheDel_(ck_(ig, 'cargas'));
-  if (adm) anotarNovedad_(ig, cancion && cancion.id || p.id, 'nueva');
+  if (adm) { anotarNovedad_(ig, cancion && cancion.id || p.id, 'nueva');
+    if (rol === 'admin') agregarAviso_(ig, { quien: email, que: 'cargo', cancion: cancion && cancion.id || p.id, titulo: p.song.titulo }); }   // v332
   else if (SIN_REVISAR_.indexOf(p.estado) >= 0) avisarRevision_(ig, email, quienAviso_(ig, email, p.nombre) + ' cargó ' + (p.datos.titulo || 'una canción'));   // v260
   return { id: p.id, estado: p.estado, motivo: p.motivo || '', cancion, word };
 }

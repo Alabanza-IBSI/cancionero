@@ -164,7 +164,7 @@ Cada método de `ApiDataSource` y la acción del motor que usa. Lecturas con `_g
 | `push` | `push` | POST |
 | `perfil` / `guardarPerfil` | `perfil` / `guardarPerfil` | POST |
 | `cuentas` / `nombrarAdmin` | `cuentas` / `nombrarAdmin` | POST |
-| `cuentaDetalle` / `quitarInstrumento` / `eliminarCuenta` (v295) | las mismas | POST |
+| `cuentaDetalle` / `editarPerfil` (v332) / `eliminarCuenta` (v295) | las mismas | POST |
 | `avisos` / `avisosLeidos` | `avisos` / `avisosLeidos` | POST |
 | `misCargas` / `misCargasDetalle` | `misCargas` (con `detalle: true`) | POST |
 | `borrarCancion` / `pedirBorrar` | `borrarCancion` / `pedirBorrar` | POST |

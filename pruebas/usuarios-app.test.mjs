@@ -26,7 +26,7 @@ const motor = (a, b) => {
   if (a === 'cuenta') return { email: YO[ROL], rol: ROL, sid: 'a', celulares: 1, perfil: { nombre: 'Yo', ok: true, opciones: ['Voz'], instrumentos: ['Voz'], google: 'Yo', disponible: true }, revisiones: { cargas: [], pedidos: [], sugerencias: [] }, avisos: [], sesiones: [], borradores: [] };
   if (a === 'cuentas') return VIEJA ? CTAS : CTAS.map(x => detalle(x.c));
   if (a === 'cuentaDetalle') return FRENO ? FRENO.then(() => detalle(b.c)) : detalle(b.c);
-  if (a === 'quitarInstrumento') return solo(() => { const x = CTAS.find(y => y.c === b.c); x.instrumentos = x.instrumentos.filter(i => i !== b.instrumento); return detalle(b.c); });
+  if (a === 'editarPerfil') return solo(() => { Object.assign(CTAS.find(y => y.c === b.c), { nombre: b.nombre, instrumentos: b.instrumentos }); return detalle(b.c); });
   if (a === 'eliminarCuenta') return solo(() => { if (ELIM === 'nada') return { __corta: 1 }; if (FALLA) return { __err: { code: 'ocupado', error: 'El motor está ocupado.' } }; CTAS = CTAS.filter(y => y.c !== b.c); BANDA = BANDA.map(p => p.c === b.c ? { ...p, c: '' } : p);
     return ELIM === 'corta' ? { __corta: 1 } : ELIM === 'ya' ? { __err: { code: 'no-existe', error: 'Esa cuenta ya no está.' } } : ELIM === 'colgada' ? new Promise(() => {}) : true; });
   if (/^(sesiones|avisos|pedidos|misPedidosLink|misBorradores|directores|bandaOpciones)$/.test(a)) return [];
@@ -49,12 +49,12 @@ try {
   ok((await txt('.usrs li:nth-child(3) .usin')).join('|') === 'pablo@x.com|Voz, Piano', 'instrumentos en la lista');
   ok(!(await hay('.usrs input')), 'Admin: sin marcas para cambiar');
   await clic('a[href="#/ajustes/usuarios/cpab"]'); await hasta(`document.querySelectorAll('.usd').length === 5`); await reposo();
-  ok(!(await hay('[data-qi]')) && !(await hay('#usx')), 'Admin: sin quitar ni eliminar');
+  ok(!(await hay('#use')) && !(await hay('#us .ix')) && !(await hay('#usx')), 'Admin: sin editar ni eliminar');
   const T = (await txt('#us'))[0];
   for (const x of ['Reuniones (2)', 'Domingo especial', 'En la banda: Voz, Piano', 'Dirige · En la banda: Voz', 'Canciones y borradores que cargó (2)', 'A medias Borrador', 'Canciones que dirigió (7)', 'Ver las otras 2', 'Invitaciones que creó (1)', 'Activa · entró 1 persona']) ok(T.includes(x), 'detalle: falta ' + x);
   await foto('usuario-admin-375-claro');
   await clic('.back'); await hasta(`location.hash === '#/ajustes/usuarios' && !!document.querySelector('.usrs')`); await clic('.back'); await hasta(`location.hash === '#/ajustes/admin'`);
-  ok(!pedidos('eliminarCuenta').length && !pedidos('quitarInstrumento').length, 'Admin: ningún pedido de cambio');
+  ok(!pedidos('eliminarCuenta').length && !pedidos('editarPerfil').length, 'Admin: ningún pedido de cambio');
 
   // ---- Dueño ----
   reiniciar('duenio'); await limpio(); await sesion('duenio', { email: 'due@x.com' });
@@ -63,14 +63,14 @@ try {
     ok(await resumenes(), `${w}: un resumen no entra en un renglón`); ok(await ancho(), `lista ${w}: se ensancha`); await foto(`usuarios-${w}`); }
   await pantalla(375, false);
   // Ni la propia ni la de un Administrador.
-  for (const [c, n] of [['cdue', 'propia'], ['cadm', 'Administrador']]) { await clic(`a[href="#/ajustes/usuarios/${c}"]`); await hasta(`document.querySelectorAll('.usd').length >= 5`); ok(!(await hay('#usx')), n + ': sin Eliminar');
+  for (const [c, n] of [['cdue', 'propia'], ['cadm', 'Administrador']]) { await clic(`a[href="#/ajustes/usuarios/${c}"]`); await hasta(`document.querySelectorAll('.usd').length >= 5`); ok(!(await hay('#usx')), n + ': sin Eliminar'); ok(await hay('#use') === (c === 'cadm'), n + ': Editar perfil');
     if (c === 'cadm') ok((await txt('#us'))[0].includes('Para eliminarla, destildá'), 'Administrador: dice qué hacer'); await clic('.back'); await hasta(`!!document.querySelector('.usrs')`); }
-  // Quitar un instrumento: Cancelar no hace nada; Sí, lo quita.
-  await clic('a[href="#/ajustes/usuarios/cpab"]'); await hasta(`!!document.querySelector('[data-qi="Voz"]')`);
-  await clic('[data-qi="Voz"]'); await hasta(`!!document.querySelector('#usi #y')`); ok((await txt('#usi .cq'))[0] === '¿Quitar Voz del perfil de Pablo Prueba?', 'quitar: texto');
-  await reposo(); await foto('usuario-quitar-375'); await clic('#usi #n'); await hasta(`!document.querySelector('#usi #y')`); ok(!pedidos('quitarInstrumento').length, 'quitar: Cancelar no manda nada');
-  await clic('[data-qi="Voz"]'); await hasta(`!!document.querySelector('#usi #y')`); await clic('#usi #y'); await hasta(`!document.querySelector('[data-qi="Voz"]') && !!document.querySelector('[data-qi="Piano"]')`);
-  ok(JSON.stringify(pedidos('quitarInstrumento').map(b => [b.c, b.instrumento])) === '[["cpab","Voz"]]', 'quitar: pedido'); ok(BANDA[0].i.length === 2, 'la banda no cambia');
+  // Quitar un instrumento (v332: dentro de Editar perfil; lo demás, en editar-perfil-app): Cancelar no hace nada; Guardar, sí.
+  await clic('a[href="#/ajustes/usuarios/cpab"]'); await hasta(`!!document.querySelector('#use')`); ok(!(await hay('#us .ix')), 'sin editar no hay × para quitar');
+  await clic('#use'); await hasta(`!!document.querySelector('#upf [data-q="Voz"]')`); await clic('#upf [data-q="Voz"]'); await hasta(`!document.querySelector('#upf [data-q="Voz"]')`);
+  await reposo(); await foto('usuario-quitar-375'); await clic('#upf #n'); await hasta(`!document.querySelector('#upf')`); ok(!pedidos('editarPerfil').length && (await txt('#usp .ichip')).join() === 'Voz,Piano', 'quitar: Cancelar no manda nada');
+  await clic('#use'); await hasta(`!!document.querySelector('#upf')`); await clic('#upf [data-q="Voz"]'); await clic('#upf #y'); await hasta(`!document.querySelector('#upf') && document.querySelectorAll('#usp .ichip').length === 1`);
+  ok(JSON.stringify(pedidos('editarPerfil').map(b => [b.c, b.instrumentos])) === '[["cpab",["Piano"]]]', 'quitar: pedido'); ok(BANDA[0].i.length === 2, 'la banda no cambia');
   // Eliminar: el aviso, a 375 y 412, claro y oscuro.
   await clic('#usx'); await hasta(`!!document.querySelector('#usq #y')`);
   ok((await txt('#usxt'))[0] === '¿Estás seguro?' && (await txt('#usxd'))[0] === 'Está en 2 bandas, cargó 1 canción, tiene 1 borrador, dirigió 7 canciones y tiene 1 invitación activa.', 'aviso: ' + (await txt('#usxd'))[0]);
@@ -112,7 +112,7 @@ try {
     // Lo nuevo llega con la pregunta abierta: no la cierra; al cancelar, se ve.
     await cdp('Emulation.setCPUThrottlingRate', { rate: 1 }, S); await clic('a[href="#/ajustes/usuarios/cpab"]'); await hasta(`!!document.querySelector('#usx')`); await clic('#usx'); await hasta(`!!document.querySelector('#usq #y')`);
     CTAS = CTAS.map(x => x.c === 'cpab' ? { ...x, instrumentos: ['Saxo'] } : x); soltar(); await hasta(`localStorage['cancionero.cuentas'].includes('Saxo')`);
-    ok(await hay('#usq #y') && !(await hay('[data-qi="Saxo"]')), `${w}: la pregunta sigue abierta`); await clic('#usq #n'); await hasta(`!!document.querySelector('[data-qi="Saxo"]') && !document.querySelector('#usq #y')`); }
+    ok(await hay('#usq #y') && (await txt('#usp .ichip')).join() !== 'Saxo', `${w}: la pregunta sigue abierta`); await clic('#usq #n'); await hasta(`document.querySelector('#usp .ichip')?.textContent === 'Saxo' && !document.querySelector('#usq #y')`); }
   // Con la lista guardada de antes (sin el detalle): al instante, instrumentos y resumen; después, el resto.
   reiniciar('duenio'); VIEJA = true; await limpio(); await pantalla(375, false); await sesion('duenio', { email: 'due@x.com' }); await abrir('#/ajustes/usuarios'); await hasta(`document.querySelectorAll('.usrs li').length === 5`);
   let soltar; FRENO = new Promise(r => { soltar = r; }); await clic('a[href="#/ajustes/usuarios/cpab"]'); await hasta(`document.querySelector('#us .ichip')?.textContent === 'Voz' && document.querySelector('#us').innerText.includes('En 2 bandas · cargó 1 canción')`); await foto('usuario-parcial-375');

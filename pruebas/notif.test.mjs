@@ -40,9 +40,10 @@ const SONGS = Array.from({ length: 60 }, (_, i) => ({ ...base[i % base.length], 
 const item = i => ({ id: 'c' + (i % 60), tono: 'G', quien: 'Ana' });
 const REUS = [{ id: 'rl', nombre: 'Domingo largo', fecha: '2027-01-03', director: 'Ana', canciones: Array.from({ length: 30 }, (_, i) => item(i)) },
   ...Array.from({ length: 30 }, (_, i) => ({ id: 'rp' + i, nombre: 'Pasada ' + i, fecha: `2026-${String(1 + (i % 11)).padStart(2, '0')}-${String(1 + i % 27).padStart(2, '0')}`, director: 'Ana', canciones: [item(i), item(i + 1)] }))];
+let CUENTAS_N = 0;   // el primer pedido, sin el aviso; los de después, con él
 const motor = (a) => {
   if (a === 'todo') return { info: {}, canciones: SONGS, historial: [], reuniones: REUS, personas: ['Ana'] };
-  if (a === 'cuenta') return { email: 'd@x.com', rol: 'duenio', sid: 'a', perfil: { nombre: 'L', opciones: [], instrumentos: [], google: 'L' }, revisiones: { cargas: [], pedidos: [], sugerencias: [] }, avisos: [], sesiones: [], borradores: [{ id: 'n-b1', titulo: 'B', interprete: '', fecha: '2026-12-20T00:00:00Z' }] };
+  if (a === 'cuenta') return { email: 'd@x.com', rol: 'duenio', sid: 'a', perfil: { nombre: 'L', opciones: [], instrumentos: [], google: 'L' }, revisiones: { cargas: [], pedidos: [], sugerencias: [] }, avisos: CUENTAS_N++ ? [{ id: 'a1', quien: 'Ana', que: 'cargo', titulo: 'Dos', fecha: new Date().toISOString(), leido: false }] : [], sesiones: [], borradores: [{ id: 'n-b1', titulo: 'B', interprete: '', fecha: '2026-12-20T00:00:00Z' }] };
   if (a === 'revisiones') return { cargas: [], pedidos: [], sugerencias: [], planilla: [] };
   if (a === 'misBorradores') return [{ id: 'n-b1', titulo: 'B', interprete: '', fecha: '2026-12-20T00:00:00Z' }];
   if (/^(sesiones|cuentas|avisos|pedidos|misPedidosLink|misNotas)$/.test(a)) return [];
@@ -121,6 +122,14 @@ try {
   await push({ data: { tipo: 'rev', body: 'Ana cargó Otra' } }); await pausa(300);
   const N3 = await ev(`navigator.serviceWorker.ready.then(r => r.getNotifications({ tag: 'rev' })).then(L => L.map(n => n.title + '|' + n.body))`);
   if (JSON.stringify(N3) !== JSON.stringify(['Para revisar: 1 cambio|Ana cargó Otra'])) fallas.push('después de limpiar: ' + JSON.stringify(N3));
+  // v332: lo de un Administrador, aparte de Revisiones y también junto; al abrir Avisos se limpia solo esa.
+  for (const [que, cancion, body] of [['cargo', 'a', 'Ana cargó Uno'], ['cargo', 'b', 'Ana cargó Dos']]) { await push({ data: { tipo: 'adm', title: 'Cambios de Ana', body, quien: 'Ana', que, cancion } }); await pausa(150); }
+  const adm = () => ev(`navigator.serviceWorker.ready.then(r => r.getNotifications()).then(L => L.filter(n => n.tag === 'adm' || n.tag === 'rev').map(n => n.tag + '|' + n.title + '|' + n.body))`);
+  const A1 = await adm(); if (JSON.stringify(A1) !== JSON.stringify(['rev|Para revisar: 1 cambio|Ana cargó Otra', 'adm|Ana cargó 2 canciones|Ana cargó Dos\nAna cargó Uno'])) fallas.push('de un Administrador: ' + JSON.stringify(A1));
+  // Al tocarla: la app abierta va a Avisos y pide lo nuevo (lo guardado en el celular todavía no lo tiene).
+  await ev(`navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { abrirAvisos: true } })); true`);
+  await hasta(`location.hash === '#/ajustes/avisos' && document.querySelector('#avs')?.textContent.includes('Ana cargó Dos')`); await pausa(500);
+  const A2 = await adm(); if (JSON.stringify(A2) !== JSON.stringify(['rev|Para revisar: 1 cambio|Ana cargó Otra'])) fallas.push('al abrir Avisos: ' + JSON.stringify(A2));
   // v283: invitación con varios instrumentos: "se unió. Falta que elija…" y al elegir la reemplaza (mismo tag): queda una sola.
   // Con un instrumento, una sola. Las dos abren la banda (data.banda).
   const T = 'inv-c9-r1', inv = () => ev(`navigator.serviceWorker.ready.then(r => r.getNotifications()).then(L => L.filter(n => n.tag.startsWith('inv-')).map(n => ({ tag: n.tag, body: n.body, banda: n.data && n.data.banda })))`);

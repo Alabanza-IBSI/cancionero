@@ -1,6 +1,6 @@
 # Pendientes
 
-Al 26-12-2026: app v331 y motor de PRUEBA @201, rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI.
+Al 26-12-2026: app v332 y motor de PRUEBA @202, rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI.
 
 Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.md` §0; el detalle largo que tenía este archivo, en el historial de git (commit `8297e8c`).
 
@@ -14,7 +14,9 @@ Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.
 
 Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales. En cada punto, entre paréntesis, la versión en que se hizo.
 
-**Primero, lo de v313 a v331**
+**Primero, lo de v313 a v332**
+- [ ] Editar perfil (v332): corregir el nombre y el instrumento de una cuenta desde Usuarios y verla en "Elegir su cuenta" de la banda.
+- [ ] Notificación de un Administrador (v332): que uno cargue y corrija canciones y al Dueño le llegue una sola, junta; a los otros Administradores, nada. Al tocarla, Ajustes → Avisos.
 - [ ] Tono personal en la cuenta (v326): cambiar el tono de una canción de una reunión en el celular y verlo en la PC al abrir, y al revés.
 - [ ] Desplazamiento automático en el nivel 1 (v314, v324): que baje suave. En Chrome avanza de a 1 px cada 0,2 s; en un teléfono no se midió.
 - [ ] Borradores (v315–v318): editar una canción y una reunión, recargar o cerrar la app, y que "Seguir editando" abra todo como estaba. "Cancelar" y "Salir igual".
@@ -125,7 +127,7 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 
 **Solo cuando el Dueño lo pida**, después de la devolución de la banda. La lista completa, en orden, está en `docs/manual/12-pasar-a-estable.md`. Lo que no se puede olvidar:
 
-- **Motor y app juntos:** la app v331 va con el motor @201 (el tono personal en la cuenta necesita @200 o más nuevo).
+- **Motor y app juntos:** la app v332 va con el motor @202 ("Editar perfil" y "Disponible para reuniones" lo necesitan).
 - **Los dos activadores**, que tienen que correr con el código estable (`SOLO_PRUEBA = false`): **`calentarCache`** (cada 4 h; sin él, el primero que abre después de 6 h espera unos 10 s) y **`avisosEnsayo`** (cada 5 min; sin él no sale ningún aviso de ensayo). También el diario, `anotarReunionesPasadas`.
 - **Si estable y PRUEBA comparten el proyecto de Apps Script, se pisan:** los activadores son del proyecto. No se instala un segundo si ya hay uno, y un despliegue de PRUEBA puede borrar el de estable y poner el suyo, que saltea a IBSI. Hay que resolverlo antes (§5).
 - **La app hoy escribe en la pestaña Canciones solo si la iglesia es de prueba** (`ig.prueba` en `motor/Planilla.js`, `Store.js` y `Cargas.js`). Con IBSI no agregaría filas al aprobar ni guardaría ahí los datos corregidos. Decidir si se habilita.

@@ -110,14 +110,14 @@ try {
     for (const p of ['inicio', 'c', 'r', 'ajustes']) {
       await tab(p); await ev('scrollTo(0, 0); true'); await pausa(300);
       const MO = `window.__m = 0; window.__ys = []; window.__mo?.disconnect(); window.__mo = new MutationObserver(L => { window.__m += L.length; }); window.__mo.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
-        (function f() { window.__ys.push(Math.round(scrollY)); if (window.__ys.length < 80) requestAnimationFrame(f); })(); true`;
+        (function f() { window.__ys.push(Math.round(scrollY)); if (scrollY > 0 && window.__ys.length < 1200) requestAnimationFrame(f); })(); true`;   // hasta llegar arriba: con 80 cuadros fijos y la máquina cargada, se terminaban antes del toque
       await ev(MO); await tab(p); await pausa(400);
       const a = await ev('[window.__m, Math.round(scrollY), document.body.dataset.screen]');
       if (a[0] || a[1] || a[2] !== PANT[p]) fallas.push(`${n} tocar ${p} activa arriba: cambió algo (${a[0]} cambios, scroll ${a[1]}, ${a[2]})`);
       const alto = await ev('document.documentElement.scrollHeight - innerHeight');
       if (alto < 200) continue;
       await ev(`scrollTo(0, ${Math.min(1500, alto)}); true`); await pausa(400);
-      await ev(MO.replace('window.__m = 0;', 'window.__m = 0; window.__mo0 = 1;')); await tab(p); await pausa(1200);
+      await ev(MO.replace('window.__m = 0;', 'window.__m = 0; window.__mo0 = 1;')); await tab(p); await hasta('scrollY === 0').catch(() => {}); await pausa(600);
       const b = await ev(`[window.__m, Math.round(scrollY), window.__ys]`), ys = b[2];
       // Sin redibujar: ningún elemento puesto o sacado (los botones flotantes que se ocultan al subir cuentan como atributo).
       const sacados = await ev('0');

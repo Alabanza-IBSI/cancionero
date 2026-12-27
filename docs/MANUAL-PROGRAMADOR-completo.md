@@ -64,7 +64,7 @@ Los roles **no** salen de la planilla: viven en la propiedad `IGLESIAS` del moto
 |---|---|---|
 | Rama de GitHub | `desarrollo` | `main` |
 | Link | https://alabanza-ibsi.github.io/cancionero/ (GitHub Pages desde `desarrollo`, SPEC §0 del 30-11) | Mismo repo; ver [capítulo 12](#12-pasar-a-estable-con-ibsi) |
-| Motor | Despliegue "prueba" (`CONFIG.motor.prueba`), versión `@201` al 26-12-2026 (`js/config.js` → `versionMotor`) | Despliegue "estable", versión `@2`, sin tocar (PENDIENTES.md) |
+| Motor | Despliegue "prueba" (`CONFIG.motor.prueba`), versión `@202` al 26-12-2026 (`js/config.js` → `versionMotor`) | Despliegue "estable", versión `@2`, sin tocar (PENDIENTES.md) |
 | Iglesia | "Cancionero PRUEBA": copia de la planilla de IBSI en el Drive del dueño; **lee y escribe la carpeta "Letra y Acordes" real de IBSI** (autorizado el 01-12-2026) | IBSI MAS, datos reales; se registra con `registrarIBSI()` recién al pasar a estable |
 | Candado | `SOLO_PRUEBA = true` en `motor/Config.js`: el motor solo atiende iglesias con `prueba: true` y nunca la carpeta de IBSI | Se pone en `false` en el despliegue estable, con aprobación |
 
@@ -793,7 +793,7 @@ Cada método de `ApiDataSource` y la acción del motor que usa. Lecturas con `_g
 | `push` | `push` | POST |
 | `perfil` / `guardarPerfil` | `perfil` / `guardarPerfil` | POST |
 | `cuentas` / `nombrarAdmin` | `cuentas` / `nombrarAdmin` | POST |
-| `cuentaDetalle` / `quitarInstrumento` / `eliminarCuenta` (v295) | las mismas | POST |
+| `cuentaDetalle` / `editarPerfil` (v332) / `eliminarCuenta` (v295) | las mismas | POST |
 | `avisos` / `avisosLeidos` | `avisos` / `avisosLeidos` | POST |
 | `misCargas` / `misCargasDetalle` | `misCargas` (con `detalle: true`) | POST |
 | `borrarCancion` / `pedirBorrar` | `borrarCancion` / `pedirBorrar` | POST |
@@ -937,13 +937,13 @@ Todas llevan `iglesia=<id de carpeta raíz>`. "Cualquiera" = sin cuenta ni clave
 | `cuenta` | `idToken`, `que: ['revisiones','avisos','sesiones']` | `{ email, rol, sid?, perfil, revisiones?, avisos?, sesiones? }` (v180) | Cuenta; revisiones solo Dueño/Admin; avisos y sesiones solo Dueño |
 | `miRol` | `idToken` | `{ email, rol, sid? }` | Cuenta (anota la cuenta en Cuentas) |
 | `perfil` | `idToken` | `{ nombre, instrumentos, opciones, google }` | Cuenta |
-| `guardarPerfil` | `idToken`, `nombre`, `instrumentos` | igual que `perfil` | Cuenta (el suyo) |
+| `guardarPerfil` | `idToken`, `nombre`, `instrumentos`, `base` (lo que se veía); o solo `disponible` | igual que `perfil`, + `piso` si reemplazó un cambio posterior a `base` (v332) | Cuenta (el suyo) |
 | `push` | `idToken`, `token`, `quitar?` | — | Cuenta |
 | `cuentas` | `idToken` | `[{ c, email, nombre, rol, primera, ultima, cargadas, instrumentos, bandas }]` | Dueño y Admin |
 | `cuentaDetalle` | `idToken, c` | la cuenta más `director, reuniones, cargas, canciones, invitaciones` | Dueño y Admin |
 | `borrarInvitacion` (v289) | `idToken`, `id` o `'*'`; o `id`, `mias` (v311) | saca del registro anuladas y vencidas (Dueño); con `mias`, solo de la lista de quien la creó | Dueño; con `mias`, Usuario |
 | `misInvitaciones` (v305) | `idToken` | invitaciones que creó la cuenta, con el link de las vigentes (`invitaciones`: las de todos, solo el Dueño) | Usuario |
-| `quitarInstrumento` | `idToken, c, instrumento` | el detalle nuevo (las bandas no cambian) | Dueño |
+| `editarPerfil` (v332) | `idToken, c, nombre, instrumentos, base` | el detalle nuevo, + `piso` (los instrumentos de las bandas no cambian; la persona no recibe aviso) | Dueño |
 | `eliminarCuenta` | `idToken, c` | `true`; respalda antes en Datos/Respaldos lo que cambia (`motor/Cuentas.js`, v300: unos 6 s) | Dueño |
 | `nombrarAdmin` | `idToken`, `email`, `admin` (bool) | cuentas | Dueño (el Dueño no se puede quitar) |
 | `avisos` / `avisosLeidos` | `idToken` | avisos | Dueño |
@@ -1066,7 +1066,7 @@ Todas las funciones y constantes de primer nivel, por archivo (renglones del com
 | Archivo | Nombres |
 |---|---|
 | `Api.js` | `apiError_`, `json_`, `T_`, `medir_`, `responder_`, `doGet`, `doPost` |
-| `Avisos.js` | `avisos_`, `agregarAviso_`, `avisosLeidos_` |
+| `Avisos.js` | `avisos_`, `agregarAviso_`, `avisarDuenio_` (v332), `avisosLeidos_` |
 | `Banda.js` | `BANDA_MAX_`, `cuentaId_`, `opcionesBanda_`, `cuentasBanda_`, `limpiarBanda_`, `bandaPublica_`, `cuentasEnReunion_`, `instrumentosEn_` |
 | `Borrar.js` | `esCargaPropia_`, `pedidos_`, `borrarCancion_`, `pedirBorrar_`, `descartarPedido_` |
 | `Cargas.js` | `LIM_CARGA_`, `cargas_`, `cancionesCargadas_`, `convertirCarga_`, `publicarCarga_`, `SIN_REVISAR_`, `revisiones_`, `aprobarCarga_`, `rechazarCarga_`, `misCargasDetalle_` |
@@ -1379,7 +1379,7 @@ Pantallas `sesList`, `newSes`, `openSes`, `openSesSong`, `editSes`, `parts`, `hi
 - **Iniciar sesión**: sin sesión, la fila Mi perfil de Ajustes abre Google directo (`perfilGoogle`, v305); en Cargar canción y al abrir una invitación, botón propio "Iniciar sesión" (`botonGoogle`, `loadGsi`, `GLOG_HTML`) → token de Google → `canjearGoogle` → `a=entrar` → **llave** de 60 días guardada en `cancionero.admin`. `migrarSesion` pasa a llave las sesiones viejas (transición hasta el 24-12-2026). `revisarSesion`, `cerrarSesionMia`, evento `sesion-cerrada`.
 - **Rol**: `pedirRol`, `ROLES`, `esAdmin`; un pedido `a=cuenta` trae rol, perfil, revisiones, avisos y sesiones (`datosCuenta`, `guardarCta`).
 - **Perfil** (Ajustes → Mi perfil): nombre e instrumentos (`perfilUI` → `guardarPerfil_`). Lista de instrumentos: `INSTRUMENTOS_` (Voz, Piano, Teclado, Guitarra acústica, Guitarra eléctrica, Bajo, Batería, Saxo, Trompeta, Otro).
-- **Usuarios** (`#/ajustes/usuarios`, Dueño y Admin): `usuarios` → `cuentas`; el Dueño además marca Administrador (`nombrarAdmin`) y oculta. Detalle (`usuario`, v295) → `cuentaDetalle`; solo el Dueño quita un instrumento (`quitarInstrumento`) o elimina la cuenta (`eliminarCuenta`: respaldo, la persona queda en las bandas sin cuenta; no la propia, ni la del Dueño, ni la de un Admin sin destildarlo antes). La persona tiene que haber iniciado sesión una vez.
+- **Usuarios** (`#/ajustes/usuarios`, Dueño y Admin): `usuarios` → `cuentas`; el Dueño además marca Administrador (`nombrarAdmin`) y oculta. Detalle (`usuario`, v295) → `cuentaDetalle`; solo el Dueño edita el nombre y los instrumentos ("Editar perfil", `editarPerfil`, v332: gana el último guardado y `piso` avisa si reemplazó otro cambio) o elimina la cuenta (`eliminarCuenta`: respaldo, la persona queda en las bandas sin cuenta; no la propia, ni la del Dueño, ni la de un Admin sin destildarlo antes). La persona tiene que haber iniciado sesión una vez.
 - **Sesiones abiertas** (solo Dueño): `sesionesDuenio` → `sesiones`, `cerrarSesion`; la de este dispositivo marcada.
 - **Instalar la app**: `seccionInstalar`, `activarInstalar`, `comoApp`.
 
@@ -1387,7 +1387,7 @@ Pantallas `sesList`, `newSes`, `openSes`, `openSesSong`, `editSes`, `parts`, `hi
 
 - **Notificaciones** (fase 5): lado de la app en el [capítulo 4.13](#413-notificaciones-lado-de-la-app). Motor `Push.js`: al guardar una reunión, `avisarReunion_` → `planAvisos_`. "Te agregaron a la banda." sale enseguida; los demás cambios (canciones, tonos, fecha, banda) se juntan en `pushcola.json` por reunión y persona, y cuando la reunión lleva **3 minutos sin cambios** (`ESPERA_MIN_`) sale **un aviso por persona** con todo ("Cambiaron los tonos y la fecha."), enviado por `avisosPendientes` → `enviarPush_`. Nunca a quien hizo el cambio (la sesión de quien edita con clave viaja como `yo`). Solo a la banda con cuenta. Los tokens muertos se borran. Las notas privadas no avisan. Tests: `pruebas/push.test.cjs`.
 - **Ensayo y sus avisos** (v307): Editar → Datos (`ensayoEd`, `hojaHora`, `hojaAviso` en `js/app.js`; las ruedas son `rueda` y `ruedasHora`, v308; minutos de 1 en 1, v309); renglón en la reunión (`ensayoHTML`). Motor: `limpiarEnsayo_` valida y guarda; `avisosEnsayo` (cada 5 min) manda cada aviso a su hora, una vez, a la banda y a quien dirige. Hasta 5 avisos (`ENSAYO_AVISOS_`); atrasado más de una hora no sale (`ENSAYO_TARDE_`); sin celular no se guarda para después.
-- **Avisos al Dueño** (`Avisos.js`, pantalla `avisosDuenio`): un Administrador cambió un dato con valor, borró una canción, guardó en el Word o renombró; o falló escribir en la planilla. "Marcar como leídos".
+- **Avisos al Dueño** (`Avisos.js`, pantalla `avisosDuenio`): un Administrador cambió un dato con valor, borró una canción, guardó en el Word, renombró o cargó desde un borrador; o falló escribir en la planilla. "Marcar como leídos". Lo de un Administrador le llega además al celular, solo al Dueño (`avisarDuenio_`, tipo `adm`, v332), y `sw.js` lo junta (`juntarAdm`): "Ana cargó 2 canciones". Lo pendiente de Revisiones va aparte (`avisarRevision_`, tipo `rev`, `juntarRev`), al Dueño y a los Administradores.
 - **Novedades del Inicio** (`novedades`, `cuandoNov`): canciones nuevas o actualizadas de los últimos 3 días, iguales para todos.
 
 ---

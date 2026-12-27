@@ -152,7 +152,8 @@ rechaza('una cuenta, un solo director', 'vincularDirector', { idToken: 'adm', n:
 
 // 7. Disponible para bandas y ocultar (solo el Dueño, también en el motor).
 const ops = () => okp('bandaOpciones', { id: 'r1', idToken: 'due' });
-okp('guardarPerfil', { idToken: 'mag', nombre: '', instrumentos: ['Voz'], disponible: false });
+okp('guardarPerfil', { idToken: 'mag', disponible: false });   // v332: solo la disponibilidad
+eq('disponible: el nombre y los instrumentos no se tocan', [perfiles()['mag@x.com'].instrumentos, perfiles()['mag@x.com'].disponible], [['Voz'], false]);
 eq('no disponible: fuera', ops().find(x => x.nombre === 'Magdalena').fuera, 1);
 rechaza('admin no oculta', 'ocultarCuenta', { idToken: 'adm', email: 'otra@x.com', oculto: true }, 'duenio');
 eq('admin no oculta: sigue sin ocultar', !!(perfiles()['otra@x.com'] || {}).oculto, false);

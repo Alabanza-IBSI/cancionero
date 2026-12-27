@@ -1,7 +1,7 @@
 // Service worker: la app abre con los archivos guardados en el teléfono, sin esperar a la red (29-11-2026); los .json,
 // red primero y caché si no hay conexión. Una versión nueva llega con un sw.js nuevo (VERSION): se instala con los
 // archivos frescos del servidor y espera: toma el control en la próxima apertura o al tocar "Actualizar" en el aviso (js/app.js).
-const VERSION = 'v331-2026-12-26';
+const VERSION = 'v332-2026-12-26';
 // La copia de prueba (alabanza-ibsi.github.io/cancionero-prueba/) comparte el dominio con la app real: sus cachés llevan
 // otro nombre, así ninguna de las dos borra ni lee las de la otra.
 const PFX = self.registration.scope.includes('/cancionero-prueba/') ? 'prueba-' : '';
@@ -70,16 +70,24 @@ function juntarRev(prev, linea) {
   return { total, lineas, title: 'Para revisar: ' + total + (total === 1 ? ' cambio' : ' cambios'),
     body: lineas.join('\n') + (total > lineas.length ? '\n…y ' + (total - lineas.length) + ' más' : '') };
 }
-async function mostrarRev(linea) {
-  const [n] = await self.registration.getNotifications({ tag: 'rev' });
-  const r = juntarRev(n && n.data, linea);
-  await self.registration.showNotification(r.title, { body: r.body, tag: 'rev', renotify: true, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png',
-    data: { rev: true, total: r.total, lineas: r.lineas } });
+// v332: lo que hizo un Administrador (solo le llega al Dueño), en otra que también se junta: "Ana cargó 2 canciones". Dos cambios en la
+// misma canción cuentan una. Si hay de más de un tipo, "Ana: 3 cambios"; de más de una persona, "Administradores: 3 cambios".
+function juntarAdm(prev, d) {
+  const p = prev || { q: [], v: [], c: [] }, mas = (L, x) => L.includes(x) ? L : L.concat(x), r = juntarRev(prev, d.body || '');
+  const q = mas(p.q, d.quien || 'Alguien'), v = mas(p.v, { cargo: 'cargó', borro: 'borró' }[d.que] || 'corrigió'), c = mas(p.c, d.cancion || d.body || '');
+  return Object.assign(r, { q, v, c, title: q.length > 1 ? 'Administradores: ' + r.total + ' cambios' : v.length > 1 ? q[0] + ': ' + r.total + ' cambios'
+    : q[0] + ' ' + v[0] + ' ' + c.length + (c.length === 1 ? ' canción' : ' canciones') });
+}
+async function mostrarJunta(tag, junta) {   // tag: 'rev' o 'adm'
+  const [n] = await self.registration.getNotifications({ tag });
+  const { title, body, ...data } = junta(n && n.data);
+  await self.registration.showNotification(title, { body, tag, renotify: true, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { ...data, junta: tag } });
 }
 self.addEventListener('push', e => {
   let j = {}; try { j = e.data ? e.data.json() : {}; } catch (x) {}
   const d = j.data || j;
-  if (d.tipo === 'rev') return e.waitUntil(mostrarRev(d.body || ''));
+  if (d.tipo === 'rev') return e.waitUntil(mostrarJunta('rev', p => juntarRev(p, d.body || '')));
+  if (d.tipo === 'adm') return e.waitUntil(mostrarJunta('adm', p => juntarAdm(p, d)));
   // v281: "X se unió" (tipo union): una notificación por persona, no se pisan entre sí.
   const entera = t => String(t || '').replace(/(\d)-(?=\d)/g, '$1\u2011');   // v301: guion que no corta, así la fecha no se parte
   e.waitUntil(self.registration.showNotification(entera(d.title) || 'Cancionero', { body: entera(d.body), tag: d.tag || (d.tipo === 'union' ? 'u-' + (d.body || '') : 'r-' + (d.rid || '')), renotify: true,
@@ -89,11 +97,12 @@ self.addEventListener('push', e => {
 // (sin recargar); con la app cerrada, se abre con "?r=<reunión>", que el arranque respeta en vez de ir a Inicio.
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  if (e.notification.data?.rev) return e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async L => {
+  const junta = e.notification.data?.junta || (e.notification.data?.rev && 'rev');   // rev: una que quedó de antes de v332
+  if (junta) return e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async L => {
     const c = L.find(x => x.url.startsWith(self.registration.scope));
-    if (!c) return clients.openWindow(self.registration.scope + '?v=rev');
+    if (!c) return clients.openWindow(self.registration.scope + '?v=' + junta);
     try { await c.focus(); } catch (x) {}
-    c.postMessage({ abrirRevisiones: true });
+    c.postMessage(junta === 'adm' ? { abrirAvisos: true } : { abrirRevisiones: true });
   }));
   const rid = e.notification.data?.rid || '', bnd = !!e.notification.data?.banda, url = self.registration.scope + (rid ? '?r=' + encodeURIComponent(rid) + (bnd ? '&b=1' : '') : '');
   e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async L => {

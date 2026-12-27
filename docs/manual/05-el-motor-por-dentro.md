@@ -78,13 +78,13 @@ Todas llevan `iglesia=<id de carpeta raíz>`. "Cualquiera" = sin cuenta ni clave
 | `cuenta` | `idToken`, `que: ['revisiones','avisos','sesiones']` | `{ email, rol, sid?, perfil, revisiones?, avisos?, sesiones? }` (v180) | Cuenta; revisiones solo Dueño/Admin; avisos y sesiones solo Dueño |
 | `miRol` | `idToken` | `{ email, rol, sid? }` | Cuenta (anota la cuenta en Cuentas) |
 | `perfil` | `idToken` | `{ nombre, instrumentos, opciones, google }` | Cuenta |
-| `guardarPerfil` | `idToken`, `nombre`, `instrumentos` | igual que `perfil` | Cuenta (el suyo) |
+| `guardarPerfil` | `idToken`, `nombre`, `instrumentos`, `base` (lo que se veía); o solo `disponible` | igual que `perfil`, + `piso` si reemplazó un cambio posterior a `base` (v332) | Cuenta (el suyo) |
 | `push` | `idToken`, `token`, `quitar?` | — | Cuenta |
 | `cuentas` | `idToken` | `[{ c, email, nombre, rol, primera, ultima, cargadas, instrumentos, bandas }]` | Dueño y Admin |
 | `cuentaDetalle` | `idToken, c` | la cuenta más `director, reuniones, cargas, canciones, invitaciones` | Dueño y Admin |
 | `borrarInvitacion` (v289) | `idToken`, `id` o `'*'`; o `id`, `mias` (v311) | saca del registro anuladas y vencidas (Dueño); con `mias`, solo de la lista de quien la creó | Dueño; con `mias`, Usuario |
 | `misInvitaciones` (v305) | `idToken` | invitaciones que creó la cuenta, con el link de las vigentes (`invitaciones`: las de todos, solo el Dueño) | Usuario |
-| `quitarInstrumento` | `idToken, c, instrumento` | el detalle nuevo (las bandas no cambian) | Dueño |
+| `editarPerfil` (v332) | `idToken, c, nombre, instrumentos, base` | el detalle nuevo, + `piso` (los instrumentos de las bandas no cambian; la persona no recibe aviso) | Dueño |
 | `eliminarCuenta` | `idToken, c` | `true`; respalda antes en Datos/Respaldos lo que cambia (`motor/Cuentas.js`, v300: unos 6 s) | Dueño |
 | `nombrarAdmin` | `idToken`, `email`, `admin` (bool) | cuentas | Dueño (el Dueño no se puede quitar) |
 | `avisos` / `avisosLeidos` | `idToken` | avisos | Dueño |
@@ -207,7 +207,7 @@ Todas las funciones y constantes de primer nivel, por archivo (renglones del com
 | Archivo | Nombres |
 |---|---|
 | `Api.js` | `apiError_`, `json_`, `T_`, `medir_`, `responder_`, `doGet`, `doPost` |
-| `Avisos.js` | `avisos_`, `agregarAviso_`, `avisosLeidos_` |
+| `Avisos.js` | `avisos_`, `agregarAviso_`, `avisarDuenio_` (v332), `avisosLeidos_` |
 | `Banda.js` | `BANDA_MAX_`, `cuentaId_`, `opcionesBanda_`, `cuentasBanda_`, `limpiarBanda_`, `bandaPublica_`, `cuentasEnReunion_`, `instrumentosEn_` |
 | `Borrar.js` | `esCargaPropia_`, `pedidos_`, `borrarCancion_`, `pedirBorrar_`, `descartarPedido_` |
 | `Cargas.js` | `LIM_CARGA_`, `cargas_`, `cancionesCargadas_`, `convertirCarga_`, `publicarCarga_`, `SIN_REVISAR_`, `revisiones_`, `aprobarCarga_`, `rechazarCarga_`, `misCargasDetalle_` |

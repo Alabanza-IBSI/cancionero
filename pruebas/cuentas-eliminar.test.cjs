@@ -88,18 +88,18 @@ eq('detalle: cuenta que no existe', post(DUE, 'cuentaDetalle', { c: 'nada' }).co
 
 // 2. Admin (y Usuario) no cambian nada.
 const foto = () => J([F, H]), antes = foto();
-for (const q of [ADM, EVA]) { eq('no quita instrumento ' + q, post(q, 'quitarInstrumento', { c: C, instrumento: 'Voz' }).code, 'duenio'); eq('no elimina ' + q, post(q, 'eliminarCuenta', { c: C }).code, 'duenio'); }
+for (const q of [ADM, EVA]) { eq('no edita el perfil ' + q, post(q, 'editarPerfil', { c: C, nombre: 'Otro', instrumentos: ['Voz'] }).code, 'duenio'); eq('no elimina ' + q, post(q, 'eliminarCuenta', { c: C }).code, 'duenio'); }
 // 3. Ni la propia, ni la del Dueño, ni un Administrador sin destildarlo antes.
 eq('no la propia', post(DUE, 'eliminarCuenta', { c: idDe(DUE) }).code, 'propia');
 eq('no un administrador', post(DUE, 'eliminarCuenta', { c: idDe(ADM) }).code, 'es-admin');
 ctx.__pab = PAB; eq('no la del Dueño (motor)', vm.runInContext(`(() => { try { eliminarCuenta_(IG, 'otro@x.com', cuentaId_(IG, 'due@x.com')); return 'la borró'; } catch (e) { return e.code; } })()`, ctx), 'duenio');
 eq('nada cambió', foto() === antes, true); eq('sin respaldos de más', copias.length, 0);
 
-// 4. Quitar un instrumento: el perfil cambia, las bandas no.
-eq('quita Voz', post(DUE, 'quitarInstrumento', { c: C, instrumento: 'Voz' }).instrumentos, ['Piano']);
-eq('perfil', D('perfiles.json')[PAB], { nombre: 'Pablo Prueba', instrumentos: ['Piano'] });
+// 4. Quitar un instrumento (v332: desde Editar perfil): el perfil cambia, las bandas no.
+eq('quita Voz', post(DUE, 'editarPerfil', { c: C, nombre: 'Pablo Prueba', instrumentos: ['Piano'] }).instrumentos, ['Piano']);
+eq('perfil', (({ nombre, instrumentos }) => ({ nombre, instrumentos }))(D('perfiles.json')[PAB]), { nombre: 'Pablo Prueba', instrumentos: ['Piano'] });
 eq('bandas iguales', [bandas('r1')[0].i, bandas('r2')[0].i], [['Voz'], ['Piano', 'Voz']]);
-eq('ya no lo tiene', post(DUE, 'quitarInstrumento', { c: C, instrumento: 'Voz' }).code, 'no-existe');
+eq('no puede quedar sin ninguno', [post(DUE, 'editarPerfil', { c: C, nombre: 'Pablo Prueba', instrumentos: [] }).code, D('perfiles.json')[PAB].instrumentos], ['formato', ['Piano']]);
 
 // 5. Eliminar.
 CACHE.set('cta:A:' + PAB, '1');

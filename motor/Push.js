@@ -240,8 +240,8 @@ const PEND_DIAS_ = 7, PEND_MAX_ = 50;
 function guardarPendientes_(ig, msgs) {
   if (!msgs.length) return;
   const d = datos_(ig), Q = leerJson_(d, 'pushpend.json', {}), ahora = Date.now();
-  // Los que el celular mostraría en el mismo lugar no se repiten: queda el último (las revisiones van todas, sw.js las junta).
-  const lugar = m => m.tipo === 'rev' ? '' : m.tag || (m.tipo === 'union' ? 'u-' + m.body : 'r-' + (m.rid || ''));
+  // Los que el celular mostraría en el mismo lugar no se repiten: queda el último (las revisiones y lo de los Administradores van todas, sw.js las junta).
+  const lugar = m => m.tipo === 'rev' || m.tipo === 'adm' ? '' : m.tag || (m.tipo === 'union' ? 'u-' + m.body : 'r-' + (m.rid || ''));
   msgs.forEach(m => {
     const L = Q[m.email] || [], k = lugar(m), ya = k && L.find(x => lugar(x) === k);
     const x = Object.assign({}, m, { f: m.f || new Date(ahora).toISOString() });
@@ -274,7 +274,7 @@ function mandarFcm_(ig, msgs, solo) {
     T.forEach(x => {
       de.push([m, x.t]);
       reqs.push({ url: 'https://fcm.googleapis.com/v1/projects/' + FCM_PROYECTO_ + '/messages:send', method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-        payload: JSON.stringify({ message: { token: x.t, data: { rid: m.rid || '', tipo: m.tipo || '', tag: m.tag || '', title: m.title, body: m.body },
+        payload: JSON.stringify({ message: { token: x.t, data: Object.assign({ rid: m.rid || '', tipo: m.tipo || '', tag: m.tag || '', title: m.title, body: m.body }, m.tipo === 'adm' ? { quien: m.quien, que: m.que, cancion: m.cancion } : {}),
           webpush: { headers: { Urgency: 'high', TTL: String(m.ttl || 86400) } } } }) });
     });
   });

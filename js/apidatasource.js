@@ -9,7 +9,7 @@ const CLAVE_CODES = ['clave', 'bloqueo', 'formato', 'no-existe'];
 // Pedidos POST que no cambian canciones, reuniones, historial ni personas (v188): no cuentan como "escritura", así los
 // datos nuevos que llegan por detrás no se descartan (antes, a=cuenta al abrir con sesión hacía descartarlos siempre).
 const SIN_CAMBIO = new Set(['cuenta', 'miRol', 'perfil', 'guardarPerfil', 'sesiones', 'cerrarSesion', 'entrar', 'salir', 'verificarClave',
-  'revisiones', 'misCargas', 'cuentas', 'cuentaDetalle', 'quitarInstrumento', 'nombrarAdmin', 'directores', 'avisos', 'avisosLeidos', 'pedidos', 'misPedidosLink', 'bandaOpciones', 'push', 'pushPrueba', 'avisosPreguntado', 'misNotas', 'misTonos', 'pdfImprimir', 'guardarBorrador', 'misBorradores', 'borrarBorrador', 'pedirSoy', 'cuentasVincular', 'ocultarCuenta', 'miRegistro',
+  'revisiones', 'misCargas', 'cuentas', 'cuentaDetalle', 'nombrarAdmin', 'directores', 'avisos', 'avisosLeidos', 'pedidos', 'misPedidosLink', 'bandaOpciones', 'push', 'pushPrueba', 'avisosPreguntado', 'misNotas', 'misTonos', 'pdfImprimir', 'guardarBorrador', 'misBorradores', 'borrarBorrador', 'pedirSoy', 'cuentasVincular', 'ocultarCuenta', 'miRegistro',
   'crearInvitacion', 'verInvitacion', 'usarInvitacion', 'invitaciones', 'misInvitaciones', 'anularInvitacion', 'borrarInvitacion']);   // v281
 const auth = c => c && typeof c === 'object' ? { idToken: c.idToken } : { clave: c };
 
@@ -182,7 +182,7 @@ export class ApiDataSource {
   avisosPreguntado(idToken) { return this._post('avisosPreguntado', { idToken }); }   // v293
   pushPrueba(idToken, token) { return this._post('pushPrueba', { idToken, token }); }
   perfil(idToken) { return this._post('perfil', { idToken }); }
-  guardarPerfil(idToken, p) { return this._post('guardarPerfil', { idToken, nombre: p.nombre, instrumentos: p.instrumentos, ...(p.disponible !== undefined ? { disponible: p.disponible } : {}) }); }
+  guardarPerfil(idToken, p) { return this._post('guardarPerfil', { idToken, nombre: p.nombre, instrumentos: p.instrumentos, base: p.base, disponible: p.disponible }); }   // v332: { disponible } solo, o nombre e instrumentos con base (lo que se veía)
   /** v269: director ↔ cuenta (motor/Vinculos.js). Devuelven el perfil (contestar, pedir) o la lista de directores. */
   miRegistro(idToken, persona) { return this._post('miRegistro', persona ? { idToken, persona } : { idToken }); }   // v278
   contestarParecido(idToken, n, si) { return this._post('contestarParecido', { idToken, n, si: !!si }); }
@@ -193,9 +193,9 @@ export class ApiDataSource {
   desvincularDirector(idToken, n) { return this._post('desvincularDirector', { idToken, n }); }
   /** Solo Dueño: ocultar una cuenta de las bandas nuevas. */
   ocultarCuenta(idToken, email, oculto) { return this._post('ocultarCuenta', { idToken, email, oculto: !!oculto }); }
-  // v295: detalle de una cuenta (Dueño y Administradores); quitar un instrumento y eliminar la cuenta, solo el Dueño.
+  // v295: detalle de una cuenta (Dueño y Administradores); editar su perfil y eliminar la cuenta, solo el Dueño.
   cuentaDetalle(idToken, c) { return this._post('cuentaDetalle', { idToken, c }); }
-  quitarInstrumento(idToken, c, instrumento) { return this._post('quitarInstrumento', { idToken, c, instrumento }); }
+  editarPerfil(idToken, c, p) { return this._post('editarPerfil', { idToken, c, nombre: p.nombre, instrumentos: p.instrumentos, base: p.base }); }   // v332
   eliminarCuenta(idToken, c) { return this._post('eliminarCuenta', { idToken, c }); }
   /** Dueño y Administradores: cuentas que iniciaron sesión, con su rol, instrumentos y resumen. */
   cuentas(idToken) { return this._post('cuentas', { idToken }); }

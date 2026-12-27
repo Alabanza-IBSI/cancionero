@@ -84,12 +84,7 @@ function nombrarAdmin_(ig, email, admin) {
 }
 
 // ---------- Ver y eliminar cuentas (v295, SPEC §0) ----------
-// Ver el detalle: Dueño y Administradores. Quitar un instrumento y eliminar la cuenta: solo el Dueño (lo revisa Api.js).
-function cuentaPorId_(ig, c) {
-  const x = cuentas_(ig).find(y => y.c === String(c || ''));
-  if (!x) throw apiError_('Esa cuenta ya no está.', 'no-existe');
-  return conNombres_(ig, [x])[0];
-}
+// Ver el detalle: Dueño y Administradores. Editar el perfil (Perfiles.js) y eliminar la cuenta: solo el Dueño (lo revisa Api.js).
 /** La lista de Usuarios, cada cuenta con lo que tiene asociado (v300: de una vez para todas; el detalle se abre al instante).
  *  De los borradores, solo título y fecha (el texto lo ve únicamente quien lo cargó). */
 function detallesCuentas_(ig) {
@@ -109,13 +104,6 @@ function detalleCuenta_(ig, c) {
   const x = detallesCuentas_(ig).find(y => y.c === String(c || ''));
   if (!x) throw apiError_('Esa cuenta ya no está.', 'no-existe');
   return x;
-}
-/** Saca un instrumento del perfil. Las bandas ya armadas no cambian. */
-function quitarInstrumento_(ig, c, inst) {
-  const x = cuentaPorId_(ig, c);
-  if (!x.instrumentos.includes(inst)) throw apiError_('Ese instrumento ya no está en su perfil.', 'no-existe');
-  cambiarPerfil_(ig, x.email, p => { p.instrumentos = p.instrumentos.filter(i => i !== inst); });
-  return detalleCuenta_(ig, c);
 }
 
 // Archivos de Datos/ donde queda escrito quién hizo algo: el email pasa a ser el nombre, como texto.

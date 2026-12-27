@@ -1,5 +1,5 @@
 // Avisos para el Dueño y los Administradores (v236; antes solo el Dueño) (SPEC §13.1 y §13.5, fase 3, 30-11-2026): Datos/avisos.json, los más nuevos primero, hasta 200.
-// Hoy: cuando un Administrador cambia un dato de canción que ya tenía valor (intérprete, tono original, BPM).
+// Lo que hace un Administrador y se guarda directo: datos que ya tenían valor, letra, nombre, borrar y (v332) cargar desde un borrador.
 
 function avisos_(ig) { return leerJson_(datos_(ig), 'avisos.json', []); }
 
@@ -9,13 +9,23 @@ function agregarAviso_(ig, a) {
   L.unshift(Object.assign({ id: 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), fecha: new Date().toISOString(), leido: false }, a));
   if (L.length > 200) L.length = 200;
   escribirJson_(datos_(ig), 'avisos.json', L);
-  avisarRevision_(ig, a.quien, lineaAviso_(ig, a));   // v260: también al celular (sin quien lo hizo)
+  // v260: también al celular. v332: lo que hizo un Administrador, solo al Dueño y en su propia notificación (sw.js juntarAdm).
+  if (a.que === 'planilla') avisarRevision_(ig, a.quien, lineaAviso_(ig, a)); else avisarDuenio_(ig, a);
+}
+/** v332: aviso al Dueño de lo que cargó, corrigió o borró un Administrador. Nunca hace fallar la acción. */
+function avisarDuenio_(ig, a) {
+  try {
+    const e = String(duenioDe_(ig) || '').toLowerCase(); if (!e || e === String(a.quien || '').toLowerCase()) return;
+    const quien = quienAviso_(ig, a.quien);
+    enviarPush_(ig, [{ email: e, tipo: 'adm', title: 'Cambios de ' + quien, body: lineaAviso_(ig, a), quien, que: a.que === 'cargo' || a.que === 'borro' ? a.que : 'corrigio', cancion: a.cancion || '' }]);
+  } catch (x) { console.log('avisos al Dueño: ' + x.message); }
 }
 /** "Ana cambió BPM de Lavado", "Ana borró Lavado"… para la notificación. */
 function lineaAviso_(ig, a) {
   const q = a.quien ? quienAviso_(ig, a.quien) : '', t = a.titulo || '';
   const NOM = { interprete: 'intérprete', tonoOriginal: 'tono original', bpm: 'BPM' };
   if (a.que === 'dato') return q + ' cambió ' + (NOM[a.campo] || a.campo) + ' de ' + t;
+  if (a.que === 'cargo') return q + ' cargó ' + t;
   if (a.que === 'borro') return q + ' borró ' + t;
   if (a.que === 'nombre') return q + ' cambió el nombre: ' + t;
   if (a.que === 'letra') return q + ' editó la letra de ' + t;

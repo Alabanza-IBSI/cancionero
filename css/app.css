@@ -1504,5 +1504,10 @@ input.pin { -webkit-text-security: disc; text-security: disc; }
 .usd > div:empty { display: none; }
 .usd .askf { margin: 0; }
 .usd #usx { justify-self: start; min-height: 44px; color: var(--danger); }
+.usd #use { justify-self: start; margin: 0; }
+#upf { display: grid; gap: var(--r-grupo); }   /* v332: Editar perfil */
+#upf .err { margin: 0; }
+#upf .err:empty { display: none; }
+#upt:focus { outline: none; }
 .usxn { margin: calc(var(--s-1) - var(--r-grupo)) 0 0; line-height: 1.4; }
 .ichip.solo { padding: 0 var(--s-4); }

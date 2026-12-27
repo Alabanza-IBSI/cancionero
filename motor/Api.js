@@ -30,7 +30,8 @@
 //   a=cuentas        { idToken } → [{ c, email, nombre, rol, primera, ultima, cargadas, instrumentos, bandas, oculto, director, reuniones, cargas, canciones, invitaciones }]  (Dueño/Admin; v300: con el detalle)
 //   a=cuenta         { idToken, que: ['revisiones','avisos','sesiones'] } → { email, rol, sid?, perfil, revisiones?, avisos?, sesiones? }  (un solo pedido para Ajustes y al abrir)
 //   a=perfil         { idToken } → { nombre, instrumentos, opciones, google }  (Perfiles.js)
-//   a=guardarPerfil  { idToken, nombre, instrumentos, disponible? } → igual que a=perfil
+//   a=guardarPerfil  { idToken, nombre, instrumentos, base? } o { idToken, disponible } → igual que a=perfil (v332: + piso si reemplazó un cambio posterior a base)
+//   a=editarPerfil  { idToken, c, nombre, instrumentos, base } → el detalle de la cuenta, + piso (solo Dueño, v332)
 //   v269 (Vinculos.js): el perfil trae disponible, noSoy, pidio y, mientras falte contestar, parecidos [{ n, aparece }].
 //   a=miRegistro { idToken, persona? (solo Dueño) } → { persona, canciones: [{ id|null, titulo, f, t, tonos: [{ t, f, veces }] }], reuniones: [{ id, nombre, fecha }] } | { sinVincular, parecidos } (v278)
 //   a=contestarParecido { idToken, n, si } · a=pedirSoy { idToken, n } → perfil · a=resolverPedidoSoy { idToken, pid, acepta } (Dueño/Admin)
@@ -273,10 +274,10 @@ function doPost(e) {
       case 'misBorradores': { const t = verificarCuenta_(b.idToken); return misBorradores_(ig, t.email, b.id ? String(b.id) : ''); }
       case 'borrarBorrador': { const t = verificarCuenta_(b.idToken); return conLock_(() => borrarBorrador_(ig, t.email, b.id)); }
       case 'publicarBorrador': { const t = verificarCuenta_(b.idToken), rol = rolDe_(ig, t.email); return conLock_(() => publicarBorrador_(ig, t.email, t.nombre, rol, b)); }
-      // v295: la lista y el detalle, Dueño y Administradores; quitar un instrumento o eliminar la cuenta, solo el Dueño.
+      // v295: la lista y el detalle, Dueño y Administradores; editar el perfil de otro (v332) o eliminar la cuenta, solo el Dueño.
       case 'cuentas': verificarAdmin_(ig, b.idToken); return detallesCuentas_(ig);   // v300: cada una con su detalle
       case 'cuentaDetalle': verificarAdmin_(ig, b.idToken); return detalleCuenta_(ig, b.c);
-      case 'quitarInstrumento': verificarDuenio_(ig, b.idToken); return conLock_(() => quitarInstrumento_(ig, b.c, String(b.instrumento || '')));
+      case 'editarPerfil': { const e = verificarDuenio_(ig, b.idToken); return conLock_(() => editarPerfil_(ig, e, b.c, b)); }
       case 'eliminarCuenta': { const e = verificarDuenio_(ig, b.idToken); return conLock_(() => eliminarCuenta_(ig, e, b.c)); }
       // Perfil (fase 3): nombre para mostrar e instrumentos. Cualquier cuenta, solo el suyo.
       // Fase 5: el token de avisos de este celular (Push.js). quitar: lo saca.
@@ -286,7 +287,7 @@ function doPost(e) {
       case 'pushPrueba': { const t = verificarCuenta_(b.idToken); return conLock_(() => pushPrueba_(ig, t.email, b.token)); }
       case 'perfil': { const t = verificarCuenta_(b.idToken), g = cuentaSinPerfil_(b.idToken); return conLock_(() => perfilVista_(ig, t.email, g.nombre)); }
       case 'guardarPerfil': { const t = verificarCuenta_(b.idToken), g = cuentaSinPerfil_(b.idToken);
-        return conLock_(() => { const x = guardarPerfil_(ig, t.email, g.nombre, b); return Object.assign(perfilVista_(ig, t.email, g.nombre), x.union ? { union: x.union } : {}); }); }
+        return conLock_(() => { const x = guardarPerfil_(ig, t.email, g.nombre, b); return Object.assign(perfilVista_(ig, t.email, g.nombre), x.union ? { union: x.union } : {}, x.piso ? { piso: true } : {}); }); }
       // v281: invitaciones (Invitaciones.js). Crear: cualquier cuenta con el perfil completo. Ver: sin cuenta (quién invita).
       case 'crearInvitacion': { const t = verificarCuenta_(b.idToken); return conLock_(() => crearInvitacion_(ig, t.email, b.reunion ? String(b.reunion) : '')); }
       case 'verInvitacion': return verInvitacion_(ig, b.token);
