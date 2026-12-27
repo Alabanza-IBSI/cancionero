@@ -133,7 +133,7 @@ function pdfArmar_(titulo, it, songs, mus) {
     // Título: con su aclaración "(…)", o los acordes si es un solo renglón; "(Sube a X)" si cambia el tono, como en los Word.
     let tit = nom ? '[' + (o.sh ? nom.replace(PDF_TONO_TIT_, (m, x, k) => x + tonoMas_(k, o.sh)) : nom) + ']' : '';
     if (tit && L[0] && L[0].t === 'ly' && /^\(.*\)$/.test(L[0].v.trim())) { tit += ' ' + L[0].v.trim(); L = L.slice(1); }
-    else if (tit && L.length === 1 && esAc(L[0]) && chordy_(L[0].v)) { tit += ' ' + L[0].v.trim(); L = []; }
+    else if (tit && L.length === 1 && esAc(L[0]) && pdfSoloAc_(L[0].v)) { tit += ' ' + L[0].v.trim(); L = []; }
     if (mus && o.sube && !/(sube|baja) a/i.test(tit)) tit = (tit + ' (' + (o.sube < 0 ? 'Baja' : 'Sube') + ' a ' + o.tono + ')').trim();
     if (!tit && !e.din && !L.length) return;
     R.push('');
@@ -160,6 +160,7 @@ function pdfDocxs_(ig, r, cantante) {
   const est = leerJson_(datos_(ig), 'import-estado.json', { archivos: {} }).archivos || {};
   const W = Object.keys(est).filter(f => est[f] && est[f].nombre && !est[f].error).map(f => ({ fid: f, id: est[f].id, nombre: est[f].nombre }));
   const nombre = s => { const w = W.find(x => x.id === s.id); return w ? partesNombreWord_(w.nombre).base : s.titulo; };
+  let I = null; const interp = id => { if (!I) { I = {}; cancioneroConDatos_(ig).forEach(s => { I[s.id] = norm_(s.interprete || ''); }); } return I[id]; };
   const out = [];
   (r.canciones || []).forEach(x => {
     if (!x || x.nota != null) return;                          // nota de la reunión: no se imprime (v190)
@@ -172,8 +173,10 @@ function pdfDocxs_(ig, r, cantante) {
       out.push({ blob: docxDe_(a.texto, base + '.docx', a.negrita), original: false, extra: x.extra, extras: a.extras }); return;
     }
     const base = nombre(s), quiere = (tonos.length ? tonos : [s.tono]).join('-');
+    // Otro Word con el mismo nombre en ese tono: solo si es del mismo intérprete, que sale de la planilla (hay dos
+    // "Agnus Dei", con otra letra).
     const w = W.find(y => y.id === s.id && pdfTonoNombre_(y.nombre) === quiere) ||
-      W.find(y => norm_(partesNombreWord_(y.nombre).base) === norm_(base) && pdfTonoNombre_(y.nombre) === quiere);
+      W.find(y => songs[y.id] && norm_(partesNombreWord_(y.nombre).base) === norm_(base) && pdfTonoNombre_(y.nombre) === quiere && interp(y.id) === interp(s.id));
     if (w) { try { const f = DriveApp.getFileById(w.fid); if (!f.isTrashed()) { out.push({ blob: f.getBlob(), original: true, extra: x.extra }); return; } } catch (e) {} }
     let sh = ((tonoPc_(t0) || { pc: 0 }).pc - (tonoPc_(s.tono) || { pc: 0 }).pc + 12) % 12; if (sh > 6) sh -= 12;
     const key = tonoMas_(s.tono, sh), tw = textoWordDeLineas_(pdfLineasEn_(s.lineas, sh, key));
@@ -212,11 +215,12 @@ function pdfUnir_(docs, res) {
 }
 
 // ---- Una hoja por canción (26-12-2026, el Dueño) ----
-// Todo sobre la copia que va al PDF: el Word no se toca. Primero se sacan los espacios de más (pdfLimpiar_); si no entra, se
-// achica la letra de esa canción de a medio punto hasta 8 pt (pdfEnUnaHoja_); si ni así, sigue en otra hoja.
+// Todo sobre la copia que va al PDF: el Word no se toca. Primero se sacan los espacios de más (pdfLimpiar_) y se escriben los
+// títulos como en la app (pdfTitulos_); después, la letra más grande con la que esa canción entra en la hoja, de 8 a 14 pt
+// (pdfEnUnaHoja_); si ni a 8 entra, sigue en otra hoja.
 const PDF_HOJA_ = '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="567" w:right="720" w:bottom="720" w:left="720" w:header="283" w:footer="283" w:gutter="0"/></w:sectPr>';
 const PDF_ALTO_ = (16838 - 567 - 720) / 20, PDF_ANCHO_ = (11906 - 1440) / 20;   // pt útiles
-const PDF_HUECO_ = 120, PDF_MIN_ = 16;   // entre partes: 6 pt; letra mínima: 8 pt (en medios puntos)
+const PDF_HUECO_ = 120, PDF_MIN_ = 16, PDF_MAX_ = 28;   // entre partes: 6 pt; letra: de 8 a 14 pt (en medios puntos)
 const PDF_P_ = /<w:p(?: [^>]*)?\/>|<w:p(?: [^>]*)?>[\s\S]*?<\/w:p>/g, PDF_R_ = /<w:r(?: [^>]*)?>[\s\S]*?<\/w:r>/g;
 const pdfTexto_ = p => (p.match(/<w:t(?: [^>]*)?>[^<]*/g) || []).map(x => x.replace(/^[^>]*>/, '')).join('');
 
@@ -235,6 +239,47 @@ function pdfPoner_(pr, quitar, nuevo, despues) {
   pr = pr.replace(quitar, ''); const i = pr.search(despues);
   return i < 0 ? pr + nuevo : pr.slice(0, i) + nuevo + pr.slice(i);
 }
+// ---- Títulos como en la app (27-12-2026, el Dueño) ----
+const pdfSoloAc_ = t => { const x = sinNotas_(t).replace(/\(?\s*(?:[x×]\s*\d+|\d+\s*[x×])\s*\)?/gi, ' '); return !!x.trim() && chordy_(x); };
+/** Título de parte: { fin: dónde cierra el corchete, nom }. "[C7] F" es un renglón de acordes, no un título. */
+const pdfTit_ = tx => { const m = /^\s*\[([^\]]+)\]/.exec(tx); return m && !chordy_(m[1]) ? { fin: m[0].length, nom: m[1] } : null; };
+/** Cambia por `nuevo` el texto de un párrafo entre las letras a y b, conservando el formato de cada pedazo. */
+function pdfCambiar_(p, a, b, nuevo) {
+  let i = 0, puesto = false;
+  return p.replace(/<w:t(?: [^>]*)?>([^<]*)(?=<\/w:t>)/g, (m, x) => {
+    const de = i, z = i += x.length; if (z < a || de > b || (puesto && de >= b)) return m;
+    const n = puesto ? '' : nuevo; puesto = true;
+    return '<w:t xml:space="preserve">' + x.slice(0, Math.max(0, a - de)) + n + x.slice(Math.max(0, b - de)); });
+}
+/** "[Coro x2]", "[Coro (x2)]", "[Coro] (x2)" y "[Coro] [x2]" → "[Coro] x2". */
+function pdfVeces_(p) {
+  const tx = pdfTexto_(p), v = '\\(?\\s*(?:[x×]\\s*(\\d+)|(\\d+)\\s*[x×])\\s*\\)?';
+  const m = new RegExp('^(\\s*\\[[^\\]]*?[^\\]\\s])(?:\\s+' + v + '\\s*\\]|\\]:?\\s*\\[?\\s*' + v + '\\s*\\]?)(?![\\wÀ-ÿ])', 'i').exec(tx);
+  if (!m) return p;
+  const n = m[2] || m[3] || m[4] || m[5];
+  return pdfCambiar_(p, m[1].length, m[0].length, '] x' + n);
+}
+/**
+ * Títulos como en la app: las veces afuera del corchete, y una parte que es un solo renglón de acordes (Intro, Inter, Final…) los lleva
+ * al lado del título. Una Intro o Inter repetida sin nada escrito lleva los de la primera vez (v205). Con dos renglones de acordes o más, abajo.
+ */
+function pdfTitulos_(P) {
+  const out = [], vistos = {};
+  const sinPpr = p => p.replace(/^<w:p(?: [^>]*)?>(?:<w:pPr>[\s\S]*?<\/w:pPr>)?/, '').replace(/<\/w:p>$/, '');
+  const pegar = (t, ac) => { const x = pdfTexto_(ac), n = x.length - x.replace(/^\s+/, '').length, q = n ? pdfCambiar_(ac, 0, n, '') : ac;
+    const rp = (/<w:rPr>[\s\S]*?<\/w:rPr>/.exec(t.replace(/<w:pPr>[\s\S]*?<\/w:pPr>/, '')) || [''])[0];
+    return t.replace(/<\/w:p>$/, () => '<w:r>' + rp + '<w:t xml:space="preserve"> </w:t></w:r>' + sinPpr(q).replace(/<w:tab\/>/g, '') + '</w:p>'); };
+  for (let i = 0; i < P.length; i++) {
+    const t = i ? pdfTit_(pdfTexto_(P[i])) : null; if (!t) { out.push(P[i]); continue; }
+    const p = pdfVeces_(P[i]), tx = pdfTexto_(p), solo = /^\s*\[[^\]]+\](?: x\d+)?\s*$/.test(tx), nom = pdfTit_(tx).nom.trim().toLowerCase();
+    let j = i + 1; while (j < P.length && !pdfTit_(pdfTexto_(P[j])) && !P[j].startsWith(PDF_PROPIO_)) j++;
+    let L = P.slice(i + 1, j); const ac = L.length > 0 && L.every(x => pdfSoloAc_(pdfTexto_(x)));
+    if (PDF_INSTR_.test(nom)) { if (ac && solo) vistos[nom] = vistos[nom] || L; else if (!L.length && solo && vistos[nom]) L = vistos[nom]; }
+    if (solo && L.length === 1 && (ac || vistos[nom] === L)) out.push(pegar(p, L[0])); else out.push(p, ...L);
+    i = j - 1;
+  }
+  return out;
+}
 /**
  * Saca los espacios de más: nada antes del nombre de la canción; el mismo hueco chico antes de cada título de parte, tenga o no
  * contenido la anterior (v321); ningún renglón vacío debajo del título; los demás, uno chico (como espacio antes del que sigue). Los "_" de
@@ -247,10 +292,10 @@ function pdfLimpiar_(cuerpo, estilos) {
     .replace(/(<w:t(?: [^>]*)?>)([^<]*)/g, (m, a, x) => a + x.replace(/_/g, ' '));
   const raro = /<w:(?:tbl|txbxContent|sdt)[ >]/.test(c);   // tablas y cuadros: sus renglones vacíos hacen falta
   let antes = 'inicio', hueco = false;
-  const L = c.replace(PDF_P_, p => {
+  let L = c.replace(PDF_P_, p => {
     const tx = pdfTexto_(p), vacio = !tx.trim() && !/<w:(?:drawing|pict|object)[ >]/.test(p);
     if (vacio && !raro) { hueco = true; return ''; }
-    const titulo = /^\s*\[/.test(tx) || p.startsWith(PDF_PROPIO_), arriba = antes === 'nombre' || (antes !== 'inicio' && titulo) || (hueco && antes === 'texto') ? PDF_HUECO_ : 0;
+    const titulo = !!pdfTit_(tx) || p.startsWith(PDF_PROPIO_), arriba = antes === 'nombre' || (antes !== 'inicio' && titulo) || (hueco && antes === 'texto') ? PDF_HUECO_ : 0;
     antes = antes === 'inicio' ? 'nombre' : titulo ? 'parte' : 'texto'; hueco = false;
     if (/^<w:p(?: [^>]*)?\/>$/.test(p)) return p;
     const m = /^(<w:p(?: [^>]*)?>)(?:<w:pPr>([\s\S]*?)<\/w:pPr>|<w:pPr\/>)?([\s\S]*)$/.exec(p);
@@ -264,6 +309,7 @@ function pdfLimpiar_(cuerpo, estilos) {
         /<w:(?:highlight|u|effect|bdr|shd|fitText|vertAlign|rtl|cs|em|lang|eastAsianLayout|specVanish|oMath|rPrChange)[ \/>]|<w14:/) + '</w:rPr>' + q[3];
     });
   });
+  if (!raro) L = pdfTitulos_(L.match(PDF_P_) || []).join('');   // sin tablas, el cuerpo son solo párrafos
   // El último renglón no puede quedar "con el siguiente": lo que sigue es otra canción, y Google lo pasaría a la hoja de ella.
   const u = L.lastIndexOf('<w:p>') > L.lastIndexOf('<w:p ') ? L.lastIndexOf('<w:p>') : L.lastIndexOf('<w:p ');
   return u < 0 ? L : L.slice(0, u) + L.slice(u).replace(/<w:keepNext(?: [^>]*)?\/>/, '<w:keepNext w:val="0"/>');
@@ -278,30 +324,33 @@ function pdfRenglones_(cuerpo) {
     R: (p.match(PDF_R_) || []).map(r => ({ sz: +(/<w:sz w:val="(\d+)"/.exec(r) || [])[1] || 20, n: /<w:b\/>/.test(r),
       x: (r.match(/<w:t(?: [^>]*)?>[^<]*|<w:(?:br|cr)(?: [^>]*)?\/>|<w:tab\/>/g) || []).map(y => /^<w:t[ >]/.test(y) ? y.replace(/^[^>]*>/, '').replace(/&\w+;/g, e => PDF_ENT_[e] || 'a') : /tab/.test(y) ? '          ' : '\n').join('') })) }));
 }
-/** Letra de una canción a otro tamaño (medios puntos): todo en proporción, nada por debajo de 8 pt (salvo lo que ya lo estaba). */
-const pdfEscala_ = (n, de, a) => a === de ? n : Math.max(Math.min(n, PDF_MIN_), Math.round(n * a / de));
-/** Alto en pt con la letra pasada de `de` a `a`: renglón de 1,15 × la letra más grande, partiendo por palabras los que no entran. */
+/** Letra de una canción a otro tamaño (medios puntos): todo en proporción, nada por debajo de 8 pt ni por encima de 14 (salvo lo que ya lo estaba, como el nombre). */
+const pdfEscala_ = (n, de, a) => a === de ? n : Math.min(Math.max(n, PDF_MAX_), Math.max(Math.min(n, PDF_MIN_), Math.round(n * a / de)));
+/** { alto (pt), partidos } con la letra pasada de `de` a `a`: renglón de 1,15 × la letra más grande, partiendo por palabras los que no entran. */
 function pdfAlto_(L, de, a) {
-  return L.reduce((alto, l) => {
+  let partidos = 0;
+  const alto = L.reduce((alto, l) => {
     const mayor = Math.max(...l.R.map(r => pdfEscala_(r.sz, de, a)), 0) || a; let n = 1, x = 0, pal = 0;
     l.R.forEach(r => { const k = pdfEscala_(r.sz, de, a) / 2000 * (r.n ? 1.06 : 1);
       for (const ch of r.x.normalize('NFD').replace(/[̀-ͯ]/g, '')) {
         if (ch === '\n') { n++; x = pal = 0; continue; }
         const w = ch === ' ' ? 500 : PDF_ANCHOS_[ch.charCodeAt(0) - 32] || 500;
         x += w * k; if (/\s/.test(ch)) { pal = 0; continue; }
-        pal += w * k; if (x > PDF_ANCHO_ && x > pal) { n++; x = pal; }
+        pal += w * k; if (x > PDF_ANCHO_ && x > pal) { n++; partidos++; x = pal; }
       } });
     return alto + l.arriba + n * mayor / 2 * 1.15;
   }, 0);
+  return { alto, partidos };
 }
-/** { cuerpo, hojas, letra (pt) }. El tamaño de una canción es el que más se usa en ella. res: qué parte de la hoja se usa. */
+/** { cuerpo, hojas, letra (pt) }: la letra más grande, de 8 a 14 pt, con la que entra en una hoja sin partir renglones que en el Word no
+ *  se partían (los acordes quedarían corridos). El tamaño de una canción es el que más se usa en ella. res: qué parte de la hoja se usa. */
 function pdfEnUnaHoja_(cuerpo, res) {
   const L = pdfRenglones_(cuerpo), usa = {}, alto = PDF_ALTO_ * (res || 0.98);
   L.slice(1).forEach(l => l.R.forEach(r => { usa[r.sz] = (usa[r.sz] || 0) + r.x.trim().length; }));
-  const de = +Object.keys(usa).sort((a, b) => usa[b] - usa[a])[0] || 18; let a = de;
-  while (a > PDF_MIN_ && pdfAlto_(L, de, a) > alto) a--;
+  const de = +Object.keys(usa).sort((a, b) => usa[b] - usa[a])[0] || 18, partidos = pdfAlto_(L, de, de).partidos; let a = PDF_MAX_, h;
+  while ((h = pdfAlto_(L, de, a)) && a > PDF_MIN_ && (h.alto > alto || (a > de && h.partidos > partidos))) a--;
   return { cuerpo: a === de ? cuerpo : cuerpo.replace(/(<w:sz(?:Cs)? w:val=")(\d+)"/g, (m, b, n) => b + pdfEscala_(+n, de, a) + '"'),
-    hojas: Math.max(1, Math.ceil(pdfAlto_(L, de, a) / alto)), letra: a / 2 };
+    hojas: Math.max(1, Math.ceil(h.alto / alto)), letra: a / 2 };
 }
 
 /** Convierte los .docx en un PDF por un Documento de Google temporal (en la carpeta dada, o en Mi unidad), que se borra. La cuenta

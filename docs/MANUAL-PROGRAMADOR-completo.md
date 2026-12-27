@@ -64,7 +64,7 @@ Los roles **no** salen de la planilla: viven en la propiedad `IGLESIAS` del moto
 |---|---|---|
 | Rama de GitHub | `desarrollo` | `main` |
 | Link | https://alabanza-ibsi.github.io/cancionero/ (GitHub Pages desde `desarrollo`, SPEC §0 del 30-11) | Mismo repo; ver [capítulo 12](#12-pasar-a-estable-con-ibsi) |
-| Motor | Despliegue "prueba" (`CONFIG.motor.prueba`), versión `@203` al 27-12-2026 (`js/config.js` → `versionMotor`) | Despliegue "estable", versión `@2`, sin tocar (PENDIENTES.md) |
+| Motor | Despliegue "prueba" (`CONFIG.motor.prueba`), versión `@205` al 27-12-2026 (`js/config.js` → `versionMotor`) | Despliegue "estable", versión `@2`, sin tocar (PENDIENTES.md) |
 | Iglesia | "Cancionero PRUEBA": copia de la planilla de IBSI en el Drive del dueño; **lee y escribe la carpeta "Letra y Acordes" real de IBSI** (autorizado el 01-12-2026) | IBSI MAS, datos reales; se registra con `registrarIBSI()` recién al pasar a estable |
 | Candado | `SOLO_PRUEBA = true` en `motor/Config.js`: el motor solo atiende iglesias con `prueba: true` y nunca la carpeta de IBSI | Se pone en `false` en el despliegue estable, con aprobación |
 
@@ -701,7 +701,7 @@ La navegación es por **hash** (`#/…`), en `pantalla()` y `padre()` (`js/app.j
 
 ## 4.4 Impresión
 
-`hojaImpresa`, `ajustarHojas`, `imprimir`, `limpiarImpresion` (sección "Imprimir / PDF"). Desde la v321, Imprimir baja en todos los aparatos el PDF del motor (`imprimirPdf` → `a=pdfImprimir`), con el modo de la persona (v322: Cantante = solo letra); lo que sigue es el respaldo, solo si el motor falla o no hay conexión. Se arma una copia limpia para imprimir que queda hasta cambiar de pantalla (Safari y Firefox disparan `afterprint` antes de tiempo). Alto de hoja `HOJA_MM = 279.4` (el menor entre A4 y carta). Si entra, se achica hasta 7,5 pt; con `IMPRESION_GRANDE = true` las que entran cómodas se agrandan hasta 20 pt (`PT_MAX`). Nombre del PDF: "Bautismo - 29-11-2026" o "Clamo a Cristo [C]". **Las notas de la reunión no se imprimen nunca; las dinámicas sí** (v190). Las notas "Solo para mí" tampoco.
+`hojaImpresa`, `ajustarHojas`, `imprimir`, `limpiarImpresion` (sección "Imprimir / PDF"). Desde la v321, Imprimir baja en todos los aparatos el PDF del motor (`imprimirPdf` → `a=pdfImprimir`), con el modo de la persona (v322: Cantante = solo letra). Desde la v334 el motor pone la letra más grande que entra, de 8 a 14 pt (`pdfEnUnaHoja_`), y escribe los títulos como la app (`pdfTitulos_`: acordes al lado, "[Coro] x2"); lo que sigue es el respaldo, solo si el motor falla o no hay conexión. Se arma una copia limpia para imprimir que queda hasta cambiar de pantalla (Safari y Firefox disparan `afterprint` antes de tiempo). Alto de hoja `HOJA_MM = 279.4` (el menor entre A4 y carta). Si entra, se achica hasta 7,5 pt; con `IMPRESION_GRANDE = true` las que entran cómodas se agrandan hasta 20 pt (`PT_MAX`). Nombre del PDF: "Bautismo - 29-11-2026" o "Clamo a Cristo [C]". **Las notas de la reunión no se imprimen nunca; las dinámicas sí** (v190). Las notas "Solo para mí" tampoco.
 
 ## 4.5 Temas y estilos
 
