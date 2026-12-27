@@ -85,7 +85,7 @@ eq('el mismo borrado repetido no cambia nada', [guardada(), run(`REUS.find(r => 
 // v291: Store.js: lo escrito baja a la planilla antes de vaciar la caché y antes de soltar el lock.
 const S = fs.readFileSync(M + 'Store.js', 'utf8').replace(/\r/g, ''), orden = [], vm = require('vm');
 const cx = vm.createContext({ LockService: { getScriptLock: () => ({ hasLock: () => false, tryLock: () => true, releaseLock: () => orden.push('soltar') }) }, SpreadsheetApp: { flush: () => orden.push('bajar') },
-  respaldar_() {}, planilla_() {}, textoDePlaylist_: () => '', REU_HEAD: [], cacheDel_: () => orden.push('caché'), ck_: () => '',
+  respaldar_() {}, planilla_() {}, textoDePlaylist_: () => '', REU_HEAD: [], cacheDel_: () => orden.push('caché'), ck_: () => '', medir_: (k, f) => f(),
   hojaReuniones_: () => ({ getLastColumn: () => 13, getLastRow: () => 1, getRange: () => ({ setNumberFormat() {}, setValues: () => orden.push('escribir') }) }) });
 vm.runInContext(S.match(/function conLock_[\s\S]*?\n}\n/)[0] + S.match(/function guardarReunion_[\s\S]*?\n}\n/)[0] + `conLock_(() => guardarReunion_({}, { id: 'x' }))`, cx);
 eq('orden del guardado', orden, ['escribir', 'bajar', 'caché', 'bajar', 'soltar']);

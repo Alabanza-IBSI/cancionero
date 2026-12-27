@@ -1,6 +1,7 @@
 // MEDIDOR TEMPORAL (v253, 20-12-2026): mide en el teléfono del Dueño cuánto tarda cada cambio de pantalla y qué pasaba
 // en ese momento (pedidos al motor, tareas largas, service worker, memoria, segundo plano). No manda nada al motor ni
-// cambia cómo funciona la app: solo mira. Para sacarlo: borrar este archivo, su import y las 2 líneas "medidor" de
+// cambia cómo funciona la app: solo mira. v334: además muestra los tiempos que el motor anota de cada pedido (a=mediciones); eso es
+// permanente: al sacar el medidor, esa parte (motorTexto y su botón) queda. Para sacarlo: borrar este archivo, su import y las 2 líneas "medidor" de
 // js/app.js (settings) y su entrada en sw.js.
 const K_ON = 'cancionero.medidor.on', K_LOG = 'cancionero.medidor.log', MAX = 300;   // v262: 300 (antes 200)
 const prendido = () => { try { return localStorage.getItem(K_ON) === '1'; } catch (e) { return false; } };
@@ -17,6 +18,8 @@ let ultEv = null; const toques = [];
 const hechos = []; let acc = null;
 const desc = x => !x ? '?' : x.nodeType !== 1 ? '#texto' : x.tagName.toLowerCase() + (x.id ? '#' + x.id : '') + (typeof x.className === 'string' && x.className ? '.' + x.className.trim().split(/\s+/)[0] : '');
 const ahora = () => performance.now();
+// Siempre en hora argentina, esté donde esté el teléfono: "27-12 01:36:32".
+const horaAr = f => new Date(f).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).replace('/', '-').replace(',', '');
 
 function empezar(de, a) {
   if (!prendido() || de === a) return;
@@ -141,12 +144,12 @@ function poner() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) oculto = Date.now(); else { oculto = Date.now() - oculto; volvio = ahora(); } });
 }
 
-const textoPos = r => [r.hora.slice(11, 19), 'POSICIÓN ' + r.como + ' ' + (r.de || '-') + ' → ' + (r.a || '?'), 'al empezar ' + r.y0 + (r.vel ? ' (moviéndose a ' + r.vel + ' px/s)' : ' (quieta)'),
+const textoPos = r => [horaAr(r.hora), 'POSICIÓN ' + r.como + ' ' + (r.de || '-') + ' → ' + (r.a || '?'), 'al empezar ' + r.y0 + (r.vel ? ' (moviéndose a ' + r.vel + ' px/s)' : ' (quieta)'),
   'guardada ' + (r.guardada ?? '?'), r.copia != null ? 'copia ' + r.copia : '', 'real ' + (r.real ?? '?') + (r.tReal != null ? ' a los ' + r.tReal + ' ms' : ''),
   r.cambios.length ? 'después: ' + r.cambios.join(' / ') : 'sin cambios en 2 s'].filter(Boolean).join(' · ');
-const textoAcc = r => [r.hora.slice(11, 19), 'ACCIÓN "' + r.que + '" en ' + (r.en || '-'), r.dialogo != null ? 'diálogo a los ' + r.dialogo + ' ms' : 'sin diálogo nuevo',
+const textoAcc = r => [horaAr(r.hora), 'ACCIÓN "' + r.que + '" en ' + (r.en || '-'), r.dialogo != null ? 'diálogo a los ' + r.dialogo + ' ms' : 'sin diálogo nuevo',
   r.ultimo != null ? 'último cambio ' + r.ultimo + ' ms' : '', r.pedidos.length ? 'pedidos: ' + r.pedidos.join(' / ') : 'sin pedidos', r.v].filter(Boolean).join(' · ');
-const texto = () => leer().map(r => r.tipo === 'pos' ? textoPos(r) : r.tipo === 'acc' ? textoAcc(r) : [r.hora.slice(11, 19), (r.de || '-') + ' → ' + (r.a || '-'),
+const texto = () => leer().map(r => r.tipo === 'pos' ? textoPos(r) : r.tipo === 'acc' ? textoAcc(r) : [horaAr(r.hora), (r.de || '-') + ' → ' + (r.a || '-'),
   r.toque ? 'toque→cuadro ' + r.toque.cuadro + ' ms (' + r.toque.tipo + ', esperó ' + r.toque.espera + ' ms para atenderse, ' + r.toque.antes + ' ms antes del cambio)' : '',
   'se ve ' + (r.visto ?? '?') + ' ms', 'último cambio ' + (r.ultimo ?? '?') + ' ms', r.barra != null ? 'barra de arriba a los ' + r.barra + ' ms' : '',
   r.marcas?.length ? r.marcas.join(', ') : '', r.anims?.length ? 'animaciones: ' + r.anims.join(', ') : '', r.largas1?.length ? 'tareas largas en el 1er s (a los:duración ms): ' + r.largas1.join(' ') : '', r.tardios?.length ? 'cambios tardíos: ' + r.tardios.join(' / ') : '',
@@ -154,19 +157,33 @@ const texto = () => leer().map(r => r.tipo === 'pos' ? textoPos(r) : r.tipo === 
   r.guardando ? 'guardando: ' + r.guardando : '', r.fondo ? 'volvía de ' + r.fondo + ' s en segundo plano' : '', r.memoria != null ? 'memoria ' + r.memoria + ' MB' : '',
   r.sw ? 'SW esperando' : '', r.v].filter(Boolean).join(' · ')).join('\n');
 
+/** Un pedido en el motor: "27-12 01:36:32 · aprobarCarga · 23,0 s · esperó 0,1 · candado 22,1 · planilla 3,1 · Drive 17,0 · avisos 1,2". */
+const seg = n => (n / 1000).toFixed(1).replace('.', ',');
+export const motorTexto = m => [horaAr(m.f), m.a, seg(m.ms) + ' s', ...[['esperó', m.e], ['candado', m.c], ['planilla', m.p], ['Drive', m.d], ['avisos', m.n]].filter(([, n]) => n >= 50).map(([k, n]) => k + ' ' + seg(n)), m.x ? 'error: ' + m.x : '', m.v].filter(Boolean).join(' · ');
+
 /** Sección de Ajustes (solo Dueño). */
 export const medidorHTML = () => `<section class="adm" id="medsec"><h3>Medidor (temporal)</h3>
   <label class="fila-aj"><input type="checkbox" role="switch" id="medon" aria-labelledby="medon-t" aria-describedby="medon-d"${prendido() ? ' checked' : ''}><span><b id="medon-t">Medir los cambios de pantalla</b><small id="medon-d" data-1r>Solo en este teléfono, últimos ${MAX}</small></span></label>
   <p class="hint" id="medn">Registros: ${leer().length}</p>
-  <button type="button" class="rvbtn" id="medcp">Copiar registro</button><button type="button" class="rvbtn" id="medbo">Borrar registro</button></section>`;
+  <button type="button" class="rvbtn" id="medcp">Copiar registro</button><button type="button" class="rvbtn" id="medbo">Borrar registro</button>
+  <button type="button" class="rvbtn" id="medmo">Tiempos del motor</button><div id="medml" aria-live="polite"></div></section>`;
 export function medidorActivar() {
   const on = document.getElementById('medon'); if (!on) return;
   const n = () => { const p = document.getElementById('medn'); if (p) p.textContent = 'Registros: ' + leer().length; };
   on.onchange = () => { try { localStorage.setItem(K_ON, on.checked ? '1' : '0'); } catch (e) {} if (on.checked) poner(); else if (nav) { clearTimeout(nav.quieto); clearTimeout(nav.calma); nav = null; } };
   document.getElementById('medbo').onclick = () => { try { localStorage.removeItem(K_LOG); } catch (e) {} n(); };
-  document.getElementById('medcp').onclick = async e => { const t = texto() || '(sin registros)', b = e.target;
+  const copiar = async (t, b) => {
     try { await navigator.clipboard.writeText(t); }
     catch (x) { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); }
-    b.textContent = 'Copiado'; setTimeout(() => { b.textContent = 'Copiar registro'; }, 1500); n(); };
+    const nom = b.textContent; b.textContent = 'Copiado'; setTimeout(() => { b.textContent = nom; }, 1500); };
+  document.getElementById('medcp').onclick = async e => { await copiar(texto() || '(sin registros)', e.target); n(); };
+  document.getElementById('medmo').onclick = async e => { const b = e.target, box = document.getElementById('medml'), p = t => { const x = document.createElement('p'); x.className = 'hint'; x.textContent = t; box.append(x); };
+    b.disabled = true; box.textContent = ''; p('Cargando…');
+    try { const L = await OPT.motor(), lentos = L.filter(m => m.ms > 10000); box.textContent = '';
+      p(lentos.length ? 'De más de 10 s: ' + lentos.length : 'Ninguno de más de 10 s.'); lentos.slice(0, 20).forEach(m => p(motorTexto(m)));
+      p('Últimos:'); L.slice(0, 20).forEach(m => p(motorTexto(m)));
+      const c = document.createElement('button'); c.type = 'button'; c.className = 'rvbtn'; c.textContent = 'Copiar tiempos (' + L.length + ')'; c.onclick = () => copiar(L.map(motorTexto).join('\n'), c); box.append(c); }
+    catch (x) { box.textContent = ''; p(x.message); }
+    b.disabled = false; };
 }
 export const medidorTexto = texto;

@@ -27,6 +27,7 @@ function cacheGet_(key) {
 }
 function cachePut_(key, val) {
   const c = CacheService.getScriptCache(), s = JSON.stringify(val), size = 90000;
+  if (TODO_) { MEM_[key] = s; return; }   // v334: lo que todavía no se guardó no va a la caché de los demás
   const g = GEN_LEIDA_[key]; delete GEN_LEIDA_[key];
   if (genDe_(c, key) !== (g || '0')) return;   // alguien guardó mientras se leía: no se pone la copia vieja
   MEM_[key] = s;
@@ -37,7 +38,7 @@ function cachePut_(key, val) {
 }
 // Lo que se arma a partir de otra clave se olvida con ella: los Word de cada fila de la planilla y las notas privadas.
 const ARRASTRA_ = { cancionero: ['planilla-filas', 'word-ids'], reuniones: ['notas'], personas: ['personas-filas'] };
-function cacheDel_(key) { delete MEM_[key]; const q = key.lastIndexOf(':') + 1; (ARRASTRA_[key.slice(q)] || []).forEach(x => cacheDel_(key.slice(0, q) + x));
+function cacheDel_(key) { if (TODO_) TODO_.cache[key] = 1; delete MEM_[key]; const q = key.lastIndexOf(':') + 1; (ARRASTRA_[key.slice(q)] || []).forEach(x => cacheDel_(key.slice(0, q) + x));
   const c = CacheService.getScriptCache(); c.put(key + ':gen', String(Date.now()) + Math.random().toString(36).slice(2, 6), CACHE_TTL); c.remove(key); }
 // Subirla si cambia la forma de lo que se guarda: descarta lo viejo y reinstala el activador de calentarCache.
 const CACHE_V_ = 'v7';   // v6 (v216): reuniones con partes viejas · v7 (v302): planilla-filas con la fecha de la planilla
@@ -45,8 +46,8 @@ const ck_ = (ig, what) => CACHE_V_ + ':' + ig.rootId + ':' + what;
 
 // ---------- Datos/ ----------
 let DATOS_ = {};   // v300: la carpeta se abre una vez por pedido (~0,2 s cada vez)
-function datos_(ig) {
-  if (ig.datosId && DATOS_[ig.datosId]) return DATOS_[ig.datosId];
+function datos_(ig) { return ig.datosId && DATOS_[ig.datosId] || medir_('drive', () => abrirDatos_(ig)); }
+function abrirDatos_(ig) {
   if (ig.datosId) { try { return DATOS_[ig.datosId] = DriveApp.getFolderById(ig.datosId); } catch (e) {} }
   const root = DriveApp.getFolderById(ig.rootId);
   const d = buscarSubcarpeta_(root, 'Datos') || root.createFolder('Datos');
@@ -77,8 +78,7 @@ let JSON_PRE_ = {}, JSON_ID_ = {};   // clave → texto (null: el archivo no exi
 const driveReq_ = (id, o) => Object.assign({ url: 'https://www.googleapis.com/drive/v3/files/' + id + '?alt=media&supportsAllDrives=true', headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true }, o || {});
 /** conIds: busca también los ids de los que ya están en la caché, para escribirJuntos_. modDe: id de la planilla; trae en el
  *  mismo viaje cuándo cambió (modPlanilla_). */
-function precargarJson_(folder, nombres, conIds, modDe) {
-  try {
+function precargarJson_(folder, nombres, conIds, modDe) { medir_('drive', () => { try {
     const faltan = nombres.filter(f => { const k = jsonK_(folder, f); return !(k in JSON_PRE_) && strGet_(k) == null; });
     if (!faltan.length && !conIds && !modDe) return;
     const ids = {}; if (faltan.length || conIds) Drive.Files.list({ q: "'" + folder.getId() + "' in parents and trashed = false and (" + (conIds ? nombres : faltan).map(f => "name = '" + f + "'").join(' or ') + ')', fields: 'files(id,name)', pageSize: 100, supportsAllDrives: true, includeItemsFromAllDrives: true })
@@ -88,7 +88,7 @@ function precargarJson_(folder, nombres, conIds, modDe) {
     faltan.filter(f => !ids[f]).forEach(f => { JSON_PRE_[jsonK_(folder, f)] = null; });
     hay.forEach((f, i) => { const k = jsonK_(folder, f); if (R[i].getResponseCode() !== 200) return; JSON_PRE_[k] = R[i].getContentText('UTF-8'); });
     if (modDe && R[hay.length].getResponseCode() === 200) MOD_[modDe] = String(Date.parse(JSON.parse(R[hay.length].getContentText()).modifiedTime));
-  } catch (e) { console.error('precargarJson_: ' + (e && e.message)); }
+  } catch (e) { console.error('precargarJson_: ' + (e && e.message)); } });
 }
 // v302: los archivos que usa cada pedido, traídos juntos antes de empezar. Los que ya están en la caché (tal cual o armados,
 // ARMADO_) no se piden. Si falla, cada uno se lee cuando haga falta, como siempre.
@@ -122,12 +122,69 @@ function precargar_(ig, accion, fresco) {
 }
 /** Id del archivo, si ya se sabe (de este pedido o recordado 6 h): escribir por id evita buscarlo por nombre. */
 function idJson_(k) { return JSON_ID_[k] || (JSON_ID_[k] = CacheService.getScriptCache().get('id:' + k)); }
-/** Escribe varios { archivo: datos } a la vez. El que no se pudo (sin id, borrado o en la papelera) va por escribirUno_, que tira el error. */
+/** Manda varios { folder, nombre, s } en un solo viaje. Dice cuáles quedaron escritos: el que no (sin id, borrado, en la papelera o
+ *  con error de Google) lo hace quien llama con escribirUno_. antes === null: se sabe que no existe y se crea acá mismo. */
+function mandarJuntos_(L) {
+  const bien = L.map(() => false), con = L.map((x, i) => i).filter(i => L[i].antes === null || idJson_(jsonK_(L[i].folder, L[i].nombre)));
+  if (!con.length) return bien;
+  const pedir = x => x.antes === null
+    ? driveReq_('', { url: 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id&supportsAllDrives=true', method: 'post', contentType: 'multipart/related; boundary=cancionero-json',
+        payload: '--cancionero-json\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify({ name: x.nombre, parents: [x.folder.getId()], mimeType: 'application/json' }) + '\r\n--cancionero-json\r\nContent-Type: application/json\r\n\r\n' + x.s + '\r\n--cancionero-json--' })
+    : driveReq_('', { url: 'https://www.googleapis.com/upload/drive/v3/files/' + JSON_ID_[jsonK_(x.folder, x.nombre)] + '?uploadType=media&fields=trashed&supportsAllDrives=true', method: 'patch', contentType: 'application/json', payload: x.s });
+  try { medir_('drive', () => UrlFetchApp.fetchAll(con.map(i => pedir(L[i])))).forEach((r, n) => { bien[con[n]] = r.getResponseCode() === 200 && !/"trashed":\s*true/.test(r.getContentText()); }); }
+  catch (e) { console.error('mandarJuntos_: ' + (e && e.message)); }
+  return bien;
+}
+/** Escribe varios { archivo: datos } a la vez. El que no se pudo va por escribirUno_, que tira el error. */
 function escribirJuntos_(folder, D) {
-  const L = Object.keys(D), con = L.filter(f => idJson_(jsonK_(folder, f))); let R = [];
-  if (con.length) try { R = UrlFetchApp.fetchAll(con.map(f => driveReq_('', { url: 'https://www.googleapis.com/upload/drive/v3/files/' + JSON_ID_[jsonK_(folder, f)] + '?uploadType=media&fields=trashed&supportsAllDrives=true', method: 'patch', contentType: 'application/json', payload: JSON.stringify(D[f]) }))); }
-    catch (e) { console.error('escribirJuntos_: ' + (e && e.message)); }
-  L.forEach(f => { const i = con.indexOf(f); if (i >= 0 && R[i] && R[i].getResponseCode() === 200 && !/"trashed":\s*true/.test(R[i].getContentText())) enCache_(folder, f, JSON.stringify(D[f])); else escribirUno_(folder, f, D[f]); });
+  const L = Object.keys(D).map(f => ({ folder, nombre: f, s: JSON.stringify(D[f]) })), bien = mandarJuntos_(L);
+  L.forEach((x, i) => { if (bien[i]) enCache_(folder, x.nombre, x.s); else escribirUno_(folder, x.nombre, x.s); });
+}
+// v334: TODO O NADA. Una canción toca varios archivos (estado, su JSON, cancionero, datos, cargas, novedades, avisos) y el Word. Lo que fn
+// escribe queda en memoria (leerJson_ ya lo ve) y sale junto al final; si fn falla no se escribió nada. Si falla el envío de un archivo
+// (dos veces), todos vuelven a como estaban y se deshace lo de afuera (alDeshacer: el Word). Siempre con el candado tomado.
+// shortcut: si Google mata el motor justo durante el envío (~2 s) no hay quién vuelva atrás; pasar a un diario en el Drive si alguna vez se ve.
+let TODO_ = null;
+const GUARDAR_CANCION_ = ['import-estado.json', 'cancionero.json', 'datos-canciones.json', 'cargas.json', 'novedades.json', 'avisos.json', 'ediciones.json'];
+const PUEDE_FALTAR_ = ['novedades.json', 'avisos.json', 'ediciones.json'];   // si uno de estos no se pudo escribir, el guardado sigue (v248)
+function todoONada_(ig, fn) {
+  if (TODO_) return fn();
+  const d = datos_(ig), T = { L: {}, cache: {}, deshacer: [], despues: [] }; let x;
+  precargarJson_(d, GUARDAR_CANCION_, GUARDAR_CANCION_.some(f => !idJson_(jsonK_(d, f))));
+  try {
+    TODO_ = T; try { x = fn(); } finally { TODO_ = null; }
+    guardarTodo_(Object.keys(T.L).map(k => T.L[k]));
+  } catch (e) {
+    T.deshacer.forEach(f => { try { f(); } catch (y) { console.error('no se pudo deshacer: ' + (y && y.message)); } });
+    throw e;
+  } finally { Object.keys(T.cache).forEach(cacheDel_); }   // otra vez: alguien pudo releer lo viejo antes de que se escribiera
+  T.despues.forEach(f => f());
+  return x;
+}
+/** Cómo deshacer algo que no es un JSON (el Word), si el guardado falla. */
+function alDeshacer_(fn) { TODO_.deshacer.push(fn); }
+/** Lo que se hace recién cuando la canción quedó guardada (la fila de la planilla). Fuera de todoONada_, en el momento. */
+function trasGuardar_(fn) { if (TODO_) TODO_.despues.push(fn); else fn(); }
+function guardarTodo_(L) {
+  // Sin el id (el JSON de cada canción): se busca junto con lo que tiene, y así entra en el mismo viaje.
+  L.forEach(x => { if (!idJson_(jsonK_(x.folder, x.nombre))) precargarJson_(x.folder, [x.nombre], true); x.antes = textoJson_(x.folder, x.nombre); });
+  L = L.filter(x => x.s !== x.antes);
+  const bien = mandarJuntos_(L); let falla = null;
+  L.forEach((x, i) => { if (bien[i] || falla) return;
+    try { escribirUno_(x.folder, x.nombre, x.s); bien[i] = true; }
+    catch (e) { console.error('guardarTodo_ ' + x.nombre + ': ' + (e && e.message)); if (PUEDE_FALTAR_.indexOf(x.nombre) < 0) falla = e; } });
+  if (!falla) { L.forEach((x, i) => { if (bien[i]) enCache_(x.folder, x.nombre, x.s); }); return; }
+  // Todos, también los que fallaron: Google pudo escribir uno y contestar error.
+  let faltan = L;
+  for (let n = 0; n < 3 && faltan.length; n++) { if (n) Utilities.sleep(1500 * n);
+    faltan = faltan.filter(x => { try { volverJson_(x); return false; } catch (e) { return true; } }); }
+  if (faltan.length) { console.error('QUEDÓ A MEDIAS: ' + faltan.map(x => x.nombre).join(', ')); throw apiError_('No se pudo guardar y puede haber quedado a medias. Avisale al Dueño.', 'drive'); }
+  throw apiError_('No se pudo guardar en el Drive: la canción quedó como estaba. Probá de nuevo.', 'drive');
+}
+function volverJson_(x) {
+  if (x.antes !== null) return escribirUno_(x.folder, x.nombre, x.antes);
+  medir_('drive', () => { const it = x.folder.getFilesByName(x.nombre); while (it.hasNext()) it.next().setTrashed(true); });
+  const k = jsonK_(x.folder, x.nombre), c = CacheService.getScriptCache(); c.remove(k); c.remove('id:' + k); delete JSON_ID_[k];
 }
 /** v302: lo que fn escribe en Datos/ se junta y sale en un solo viaje al final (también si fn falla). leerJson_ ya ve lo juntado. */
 let JSON_DIF_ = null;
@@ -137,22 +194,26 @@ function juntar_(folder, fn) {
   try { return fn(); } finally { JSON_DIF_ = null; if (Object.keys(J.D).length) escribirJuntos_(folder, J.D); }
 }
 function leerJson_(folder, nombre, def) {
+  if (TODO_) { const t = TODO_.L[jsonK_(folder, nombre)]; if (t) return JSON.parse(t.s); }
   if (JSON_DIF_ && nombre in JSON_DIF_.D && JSON_DIF_.id === folder.getId()) return JSON.parse(JSON.stringify(JSON_DIF_.D[nombre]));
-  try { const s = strGet_(jsonK_(folder, nombre)); if (s != null) return JSON.parse(s); } catch (e) {}
-  const pre = JSON_PRE_[jsonK_(folder, nombre)]; if (pre === null) return def;
-  if (pre !== undefined) try { return JSON.parse(pre); } catch (e) { return def; }
-  const it = folder.getFilesByName(nombre);
-  if (!it.hasNext()) return def;
-  try { return JSON.parse(it.next().getBlob().getDataAsString('UTF-8')); } catch (e) { return def; }
+  const s = textoJson_(folder, nombre); if (s === null) return def;
+  try { return JSON.parse(s); } catch (e) { return def; }
+}
+/** El texto guardado de un archivo (caché, lo precargado o el Drive), o null si no existe. */
+function textoJson_(folder, nombre) {
+  const k = jsonK_(folder, nombre);
+  try { const s = strGet_(k); if (s != null) return s; } catch (e) {}
+  if (JSON_PRE_[k] !== undefined) return JSON_PRE_[k];
+  return medir_('drive', () => { const it = folder.getFilesByName(nombre); return it.hasNext() ? it.next().getBlob().getDataAsString('UTF-8') : null; });
 }
 function escribirJson_(folder, nombre, data) {
+  if (TODO_) { TODO_.L[jsonK_(folder, nombre)] = { folder, nombre, s: JSON.stringify(data) }; return; }
   if (JSON_DIF_ && JSON_DIF_.id === folder.getId()) { JSON_DIF_.D[nombre] = JSON.parse(JSON.stringify(data)); return; }
   escribirJuntos_(folder, { [nombre]: data });
 }
-function escribirUno_(folder, nombre, data) {
-  const s = JSON.stringify(data), it = folder.getFilesByName(nombre); let f;
-  if (it.hasNext()) { f = it.next(); f.setContent(s); }
-  else f = folder.createFile(nombre, s, 'application/json');
+function escribirUno_(folder, nombre, s) {
+  const f = medir_('drive', () => { const it = folder.getFilesByName(nombre); if (!it.hasNext()) return folder.createFile(nombre, s, 'application/json');
+    const x = it.next(); x.setContent(s); return x; });
   enCache_(folder, nombre, s);
   const k = jsonK_(folder, nombre); delete JSON_ID_[k];
   try { CacheService.getScriptCache().put('id:' + k, f.getId(), CACHE_TTL); } catch (e) { CacheService.getScriptCache().remove('id:' + k); }
@@ -166,7 +227,8 @@ function enCache_(folder, nombre, s) {
 // La caché del motor dura 6 h: el primero que abría la app después esperaba ~10 s a que se armara de nuevo. Un activador cada
 // 4 h la renueva: lo que no cambió se vuelve a guardar tal cual y lo que falta se arma. Se instala solo (activarCalentar_,
 // con la caché vacía o con "Actualizar"). Lo único que escribe: las invitaciones que esperaban pasar a su archivo (v305).
-function calentarCache() {
+function calentarCache() { activador_('calentarCache', () => {
+  podarMedidas_();
   try { pdfBorrarTemporales_(); } catch (e) { console.error('pdfBorrarTemporales_: ' + (e && e.message)); }   // los que dejó un PDF cortado a la mitad
   Object.keys(iglesias_()).forEach(id => { try {
     const ig = iglesia_(id); MEM_ = {}; JSON_PRE_ = {}; MOD_ = {};
@@ -177,7 +239,7 @@ function calentarCache() {
       if (v) { GEN_LEIDA_[k] = g; cachePut_(k, v); } });
     cancioneroConDatos_(ig); wordIds_(ig); registro_(ig); reuniones_(ig); personas_(ig); misNotas_(ig, ''); filasCuentas_(ig); perfiles_(ig); sesionesLeer_(ig); personasVista_(ig);
   } catch (e) { console.error('calentarCache ' + id + ': ' + (e && e.message)); } });
-}
+}); }
 function activarCalentar_() {
   try { const P = PropertiesService.getScriptProperties(); if (P.getProperty('calentar') === CACHE_V_) return;
     ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'calentarCache').forEach(t => ScriptApp.deleteTrigger(t));
@@ -201,7 +263,7 @@ function cancionero_(ig) {
 
 // ---------- Planilla ----------
 let PLAN_ = {};   // v302: se abre una vez por pedido
-function planilla_(ig) { return PLAN_[ig.planillaId] || (PLAN_[ig.planillaId] = SpreadsheetApp.openById(ig.planillaId)); }
+function planilla_(ig) { return PLAN_[ig.planillaId] || (PLAN_[ig.planillaId] = medir_('planilla', () => SpreadsheetApp.openById(ig.planillaId))); }
 const norm_ = t => String(t == null ? '' : t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
   .replace(/[^a-z0-9ñ ]/g, ' ').replace(/\s+/g, ' ').trim();
 function col_(headers, re) { return headers.findIndex(h => re.test(norm_(h))); }
@@ -220,12 +282,12 @@ function isoDe_(v) {
 }
 
 /** Filas de una pestaña como objetos {headers, rows}. */
-function tabla_(ss, nombre) {
+function tabla_(ss, nombre) { return medir_('planilla', () => {
   const sh = ss.getSheetByName(nombre);
   if (!sh || sh.getLastRow() < 1) return { sh, headers: [], rows: [] };
   const v = sh.getDataRange().getValues();
   return { sh, headers: v[0].map(String), rows: v.slice(1) };
-}
+}); }
 
 /** Mapa título normalizado → id, a partir del cancionero. */
 function idPorTitulo_(ig) {
@@ -278,12 +340,12 @@ function filaAReunion_(r, i) {
   return Object.assign(playlist ? { playlist } : {}, ensayo ? { ensayo } : {}, { _row: i + 2, id: String(r[0]), nombre, fecha, director: String(r[3]),
            clave: String(r[4]), canciones, borrada: !!r[6], registrada: !!r[7], historial }, banda.length ? { banda } : {}, foto ? { bandaFoto: foto } : {});
 }
-function reunionesTodas_(ig) {
+function reunionesTodas_(ig) { return medir_('planilla', () => {
   const sh = hojaReuniones_(planilla_(ig), false);
   if (!sh || sh.getLastRow() < 2) return [];
   const R = sh.getRange(2, 1, sh.getLastRow() - 1, REU_HEAD.length).getValues().map(filaAReunion_).filter(r => r.id);
   return R;
-}
+}); }
 // Notas "Solo para mí" (v209): { pid, nota, priv: true, de: email }. La lista pública no las lleva; la de su autor (email), sí (sin "de").
 const conPrivadas_ = (L, email) => (L || []).filter(x => !(x && x.priv) || (email && x.de === email)).map(x => x && x.priv ? { pid: x.pid, nota: x.nota, priv: true } : x);
 const publica_ = (r, email) => Object.assign({ id: r.id, nombre: r.nombre, fecha: r.fecha, director: r.director, canciones: conPrivadas_(r.canciones, email), registrada: r.registrada },
@@ -302,10 +364,13 @@ function reuniones_(ig) {
 function conLock_(fn) {
   const lock = LockService.getScriptLock();
   if (lock.hasLock()) return fn();                   // reentrante (guardarEnWord_ dentro de renombrar/resolver)
-  if (!lock.tryLock(20000)) throw apiError_('El servidor está ocupado. Probá de nuevo en unos segundos.', 'ocupado');
-  MEM_ = {};
+  if (!medir_('candado-espera', () => lock.tryLock(20000))) throw apiError_('El servidor está ocupado. Probá de nuevo en unos segundos.', 'ocupado');
+  MEM_ = {}; const cola = AVISOS_ = [];
   // v291: lo escrito en la planilla baja ANTES de soltar el lock; si no, el guardado siguiente podía leer la fila vieja y pisarla.
-  try { const x = fn(); SpreadsheetApp.flush(); return x; } finally { lock.releaseLock(); }
+  const x = medir_('candado', () => { try { const y = fn(); medir_('planilla', () => SpreadsheetApp.flush()); return y; } finally { AVISOS_ = null; lock.releaseLock(); } });
+  // v334: los avisos salen con lo de arriba ya guardado y el candado suelto. Si fn falló, no sale ninguno.
+  cola.forEach(a => { try { enviarPush_(a[0], a[1], a[2]); } catch (e) { console.error('avisos: ' + (e && e.message)); } });
+  return x;
 }
 
 /** Copia de respaldo de la planilla en Datos/Respaldos antes de la primera escritura. */
@@ -328,7 +393,7 @@ function agregarPersonas_(ig, nombres) {
   respaldar_(ig);
   const sh = planilla_(ig).getSheetByName('Personas');
   if (!sh) throw apiError_('La planilla no tiene la pestaña Personas.', 'planilla');
-  sh.getRange(sh.getLastRow() + 1, 1, nuevos.length, 1).setValues(nuevos.map(n => [n]));
+  medir_('planilla', () => sh.getRange(sh.getLastRow() + 1, 1, nuevos.length, 1).setValues(nuevos.map(n => [n])));
   cacheDel_(ck_(ig, 'personas'));
 }
 
@@ -337,6 +402,7 @@ function guardarReunion_(ig, r) {
   const sh = hojaReuniones_(planilla_(ig), true);
   const fila = [r.id, r.nombre, r.fecha, r.director, r.clave, JSON.stringify(r.canciones || []), r.borrada ? new Date() : '', r.registrada ? 'sí' : '', new Date(), JSON.stringify(r.historial || []), (r.banda || []).length ? JSON.stringify(r.banda) : '', textoDePlaylist_(r.playlist), r.bandaFoto ? JSON.stringify(r.bandaFoto) : '', r.ensayo ? JSON.stringify(r.ensayo) : ''];
   // Hojas creadas antes de la columna del historial: se agrega el encabezado.
+  medir_('planilla', () => {
   if (sh.getLastColumn() < REU_HEAD.length) for (let k = Math.max(sh.getLastColumn(), 9); k < REU_HEAD.length; k++) sh.getRange(1, k + 1).setValue(REU_HEAD[k]);
   // Texto plano ANTES de escribir: si no, Hojas convierte "2026-11-29" o "Domingo 29-11-2026" en fecha con hora.
   const fil = r._row || sh.getLastRow() + 1;
@@ -344,6 +410,7 @@ function guardarReunion_(ig, r) {
   sh.getRange(fil, 1, 1, fila.length).setValues([fila]);
   if (!r._row) r._row = fil;
   SpreadsheetApp.flush();   // v291: antes de vaciar la caché (si no, una lectura guardaba la banda vieja como nueva)
+  });
   cacheDel_(ck_(ig, 'reuniones'));
 }
 
@@ -365,7 +432,7 @@ function registrarUso_(ig, r) {
   });
   if (!filas.length) return 0;
   respaldar_(ig);
-  t.sh.getRange(t.sh.getLastRow() + 1, 1, filas.length, n).setValues(filas);
+  medir_('planilla', () => t.sh.getRange(t.sh.getLastRow() + 1, 1, filas.length, n).setValues(filas));
   cacheDel_(ck_(ig, 'registro'));
   return filas.length;
 }
@@ -399,14 +466,14 @@ function anotarPasadas0_(ig) {
     const hoy = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
     const pend = l => l.filter(r => !r.borrada && !r.registrada && (r.canciones || []).length && r.fecha < hoy);
     if (!PropertiesService.getScriptProperties().getProperty('fotosBanda:' + ig.rootId)) {   // v286: una sola vez
-      const l = LockService.getScriptLock(); if (l.tryLock(5000)) try { MEM_ = {}; completarFotosBanda_(ig); } finally { l.releaseLock(); } }
+      const l = LockService.getScriptLock(); if (medir_('candado-espera', () => l.tryLock(5000))) try { MEM_ = {}; completarFotosBanda_(ig); } finally { l.releaseLock(); } }
     if (!pend(reuniones_(ig)).length) return;          // chequeo barato contra la caché
     const lock = LockService.getScriptLock();
-    if (!lock.tryLock(5000)) return;                    // otro pedido ya lo está haciendo
+    if (!medir_('candado-espera', () => lock.tryLock(5000))) return;                    // otro pedido ya lo está haciendo
     MEM_ = {};
-    try {
+    medir_('candado', () => { try {
       pend(reunionesTodas_(ig)).forEach(r => { registrarUso_(ig, r); marcarRegistrada_(ig, r); encolarPdf_(ig, r); });
-    } finally { lock.releaseLock(); }
+    } finally { lock.releaseLock(); } });
   } catch (e) { console.error(e && e.stack || e); }
 }
 

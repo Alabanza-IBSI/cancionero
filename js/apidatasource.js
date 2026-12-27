@@ -9,7 +9,7 @@ const CLAVE_CODES = ['clave', 'bloqueo', 'formato', 'no-existe'];
 // Pedidos POST que no cambian canciones, reuniones, historial ni personas (v188): no cuentan como "escritura", así los
 // datos nuevos que llegan por detrás no se descartan (antes, a=cuenta al abrir con sesión hacía descartarlos siempre).
 const SIN_CAMBIO = new Set(['cuenta', 'miRol', 'perfil', 'guardarPerfil', 'sesiones', 'cerrarSesion', 'entrar', 'salir', 'verificarClave',
-  'revisiones', 'misCargas', 'cuentas', 'cuentaDetalle', 'nombrarAdmin', 'directores', 'avisos', 'avisosLeidos', 'pedidos', 'misPedidosLink', 'bandaOpciones', 'push', 'pushPrueba', 'avisosPreguntado', 'misNotas', 'misTonos', 'pdfImprimir', 'guardarBorrador', 'misBorradores', 'borrarBorrador', 'pedirSoy', 'cuentasVincular', 'ocultarCuenta', 'miRegistro',
+  'revisiones', 'misCargas', 'cuentas', 'cuentaDetalle', 'mediciones', 'nombrarAdmin', 'directores', 'avisos', 'avisosLeidos', 'pedidos', 'misPedidosLink', 'bandaOpciones', 'push', 'pushPrueba', 'avisosPreguntado', 'misNotas', 'misTonos', 'pdfImprimir', 'guardarBorrador', 'misBorradores', 'borrarBorrador', 'pedirSoy', 'cuentasVincular', 'ocultarCuenta', 'miRegistro',
   'crearInvitacion', 'verInvitacion', 'usarInvitacion', 'invitaciones', 'misInvitaciones', 'anularInvitacion', 'borrarInvitacion']);   // v281
 const auth = c => c && typeof c === 'object' ? { idToken: c.idToken } : { clave: c };
 
@@ -194,6 +194,7 @@ export class ApiDataSource {
   /** Solo Dueño: ocultar una cuenta de las bandas nuevas. */
   ocultarCuenta(idToken, email, oculto) { return this._post('ocultarCuenta', { idToken, email, oculto: !!oculto }); }
   // v295: detalle de una cuenta (Dueño y Administradores); editar su perfil y eliminar la cuenta, solo el Dueño.
+  mediciones(idToken) { return this._post('mediciones', { idToken }); }   // v334: cuánto tardó cada pedido en el motor (js/medidor.js, solo Dueño)
   cuentaDetalle(idToken, c) { return this._post('cuentaDetalle', { idToken, c }); }
   editarPerfil(idToken, c, p) { return this._post('editarPerfil', { idToken, c, nombre: p.nombre, instrumentos: p.instrumentos, base: p.base }); }   // v332
   eliminarCuenta(idToken, c) { return this._post('eliminarCuenta', { idToken, c }); }

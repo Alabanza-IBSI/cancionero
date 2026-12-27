@@ -115,10 +115,10 @@ function verIglesias() { Logger.log(JSON.stringify(iglesias_(), null, 2)); }
 
 // ---------- Registro diario automático ----------
 /** Lo corre el activador diario: anota en Registro las reuniones ya pasadas de todas las iglesias. */
-function anotarReunionesPasadas() {
+function anotarReunionesPasadas() { activador_('anotarReunionesPasadas', () => {
   const m = iglesias_();
   Object.keys(m).forEach(root => { try { anotarPasadas_(iglesia_(root)); } catch (e) { console.error(root, e && e.stack || e); } });
-}
+}); }
 
 /** Correr UNA vez desde el editor: crea el activador diario (3 a 4 de la mañana). Repetirlo no duplica. */
 function activarRegistroDiario() {

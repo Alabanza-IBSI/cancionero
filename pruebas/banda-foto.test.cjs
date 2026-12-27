@@ -52,7 +52,7 @@ const carpeta = { getId: () => 'D', getFilesByName: n => { let u = false; return
 const TOK = { due: 'due@x.com', adm: 'adm@x.com', flo: 'flo@x.com', cam: 'cam@x.com', mag: 'mag@x.com', nad: 'nad@x.com' };
 const NOMBRE_G = { 'due@x.com': 'Dueño', 'adm@x.com': 'Igor', 'flo@x.com': 'Feli', 'cam@x.com': 'Benito', 'mag@x.com': 'Magdalena', 'nad@x.com': 'Zoe' };
 const ctx = { console, Date, JSON, Math,
-  PropertiesService: { getScriptProperties: () => ({ getProperty: k => PROPS[k] || null, setProperty: (k, v) => { PROPS[k] = v; }, deleteProperty: k => { delete PROPS[k]; } }) },
+  PropertiesService: { getUserProperties: () => ({ setProperty() {} }), getScriptProperties: () => ({ getProperty: k => PROPS[k] || null, setProperty: (k, v) => { PROPS[k] = v; }, deleteProperty: k => { delete PROPS[k]; } }) },
   LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {}, hasLock: () => false }) },
   Session: { getScriptTimeZone: () => 'UTC' },
   DriveApp: { getFileById: () => ({ getName: () => 'Planilla', makeCopy: n => { COPIAS.push(n); } }) },

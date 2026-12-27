@@ -28,7 +28,7 @@ vm.runInContext(`
   function datos_(ig) { return ig.rootId; }
   function leerJson_(d, n, def) { return F[d + '/' + n] ? JSON.parse(F[d + '/' + n]) : def; }
   function escribirJson_(d, n, v) { F[d + '/' + n] = JSON.stringify(v); }
-  const GOOGLE_CLIENT_ID_ = 'cid';
+  const GOOGLE_CLIENT_ID_ = 'cid'; function medir_(k, fn) { return fn(); }
   function personasFilas_() { return []; }   // v269: sin directores vinculados (Vinculos.js)
 `, ctx);
 for (const f of ['Seguridad', 'Sesiones', 'Perfiles', 'Invitaciones']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });

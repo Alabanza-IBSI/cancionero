@@ -34,9 +34,9 @@ function vencida_(s, ahora) {
 function conLockSes_(fn) {
   const l = LockService.getScriptLock();
   if (l.hasLock()) return fn();
-  if (!l.tryLock(10000)) throw apiError_('El motor está ocupado. Probá de nuevo.', 'ocupado');
+  if (!medir_('candado-espera', () => l.tryLock(10000))) throw apiError_('El motor está ocupado. Probá de nuevo.', 'ocupado');
   MEM_ = {};
-  try { return fn(); } finally { l.releaseLock(); }
+  return medir_('candado', () => { try { return fn(); } finally { l.releaseLock(); } });
 }
 
 /** Crea una sesión para la cuenta (ya verificada con Google). Devuelve la llave (solo esta vez). */

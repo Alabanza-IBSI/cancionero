@@ -39,11 +39,11 @@ const ctx = { console: { ...console, error: (...a) => { ERR.push(a.join(' ')); }
     newTrigger: f => { const T = { timeBased: () => T, after: () => T, everyHours: () => T, everyMinutes: () => T, create: () => { V.disp++; DISP.push(f); } }; return T; } },
   Drive: { Files: { list: ({ q }) => { V.list++; return { files: Object.keys(ARCH).filter(i => !ARCH[i].papelera && q.includes(`'${ARCH[i].n}'`)).map(i => ({ id: i, name: ARCH[i].n })) }; } } }, UrlFetchApp: { fetchAll: red, fetch: u => red([{ url: u }])[0] },
   SpreadsheetApp: { flush() {}, openById: () => { V.abrir++; return { getSheetByName: n => H[n] || null }; } }, DriveApp: { getFileById: () => ({ getLastUpdated: () => new Date(MODP) }), getFolderById: () => { V.carpeta++; return DATOS; } },
-  CacheService: { getScriptCache: () => cache }, PropertiesService: { getScriptProperties: () => ({ getProperty: k => PROP[k] || null, setProperty: (k, v) => { PROP[k] = v; }, deleteProperty: k => { delete PROP[k]; } }) },
+  CacheService: { getScriptCache: () => cache }, PropertiesService: { getUserProperties: () => ({ getProperties: () => ({ ...MED }), setProperty: (k, v) => { MED[k] = v; }, deleteProperty: k => { delete MED[k]; } }), getScriptProperties: () => ({ getProperty: k => PROP[k] || null, setProperty: (k, v) => { PROP[k] = v; }, deleteProperty: k => { delete PROP[k]; } }) },
   LockService: { getScriptLock: () => ({ hasLock: () => tiene, tryLock: () => { V.lock++; if (AL_ESPERAR) { const f = AL_ESPERAR; AL_ESPERAR = null; f(); } return tiene = true; }, releaseLock: () => { tiene = false; } }) },
   Session: { getScriptTimeZone: () => 'UTC' }, ContentService: { createTextOutput: s => ({ s, setMimeType() { return this; } }), MimeType: { JSON: 1 } },
   Utilities: { computeHmacSha256Signature: (v, k) => [...crypto.createHmac('sha256', k).update(v).digest()].map(x => x > 127 ? x - 256 : x), formatDate: d => new Date(d).toISOString().slice(0, 10), DigestAlgorithm: {}, Charset: {}, getUuid: () => crypto.randomUUID(), computeDigest: (a, s) => [...crypto.createHash('sha256').update(String(s)).digest()].map(x => x > 127 ? x - 256 : x) } };
-const ERR = []; vm.createContext(ctx);
+const ERR = [], MED = {}; vm.createContext(ctx);
 for (const f of ['Store', 'Tonos', 'Directores', 'Perfiles', 'Banda', 'Cuentas', 'Cargas', 'Borrar', 'Avisos', 'Seguridad', 'Push', 'Sesiones', 'Vinculos', 'Invitaciones', 'Editar', 'PdfReunion', 'Api']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
 vm.runInContext(`const IG = { rootId: 'A', planillaId: 'P', datosId: 'Datos', duenio: 'due@x.com', admins: [] }; function respaldar_() {} function iglesias_() { return { A: IG }; } function iglesia_() { return IG; } function tokenFcm_() { return 'tk'; }`, ctx);
 // Cada pedido es otra ejecución: GEN_LEIDA_ arranca vacío; lo demás lo limpia responder_.
@@ -86,10 +86,10 @@ eq('segundo cambio: guardado', JSON.parse(fila()[5])[0].tono, 'B'); eq('segundo 
 pasan(1.5); cero(); disparar('avisosPendientes'); eq('a los 3 min del primero pero 1,5 del último: todavía no, y se reprograma', [V.push, Object.keys(D('pushcola.json')).length, V.disp], [[], 1, 1]);
 pasan(2); disparar('avisosPendientes'); eq('3 min después del último: un aviso con todo', [V.push, D('pushcola.json'), DISP], [['Cambiaron los tonos.'], {}, ['calentarCache']]);
 editar(can('C')); eq('otro cambio vuelve a programar', [DISP.filter(f => f === 'avisosPendientes').length, Object.keys(D('pushcola.json'))], [1, ['r1']]);
-// Suma a alguien sin celular: la cola, el pendiente y el registro salen en un viaje.
+// Suma a alguien sin celular: la cola va con el guardado; el pendiente y el registro, juntos después de avisar (v334: sin el candado).
 cero(); const B = [{ n: 'Eva', c: id(EVA), i: ['Voz'] }]; editar({ banda: B.concat({ n: 'Bea', c: id(BEA), i: ['Bajo'] }), bandaBase: B });
 eq('suma: en la planilla', JSON.parse(fila()[10]).map(x => [x.n, x.e]), [['Eva', EVA], ['Bea', BEA]]); eq('suma: pendiente y registro', [D('pushpend.json')[BEA].map(x => x.body), D('pushlog.json').filter(x => x.a === BEA).map(x => x.res)], [['Te agregaron a la banda.'], ['sin-token']]);
-eq('suma: una sola escritura junta', V.juntas.filter(L => L.some(x => /^patch/.test(x))).map(L => L.length), [3]);
+eq('suma: dos escrituras juntas', V.juntas.filter(L => L.some(x => /^patch/.test(x))).map(L => L.length), [1, 2]);
 // Un director nuevo entra en Personas; uno conocido no abre la pestaña de más ni se repite.
 editar({ director: 'Zoe Inventada' }); editar({ director: 'Eva' }); editar({ director: 'Zoe Inventada' }); eq('Personas: el nuevo, una vez', H.Personas.v.slice(1).map(f => f[0]), ['Eva', 'Nueva', 'Zoe Inventada']);
 

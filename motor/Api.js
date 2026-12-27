@@ -64,18 +64,58 @@ function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).se
 // Tiempos del motor (29-11-2026): cada respuesta trae "ms" (total en el servidor) y "t" (ms por paso: acceso,
 // cancionero, planilla, json…). Sirven para medir la velocidad; la app no los usa.
 let T_ = {};
-function medir_(k, fn) { const t = Date.now(); try { return fn(); } finally { T_[k] = (T_[k] || 0) + Date.now() - t; } }
+let EN_ = {};   // v334: lo que ya se está midiendo; una cosa dentro de otra igual no se cuenta dos veces
+function medir_(k, fn) { if (EN_[k]) return fn(); EN_[k] = 1; const t = Date.now(); try { return fn(); } finally { EN_[k] = 0; T_[k] = (T_[k] || 0) + Date.now() - t; } }
 function responder_(fn) {
-  T_ = {}; JSON_PRE_ = {}; JSON_ID_ = {}; JSON_DIF_ = null; MEM_ = {}; PLAN_ = {}; MOD_ = {}; const t0 = Date.now();
+  T_ = {}; EN_ = {}; ACCION_ = ''; AVISOS_ = null; TODO_ = null; JSON_PRE_ = {}; JSON_ID_ = {}; JSON_DIF_ = null; MEM_ = {}; PLAN_ = {}; MOD_ = {}; const t0 = Date.now(); let error = '';
   try {
     const data = fn(), tj = Date.now(), s = JSON.stringify(data); T_.json = Date.now() - tj;
     return ContentService.createTextOutput('{"ok":true,"ms":' + (Date.now() - t0) + ',"t":' + JSON.stringify(T_) + ',"data":' + s + '}').setMimeType(ContentService.MimeType.JSON);
   }
   catch (e) {
-    if (!e.api) console.error(e && e.stack || e);
+    error = e.code || 'interno'; if (!e.api) console.error(e && e.stack || e);
     return json_({ ok: false, error: e.api ? e.message : 'Error interno del motor.', code: e.code || 'interno' });
   }
+  finally { anotarMedida_(ACCION_, Date.now() - t0, error); }   // v334
 }
+// ---------- Medición permanente (v334) ----------
+// Un renglón por pedido: cuándo, acción, total y, de eso, candado (espera y tomado), planilla, Drive y avisos (ms). Sin nombres, emails
+// ni canciones. Los de más de MED_LENTO_ van aparte para que lo de todos los días no los empuje. Lo lee el Dueño en Ajustes → Medidor.
+// Los tiempos se pisan entre sí: el candado incluye la planilla y el Drive que se usaron con él tomado; los avisos, su candado.
+// Lo que tarda Google en arrancar el motor y la red no están: eso solo lo ve el medidor del teléfono.
+// Va en las propiedades del USUARIO (la cuenta del motor), lejos de las del script (IGLESIAS, FCM_SA): una clave por renglón, así
+// dos pedidos a la vez no se pisan y no hace falta el candado.
+const MED_LENTO_ = 10000, MED_MAX_ = { med: 300, medL: 200 };
+var ACCION_ = '';   // la pone doGet/doPost con la iglesia ya verificada; vacía no se anota
+function anotarMedida_(accion, ms, error) {
+  if (!accion) return;
+  const v = JSON.stringify(Object.assign({ a: String(accion).replace(/\W/g, '').slice(0, 40), ms, e: T_['candado-espera'] || 0, c: T_.candado || 0, p: T_.planilla || 0, d: T_.drive || 0, n: T_.avisos || 0 },
+    APP_V_ ? { v: APP_V_ } : {}, error ? { x: String(error).slice(0, 20) } : {}));
+  const poner = () => PropertiesService.getUserProperties().setProperty((ms > MED_LENTO_ ? 'medL:' : 'med:') + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), v);
+  try { poner(); } catch (e) { try { podarMedidas_(); poner(); } catch (y) { console.error('anotarMedida_: ' + (y && y.message)); } }   // lleno
+}
+/** Deja los últimos de cada grupo (calentarCache, cada 4 h, y al leerlas). Devuelve todo lo guardado. */
+function podarMedidas_() {
+  try {
+    const P = PropertiesService.getUserProperties(), T = P.getProperties();
+    Object.keys(MED_MAX_).forEach(g => Object.keys(T).filter(k => k.indexOf(g + ':') === 0).sort().reverse().slice(MED_MAX_[g]).forEach(k => { P.deleteProperty(k); delete T[k]; }));
+    return T;
+  } catch (e) { console.error('podarMedidas_: ' + (e && e.message)); return {}; }
+}
+/** Las más nuevas primero: [{ f: ms, a, ms, e, c, p, d, n, v?, x? }]. */
+function medidas_() {
+  const T = podarMedidas_();
+  return Object.keys(T).filter(k => /^medL?:/.test(k)).map(k => Object.assign({ f: parseInt(k.slice(k.indexOf(':') + 1).slice(0, 8), 36) }, JSON.parse(T[k]))).sort((a, b) => b.f - a.f);
+}
+/** Los activadores también toman el candado: se anotan si lo usaron o si tardaron mucho (avisosEnsayo corre 288 veces por día). */
+function activador_(nombre, fn) {
+  T_ = {}; const t0 = Date.now(); let x = '';
+  try { return fn(); } catch (e) { x = e.code || 'interno'; throw e; }
+  finally { const ms = Date.now() - t0; if (T_.candado || T_['candado-espera'] || ms > MED_LENTO_) anotarMedida_(nombre, ms, x); }
+}
+
+/** Aprobar, renombrar y corregir: todo junto y todo o nada (v334, Store.js). */
+const guardarCancion_ = (ig, fn) => conLock_(() => todoONada_(ig, fn));
 
 // v247: versión de la app que hizo el pedido ("v247", la pone doGet/doPost); se anota en la sesión cuando cambia.
 var APP_V_ = '';
@@ -83,7 +123,7 @@ const versionDe_ = v => /^v\d{1,4}$/.test(String(v || '')) ? String(v) : '';
 function doGet(e) {
   const p = (e && e.parameter) || {};
   return responder_(() => {
-    const ig = iglesia_(p.iglesia); APP_V_ = versionDe_(p.v);
+    const ig = iglesia_(p.iglesia); APP_V_ = versionDe_(p.v); ACCION_ = p.a || '';
     precargar_(ig, p.a, p.fresco === '1');   // v302
     if (p.fresco === '1') medir_('activador', activarCalentar_);
     switch (p.a) {
@@ -104,7 +144,7 @@ function doGet(e) {
 function doPost(e) {
   return responder_(() => {
     let b; try { b = JSON.parse(e.postData.contents); } catch (x) { throw apiError_('Pedido inválido.', 'formato'); }
-    const ig = iglesia_(b.iglesia); IG_PEDIDO_ = ig; APP_V_ = versionDe_(b.v);
+    const ig = iglesia_(b.iglesia); IG_PEDIDO_ = ig; APP_V_ = versionDe_(b.v); ACCION_ = b.a || '';
     const buscar = () => {
       const r = reunionesTodas_(ig).find(x => x.id === b.id && !x.borrada);
       if (!r) throw apiError_('La reunión ya no existe.', 'no-existe');
@@ -260,20 +300,21 @@ function doPost(e) {
       case 'editarCancion': { let t = null, rol = '';   // v248: cada pedido queda en Datos/ediciones.json con su resultado
         try { t = verificarCuenta_(b.idToken); rol = rolDe_(ig, t.email);
           const r = editarCancion_(ig, t, rol, String(b.cancion || ''), b.lineas, b.nota, b.pegado);
-          registrarEdicion_(ig, b, t, rol, r.guardada ? 'word' : 'sugerencia'); return r; }
+          if (!r.guardada) registrarEdicion_(ig, b, t, rol, 'sugerencia'); return r; }
         catch (e) { registrarEdicion_(ig, b, t, rol, 'error', e); throw e; } }   // v204: el candado, solo en lo que escribe JSON
       case 'renombrarCancion': { const t = verificarCuenta_(b.idToken), rol = rolDe_(ig, t.email);
         if (rol !== 'duenio' && rol !== 'admin') throw apiError_('Solo el dueño o un administrador pueden cambiar el nombre.', 'admin');
-        return conLock_(() => renombrarCancion_(ig, t.email, rol, String(b.cancion || ''), b.nombre)); }
-      case 'resolverSugerencia': { const e = verificarAdmin_(ig, b.idToken); return conLock_(() => resolverSugerencia_(ig, String(b.sid || ''), e, !!b.acepta, b.motivo)); }
-      case 'aprobarCarga': { const e = verificarAdmin_(ig, b.idToken); return conLock_(() => aprobarCarga_(ig, String(b.id || ''), e, b)); }
+        return guardarCancion_(ig, () => renombrarCancion_(ig, t.email, rol, String(b.cancion || ''), b.nombre)); }
+      case 'resolverSugerencia': { const e = verificarAdmin_(ig, b.idToken); return guardarCancion_(ig, () => resolverSugerencia_(ig, String(b.sid || ''), e, !!b.acepta, b.motivo)); }
+      case 'aprobarCarga': { const e = verificarAdmin_(ig, b.idToken); return guardarCancion_(ig, () => aprobarCarga_(ig, String(b.id || ''), e, b)); }
       case 'rechazarCarga': { const e = verificarAdmin_(ig, b.idToken); return conLock_(() => rechazarCarga_(ig, String(b.id || ''), e, b.motivo)); }
       case 'publicar': { const t = verificarCuenta_(b.idToken); return conLock_(() => publicarCarga_(ig, t.email, t.nombre, b)); }
       // Borradores (v243): solo los de la cuenta que pide; para cualquier otra, "no existe" (Cargas.js).
       case 'guardarBorrador': { const t = verificarCuenta_(b.idToken); return conLock_(() => guardarBorrador_(ig, t.email, t.nombre, b)); }
       case 'misBorradores': { const t = verificarCuenta_(b.idToken); return misBorradores_(ig, t.email, b.id ? String(b.id) : ''); }
       case 'borrarBorrador': { const t = verificarCuenta_(b.idToken); return conLock_(() => borrarBorrador_(ig, t.email, b.id)); }
-      case 'publicarBorrador': { const t = verificarCuenta_(b.idToken), rol = rolDe_(ig, t.email); return conLock_(() => publicarBorrador_(ig, t.email, t.nombre, rol, b)); }
+      case 'publicarBorrador': { const t = verificarCuenta_(b.idToken), rol = rolDe_(ig, t.email); const f = () => publicarBorrador_(ig, t.email, t.nombre, rol, b);
+        return rol === 'duenio' || rol === 'admin' ? guardarCancion_(ig, f) : conLock_(f); }
       // v295: la lista y el detalle, Dueño y Administradores; editar el perfil de otro (v332) o eliminar la cuenta, solo el Dueño.
       case 'cuentas': verificarAdmin_(ig, b.idToken); return detallesCuentas_(ig);   // v300: cada una con su detalle
       case 'cuentaDetalle': verificarAdmin_(ig, b.idToken); return detalleCuenta_(ig, b.c);
@@ -284,7 +325,8 @@ function doPost(e) {
       case 'push': { const t = verificarCuenta_(b.idToken); return conLock_(() => { const x = guardarTokenPush_(ig, t.email, b.token, !!b.quitar); if (x.activo) entregarPendientes_(ig, t.email); return x; }); }
       case 'avisosPreguntado': { const t = verificarCuenta_(b.idToken); return conLock_(() => avisosPreguntado_(ig, t.email)); }   // v293
       // v290: "Enviar prueba": manda un aviso solo a este celular y devuelve lo que respondió FCM.
-      case 'pushPrueba': { const t = verificarCuenta_(b.idToken); return conLock_(() => pushPrueba_(ig, t.email, b.token)); }
+      case 'pushPrueba': { const t = verificarCuenta_(b.idToken); return pushPrueba_(ig, t.email, b.token); }   // v334: sin el candado
+      case 'mediciones': verificarDuenio_(ig, b.idToken); return medidas_();   // v334
       case 'perfil': { const t = verificarCuenta_(b.idToken), g = cuentaSinPerfil_(b.idToken); return conLock_(() => perfilVista_(ig, t.email, g.nombre)); }
       case 'guardarPerfil': { const t = verificarCuenta_(b.idToken), g = cuentaSinPerfil_(b.idToken);
         return conLock_(() => { const x = guardarPerfil_(ig, t.email, g.nombre, b); return Object.assign(perfilVista_(ig, t.email, g.nombre), x.union ? { union: x.union } : {}, x.piso ? { piso: true } : {}); }); }

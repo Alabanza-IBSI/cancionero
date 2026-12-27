@@ -22,7 +22,7 @@ const DEMO = location.pathname.startsWith('/cancionero-prueba/') || qs.has('demo
 const ds = DEMO ? new LocalDataSource({ seedFn: demoSeed, novFn: demoNovedades }) : new ApiDataSource({ url: CONFIG.motor[CONFIG.entorno], iglesia: IGLESIA });
 // v247: cada pedido lleva la versión de la app ("v247"); el motor la anota en la sesión y Sesiones la muestra.
 if (!DEMO) ds.vP = versionApp().then(v => { ds.v = v; }, () => {});
-if (!DEMO) medidorIniciar({ version: () => ds.v || '', vuelo: () => ds.vuelo || 0 });   // medidor TEMPORAL (v253)
+if (!DEMO) medidorIniciar({ version: () => ds.v || '', vuelo: () => ds.vuelo || 0, motor: () => ds.mediciones(ADMIN.token) });   // medidor TEMPORAL (v253)
 // v248: escrituras al motor en vuelo (ds.vuelo, apidatasource.js): la recarga por versión nueva las espera, y cerrar o
 // recargar la pestaña mientras tanto pide confirmación (v305: también con cambios sin guardar en Editar reunión).
 const sinVuelo = () => ds.vuelo ? new Promise(ok => addEventListener('sin-vuelo', ok, { once: true })) : Promise.resolve();

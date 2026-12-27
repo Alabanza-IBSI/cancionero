@@ -8,6 +8,8 @@
 // Revisiones (v260): todo lo que queda pendiente en Revisiones (y los avisos de Admin al Dueño) avisa enseguida al Dueño y
 // a los Administradores, nunca a quien lo hizo. Sale con tipo 'rev' y una línea ("Juan cargó Lavado"); el celular (sw.js)
 // las junta en UNA notificación por persona ("Para revisar: 8 cambios"), sin mezclarse con las de reuniones.
+// v334: el envío va sin el candado. Con el candado tomado, enviarPush_ solo anota acá y conLock_ (Store.js) manda al soltarlo.
+var AVISOS_ = null;
 const FCM_PROYECTO_ = 'cancionero-516004';
 const TOKENS_POR_CUENTA_ = 6;
 
@@ -114,7 +116,7 @@ function programarAvisos_(min) {
   CacheService.getScriptCache().put(PROGRAMADO_, '1', 600);
 }
 /** Disparador por tiempo: manda lo que ya esperó; si queda algo, se vuelve a programar. */
-function avisosPendientes() {
+function avisosPendientes() { activador_('avisosPendientes', () => {
   // v302: la marca y los disparadores se sacan ANTES de leer la cola: un cambio que entre mientras tanto programa el suyo.
   let falta = 0; CacheService.getScriptCache().remove(PROGRAMADO_);
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'avisosPendientes').forEach(t => ScriptApp.deleteTrigger(t));
@@ -130,10 +132,10 @@ function avisosPendientes() {
     });
     if (!v) return;
     falta += Object.keys(v.cola).length;
-    if (v.msgs.length) conLock_(() => enviarPush_(ig, v.msgs));   // v292: con el candado, escribe pushpend.json
+    if (v.msgs.length) enviarPush_(ig, v.msgs);
   } catch (e) { console.log('avisosPendientes ' + id + ': ' + e.message); } });
   if (falta) programarAvisos_(1);
-}
+}); }
 
 // ---------- Avisos del ensayo (v307) ----------
 // Cada aviso marcado (r.ensayo.av) sale una vez a la banda de ese momento y al director. Un activador cada ENSAYO_CADA_ minutos (avisosEnsayo)
@@ -163,7 +165,7 @@ function cuentaDirector_(ig, nombre) {
 }
 /** Activador. Primero se anota y después se manda: si algo falla, no se repite. Dos corridas a la vez: van de a una (candado) y la
  *  segunda ve lo anotado; por si leyó la planilla antes de esperar el candado, cada aviso que salió queda también en la caché. */
-function avisosEnsayo() {
+function avisosEnsayo() { activador_('avisosEnsayo', () => {
   Object.keys(iglesias_()).forEach(id => { try {
     const ig = iglesia_(id), ahora = Date.now(), toca = r => !r.borrada && avisosQueTocan_(r.ensayo, ahora).length > 0;
     if (!reunionesTodas_(ig).some(toca)) return;
@@ -177,7 +179,7 @@ function avisosEnsayo() {
       if (A.length) enviarPush_(ig, A.map(email => ({ email, rid: r.id, tipo: 'ensayo', tag: 'e-' + r.id, ttl, title: 'Ensayo', body })));
     }); });
   } catch (e) { console.log('avisosEnsayo ' + id + ': ' + e.message); } });
-}
+}); }
 /** Al guardar un ensayo: deja puesto el activador, uno solo y cada ENSAYO_CADA_ (Google no dice cada cuánto corre uno: se anota). */
 function activarEnsayos_() {
   try { const P = PropertiesService.getScriptProperties(), L = ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'avisosEnsayo');
@@ -221,19 +223,30 @@ function motivoFcm_(c, txt) {
 }
 
 /**
- * Manda los avisos por la API HTTP v1 de FCM; saca los tokens que FCM da por muertos (y lo anota con el motivo).
+ * Manda los avisos por la API HTTP v1 de FCM y, después, anota: saca los tokens que FCM da por muertos (con el motivo), guarda lo que
+ * no llegó y el registro. Con el candado tomado no manda: queda en la cola y devuelve [] (v334).
  * solo: manda únicamente a ese token (la prueba de un celular). Devuelve lo anotado en el registro.
  */
-function enviarPush_(ig, msgs, solo) { return juntar_(datos_(ig), () => enviarPush0_(ig, msgs, solo)); }
-function enviarPush0_(ig, msgs, solo) {
-  precargar_(ig, 'avisos');
-  const L = mandarFcm_(ig, msgs, solo), llego = {};
+function enviarPush_(ig, msgs, solo) {
+  if (AVISOS_) { AVISOS_.push([ig, msgs, solo]); return []; }
+  return medir_('avisos', () => {
+    precargar_(ig, 'avisos');
+    const L = mandarFcm_(ig, msgs, solo);
+    // El candado, solo para anotar: lo de cada archivo se relee ahí. Si está ocupado, lo que se estaba guardando ya quedó y no falla.
+    try { conLock_(() => juntar_(datos_(ig), () => anotarEnvio_(ig, msgs, L, solo))); } catch (e) { console.error('anotarEnvio_: ' + (e && e.message)); }
+    return L;
+  });
+}
+function anotarEnvio_(ig, msgs, L, solo) {
+  const d = datos_(ig), llego = {}, muertos = L.filter(x => x.muerto);
+  if (muertos.length) { const P = leerJson_(d, 'push.json', {});
+    muertos.forEach(x => { if (!P[x.a]) return; P[x.a] = P[x.a].filter(y => y.t !== x.muerto); if (!P[x.a].length) delete P[x.a]; });
+    escribirJson_(d, 'push.json', P); }
   // v292: lo que no llegó a ningún celular de la persona (sin token, rechazado o vencido) queda guardado.
   L.forEach(x => { if (x.res === 'ok') llego[x.m] = 1; });
   if (!solo) guardarPendientes_(ig, msgs.filter((m, n) => !llego[n] && m.tipo !== 'ensayo'));   // v307: el aviso de un ensayo no se guarda para después
-  L.forEach(x => { delete x.m; });
-  anotarPush_(datos_(ig), L);
-  return L;
+  L.forEach(x => { delete x.m; delete x.muerto; });
+  anotarPush_(d, L);
 }
 const PEND_DIAS_ = 7, PEND_MAX_ = 50;
 /** Avisos sin entregar (Datos/pushpend.json: { email: [aviso con f: cuándo fue] }), hasta 7 días. */
@@ -282,16 +295,14 @@ function mandarFcm_(ig, msgs, solo) {
   if (reqs.length) try { tok = tokenFcm_(); } catch (e) { de.forEach(([m, t]) => L.push(Object.assign(base(m), { tk: t.slice(-6), res: 'error', motivo: e.message }))); reqs.length = 0; }
   if (reqs.length) {
     reqs.forEach(q => { q.headers = { Authorization: 'Bearer ' + tok }; });
-    let R = [], muertos = 0;
+    let R = [];
     try { R = UrlFetchApp.fetchAll(reqs); } catch (e) { de.forEach(([m, t]) => L.push(Object.assign(base(m), { tk: t.slice(-6), res: 'error', motivo: e.message }))); }
     R.forEach((x, n) => {
       const c = x.getResponseCode(), txt = x.getContentText(), [m, t] = de[n], mot = motivoFcm_(c, txt);
       const muerto = c === 404 || (c === 400 && /UNREGISTERED|registration token/i.test(txt));
-      if (muerto) { P[m.email] = (P[m.email] || []).filter(y => y.t !== t); if (!P[m.email].length) delete P[m.email]; muertos++; }
-      else if (c !== 200) console.log('FCM ' + c + ': ' + txt.slice(0, 200));
-      L.push(Object.assign(base(m), { tk: t.slice(-6), res: c === 200 ? 'ok' : 'error', cod: c }, mot ? { motivo: mot } : {}, muerto ? { borrado: 'FCM lo da por vencido (' + mot + ')' } : {}));
+      if (!muerto && c !== 200) console.log('FCM ' + c + ': ' + txt.slice(0, 200));
+      L.push(Object.assign(base(m), { tk: t.slice(-6), res: c === 200 ? 'ok' : 'error', cod: c }, mot ? { motivo: mot } : {}, muerto ? { muerto: t, borrado: 'FCM lo da por vencido (' + mot + ')' } : {}));
     });
-    if (muertos) escribirJson_(d, 'push.json', P);
   }
   return L;
 }
@@ -301,7 +312,7 @@ function pushPrueba_(ig, email, token) {
   token = String(token || '').trim();
   const P = leerJson_(datos_(ig), 'push.json', {});
   if (!(P[email] || []).some(x => x.t === token)) {
-    anotarPush_(datos_(ig), [{ f: new Date().toISOString(), a: email, tipo: 'prueba', txt: '', res: 'sin-token' }]);
+    conLock_(() => anotarPush_(datos_(ig), [{ f: new Date().toISOString(), a: email, tipo: 'prueba', txt: '', res: 'sin-token' }]));
     return { registrado: false };
   }
   const x = enviarPush_(ig, [{ email, tipo: 'prueba', tag: 'prueba', title: 'Cancionero', body: 'Prueba: si ves esto, las notificaciones llegan a este celular.' }], token)[0] || {};

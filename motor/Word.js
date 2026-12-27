@@ -88,10 +88,10 @@ function textoParaWord_(c) {
   return R.join('\n');
 }
 
-/** Crea el Word de una carga aprobada y la registra como canción importada. Devuelve la canción. */
+/** Crea el Word de una carga aprobada y la registra como canción importada (dentro de todoONada_). Devuelve la canción. */
 function wordDeCarga_(ig, c) {
   if (!ig.letrasId) throw apiError_('Falta configurar la carpeta "Letra y Acordes" de esta iglesia.', 'config');
-  const carpeta = DriveApp.getFolderById(ig.letrasId);
+  const carpeta = medir_('drive', () => DriveApp.getFolderById(ig.letrasId));
   // v245: cargada con acordes por carácter → el Word se arma desde sus líneas, cada acorde sobre su letra medido en Times
   // (como al editar, textoWordDeLineas_); los renglones de acordes van en negrita por índice. Si no, como antes.
   let texto, neg = null;
@@ -101,11 +101,12 @@ function wordDeCarga_(ig, c) {
   const tit = limpio(c.song.titulo || 'Canción nueva'), tono = limpio(tonoWord_(c.song));
   let nombre = tit + ' [' + tono + '].docx';
   // Ya hay un Word con ese nombre (otra versión): se agrega el intérprete o un número.
-  const existe = n => carpeta.getFilesByName(n).hasNext();
+  const existe = n => medir_('drive', () => carpeta.getFilesByName(n).hasNext());
   if (existe(nombre) && c.datos.interprete) nombre = tit + ' (' + limpio(c.datos.interprete) + ') [' + tono + '].docx';
   for (let k = 2; existe(nombre); k++) nombre = tit + ' ' + k + ' [' + tono + '].docx';
   if (neg) texto = tit + ' [' + tono + ']' + texto;   // el primer renglón, con el nombre ya decidido
-  const f = medir_('word-crear', () => carpeta.createFile(docxDe_(texto, nombre, neg)));
+  const f = medir_('word-crear', () => medir_('drive', () => carpeta.createFile(docxDe_(texto, nombre, neg))));
+  alDeshacer_(() => f.setTrashed(true));   // v334: si después algo no se pudo guardar, el Word nuevo va a la papelera
   try {
     // Se convierte con los mismos párrafos que tiene el Word (sin volver a bajarlo ni leer la planilla: más rápido).
     const ps = texto.split('\n').map((l, i) => ({ runs: l ? [{ text: l, bold: neg ? neg.has(i) : i > 0 && !/^\s*\[/.test(l) && !!l.trim() && chordy_(l) }] : [] }));
@@ -133,7 +134,6 @@ function wordDeCarga_(ig, c) {
     c.word = { id: f.getId(), nombre };
     return conDatos_(r.song, d);
   } catch (e) {
-    try { f.setTrashed(true); } catch (e2) { /* queda el Word; la próxima importación lo toma */ }
     throw apiError_('No se pudo leer el Word generado: ' + (e && e.message || e), 'word');
   }
 }

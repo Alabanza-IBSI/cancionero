@@ -46,6 +46,7 @@ const motor = (a) => {
   if (a === 'revisiones') return { cargas: [], pedidos: [], sugerencias: [], planilla: [] };
   if (a === 'misBorradores') return [{ id: 'n-b1', titulo: 'B', interprete: '', fecha: '2026-12-20T00:00:00Z' }];
   if (/^(sesiones|cuentas|avisos|pedidos|misPedidosLink|misNotas)$/.test(a)) return [];
+  if (a === 'mediciones') return [{ f: Date.UTC(2026, 11, 27, 4, 40), a: 'todo', ms: 620, e: 0, c: 0, p: 0, d: 0, n: 0, v: 'v334' }, { f: Date.UTC(2026, 11, 27, 4, 36, 32), a: 'editarReunion', ms: 22997, e: 100, c: 22100, p: 3100, d: 17000, n: 1200, v: 'v334', x: 'drive' }];
   if (a === 'miRol') return { email: 'd@x.com', rol: 'duenio' };
   if (a === 'directores') return [{ n: 'Celia', reuniones: 1, registro: 0 }];
   if (a === 'cuentasVincular') return [{ c: 'cf', nombre: 'Felicitas' }];
@@ -117,6 +118,12 @@ try {
   if (!va || va.dialogo == null || va.dialogo > 300 || !va.pedidos.some(p => /^cuentasVincular a los \d+, tardó \d+ ms$/.test(p))) fallas.push('acción Vincular: ' + JSON.stringify(A));
   const t2 = await ev(`import('./js/medidor.js').then(m => m.medidorTexto())`);
   if (!/ACCIÓN "Vincular a una cuenta" en #\/ajustes\/directores · diálogo a los \d+ ms · .*pedidos: cuentasVincular a los \d+, tardó \d+ ms/.test(t2)) fallas.push('texto de la acción: ' + t2);
+  // 8. v334: los tiempos del motor, en hora argentina (el teléfono puede estar en otra): los de más de 10 s primero.
+  await cdp('Emulation.setTimezoneOverride', { timezoneId: 'Asia/Tokyo' }, S); await abrir('#/ajustes/admin'); await hasta(`!!document.querySelector('#medmo')`, 15000);
+  await ev(`document.querySelector('#medmo').click(), true`); await hasta(`document.querySelectorAll('#medml .rvbtn').length === 1`);
+  const mo = await ev(`[...document.querySelectorAll('#medml > *')].map(x => x.textContent)`), lento = '27-12 01:36:32 · editarReunion · 23,0 s · esperó 0,1 · candado 22,1 · planilla 3,1 · Drive 17,0 · avisos 1,2 · error: drive · v334';
+  if (JSON.stringify(mo) !== JSON.stringify(['De más de 10 s: 1', lento, 'Últimos:', '27-12 01:40:00 · todo · 0,6 s · v334', lento, 'Copiar tiempos (2)'])) fallas.push('tiempos del motor: ' + JSON.stringify(mo));
+  if (await ev('document.documentElement.scrollWidth > innerWidth')) fallas.push('tiempos del motor: se sale de costado');
   console.log('ej:', t2.split('\n').find(l => l.includes('ACCI')), '||', txt.split('\n').length);
 } finally { ch.kill(); srv.close(); await pausa(300); await rm(perfil, { recursive: true, force: true }).catch(() => {}); }
 if (fallas.length) { console.log('medidor: FALLA', fallas); process.exit(1); }

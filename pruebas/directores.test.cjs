@@ -41,7 +41,7 @@ const ctx = { console, Date, JSON,
 vm.createContext(ctx);
 for (const f of ['Store', 'Directores']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
 vm.runInContext(`
-  function apiError_(m, c) { const e = new Error(m); e.code = c; return e; }
+  function apiError_(m, c) { const e = new Error(m); e.code = c; return e; } function medir_(k, fn) { return fn(); }
   function cacheGet_() { return null; } function cachePut_() {} function cacheDel_() {}
   function playlistDeTexto_() { return null; } function cancionero_() { return []; }
 `, ctx);

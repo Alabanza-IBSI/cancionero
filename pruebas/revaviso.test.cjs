@@ -21,7 +21,7 @@ vm.runInContext(`
   function verificarCuenta_(t) { return cuentaSinPerfil_(t); }
   function rolDe_(ig, e) { return e === ig.duenio ? 'duenio' : ig.admins.includes(e) ? 'admin' : 'usuario'; }
   function verificarAdmin_(ig, t) { const e = cuentaSinPerfil_(t).email, r = rolDe_(ig, e); if (r !== 'duenio' && r !== 'admin') throw apiError_('No es admin.', 'admin'); return e; }
-  function conLock_(fn) { return fn(); } function precargar_() {} function juntar_(d, fn) { return fn(); } function cuentaAnotada_() { return true; }
+  function conLock_(fn) { return fn(); } function todoONada_(ig, fn) { return fn(); } function trasGuardar_(fn) { fn(); } var SpreadsheetApp = { flush() {} }; function precargar_() {} function juntar_(d, fn) { return fn(); } function cuentaAnotada_() { return true; }
   function conNombres_(ig, L) { return L; }
   function pedidos_(ig) { return leerJson_(datos_(ig), 'pedidos.json', []); }
   function sugerenciasPendientes_() { return []; } function planillaParaRevisar_() { return []; }
@@ -41,7 +41,7 @@ vm.runInContext(`
 `, ctx);
 for (const f of ['Api', 'Cargas', 'Borrar', 'Avisos', 'Push']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
 vm.runInContext(fs.readFileSync(M + 'Invitaciones.js', 'utf8') + '\nfunction exigirPerfil_() {}', ctx, { filename: 'Invitaciones' });   // v281: el perfil obligatorio se prueba en perfil-obligatorio.test.cjs
-const run = s => vm.runInContext(s, ctx);
+const run = s => vm.runInContext(s, ctx); run('function anotarMedida_() {}');   // v334: se prueba en todo-o-nada.test.cjs
 let ok = 0, bad = 0;
 const eq = (n, a, b) => { if (JSON.stringify(a) === JSON.stringify(b)) ok++; else { bad++; console.log('FALLA', n, JSON.stringify(a), '≠', JSON.stringify(b)); } };
 // Un pedido nuevo: caché vacía y todo leído de lo guardado.
@@ -88,7 +88,7 @@ eq('aviso de Admin: solo al Dueño', run('ENVIOS').map(m => [m.email, m.body]), 
 // v332: lo que carga, corrige, renombra o borra un Administrador va al Dueño y a los demás Administradores (v333), en su propia
 // notificación (tipo adm); nunca a quien lo hizo. Lo del Usuario sigue yendo a todos los que revisan. Con el código real de Editar.js (el Word, falso).
 run(`IG.admins.push('beto@x'); ENVIOS = []`);
-vm.runInContext(fs.readFileSync(M + 'Editar.js', 'utf8') + '\nfunction guardarEnWord_(ig, id) { return { id }; } function sugerenciasPendientes_() { return []; }', ctx);
+vm.runInContext(fs.readFileSync(M + 'Editar.js', 'utf8') + '\nfunction guardarEnWord_(ig, id, L, n, p, ademas) { if (ademas) ademas(); return { id }; } function sugerenciasPendientes_() { return []; }', ctx);
 const lin = [{ t: 'ly', v: 'Hola' }], quienes = () => run('ENVIOS').map(m => m.email + ':' + m.tipo);
 eq('Usuario corrige la letra', pedido('juan@x', 'editarCancion', { cancion: 'lavado', lineas: lin }).guardada, false);
 eq('letra de un Usuario: a Dueño y a los dos Admin, a revisar', [quienes(), run('ENVIOS')[0].body], [['duenio@x:rev', 'admin@x:rev', 'beto@x:rev'], 'Juan sugirió un cambio en la letra de Lavado']);

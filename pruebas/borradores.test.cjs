@@ -20,7 +20,7 @@ vm.runInContext(`
   function verificarCuenta_(t) { return cuentaSinPerfil_(t); }
   function rolDe_(ig, e) { return e === ig.duenio ? 'duenio' : ig.admins.includes(e) ? 'admin' : 'usuario'; }
   function verificarAdmin_(ig, t) { const e = cuentaSinPerfil_(t).email, r = rolDe_(ig, e); if (r !== 'duenio' && r !== 'admin') throw apiError_('No es admin.', 'admin'); return e; }
-  function conLock_(fn) { return fn(); } function precargar_() {} function juntar_(d, fn) { return fn(); } function cuentaAnotada_() { return true; } function perfiles_() { return {}; }
+  function conLock_(fn) { return fn(); } function todoONada_(ig, fn) { return fn(); } function trasGuardar_(fn) { fn(); } function precargar_() {} function juntar_(d, fn) { return fn(); } function cuentaAnotada_() { return true; } function perfiles_() { return {}; }
   function conNombres_(ig, L) { return L; }
   function pedidos_(ig) { return leerJson_(datos_(ig), 'pedidos.json', []); }
   function sugerenciasPendientes_() { return []; } function planillaParaRevisar_() { return []; }
@@ -43,7 +43,7 @@ vm.runInContext(`
 `, ctx);
 for (const f of ['Api', 'Cargas', 'Borrar']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
 vm.runInContext(fs.readFileSync(M + 'Invitaciones.js', 'utf8') + '\nfunction exigirPerfil_() {}', ctx, { filename: 'Invitaciones' });   // v281: el perfil obligatorio se prueba en perfil-obligatorio.test.cjs
-const run = s => vm.runInContext(s, ctx);
+const run = s => vm.runInContext(s, ctx); run('function anotarMedida_() {}');   // v334: se prueba en todo-o-nada.test.cjs
 let ok = 0, bad = 0;
 const eq = (n, a, b) => { if (JSON.stringify(a) === JSON.stringify(b)) ok++; else { bad++; console.log('FALLA', n, JSON.stringify(a), '≠', JSON.stringify(b)); } };
 // Un pedido nuevo: caché vacía y todo leído de lo guardado.
@@ -158,6 +158,7 @@ eq('sin cuenta → error de cuenta', JSON.parse(run(`doPost({ postData: { conten
   const src = fs.readFileSync(M + 'Editar.js', 'utf8').replace(/\r/g, ''), i = src.indexOf('function registrarEdicion_(');
   vm.runInContext(src.slice(i, src.indexOf('\n}\n', i) + 3), ctx);
   run(`function editarCancion_(ig, t, rol, id, lineas) { if (id === 'mal') throw apiError_('No existe esa canción.', 'no-existe');
+    if (rol !== 'usuario') registrarEdicion_(ig, { cancion: id }, t, rol, 'word');
     return rol === 'usuario' ? { guardada: false, sugerencia: 'g-1' } : { guardada: true, cancion: { id }, word: '2026-12-18T22:00:00.000Z' }; }`);
   const r1 = pedido('duenio@x', 'editarCancion', { cancion: 'c1', lineas: [{ t: 'ly', v: 'secreto' }], pegado: 'texto secreto', v: 'v248' });
   eq('editar: el motor confirma con la fecha del Word', [r1.guardada, r1.word], [true, '2026-12-18T22:00:00.000Z']);

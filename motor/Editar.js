@@ -100,7 +100,7 @@ function wordDeCancion_(ig, id) {
   const datos = datos_(ig), estado = leerJson_(datos, 'import-estado.json', { archivos: {}, canciones: {} });
   const fid = Object.keys(estado.archivos || {}).find(k => estado.archivos[k].id === id && !estado.archivos[k].error);
   if (!fid) throw apiError_('Esta canción no tiene Word en "Letra y Acordes" (si es una carga nueva, primero hay que aprobarla).', 'sin-word');
-  let file; try { file = DriveApp.getFileById(fid); if (file.isTrashed()) throw new Error('papelera'); } catch (e) { throw apiError_('No se encontró el Word de esta canción en el Drive. Reimportá y probá de nuevo.', 'sin-word'); }
+  let file; try { file = medir_('drive', () => DriveApp.getFileById(fid)); if (file.isTrashed()) throw new Error('papelera'); } catch (e) { throw apiError_('No se encontró el Word de esta canción en el Drive. Reimportá y probá de nuevo.', 'sin-word'); }
   return { file, nombre: file.getName(), estado, datos };
 }
 
@@ -112,7 +112,7 @@ function wordDeCancion_(ig, id) {
  */
 // v248: fecha del último Word escrito por guardarEnWord_ en este pedido (la app solo dice "Guardado" si la recibe).
 var WORD_UPD_ = 0;
-function guardarEnWord_(ig, id, lineas, nombreNuevo, pegado) {
+function guardarEnWord_(ig, id, lineas, nombreNuevo, pegado, ademas) {   // ademas: lo que se guarda en el mismo viaje (v334)
   if (!ig.letrasId) throw apiError_('Falta configurar la carpeta "Letra y Acordes" de esta iglesia.', 'config');
   const w = wordDeCancion_(ig, id), { file, estado } = w, nombre = nombreNuevo || w.nombre, fid = file.getId();
   const viejo = estado.canciones && estado.canciones[id];
@@ -125,12 +125,14 @@ function guardarEnWord_(ig, id, lineas, nombreNuevo, pegado) {
   if (!prueba.lineas.some(l => l.t === 'pair' || l.t === 'ly' || l.t === 'mix')) throw apiError_('La canción quedó sin letra: no se guardó.', 'formato');
   const r = cancionDe_(nombre, parrafosDe_(texto, neg), id, {}, []);
   r.song.id = id;
-  let upd;
+  let upd, rev;
   try {
-    const meta = medir_('word-subir', () => Drive.Files.update(nombre !== w.nombre ? { name: nombre } : {}, fid, docxDe_(texto, nombre, neg), { fields: 'id,modifiedTime', supportsAllDrives: true }));
-    upd = Date.parse(meta.modifiedTime) || Date.now(); WORD_UPD_ = upd;
+    const meta = medir_('word-subir', () => medir_('drive', () => Drive.Files.update(nombre !== w.nombre ? { name: nombre } : {}, fid, docxDe_(texto, nombre, neg), { fields: 'id,modifiedTime,headRevisionId', supportsAllDrives: true })));
+    rev = meta.headRevisionId; upd = Date.parse(meta.modifiedTime) || Date.now(); WORD_UPD_ = upd;
   } catch (e) { throw apiError_('No se pudo guardar el Word: ' + (e && e.message || e), 'word'); }
-  const sola = conLock_(() => medir_('word-datos', () => {
+  // v334: si los datos no se pueden guardar, el Word vuelve a su versión anterior.
+  const volver = () => volverWord_(fid, rev, w.nombre), afuera = !!TODO_; if (afuera) alDeshacer_(volver);
+  let sola; try { sola = conLock_(() => todoONada_(ig, () => medir_('word-datos', () => {
     const datos = datos_(ig), est = leerJson_(datos, 'import-estado.json', { archivos: {}, canciones: {} });
     const v0 = est.canciones && est.canciones[id];
     // Lo que no sale del Word se conserva (título de la planilla, intérprete del nombre del archivo, estado).
@@ -146,11 +148,20 @@ function guardarEnWord_(ig, id, lineas, nombreNuevo, pegado) {
     escribirJson_(datos, 'cancionero.json', todas);
     cacheDel_(ck_(ig, 'cancionero')); cacheDel_(ck_(ig, 'reuniones'));   // v216: las reuniones llevan las partes al día con la canción
     anotarNovedad_(ig, id, 'actualizada');
+    if (ademas) ademas();
     return conDatos_(r.song, leerJson_(datos, 'datos-canciones.json', {}));
-  }));
+  }))); } catch (e) { if (!afuera) try { volver(); } catch (y) { console.error('volverWord_: ' + (y && y.message)); } throw e; }
   // La canción como la devuelve a=todo (con la planilla y la novedad): si no, en la app faltaban datos al volver.
   try { return cancioneroConDatos_(ig).find(s => s.id === id) || sola; } catch (e) { return sola; }
 }
+
+/** Deja el Word como estaba antes de la versión rev (contenido y nombre). Si alguien lo guardó después, no se toca. */
+function volverWord_(fid, rev, nombre) { medir_('drive', () => {
+  const R = Drive.Revisions.list(fid, { fields: 'revisions(id)', pageSize: 1000 }).revisions || [], i = R.findIndex(x => x.id === rev);
+  if (i < 1 || i !== R.length - 1) { console.error('volverWord_: no hay versión anterior o hay una más nueva'); return; }
+  const r = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + fid + '/revisions/' + R[i - 1].id + '?alt=media', { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } });
+  Drive.Files.update({ name: nombre }, fid, r.getBlob().setContentType('application/vnd.openxmlformats-officedocument.wordprocessingml.document'), { supportsAllDrives: true });
+}); }
 
 /** "Digno (Elevation) [C].docx" → { base: "Digno (Elevation)", resto: " [C].docx" }: lo que se puede renombrar y lo que queda. */
 function partesNombreWord_(nombre) {
@@ -193,8 +204,9 @@ function editarCancion_(ig, t, rol, id, lineas, nota, pegado) {
   // v247: una app vieja (antes de la v245) no manda el texto del cuadro: el guardado ya no corresponde a la canción editada.
   if (pegado === undefined && s.deTexto) pegado = null;
   if (rol === 'duenio' || rol === 'admin') {
-    const cancion = guardarEnWord_(ig, id, L, undefined, pegado);   // toma el candado solo para los JSON
-    if (rol === 'admin') conLock_(() => agregarAviso_(ig, { quien: t.email, que: 'letra', cancion: id, titulo: s.titulo }));
+    const cancion = guardarEnWord_(ig, id, L, undefined, pegado, () => {   // toma el candado solo para los JSON
+      if (rol === 'admin') agregarAviso_(ig, { quien: t.email, que: 'letra', cancion: id, titulo: s.titulo });
+      registrarEdicion_(ig, { cancion: id }, t, rol, 'word'); });
     return { guardada: true, cancion, word: new Date(WORD_UPD_).toISOString() };
   }
   const S = sugerencias_(ig), hora = Date.now() - 3600000;

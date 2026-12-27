@@ -5,7 +5,7 @@ const fs = require('fs'), vm = require('vm'), crypto = require('crypto');
 const M = require('path').join(__dirname, '..', 'motor') + '/';
 module.exports = function armar() {
   const PROPS = {};   // Propiedades del script (v304: las invitaciones recién creadas y el secreto de los tokens)
-  const ctx = { console, PROPS, PropertiesService: { getScriptProperties: () => ({ getProperty: k => PROPS[k] || null, setProperty: (k, v) => { PROPS[k] = v; }, deleteProperty: k => { delete PROPS[k]; } }) }, Utilities: { computeHmacSha256Signature: (v, k) => [...crypto.createHmac('sha256', k).update(v).digest()].map(x => x > 127 ? x - 256 : x), getUuid: () => crypto.randomUUID(), DigestAlgorithm: { SHA_256: 1 }, Charset: { UTF_8: 1 },
+  const ctx = { console, PROPS, PropertiesService: { getUserProperties: () => ({ setProperty() {} }), getScriptProperties: () => ({ getProperty: k => PROPS[k] || null, setProperty: (k, v) => { PROPS[k] = v; }, deleteProperty: k => { delete PROPS[k]; } }) }, Utilities: { computeHmacSha256Signature: (v, k) => [...crypto.createHmac('sha256', k).update(v).digest()].map(x => x > 127 ? x - 256 : x), getUuid: () => crypto.randomUUID(), DigestAlgorithm: { SHA_256: 1 }, Charset: { UTF_8: 1 },
     computeDigest: (a, s) => [...crypto.createHash('sha256').update(String(s)).digest()].map(x => x > 127 ? x - 256 : x),
     formatDate: () => ctx.HOY } , Session: { getScriptTimeZone: () => 'America/Argentina/Buenos_Aires' }, HOY: '2026-12-23' };
   vm.createContext(ctx);
