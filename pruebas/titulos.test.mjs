@@ -1,5 +1,6 @@
 // v328: el título de cada parte es el escrito en el Word, tal cual, con su (xN), en la canción suelta (Músico y Cantante), en la
-// reunión, en las partes de Corregir y en "Ver cómo queda" (sin guardar). Una parte repetida va solo con su título. 375 y 412 px.
+// reunión, en las partes de Corregir y en "Ver cómo queda" (sin guardar). Una parte repetida va solo con su título; Intro e Inter
+// (e Instrumental), con sus acordes al lado (v205). 375 y 412 px.
 // Correr: node pruebas/titulos.test.mjs   CAPTURAS=<carpeta>
 // DATOS=<archivo> usa la respuesta de a=todo de PRUEBA guardada ahí ({ canciones, reuniones }), solo lectura; IDS=<ids separados por coma>.
 import { readFileSync } from 'node:fs';
@@ -20,7 +21,7 @@ const quieto = () => hasta(`!document.getAnimations().some(a => a.playState === 
 const tocar = async sel => { await hasta(`!!document.querySelector(${JSON.stringify(sel)})`); await quieto(); await ev(`document.querySelector(${JSON.stringify(sel)}).click(); true`); };
 // Títulos que se ven en una hoja: "[Coro 2] (x4)" y "[Intro] x2" → [título, veces]. solo: partes que son nada más que el título.
 const hoja = raiz => ev(`[...document.querySelectorAll('${raiz} .parte')].map(p => { const h = p.querySelector('.sec'); if (!h) return null; const t = h.innerText.replace(/▾/g, '').replace(/\\s+/g, ' ').trim(), m = /^\\[(.*?)\\](?: x(\\d+))?(?: \\(x(\\d+)\\))?/.exec(t); return m ? [m[1], +(m[2] || m[3] || 1)] : [t, 0]; }).filter(Boolean)`);
-const resto = () => ev(`[...document.querySelectorAll('.lines .parte.solo .sec')].map(h => h.innerText.replace(/▾/g, '').replace(/\\s+/g, ' ').trim().replace(/^\\[.*?\\](?: x\\d+)?(?: \\(x\\d+\\))?/, '').trim()).filter(Boolean)`);
+const acordesAlLado = () => ev(`[...document.querySelectorAll('.lines .parte .sec')].map(h => { const c = h.querySelector('.ch'), t = h.querySelector('span'); return c ? [t.textContent.replace(/ x\\d+$/, ''), c.textContent.replace(/\\s+/g, ' ').trim()] : null; }).filter(Boolean)`);
 let paso = '';
 try {
   const ids = process.env.IDS ? process.env.IDS.split(',') : ['s1'];
@@ -30,7 +31,7 @@ try {
     for (const id of ids) { const s = TODO.canciones.find(x => x.id === id), W = delWord(s), n = `${w} ${s.titulo} [${s.tono}]`;
       const ir = async h => { await ev(`location.hash = ${JSON.stringify(h)}; true`); await hasta(`location.hash === ${JSON.stringify(h)} && !!document.querySelector('.lines .parte')`); await quieto(); };
       paso = n + ' suelta'; await ir(`#/cancion/${id}/m`); igual(await hoja('.lines'), W, n + ': suelta, Músico'); await foto(`${w}-${id}-suelta`);
-      igual(await resto(), process.env.DATOS ? await resto() : [], n + ': una parte repetida trae algo más que su título');
+      if (!process.env.DATOS) igual(await acordesAlLado(), [['[Intro]', 'C - F'], ...Array(3).fill(['[Instrumental 1]', 'Dm7 - F - Am7 - G'])], n + ': Intro e Instrumental, con sus acordes al lado; las demás repetidas, sin nada');
       if (!process.env.DATOS) { await ir(`#/cancion/${id}/c`); igual((await hoja('.lines')).filter(x => !/^(Intro|Instrumental)/.test(x[0])), W.filter(x => !/^(Intro|Instrumental)/.test(x[0])), n + ': suelta, Cantante'); await ir(`#/cancion/${id}/m`); }
       paso = n + ' Corregir'; await tocar('#edm'); await tocar('#cg-rec'); await hasta(`!!document.querySelector('#cg-pv .parte')`); await quieto();
       igual(await hoja('#cg-pv'), W, n + ': Ver cómo queda'); await tocar('#cg-corr');

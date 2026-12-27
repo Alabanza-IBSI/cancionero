@@ -2,6 +2,7 @@
 
 - Respondé siempre en español y corto: mensajes, resúmenes, preguntas y textos de cierre.
 - Al empezar: leer `referencia/RETOMAR.md` y SPEC §0 (arriba de todo, "Lo vigente"). Toda decisión nueva va a SPEC §0 con fecha; lo que falta, a `PENDIENTES.md`.
+- Si un cambio contradice una decisión anterior del Dueño (SPEC §0) o hay más de una forma razonable de hacerlo, NO decidir solo: frenar y preguntar, diciendo qué decisión se toca (versión y fecha) y qué opciones hay.
 - Todo cambio publicado de la app sube `VERSION` en `sw.js`. Se publica en `desarrollo`, con commit y push.
 - Cada cambio en el conversor de Word (motor/Convertir.js) sube `CONV_V` en motor/Importar.js; si no, al reimportar no se releen los Word.
 - Para diagnosticar datos de PRUEBA: pedirlos siempre frescos al motor, sin caché (`a=todo&fresco=1`, Drive). Nunca concluir de copias locales bajadas antes; si se usa una copia, decir de qué hora es.
