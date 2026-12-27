@@ -1,0 +1,50 @@
+// v328: el título de cada parte es el escrito en el Word, tal cual, con su (xN), en la canción suelta (Músico y Cantante), en la
+// reunión, en las partes de Corregir y en "Ver cómo queda" (sin guardar). Una parte repetida va solo con su título. 375 y 412 px.
+// Correr: node pruebas/titulos.test.mjs   CAPTURAS=<carpeta>
+// DATOS=<archivo> usa la respuesta de a=todo de PRUEBA guardada ahí ({ canciones, reuniones }), solo lectura; IDS=<ids separados por coma>.
+import { readFileSync } from 'node:fs';
+import { arrancar } from './app-comun.mjs';
+const par = (a, b) => ({ t: 'pair', segs: [['F', a], ['G', b]] }), B = { t: 'blank' }, sec = v => ({ t: 'sec', v, tono: 'C' });
+const INV = { id: 's1', titulo: 'Títulos de prueba', tono: 'C', fuente: 'Títulos de prueba [C].docx', lineas: [
+  sec('Intro x2'), { t: 'ch', v: 'C - F' }, B, sec('Verso I'), par('Uno inven', 'tado'), B, sec('Coro 1 (y 2)'), par('Dos inven', 'tado'), B, sec('Instrumental 1 x2'), { t: 'ch', v: 'Dm7 - F - Am7 - G' }, B,
+  sec('Coro 2'), { t: 'ly', v: '(x4)' }, B, par('Tres inven', 'tado'), B, sec('Instrumental 1'), B, sec('Coro 2'), B, sec('Instrumental 1'), B, sec('Coro 2'), { t: 'ly', v: '(x2)' }, B, sec('Coro 3'), par('Cuatro inven', 'tado'), B, sec('Puente 1 x3'), par('Cinco inven', 'tado')] };
+const D = process.env.DATOS ? JSON.parse(readFileSync(process.env.DATOS, 'utf8')) : { canciones: [INV], reuniones: [{ id: 'r1', fecha: '2099-01-04', nombre: 'Domingo', canciones: [{ id: 's1', tono: 'C', arr: [] }] }] };
+const TODO = { info: { nombre: 'Iglesia' }, historial: [], personas: [], ...D };
+const motor = a => a === 'todo' ? TODO : a === 'cuenta' ? { email: 'yo@x.com', rol: 'duenio', sid: 'a', perfil: { nombre: 'Yo', instrumentos: ['Voz'], opciones: ['Voz'], google: 'Yo', ok: true }, revisiones: { cargas: [], pedidos: [], sugerencias: [], planilla: [] }, avisos: [], sesiones: [], borradores: [] } : [];
+// Lo escrito en el Word: [título, veces], con las veces de adentro del corchete o de "(xN)" al lado.
+const X = /^\(x(\d+)\)$/, limpio_ = t => t.replace(/\s+/g, ' ').trim();
+const delWord = s => s.lineas.flatMap((l, i, L) => { if (l.t !== 'sec') return []; const m = /^(.*?)\s*[xX×]\s*(\d+)\s*$/.exec(l.v), f = L[i + 1] && L[i + 1].t === 'ly' && X.exec(L[i + 1].v.trim()); return [[limpio_(m ? m[1] : l.v), +(m ? m[2] : f ? f[1] : 1)]]; });
+const A = await arrancar(motor, 'titulos'), { limpio, ev, hasta, abrir, foto, pantalla, sesion } = A;
+const fallas = [], igual = (a, b, m) => { if (JSON.stringify(a) !== JSON.stringify(b)) fallas.push(m + '\n   ' + JSON.stringify(a) + '\n ≠ ' + JSON.stringify(b)); };
+const quieto = () => hasta(`!document.getAnimations().some(a => a.playState === 'running')`);
+const tocar = async sel => { await hasta(`!!document.querySelector(${JSON.stringify(sel)})`); await quieto(); await ev(`document.querySelector(${JSON.stringify(sel)}).click(); true`); };
+// Títulos que se ven en una hoja: "[Coro 2] (x4)" y "[Intro] x2" → [título, veces]. solo: partes que son nada más que el título.
+const hoja = raiz => ev(`[...document.querySelectorAll('${raiz} .parte')].map(p => { const h = p.querySelector('.sec'); if (!h) return null; const t = h.innerText.replace(/▾/g, '').replace(/\\s+/g, ' ').trim(), m = /^\\[(.*?)\\](?: x(\\d+))?(?: \\(x(\\d+)\\))?/.exec(t); return m ? [m[1], +(m[2] || m[3] || 1)] : [t, 0]; }).filter(Boolean)`);
+const resto = () => ev(`[...document.querySelectorAll('.lines .parte.solo .sec')].map(h => h.innerText.replace(/▾/g, '').replace(/\\s+/g, ' ').trim().replace(/^\\[.*?\\](?: x\\d+)?(?: \\(x\\d+\\))?/, '').trim()).filter(Boolean)`);
+let paso = '';
+try {
+  const ids = process.env.IDS ? process.env.IDS.split(',') : ['s1'];
+  for (const w of [375, 412]) {
+    await pantalla(w, w === 412); await limpio(); await sesion('duenio', { perfilOk: true }); await abrir('#/canciones');
+    if (!await ev(`innerWidth === ${w} && visualViewport.scale === 1`)) fallas.push(w + ': ancho o zoom');
+    for (const id of ids) { const s = TODO.canciones.find(x => x.id === id), W = delWord(s), n = `${w} ${s.titulo} [${s.tono}]`;
+      const ir = async h => { await ev(`location.hash = ${JSON.stringify(h)}; true`); await hasta(`location.hash === ${JSON.stringify(h)} && !!document.querySelector('.lines .parte')`); await quieto(); };
+      paso = n + ' suelta'; await ir(`#/cancion/${id}/m`); igual(await hoja('.lines'), W, n + ': suelta, Músico'); await foto(`${w}-${id}-suelta`);
+      igual(await resto(), process.env.DATOS ? await resto() : [], n + ': una parte repetida trae algo más que su título');
+      if (!process.env.DATOS) { await ir(`#/cancion/${id}/c`); igual((await hoja('.lines')).filter(x => !/^(Intro|Instrumental)/.test(x[0])), W.filter(x => !/^(Intro|Instrumental)/.test(x[0])), n + ': suelta, Cantante'); await ir(`#/cancion/${id}/m`); }
+      paso = n + ' Corregir'; await tocar('#edm'); await tocar('#cg-rec'); await hasta(`!!document.querySelector('#cg-pv .parte')`); await quieto();
+      igual(await hoja('#cg-pv'), W, n + ': Ver cómo queda'); await tocar('#cg-corr');
+      igual(await ev(`[...document.querySelectorAll('.cgparte')].map(p => [(p.querySelector('.cgnom') ? p.querySelector('.cgnom').value : p.querySelector('.cgph b').textContent).replace(/\\s+/g, ' ').trim(), +p.querySelector('[data-rep]').value])`), W, n + ': partes de Corregir');
+      igual(await ev(`[...document.querySelectorAll('[data-tx]')].filter(t => /^\\s*\\(x\\d+\\)/.test(t.value)).length`), 0, n + ': (xN) quedó como texto');
+      await ev(`document.querySelector('.cgparte:nth-child(5)')?.scrollIntoView({ block: 'start' }); true`); await foto(`${w}-${id}-corregir`);
+      igual(await ev(`localStorage.getItem('cancionero.corrige.${id}')`), null, n + ': mirar dejó un borrador');
+      igual(await ev('document.documentElement.scrollWidth <= innerWidth'), true, n + ': se ensancha');
+      for (const r of TODO.reuniones) { const i = r.canciones.findIndex(c => c.id === id); if (i < 0) continue;
+        paso = `${n} reunión ${r.fecha}`; await ir(`#/reunion/${r.id}/${i}/m`);
+        const c = r.canciones[i]; if (c.ordenPropio || (c.ordenPropio == null && (c.arr || []).length && c.arr.length !== W.length)) continue;   // orden cambiado en la reunión
+        igual(await hoja('.lines'), W, paso); await foto(`${w}-${id}-reunion`); }
+    }
+  }
+} catch (e) { fallas.push(paso + ': ' + (e.stack || e)); }
+await A.fin();
+console.log(fallas.length ? 'titulos: ' + fallas.length + ' FALLAS\n' + fallas.join('\n') : 'titulos: todo bien'); process.exit(fallas.length ? 1 : 0);

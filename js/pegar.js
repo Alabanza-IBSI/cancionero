@@ -63,40 +63,36 @@ export function tituloSuelto(s, prevTitulo) {
   return { v: h.charAt(0).toUpperCase() + h.slice(1).toLowerCase() };
 }
 
-// Tipo del armador según el nombre del título. Nombres unificados (pedido por el Dueño, 01-12-2026): usamos Estrofa y
-// Coro. Parte / Verso / Verse / "Primera parte" → Estrofa; Estribillo / Chorus / Refrão → Coro; Pre-estribillo /
-// Pre-coro → Precoro; Ponte / Bridge → Puente; Introducción → Intro; Interludio → Inter; Outro → Final. El número lo
-// pone la numeración automática (Estrofa 1, Estrofa 2…). Lo demás (Tag, "Coro (Dm)") queda tal cual, como Otro.
+// Tipo del armador según el título: solo para el botón "+ Coro" y la numeración de las partes agregadas a mano. El título
+// queda SIEMPRE como está escrito (v328, el Dueño; reemplaza los nombres unificados del 01-12-2026).
 const TIPOS = [[/^pre ?(coro|estribillo|chorus|refrao)$/, 'Precoro'], [/^(coro|estribillo|chorus|refrao|refrain)$/, 'Coro'],
   [/^(estrofa|verso|verse|parte)$/, 'Estrofa'], [/^(puente|ponte|bridge)$/, 'Puente'], [/^(interludio|inter|interlude|instrumental|solo|riff)$/, 'Inter'],
   [/^(intro|introduccion|introducao)$/, 'Intro'], [/^(final|outro)$/, 'Final']];
 const ORD_RE = new RegExp('^(?:' + ORDINAL + ') (parte|estrofa|verso)$');
 const sinTildes = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ç/g, 'c').replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
-/** "Estribillo 2 x3" → { tipo: 'Coro', nombre: '', rep: 3, base: 'coro' }; con aclaración ("Coro (Dm)") queda como Otro con su nombre. */
+/** "Estribillo 2 x3" → { tipo: 'Coro', nombre: 'Estribillo 2', rep: 3 }: el nombre, tal cual; solo se separan las veces del final. */
 function tipoDe(label) {
   const mv = /\s*[xX×]\s*(\d+)\s*$/.exec(label), rep = mv ? Math.max(1, Math.min(99, +mv[1])) : 1;
-  const v = (mv ? label.slice(0, mv.index) : label).trim();
-  const n = sinTildes(v), sinNum = n.replace(/\s+(\d+[a-z]?|[ivx]+)$/, '');
-  if (ORD_RE.test(n)) return { tipo: 'Estrofa', nombre: '', rep, base: 'estrofa' };
-  const t = TIPOS.find(([re]) => re.test(sinNum));
-  if (t) return { tipo: t[1], nombre: '', rep, base: t[1].toLowerCase() };
-  return { tipo: 'Otro', nombre: v, rep, base: v.toLowerCase() };
+  const nombre = (mv ? label.slice(0, mv.index) : label).trim();
+  const n = sinTildes(nombre), sinNum = n.replace(/\s+(\d+[a-z]?|[ivx]+)$/, '');
+  const t = ORD_RE.test(n) ? [0, 'Estrofa'] : TIPOS.find(([re]) => re.test(sinNum));
+  return { tipo: t ? t[1] : 'Otro', nombre, rep };
+}
+/** Veces escritas después del corchete: "(x2)", "(2x)", "x2" → { n, par: con paréntesis, largo }, o null. */
+function vecesFuera(t) {
+  const m = /^\s*(?:\(\s*(?:[xX×]\s*(\d+)|(\d+)\s*[xX×])\s*\)|[xX×]\s*(\d+))(?=\s|$)/.exec(t);
+  return m && { n: Math.max(1, Math.min(99, +(m[1] || m[2] || m[3]))), par: !m[3], largo: m[0].length };
 }
 // Dos partes son la misma si tienen la misma letra Y los mismos acordes, en orden. No cuentan los espacios, las
 // mayúsculas ni los signos ("Día"/"día"). Misma letra con otros acordes es otra parte (Coro 1, Coro 2) (08-12-2026).
 const firma = t => t.split('\n').filter(l => l.trim()).map(l => chordy(l) ? l.trim().split(/\s+/).join(' ') + '|'
   : l.toLowerCase().normalize('NFD').replace(/[^\p{L}\p{N}]+/gu, '') + '/').join('');
-/** Veces que la parte b repite a (1 = igual, 2 = la misma parte dos veces seguidas), o 0 si es otra. */
-function vecesDe(a, b) {
-  const x = firma(a), y = firma(b);
-  if (!x || y.length % x.length) return 0;
-  const k = y.length / x.length; return x.repeat(k) === y ? k : 0;
-}
-
 /**
  * Texto pegado → { titulo, tono, partes: [{ tipo, nombre, texto, rep, de? }] } para el armador (sin ids: los pone la app).
  * - Primer renglón "Título [Tono]" (como en los Word): nombre y tono.
- * - Una parte con título y sin contenido, o con el mismo texto que una anterior del mismo tipo, es una repetición de esa.
+ * - nombre: el título tal cual. "(x2)" o "x2" después del corchete son las veces (px: iba entre paréntesis, y así se vuelve a escribir).
+ * - Una parte con título y sin contenido, o con el mismo título y el mismo texto que una anterior, es una repetición de esa
+ *   (de): conserva su propio título y sus veces.
  * - Lo que va antes del primer título queda en una parte "Letra" (tipo Otro).
  */
 export function partirCancion(texto) {
@@ -118,13 +114,18 @@ export function partirCancion(texto) {
     if (!s) { if (cur) cur.lineas.push(''); prevTitulo = false; continue; }
     const m = LAB_RE.exec(t);
     if (m) {
-      const rest = t.slice(m[0].length), labs = etiquetas(m[1]);
+      const labs = etiquetas(m[1]), vf = !/[xX×]\s*\d+\s*$/.test(labs[labs.length - 1] || '') && vecesFuera(t.slice(m[0].length));
+      const ini = m[0].length + (vf ? vf.largo : 0), rest = t.slice(ini);
       labs.forEach((l, k) => { const ta = tituloConAcordes(l); nueva(ta ? ta.v : l, ta ? ta.ch : null); if (k < labs.length - 1) cur.vacia = true; });
-      if (rest.trim()) cur.lineas.push(' '.repeat(m[0].length) + rest);
+      if (vf) cur.vf = vf;
+      if (rest.trim()) cur.lineas.push(' '.repeat(ini) + rest);
       prevTitulo = true; continue;
     }
     const tl = tituloLibre(s) || tituloSuelto(s, prevTitulo);
     if (tl) { nueva(tl.v, tl.ch || null); prevTitulo = true; continue; }
+    // "(x2)" solo, justo debajo del título: así queda en los Word que escribe la app.
+    const vb = prevTitulo && cur && !cur.vf && !cur.lineas.length && !/[xX×]\s*\d+\s*$/.test(cur.label) && vecesFuera(s);
+    if (vb && vb.par && vb.largo === s.length) { cur.vf = vb; continue; }
     if (!cur) nueva('Letra', null);
     cur.lineas.push(t); prevTitulo = false;
   }
@@ -133,13 +134,13 @@ export function partirCancion(texto) {
     // v245: los renglones vacíos del principio de la parte se conservan (como en lo pegado); los del final, no.
     while (c.lineas.length && !c.lineas[c.lineas.length - 1].trim()) c.lineas.pop();
     const tx = c.lineas.join('\n'), td = tipoDe(c.label);
-    const p = { tipo: td.tipo, nombre: td.nombre, texto: tx, rep: td.rep, ...(c.mod ? { mod: c.mod } : {}) };
-    // Repetición: sin contenido → la primera anterior con ese nombre; con la misma letra que una anterior del mismo tipo (o
-    // esa letra dos veces seguidas: xN) → esa.
-    const previas = partes.filter(x => !x.de && x._base === td.base);
-    const igual = tx.trim() ? previas.find(x => vecesDe(x.texto, tx)) : previas[0];
-    if (igual) { p.rep *= tx.trim() ? vecesDe(igual.texto, tx) : 1; p.de = igual; p.texto = ''; }
-    p._base = td.base;
+    const p = { tipo: td.tipo, nombre: td.nombre, texto: tx, rep: c.vf ? c.vf.n : td.rep, ...(c.vf && c.vf.par ? { px: true } : {}), ...(c.mod ? { mod: c.mod } : {}) };
+    // Repetición: sin contenido → la primera anterior con ese título o, si no hay, con la misma primera palabra (como
+    // blocksOf de js/songs.js); con contenido → solo si el título y el texto son los mismos.
+    const n = p.nombre.toLowerCase(), con = partes.filter(x => !x.de && x.texto.trim());
+    const igual = tx.trim() ? con.find(x => x.nombre.toLowerCase() === n && firma(x.texto) && firma(x.texto) === firma(tx))
+      : con.find(x => x.nombre.toLowerCase() === n) || con.find(x => x.nombre.toLowerCase().split(' ')[0] === n.split(' ')[0]);
+    if (igual) { p.de = igual; p.texto = ''; }
     partes.push(p);
   });
   return { titulo, tono, partes };

@@ -697,7 +697,7 @@ La navegación es por **hash** (`#/…`), en `pantalla()` y `padre()` (`js/app.j
 - **Tono que se muestra** (SPEC §0, 28-11): original del intérprete → el más usado en el Registro → el del Word (`tonoRegla`, `tonoHabitual`). Tono original menor con Word en mayor: suena en la relativa pero se muestra el menor (`menorRel`, `enMenor`, v137-v138).
 - **Tono por parte y Modulante**: `tonosDelItem` (`music.js`) calcula el tono de cada parte; el indicador "↑ E (+½)" reemplaza a "(Sube a X)".
 - **Renglones de acordes largos**: se cortan en "|" o en el guion (`cortarAcordes`, excepciones en `NO_CORTAR`).
-- **Intro e Inter repetidos** muestran al lado sus acordes de la primera vez (v205, `INTRO_INTER`).
+- **Una parte repetida** en el mismo tono muestra solo su título y su (xN) en Músico, también Intro e Inter (v328; antes, v205, repetía sus acordes).
 
 ## 4.4 Impresión
 
@@ -850,7 +850,7 @@ Generado de los comentarios de sección (`// ---------- … ----------`) y de ca
 | Revisiones pendientes (fase 7, SPEC §13.4) | `REV_N`, `ESTADO_CARGA`, `pintarNumerito`, `contarRevisiones`, `revisiones`, `difSugerencia`, `actualizarCancion`, `ESTADO_MIA`, `pedidoLinkHTML`, `activarPedidosLink`, `misPedidosLinkUI`, `misCargasUI` |
 | Avisos (solo Dueño, SPEC §13.5, fase 3) | `CAMPO_AVISO`, `avisosDuenio` |
 | Cuentas (SPEC §13.5, fase 2) | `usuarios`, `usuario`, `sesionesDuenio` |
-| Cargar canción: armador por partes (SPEC §13.2, fase 4) | `CARGA_KEY`, `TIPOS_PARTE`, `QUITADO`, `cargaNueva`, `BORRADOR`, `leerCarga`, `guardarCarga`, `idParte`, `nombresPartes`, `guardarEditada`, `armarCancion`, `textoCanonico`, `transponerTexto`, `mismoTonoOrelativo`, `tonoSugerido`, `CG_TECLAS`, `cargar` |
+| Cargar canción: armador por partes (SPEC §13.2, fase 4) | `CARGA_KEY`, `TIPOS_PARTE`, `QUITADO`, `cargaNueva`, `BORRADOR`, `leerCarga`, `guardarCarga`, `idParte`, `nombresPartes`, `conTitulos`, `guardarEditada`, `armarCancion`, `textoCanonico`, `transponerTexto`, `mismoTonoOrelativo`, `tonoSugerido`, `CG_TECLAS`, `cargar` |
 | Vista previa de un tema (Ajustes → Tema, v82) | `TARJETAS`, `VISTA_AJUSTE`, `abrirVista` |
 | Inicio | `traer`, `DATOS_KEY`, `DATOS_LOC`, `fechaDatos`, `recordarDatos`, `ponerDatosLocales`, `privDe`, `ponerNotasMias`, `pedirNotas`, `aplicar`, `NOV_DIAS`, `novedades`, `cuandoNov` |
 | Desplazamiento automático (fase 6, v193) | `VELS`, `AUTO`, `velesGuardadas`, `autoPrender`, `autoParar`, `autoVel`, `autoPintar`, `autoSalir`, `LOCK`, `mantenerEncendida`, `enCancionReu`, `pasar`, `TOQUE`, `PANT`, `PG`, `pantIdx`, `desplazaCostado`, `ponX`, `finGesto`, `ESQ_LISTA`, `load`, `NUEVOS`, `porDetras`, `aplicarNuevos`, `ocupada`, `claveVista`, `redibujar`, `ponerIglesia` |
@@ -1323,7 +1323,7 @@ Cada funcionalidad con su regla (y la decisión de SPEC §0 que la explica) y d�
 
 Pantalla `#/canciones/cargar`, función `cargar()` (sección "Cargar canción: armador por partes"). Necesita sesión (cualquier rol). No hay carga en demo.
 
-- **Pegar todo** (por defecto): se pega la canción entera; primero `limpiarSitio` (`js/limpiar.js`) saca lo que no es de la canción en copias de La Cuerda, Cifra Club y Ultimate Guitar (encabezado, pie, publicidad, tablaturas, diagramas, Tono/Capo, firma) y avisa "Saqué N renglones (ver)"; con **capo**, los acordes pasan al tono que suena. Después `partirCancion` (`js/pegar.js`) arma las partes con las reglas del conversor; nombres unificados (Estribillo/Chorus/Refrão → Coro, Verso/Verse/Parte → Estrofa, Bridge/Ponte → Puente, Outro → Final…); dos partes son la misma solo si coinciden letra **y** acordes.
+- **Pegar todo** (por defecto): se pega la canción entera; primero `limpiarSitio` (`js/limpiar.js`) saca lo que no es de la canción en copias de La Cuerda, Cifra Club y Ultimate Guitar (encabezado, pie, publicidad, tablaturas, diagramas, Tono/Capo, firma) y avisa "Saqué N renglones (ver)"; con **capo**, los acordes pasan al tono que suena. Después `partirCancion` (`js/pegar.js`) arma las partes con las reglas del conversor; cada título queda tal cual está escrito (v328) y "(xN)" va al campo de veces; dos partes son la misma solo si coinciden título, letra **y** acordes.
 - **Armar por partes**: botones + Intro, + Estrofa, + Precoro, + Coro, + Puente, + Interludio, + Final, + Otro…, "Repetir parte", arrastrar (⋮⋮), veces 1–99, vista previa en vivo Músico/Cantante. Funciones `cargaNueva`, `armarCancion`, `nombresPartes`, `idParte`, `TIPOS_PARTE`.
 - **Tono sugerido**: `sugerirTono` (`music.js`, mismo puntaje que `puntaje_` del motor; 87 % de aciertos medido en PRUEBA) y aviso al publicar si no coincide (`mismoTonoOrelativo`, `tonoSugerido`, `transponerTexto`).
 - **Limpiador al pegar**: `limpiarPegado` (`texto.js`) saca caracteres invisibles; `juntarAcordes` une renglones seguidos de solo acordes con " | ".

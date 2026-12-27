@@ -85,7 +85,7 @@ export function lineasATexto(L, chord, line) {
       if (tk.length === l.cols.length) { let f = ''; tk.forEach((x, n) => { const c = m[Math.min(m.length - 1, l.cols[n])]; f = (f ? f.padEnd(Math.max(c, f.length + 1)) : ' '.repeat(c)) + x; }); out.push(f); return; }
     }
     if (l.t === 'blank') out.push('');
-    else if (l.t === 'sec') out.push('[' + l.v + ']');
+    else if (l.t === 'sec') out.push((l.mod ? '(' + l.mod + ') ' : '') + '[' + l.v + ']');   // v328: "(SUBE) [Inter]", como en el Word
     else if (l.t === 'ly') { out.push(l.v); ult = l.v; }
     else if (l.t === 'ch' || l.t === 'mix') out.push(' '.repeat(l.t === 'mix' && l.at ? columna(l.at) : 0) + line(l.v, l.t === 'mix'));
     else if (l.t === 'pair') {

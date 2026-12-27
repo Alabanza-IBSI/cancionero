@@ -89,11 +89,11 @@ D
 Cumple Señor`);
   igual([r.titulo, r.tono], ['Mi canción', 'G'], 'pegar: título y tono del primer renglón');
   igual(r.partes.map(p => [p.tipo, p.nombre, p.rep, !!p.de]),
-    [['Intro', '', 1, false], ['Estrofa', '', 1, false], ['Coro', '', 2, false], ['Estrofa', '', 1, false], ['Coro', '', 1, true], ['Coro', '', 1, true], ['Otro', 'Puente (Repite "cumple Señor")', 1, false]],
+    [['Intro', 'Intro', 1, false], ['Estrofa', 'Estrofa 1', 1, false], ['Coro', 'Coro', 2, false], ['Estrofa', 'Estrofa 2', 1, false], ['Coro', 'Coro', 1, true], ['Coro', 'Coro', 1, true], ['Otro', 'Puente (Repite "cumple Señor")', 1, false]],
     'pegar: partes, veces y repeticiones (mismo texto o sin texto)');
   igual(r.partes[0].texto, 'G D Em C', 'pegar: acordes del título quedan en la parte');
   igual(r.partes[1].texto, 'G         D\nCanto uno', 'pegar: el texto queda tal cual');
-  // Nombres unificados (01-12-2026): Estrofa y Coro; Tag y lo demás, tal cual.
+  // El tipo sigue agrupando (Parte, Verso… = Estrofa); el título queda como está escrito (v328): pruebas/pegado.test.mjs.
   const u = P.partirCancion(`[Intro] G\n\nPrimera Parte\nG\nuno\n[Parte 2]\nG\ndos\nVerso 3:\nG\ntres\n[Pre-Estribillo]\nC\ncuatro\nEstribillo:\nD\ncinco\n` +
     `[Ponte]\nEm\nseis\nIntroducción\nG\nsiete\n[Interludio]\nC D\n[Inter 2]\nG C\nRefrão\nD\nocho\n[Tag]\nG\nnueve\nSegunda parte\nC\ndiez\n[Outro]\nG\nPrimera Estrofa\nG\nonce\nSEGUNDA ESTROFA:\nC\ndoce`);
   igual(u.partes.map(p => p.tipo === 'Otro' ? p.nombre : p.tipo),

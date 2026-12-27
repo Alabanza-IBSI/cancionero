@@ -1465,13 +1465,12 @@ function gruposAcordes(toks, puente) {
 // - renglones propios, todos los que haga falta: antes de una parte (e.dinAntes[]) o al final de la canción (item.dinFin[]).
 const dinH = (t, cls = '') => t ? `<p class="din${cls}">▸ ${esc(t)}</p>` : '';
 const dlH = L => (L || []).map(t => dinH(t, ' dl')).join('');
-const INTRO_INTER = /^(intro|introducci[oó]n|inter|interludio|instrumental|solo|riff)\b/i;
 function sheetRows(item, mus, vari, ed) {
   const songs = {}; (item.tipo === 'medley' ? (item.canciones || []).map(c => c.id) : [item.id]).forEach(id => { const s = songBy(id); if (s) songs[id] = s; });
   const R = tonosDelItem(item, songs), medley = item.tipo === 'medley';
   const TR = (tono, sh) => transposer({ tono: tono || item.tono || 'C' }, sh || 0, P.not);
   const p0 = R.partes.find(p => !p.transicion), kd = showKey(((k) => !medley && menorRel(songs[item.id]) ? enMenor(k) : k)(p0 ? TR(p0.escrito, p0.sh).key : item.tono), P.not);
-  const seen = new Set(), info = [], acInter = {}; let antCancion = null;
+  const seen = new Set(), info = []; let antCancion = null;
 
   const rows = R.partes.map((p, k) => dlH(R.arr[k] && R.arr[k].dinAntes) + ((p, k) => {
     const e = R.arr[k], s = songs[p.cancion]; if (!s) return '';
@@ -1488,15 +1487,10 @@ function sheetRows(item, mus, vari, ed) {
     // Acordes editados por los músicos para esta reunión (e.lineas, en el tono escrito); si no, los del Word.
     const base_ = e.lineas || (b && b.lines);
     const clave = p.cancion + '#' + (b ? b.id : e.src) + (e.lineas ? '~' + JSON.stringify(e.lineas) : '') + '@' + tonoMas(p.tono, 0);
-    let ls = base_ && !(mus && seen.has(clave)) ? base_ : [];
-    // v205: Intro o Inter (y Solo, Instrumental, Riff) repetido: al lado del título, sus acordes de la primera vez (solo vista).
-    if (mus && base_ && seen.has(clave) && INTRO_INTER.test(labOf(e) || '')) ls = base_.filter(l => l.t === 'ch' || (l.t === 'mix' && l.at == null));
+    let ls = base_ && !(mus && seen.has(clave)) ? base_ : [];   // v328: solo el título, también Intro e Inter (reemplaza la v205)
+    // El "(x4)" es de la parte que lo tiene escrito: su repetición (Cantante) lleva la letra, no esas veces.
+    if (!mus && base_ && seen.has(clave)) { const iv = ls.findIndex(l => l.t !== 'blank'); if (iv >= 0 && ls[iv].t === 'ly' && /^\(\s*(?:[x×]\s*\d+|\d+\s*[x×])\s*\)$/i.test(String(ls[iv].v).trim())) ls = ls.filter((l, i) => i !== iv); }
     if (base_) seen.add(clave);
-    // v214: si igual queda sin acordes (la reunión la guarda como otra parte vacía), los de la primera con el mismo nombre.
-    if (mus && INTRO_INTER.test(labOf(e) || '')) {
-      const kI = p.cancion + '|' + String(labOf(e)).trim().toLowerCase(), ac = l => l.t === 'ch' || (l.t === 'mix' && l.at == null);
-      if (ls.some(ac)) acInter[kI] = acInter[kI] || ls.filter(ac); else if (acInter[kI] && !ls.some(l => l.t !== 'blank')) ls = acInter[kI];
-    }
     info[k] = { escr, sh: shT, tono: p.tono, lines: base_ || [] };
     ls = ls.filter(l => (mus || (l.t !== 'ch' && l.t !== 'mix')) && !(l.t === 'ly' && SUBA.test(l.v.trim())))
       .filter((l, i, a) => l.t !== 'blank' || (i > 0 && a[i - 1].t !== 'blank'));
@@ -4617,7 +4611,7 @@ const TIPOS_PARTE = ['Intro', 'Estrofa', 'Precoro', 'Coro', 'Puente', 'Inter', '
 let QUITADO = [], CAPO = null;
 const cargaNueva = () => ({ datos: { titulo: '', interprete: '', tono: '', bpm: '', link: '' }, partes: [], modo: 'm', forma: 'pegar', pegado: '', reconocido: false });
 let CARGA_LOCAL = null;
-const leerCarga = () => { if (CORRIGE) return CORRIGE; if (CARGA_LOCAL) return CARGA_LOCAL; try { CARGA_LOCAL = JSON.parse(localStorage.getItem(CARGA_KEY)); } catch (e) {} if (!CARGA_LOCAL || !Array.isArray(CARGA_LOCAL.partes)) CARGA_LOCAL = cargaNueva(); return CARGA_LOCAL; };
+const leerCarga = () => { if (CORRIGE) return CORRIGE; if (CARGA_LOCAL) return CARGA_LOCAL; try { CARGA_LOCAL = conTitulos(JSON.parse(localStorage.getItem(CARGA_KEY))); } catch (e) {} if (!CARGA_LOCAL || !Array.isArray(CARGA_LOCAL.partes)) CARGA_LOCAL = cargaNueva(); return CARGA_LOCAL; };
 const guardarCarga = () => { if (CORRIGE && location.hash.includes('/corregir')) return guardarCorrige(); try { localStorage.setItem(CARGA_KEY, JSON.stringify(CARGA_LOCAL)); } catch (e) {} };
 // v248: Corregir con cambios sin guardar queda como borrador en este navegador (uno por canción o por carga en revisión)
 // hasta que el motor confirma el guardado. Al volver a abrir Corregir: "Tenés cambios sin guardar de HH:MM".
@@ -4628,7 +4622,7 @@ const cambiada = (C, o = C) => { const f = firmaCorr(C); return f !== o.firma0 &
 function abrirCorrige(C) {
   C.firma0 = firmaCorr(C);
   const R = { ...C, datos: { ...C.datos } }; leerPegada(R, C.pegado); Object.assign(C, { firma1: firmaCorr(R), original: C.pegado, leido: R.pegado });
-  try { const b = JSON.parse(localStorage.getItem(CORR_K(C))); if (b && b.C && cambiada(b.C, C)) C.pendiente = b; } catch (e) {}
+  try { const b = JSON.parse(localStorage.getItem(CORR_K(C))); if (b && b.C && cambiada(conTitulos(b.C), C)) C.pendiente = b; } catch (e) {}
   return C;
 }
 /** Corregir una carga en revisión. */
@@ -4729,7 +4723,7 @@ async function abrirBorrador(id, b) {
   b.disabled = true;
   try {
     const x = await ds.misBorradores(ADMIN.token, id);
-    CARGA_LOCAL = Object.assign(cargaNueva(), x.app || { datos: { ...cargaNueva().datos, ...x.datos, bpm: x.datos.bpm ? String(x.datos.bpm) : '' }, pegado: x.original || x.texto }, { borrador: x.id });
+    CARGA_LOCAL = Object.assign(cargaNueva(), conTitulos(x.app) || { datos: { ...cargaNueva().datos, ...x.datos, bpm: x.datos.bpm ? String(x.datos.bpm) : '' }, pegado: x.original || x.texto }, { borrador: x.id });
     guardarCarga(); go('#/canciones/cargar');
   } catch (x) { b.disabled = false; if (e) e.textContent = x.message;
     if (x.code === 'no-existe') ponerBorradores(misBorradoresGuardados().filter(y => y.id !== id)); }
@@ -4758,16 +4752,30 @@ function revisarBorradorLocal(C) {
 }
 const idParte = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 
-/** Nombre de cada parte: numeración automática por tipo (Estrofa 1, Estrofa 2) si hay más de una; las repetidas, el de su original. */
+/** Nombre de cada parte: el título escrito, tal cual (v328). Sin título (agregada a mano): su tipo, numerado si hay más de una;
+ *  una repetición agregada a mano, el de su original. */
 function nombresPartes(L) {
-  const cuenta = {}, n = {}, out = {};
+  const esc_ = p => (p.nombre || '').trim(), usados = new Set(L.map(p => esc_(p).toLowerCase())), cuenta = {}, n = {}, out = {};
   L.forEach(p => { if (!p.de) cuenta[p.tipo] = (cuenta[p.tipo] || 0) + 1; });
   L.forEach(p => { if (p.de) return;
-    const base = p.tipo === 'Otro' ? (p.nombre || '').trim() || 'Otro' : p.tipo === 'Interludio' ? 'Inter' : p.tipo;   // borradores de antes de la v115
     n[p.tipo] = (n[p.tipo] || 0) + 1;
-    out[p.id] = p.tipo !== 'Otro' && cuenta[p.tipo] > 1 ? base + ' ' + n[p.tipo] : base; });
-  L.forEach(p => { if (p.de) out[p.id] = out[p.de] || '(parte borrada)'; });
+    if (esc_(p) || p.tipo === 'Otro') { out[p.id] = esc_(p) || 'Otro'; return; }
+    const base = p.tipo === 'Interludio' ? 'Inter' : p.tipo;   // borradores de antes de la v115
+    while (cuenta[p.tipo] > 1 && usados.has((base + ' ' + n[p.tipo]).toLowerCase())) n[p.tipo]++;
+    out[p.id] = cuenta[p.tipo] > 1 ? base + ' ' + n[p.tipo] : base; });
+  L.forEach(p => { if (p.de) out[p.id] = esc_(p) || out[p.de] || '(parte borrada)'; });
   return out;
+}
+/** Borrador de antes de la v328 (partes sin su título escrito): se le devuelven los títulos y las veces de su texto. */
+function conTitulos(C) {
+  if (!C || !C.reconocido || !(C.pegado || '').trim() || !(C.partes || []).length || C.partes.some(p => p.tipo !== 'Otro' && p.nombre)) return C;
+  const N = partirCancion(C.pegado).partes;
+  if (N.length !== C.partes.length || N.some((x, k) => x.tipo !== C.partes[k].tipo)) return C;   // se agregaron, movieron o sacaron partes
+  C.partes.forEach((p, k) => { const x = N[k]; if (p.tipo !== 'Otro' || p.de) p.nombre = x.nombre;
+    if (!x.px || p.px) return;
+    const t = String(p.texto || '').replace(/^\s*\(\s*(?:[xX×]\s*\d+|\d+\s*[xX×])\s*\)[ \t]*(?:\n|$)/, '');
+    if (t !== p.texto || !p.texto) { p.texto = t; p.px = true; if ((p.rep || 1) === 1) p.rep = x.rep; } });
+  return C;
 }
 
 /** Editar una canción (editarConCarga): guarda en el Word (Dueño, Admin: el Dueño recibe un aviso) o sugiere (Usuario). */
@@ -4802,8 +4810,9 @@ function armarCancion(C) {
   C.partes.filter(p => !p.de).forEach((p, k) => { tp[p.id] = sg && sg.porParte[k] ? tonoMas(sg.porParte[k], dif) : tono0; });
   const tonos = [...new Set(C.partes.map(p => tp[p.de || p.id]).filter(Boolean))];
   C.partes.forEach(p => {
-    const v = nom[p.id] + (p.rep > 1 ? ' x' + p.rep : '');
+    const px = p.px && p.rep > 1, v = nom[p.id] + (p.rep > 1 && !px ? ' x' + p.rep : '');   // v328: "[Coro 2] (x2)" se guarda igual que estaba
     lineas.push({ t: 'blank' }, { t: 'sec', v, tono: tp[p.de || p.id] || tono0, ...(p.mod ? { mod: p.mod } : {}) });   // v246: (SUBE) / (BAJA)
+    if (px) lineas.push({ t: 'ly', v: `(x${p.rep})` });
     // v245: los renglones vacíos después del título, los de lo pegado (antes siempre uno). Una repetición (solo el título),
     // ninguno: el de antes de la parte siguiente la separa, como en Word (v246).
     const vac = p.de ? 0 : ((p.texto || '').replace(/\r/g, '').match(/^(?:[ \t]*\n)*/)[0].match(/\n/g) || []).length;
@@ -4830,7 +4839,7 @@ function textoCanonico(C) {
   const tono = sg && sg.secuencia.length > 1 ? sg.secuencia.map(k => tonoMas(k, dif)).join(' - ') : t0;
   const out = [(d.titulo.trim() || 'Canción nueva') + (tono ? ' [' + tono + ']' : '')];
   C.partes.forEach(p => {
-    out.push('', (p.mod ? '(' + p.mod + ') ' : '') + '[' + nom[p.id] + ']' + (p.rep > 1 ? ' x' + p.rep : ''));
+    out.push('', (p.mod ? '(' + p.mod + ') ' : '') + '[' + nom[p.id] + ']' + (p.rep > 1 ? (p.px ? ` (x${p.rep})` : ' x' + p.rep) : ''));
     if (!p.de) { const t = juntarAcordes(p.texto).replace(/\r/g, '').replace(/\s+$/, ''); if (t.trim()) out.push(t); }   // v245: sin borrar los renglones vacíos del principio
   });
   return out.join('\n');
@@ -4877,7 +4886,7 @@ function leerPegada(C, texto) {
   if (!r.tono && tonoSitio) r.tono = tonoSitio;
   if (!r.partes.length) return out;
   const ids = new Map(); r.partes.forEach(p => ids.set(p, idParte()));
-  C.partes = r.partes.map(p => ({ id: ids.get(p), tipo: p.tipo, nombre: p.nombre, texto: p.texto, rep: p.rep, ...(p.mod ? { mod: p.mod } : {}), ...(p.de ? { de: ids.get(p.de) } : {}) }));
+  C.partes = r.partes.map(p => ({ id: ids.get(p), tipo: p.tipo, nombre: p.nombre, texto: p.texto, rep: p.rep, ...(p.px ? { px: true } : {}), ...(p.mod ? { mod: p.mod } : {}), ...(p.de ? { de: ids.get(p.de) } : {}) }));
   C.reconocido = true;
   if (r.titulo && !d.titulo.trim()) d.titulo = r.titulo;
   if (r.tono && !d.tono.trim()) d.tono = r.tono;
@@ -5035,7 +5044,7 @@ function cargar() {
       : '<p class="hint">Primero agregá una parte.</p>';
     box.hidden = false;
     box.querySelectorAll('[data-de]').forEach(b => b.onclick = () => { const o = C.partes.find(x => x.id === b.dataset.de); box.hidden = true;
-      agregar({ tipo: o.tipo, nombre: o.nombre, de: o.id }); });
+      agregar({ tipo: o.tipo, nombre: '', de: o.id }); });
   };
   $$('#cgf input').forEach(i => i.oninput = e => { datos(); versiones(); cambio(e); });
   // Tono: la primera letra en mayúscula y el resto como se escriba ("eb" → "Eb", "f#m" → "F#m"); el teclado del

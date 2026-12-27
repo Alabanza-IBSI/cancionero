@@ -12,15 +12,15 @@ const eq = (n, a, b) => { if (JSON.stringify(a) === JSON.stringify(b)) ok++; els
 // ---- App: las funciones reales de Cargar (sacadas de app.js) ----
 const APP = fs.readFileSync(path.join(R, 'js/app.js'), 'utf8').replace(/\r/g, '');
 const fn = n => { const i = APP.indexOf('\nfunction ' + n + '('); if (i < 0) throw new Error('falta ' + n); return APP.slice(i, APP.indexOf('\n}\n', i) + 3); };
-const app = new Function('juntarAcordes', 'textoALineas', 'sugerirTono', 'intervalo', 'tonoMas',
-  ['nombresPartes', 'tonoSugerido', 'armarCancion', 'textoCanonico', 'cargaParaMotor'].map(fn).join('\n') + '\nreturn { armarCancion, textoCanonico, cargaParaMotor };')(
-  T.juntarAcordes, T.textoALineas, Mu.sugerirTono, Mu.intervalo, Mu.tonoMas);
+const app = new Function('juntarAcordes', 'textoALineas', 'sugerirTono', 'intervalo', 'tonoMas', 'partirCancion',
+  ['nombresPartes', 'conTitulos', 'tonoSugerido', 'armarCancion', 'textoCanonico', 'cargaParaMotor'].map(fn).join('\n') + '\nreturn { nombresPartes, conTitulos, armarCancion, textoCanonico, cargaParaMotor };')(
+  T.juntarAcordes, T.textoALineas, Mu.sugerirTono, Mu.intervalo, Mu.tonoMas, P.partirCancion);
 let nid = 0;
 /** Lo que hace la app al tocar Reconocer con el cuadro (reconocer() en app.js). */
 function cargaDe(pegado, datos) {
   const l = Lm.limpiarSitio(pegado), r = P.partirCancion(l.texto), ids = new Map(); r.partes.forEach(p => ids.set(p, 'p' + nid++));
   return { datos: Object.assign({ titulo: r.titulo, interprete: '', tono: r.tono, bpm: '', link: '' }, datos), forma: 'pegar', pegado: l.texto, reconocido: true,
-    partes: r.partes.map(p => ({ id: ids.get(p), tipo: p.tipo, nombre: p.nombre, texto: p.texto, rep: p.rep, ...(p.mod ? { mod: p.mod } : {}), ...(p.de ? { de: ids.get(p.de) } : {}) })) };
+    partes: r.partes.map(p => ({ id: ids.get(p), tipo: p.tipo, nombre: p.nombre, texto: p.texto, rep: p.rep, ...(p.px ? { px: true } : {}), ...(p.mod ? { mod: p.mod } : {}), ...(p.de ? { de: ids.get(p.de) } : {}) })) };
 }
 /** Lo que muestra el cuadro de Corregir abierto desde la canción (editarConCarga en app.js). */
 const cuadroDesdeCancion = s => typeof s.pegado === 'string' ? s.pegado : T.lineasATexto(s.lineas, c => c, l => l).replace(/^\s*\n+/, '').replace(/\s+$/, '');
@@ -315,6 +315,36 @@ E  B  C#m  A
   eq('partir: la parte conserva sus renglones vacíos del principio', C.partes.map(p => p.texto.split('\n').findIndex(l => l.trim())), [1, 0, 1]);
   eq('texto publicado: con los renglones vacíos', app.textoCanonico(C), 'Vacíos [G]\n\n[Estrofa]\n\nG\nHola\n\n[Coro]\nD\nChau\n\n[Puente]\n\nEm\nAdiós');
   eq('vista previa: los renglones vacíos de lo pegado, ni más ni menos', app.armarCancion(C).song.lineas.map(l => l.t).join(' '), 'blank sec blank pair blank sec pair blank sec blank pair');
+}
+
+// ======== 5. Los títulos, tal cual están escritos (v328) ========
+{
+  const cuerpo = (a, b) => `F         G\n${a} inventado\nC\n${b} inventada`;
+  const WORD = ['Títulos [C]', '', '[Intro x2] C - F', '', '[Verso I]', cuerpo('Uno', 'dos'), '', '[Coro 1 (y 2)]', cuerpo('Tres', 'cuatro'), '', '[Instrumental 1 x2] Dm7 - F - Am7 - G', '',
+    '[Coro 2] (x4)', '', cuerpo('Cinco', 'seis'), '', '[Instrumental 1]', '', '[Coro 2]', '', '[Instrumental 1]', '', '[Coro 2] (x2)', '', '(SUBE) [PRE-CORO]', cuerpo('Siete', 'ocho'), '', '[Coro 3]', cuerpo('Tres', 'cuatro'), '', '[Puente 1 x3]', cuerpo('Nueve', 'diez')].join('\n');
+  const conv = t => { const ps = t.split('\n').map((l, i) => ({ runs: l ? [{ text: l, bold: i > 0 && !/^\s*\[/.test(l) && T.chordy(l) }] : [] }));
+    return JSON.parse(JSON.stringify(run(`cancionDe_('Titulos [C].docx', ${JSON.stringify(ps)}, 'tit', {}, [])`))).song; };
+  const tit = L => L.filter((l, i) => l.t === 'sec' || l.t === 'ly' && /^\(x\d+\)$/.test(l.v)).map(l => (l.mod ? l.mod + ' ' : '') + l.v);
+  const s = conv(WORD), C = cargaDe(cuadroDesdeCancion(s), s), nom = app.nombresPartes(C.partes);
+  eq('títulos: en las partes de Corregir, con sus veces en el campo x', C.partes.map(p => [nom[p.id], p.rep]), [['Intro', 2], ['Verso I', 1], ['Coro 1 (y 2)', 1], ['Instrumental 1', 2],
+    ['Coro 2', 4], ['Instrumental 1', 1], ['Coro 2', 1], ['Instrumental 1', 1], ['Coro 2', 2], ['PRE-CORO', 1], ['Coro 3', 1], ['Puente 1', 3]]);
+  eq('títulos: las veces nunca quedan como texto', C.partes.filter(p => /\(x\d/.test(p.texto)), []);
+  const L = app.armarCancion(C).song.lineas;
+  eq('títulos: guardar sin cambios deja los mismos títulos y (xN)', tit(L), tit(s.lineas));
+  const w = JSON.parse(JSON.stringify(run(`textoWordDeLineas_(${JSON.stringify(L)})`))).texto;
+  eq('títulos: el Word que se escribe, leído otra vez, igual', tit(conv('Títulos [C]\n' + w).lineas), tit(s.lineas));
+  eq('títulos: el texto que se publica', app.textoCanonico(C).split('\n').filter(l => /\[/.test(l)).slice(1), ['[Intro] x2', '[Verso I]', '[Coro 1 (y 2)]', '[Instrumental 1] x2', '[Coro 2] (x4)', '[Instrumental 1]', '[Coro 2]',
+    '[Instrumental 1]', '[Coro 2] (x2)', '(SUBE) [PRE-CORO]', '[Coro 3]', '[Puente 1] x3']);
+  // "(x2)" y "x2" en el mismo renglón, y con contenido abajo.
+  const v = t => P.partirCancion(t).partes.map(p => [p.nombre, p.rep, p.texto]);
+  eq('veces: (x2), (2x), x2 y dentro del corchete', v('[A] (x2)\nG\nuno\n[B] (3x)\nG\ndos\n[C] x4\nG\ntres\n[D x5]\nG\ncuatro'), [['A', 2, 'G\nuno'], ['B', 3, 'G\ndos'], ['C', 4, 'G\ntres'], ['D', 5, 'G\ncuatro']]);
+  eq('veces: una nota al lado no son veces', v('[Coro 3] (Coro 1 cambiando letra)')[0].slice(0, 2), ['Coro 3', 1]);
+  // Partes agregadas a mano: numeradas, sin repetir un título escrito; la repetición, el nombre de su original.
+  const M = [{ id: 'a', tipo: 'Coro', nombre: 'Coro 2' }, { id: 'b', tipo: 'Coro', nombre: '' }, { id: 'c', tipo: 'Coro', nombre: '', de: 'b' }, { id: 'd', tipo: 'Estrofa', nombre: '' }];
+  eq('a mano: numeradas sin pisar las escritas', Object.values(app.nombresPartes(M)), ['Coro 2', 'Coro 3', 'Estrofa', 'Coro 3']);
+  // Un borrador de una app anterior (sin títulos escritos y con "(x4)" como texto) los recupera de su texto.
+  const viejo = { reconocido: true, pegado: C.pegado || cuadroDesdeCancion(s), partes: C.partes.map(({ px, ...p }) => ({ ...p, nombre: p.tipo === 'Otro' ? p.nombre : '', ...(px ? { rep: 1, texto: p.de ? '' : '(x4)\n' + p.texto } : {}) })) };
+  eq('borrador viejo: recupera títulos y veces', app.conTitulos(viejo).partes.map(p => [p.nombre, p.rep, p.texto]), C.partes.map(p => [p.nombre, p.rep, p.texto]));
 }
 
 console.log(bad ? `pegado: ${bad} FALLAS, ${ok} bien` : `pegado: ${ok} bien`);
