@@ -1,10 +1,11 @@
-// v328: el título de cada parte es el escrito en el Word, tal cual, con su (xN), en la canción suelta (Músico y Cantante), en la
+// v328: el título de cada parte es el escrito en el Word, con su (xN) (en Corregir, con su equivalencia, v330), en la canción suelta (Músico y Cantante), en la
 // reunión, en las partes de Corregir y en "Ver cómo queda" (sin guardar). Una parte repetida va solo con su título; Intro e Inter
 // (e Instrumental), con sus acordes al lado (v205). 375 y 412 px.
 // Correr: node pruebas/titulos.test.mjs   CAPTURAS=<carpeta>
 // DATOS=<archivo> usa la respuesta de a=todo de PRUEBA guardada ahí ({ canciones, reuniones }), solo lectura; IDS=<ids separados por coma>.
 import { readFileSync } from 'node:fs';
 import { arrancar } from './app-comun.mjs';
+import { equivalente } from '../js/pegar.js';   // qué cambia y qué no: pegado.test.mjs
 const par = (a, b) => ({ t: 'pair', segs: [['F', a], ['G', b]] }), B = { t: 'blank' }, sec = v => ({ t: 'sec', v, tono: 'C' });
 const INV = { id: 's1', titulo: 'Títulos de prueba', tono: 'C', fuente: 'Títulos de prueba [C].docx', lineas: [
   sec('Intro x2'), { t: 'ch', v: 'C - F' }, B, sec('Verso I'), par('Uno inven', 'tado'), B, sec('Coro 1 (y 2)'), par('Dos inven', 'tado'), B, sec('Instrumental 1 x2'), { t: 'ch', v: 'Dm7 - F - Am7 - G' }, B,
@@ -15,6 +16,7 @@ const motor = a => a === 'todo' ? TODO : a === 'cuenta' ? { email: 'yo@x.com', r
 // Lo escrito en el Word: [título, veces], con las veces de adentro del corchete o de "(xN)" al lado.
 const X = /^\(x(\d+)\)$/, limpio_ = t => t.replace(/\s+/g, ' ').trim();
 const delWord = s => s.lineas.flatMap((l, i, L) => { if (l.t !== 'sec') return []; const m = /^(.*?)\s*[xX×]\s*(\d+)\s*$/.exec(l.v), f = L[i + 1] && L[i + 1].t === 'ly' && X.exec(L[i + 1].v.trim()); return [[limpio_(m ? m[1] : l.v), +(m ? m[2] : f ? f[1] : 1)]]; });
+const corregido = W => W.map(([t, n]) => [equivalente(t), n]);
 const A = await arrancar(motor, 'titulos'), { limpio, ev, hasta, abrir, foto, pantalla, sesion } = A;
 const fallas = [], igual = (a, b, m) => { if (JSON.stringify(a) !== JSON.stringify(b)) fallas.push(m + '\n   ' + JSON.stringify(a) + '\n ≠ ' + JSON.stringify(b)); };
 const quieto = () => hasta(`!document.getAnimations().some(a => a.playState === 'running')`);
@@ -24,18 +26,20 @@ const hoja = raiz => ev(`[...document.querySelectorAll('${raiz} .parte')].map(p 
 const acordesAlLado = () => ev(`[...document.querySelectorAll('.lines .parte .sec')].map(h => { const c = h.querySelector('.ch'), t = h.querySelector('span'); return c ? [t.textContent.replace(/ x\\d+$/, ''), c.textContent.replace(/\\s+/g, ' ').trim()] : null; }).filter(Boolean)`);
 let paso = '';
 try {
+  if (!process.env.DATOS) igual(corregido(delWord(INV))[1], ['Estrofa 1', 1], 'Verso I pasa a Estrofa 1');
   const ids = process.env.IDS ? process.env.IDS.split(',') : ['s1'];
   for (const w of [375, 412]) {
     await pantalla(w, w === 412); await limpio(); await sesion('duenio', { perfilOk: true }); await abrir('#/canciones');
     if (!await ev(`innerWidth === ${w} && visualViewport.scale === 1`)) fallas.push(w + ': ancho o zoom');
-    for (const id of ids) { const s = TODO.canciones.find(x => x.id === id), W = delWord(s), n = `${w} ${s.titulo} [${s.tono}]`;
+    for (const id of ids) { const s = TODO.canciones.find(x => x.id === id), W = delWord(s), sinT = (s.lineas.find(l => l.t !== 'blank') || {}).t !== 'sec', Wc = (sinT ? [['Letra', 1]] : []).concat(corregido(W)), n = `${w} ${s.titulo} [${s.tono}]`;
       const ir = async h => { await ev(`location.hash = ${JSON.stringify(h)}; true`); await hasta(`location.hash === ${JSON.stringify(h)} && !!document.querySelector('.lines .parte')`); await quieto(); };
       paso = n + ' suelta'; await ir(`#/cancion/${id}/m`); igual(await hoja('.lines'), W, n + ': suelta, Músico'); await foto(`${w}-${id}-suelta`);
       if (!process.env.DATOS) igual(await acordesAlLado(), [['[Intro]', 'C - F'], ...Array(3).fill(['[Instrumental 1]', 'Dm7 - F - Am7 - G'])], n + ': Intro e Instrumental, con sus acordes al lado; las demás repetidas, sin nada');
       if (!process.env.DATOS) { await ir(`#/cancion/${id}/c`); igual((await hoja('.lines')).filter(x => !/^(Intro|Instrumental)/.test(x[0])), W.filter(x => !/^(Intro|Instrumental)/.test(x[0])), n + ': suelta, Cantante'); await ir(`#/cancion/${id}/m`); }
-      paso = n + ' Corregir'; await tocar('#edm'); await tocar('#cg-rec'); await hasta(`!!document.querySelector('#cg-pv .parte')`); await quieto();
-      igual(await hoja('#cg-pv'), W, n + ': Ver cómo queda'); await tocar('#cg-corr');
-      igual(await ev(`[...document.querySelectorAll('.cgparte')].map(p => [(p.querySelector('.cgnom') ? p.querySelector('.cgnom').value : p.querySelector('.cgph b').textContent).replace(/\\s+/g, ' ').trim(), +p.querySelector('[data-rep]').value])`), W, n + ': partes de Corregir');
+      paso = n + ' Corregir'; if (!process.env.DATOS) await ev('Math.random = () => 0.5; true');   // v330: el azar repetido no puede dar dos partes con el mismo id
+      await tocar('#edm'); await tocar('#cg-rec'); await hasta(`!!document.querySelector('#cg-pv .parte')`); await quieto();
+      igual(await hoja('#cg-pv'), Wc, n + ': Ver cómo queda'); await tocar('#cg-corr');
+      igual(await ev(`[...document.querySelectorAll('.cgparte')].map(p => [(p.querySelector('.cgnom') ? p.querySelector('.cgnom').value : p.querySelector('.cgph b').textContent).replace(/\\s+/g, ' ').trim(), +p.querySelector('[data-rep]').value])`), Wc, n + ': partes de Corregir');
       igual(await ev(`[...document.querySelectorAll('[data-tx]')].filter(t => /^\\s*\\(x\\d+\\)/.test(t.value)).length`), 0, n + ': (xN) quedó como texto');
       await ev(`document.querySelector('.cgparte:nth-child(5)')?.scrollIntoView({ block: 'start' }); true`); await foto(`${w}-${id}-corregir`);
       igual(await ev(`localStorage.getItem('cancionero.corrige.${id}')`), null, n + ': mirar dejó un borrador');

@@ -1,6 +1,6 @@
 # Pendientes
 
-Al 26-12-2026: app v329 y motor de PRUEBA @201, rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI.
+Al 26-12-2026: app v330 y motor de PRUEBA @201, rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI.
 
 Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.md` §0; el detalle largo que tenía este archivo, en el historial de git (commit `8297e8c`).
 
@@ -8,7 +8,9 @@ Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.
 
 ## 2. Títulos de parte
 
-**Equivalencias:** el Dueño tiene que aprobar la lista y en qué pantallas se aplica; después, implementarlas (SPEC §0, 26-12). Cambian solo la palabra.
+**Decidir (el Dueño):**
+- [ ] Partes distintas que con las equivalencias (v330) quedan con el mismo título, al guardar desde Corregir: Al que está sentado en el trono [B] y [C] (Coro y Refrain; el último Refrain, que va solo con el título, pasaría a repetir el Coro), Fidelidad [C], Oh tu fidelidad [B], Este es mi deseo [G], When wind meets fire [A]. Hasta decidirlo, no guardarlas desde Corregir.
+- [ ] Letra o acordes antes del primer título: Corregir les pone "[Letra]" (viene de antes). Alaba [G], Mas allá de todo [Eb], Mi testimonio [B], Socorro [D], Yeshua [A].
 
 **Títulos que Corregir cambió en los Word antes de la v328 (el Dueño).** La v328 no arregla lo ya guardado. Mirar en el Drive (Administrar versiones del Word) y corregir los títulos a mano desde Corregir:
 - [ ] **El nombre de Jesús [C]**: seguro, guardado el 26-12 a las 19:55. Al 28-11 decía Coro 2 (x2), Instrumental 1 x2, Puente, Coro 2 (x4), Instrumental 1, Coro 2, Instrumental 2, Coro 2, Coro 3.

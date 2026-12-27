@@ -4614,7 +4614,7 @@ function sesionesDuenio(mias) {
 // muestra el contenido de la primera parte con ese nombre. Vista previa en vivo con la pantalla real (hojaHTML).
 // El borrador queda en este teléfono (localStorage) hasta publicarlo o borrarlo. Publicar (fase 6): ver textoCanonico.
 const CARGA_KEY = 'cancionero.carga';
-const TIPOS_PARTE = ['Intro', 'Estrofa', 'Precoro', 'Coro', 'Puente', 'Inter', 'Final'];
+const TIPOS_PARTE = ['Intro', 'Estrofa', 'PreCoro', 'Coro', 'Puente', 'Inter', 'Final'];
 // Lo último que sacó el limpiador al reconocer ("Saqué N renglones") y el capo, si la página lo traía.
 let QUITADO = [], CAPO = null;
 const cargaNueva = () => ({ datos: { titulo: '', interprete: '', tono: '', bpm: '', link: '' }, partes: [], modo: 'm', forma: 'pegar', pegado: '', reconocido: false });
@@ -4758,9 +4758,10 @@ function revisarBorradorLocal(C) {
     CARGA_LOCAL = cargaNueva(); guardarCarga();
     if (document.body.dataset.screen === 'cargar') { toast(/*1r T*/'Ese borrador ya no está'); cargar(); } }).catch(() => {});
 }
-const idParte = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+let N_PARTE = 0;   // v330: con solo la hora y 3 letras al azar, dos partes podían salir con el mismo id y una tomaba el título de la otra
+const idParte = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5) + '-' + (N_PARTE++).toString(36);
 
-/** Nombre de cada parte: el título escrito, tal cual (v328). Sin título (agregada a mano): su tipo, numerado si hay más de una;
+/** Nombre de cada parte: el título escrito, con su equivalencia (equivalente en js/pegar.js, v330). Sin título (agregada a mano): su tipo, numerado si hay más de una;
  *  una repetición agregada a mano, el de su original. */
 function nombresPartes(L) {
   const esc_ = p => (p.nombre || '').trim(), usados = new Set(L.map(p => esc_(p).toLowerCase())), cuenta = {}, n = {}, out = {};
@@ -4768,7 +4769,7 @@ function nombresPartes(L) {
   L.forEach(p => { if (p.de) return;
     n[p.tipo] = (n[p.tipo] || 0) + 1;
     if (esc_(p) || p.tipo === 'Otro') { out[p.id] = esc_(p) || 'Otro'; return; }
-    const base = p.tipo === 'Interludio' ? 'Inter' : p.tipo;   // borradores de antes de la v115
+    const base = p.tipo === 'Interludio' ? 'Inter' : p.tipo === 'Precoro' ? 'PreCoro' : p.tipo;   // borradores de antes de la v115 y de la v330
     while (cuenta[p.tipo] > 1 && usados.has((base + ' ' + n[p.tipo]).toLowerCase())) n[p.tipo]++;
     out[p.id] = cuenta[p.tipo] > 1 ? base + ' ' + n[p.tipo] : base; });
   L.forEach(p => { if (p.de) out[p.id] = esc_(p) || out[p.de] || '(parte borrada)'; });
@@ -4776,6 +4777,7 @@ function nombresPartes(L) {
 }
 /** Borrador de antes de la v328 (partes sin su título escrito): se le devuelven los títulos y las veces de su texto. */
 function conTitulos(C) {
+  if (C && C.partes) C.partes.forEach(p => { if (p.tipo === 'Precoro') p.tipo = 'PreCoro'; });   // v330
   if (!C || !C.reconocido || !(C.pegado || '').trim() || !(C.partes || []).length || C.partes.some(p => p.tipo !== 'Otro' && p.nombre)) return C;
   const N = partirCancion(C.pegado).partes;
   if (N.length !== C.partes.length || N.some((x, k) => x.tipo !== C.partes[k].tipo)) return C;   // se agregaron, movieron o sacaron partes

@@ -93,11 +93,11 @@ Cumple Señor`);
     'pegar: partes, veces y repeticiones (mismo texto o sin texto)');
   igual(r.partes[0].texto, 'G D Em C', 'pegar: acordes del título quedan en la parte');
   igual(r.partes[1].texto, 'G         D\nCanto uno', 'pegar: el texto queda tal cual');
-  // El tipo sigue agrupando (Parte, Verso… = Estrofa); el título queda como está escrito (v328): pruebas/pegado.test.mjs.
+  // El tipo sigue agrupando (Parte, Verso… = Estrofa); el título cambia solo por su equivalencia (v330): pruebas/pegado.test.mjs.
   const u = P.partirCancion(`[Intro] G\n\nPrimera Parte\nG\nuno\n[Parte 2]\nG\ndos\nVerso 3:\nG\ntres\n[Pre-Estribillo]\nC\ncuatro\nEstribillo:\nD\ncinco\n` +
     `[Ponte]\nEm\nseis\nIntroducción\nG\nsiete\n[Interludio]\nC D\n[Inter 2]\nG C\nRefrão\nD\nocho\n[Tag]\nG\nnueve\nSegunda parte\nC\ndiez\n[Outro]\nG\nPrimera Estrofa\nG\nonce\nSEGUNDA ESTROFA:\nC\ndoce`);
   igual(u.partes.map(p => p.tipo === 'Otro' ? p.nombre : p.tipo),
-    ['Intro', 'Estrofa', 'Estrofa', 'Estrofa', 'Precoro', 'Coro', 'Puente', 'Intro', 'Inter', 'Inter', 'Coro', 'Tag', 'Estrofa', 'Final', 'Estrofa', 'Estrofa'],
+    ['Intro', 'Estrofa', 'Estrofa', 'Estrofa', 'PreCoro', 'Coro', 'Puente', 'Intro', 'Inter', 'Inter', 'Coro', 'Tag', 'Estrofa', 'Final', 'Estrofa', 'Estrofa'],
     'pegar: nombres unificados (Parte/Verso → Estrofa, Estribillo/Refrão → Coro, Ponte → Puente, Interludio → Inter; Tag tal cual)');
   const s = P.partirCancion('Letra sin títulos\nsegundo renglón');
   igual([s.titulo, s.partes.length, s.partes[0].tipo, s.partes[0].nombre], ['', 1, 'Otro', 'Letra'], 'pegar: sin títulos, una parte Letra');

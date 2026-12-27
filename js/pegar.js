@@ -63,20 +63,32 @@ export function tituloSuelto(s, prevTitulo) {
   return { v: h.charAt(0).toUpperCase() + h.slice(1).toLowerCase() };
 }
 
-// Tipo del armador según el título: solo para el botón "+ Coro" y la numeración de las partes agregadas a mano. El título
-// queda SIEMPRE como está escrito (v328, el Dueño; reemplaza los nombres unificados del 01-12-2026).
-const TIPOS = [[/^pre ?(coro|estribillo|chorus|refrao)$/, 'Precoro'], [/^(coro|estribillo|chorus|refrao|refrain)$/, 'Coro'],
-  [/^(estrofa|verso|verse|parte)$/, 'Estrofa'], [/^(puente|ponte|bridge)$/, 'Puente'], [/^(interludio|inter|interlude|instrumental|solo|riff)$/, 'Inter'],
-  [/^(intro|introduccion|introducao)$/, 'Intro'], [/^(final|outro)$/, 'Final']];
-const ORD_RE = new RegExp('^(?:' + ORDINAL + ') (parte|estrofa|verso)$');
-const sinTildes = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ç/g, 'c').replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
-/** "Estribillo 2 x3" → { tipo: 'Coro', nombre: 'Estribillo 2', rep: 3 }: el nombre, tal cual; solo se separan las veces del final. */
+// Equivalencias de títulos (v330, lista aprobada por el Dueño el 26-12-2026; SPEC §0). Cambia SOLO la palabra, y los números
+// romanos pasan siempre a comunes; lo que sigue (número, paréntesis) queda tal cual y nunca se renumera. La palabra cambia si
+// después no hay nada, o hay un número o un paréntesis ("Parte Final" y "Parte D" no). Instrumental, Solo, Riff, Tag… no cambian.
+const EQUIV = [['pr[eé][- ]?(?:coro|estribillo|chorus|refr[aã]o)', 'PreCoro'], ['coro|estribillo|chorus|refr[aã]o|refrain', 'Coro'],
+  ['estrofa|verso|verse|parte', 'Estrofa'], ['puente|ponte|bridge', 'Puente'], ['inter|interludio|interlude', 'Inter'],
+  ['intro|introducci[oó]n|introdu[cç][aã]o', 'Intro'], ['final|outro', 'Final']].map(([p, n]) => [new RegExp('^(?:' + p + ')(?=\\s*(?:$|\\d|\\())', 'i'), n]);
+const ORD_RE = new RegExp('^(' + ORDINAL + ')\\s+(?:parte|estrofa|verso)(?=\\s*(?:$|\\())', 'i');
+const ORDEN = ['prim', 'segu', 'terc', 'cuar', 'quin', 'sext'];
+const ROMANO_RE = new RegExp('^((?:' + PARTES + ')\\s+)([ivx]+)(?=\\s*(?:$|\\())', 'i');
+/** "Verso I" → "Estrofa 1"; "Coro II" → "Coro 2"; "Segunda Parte" → "Estrofa 2"; "Coro 1 (y 2)", igual. */
+export function equivalente(t) {
+  // Romanos: en mayúsculas, en cualquier lugar antes del paréntesis; en minúsculas ("VERSO II" llega como "Verso ii"), solo detrás de la palabra.
+  const k = t.indexOf('('), fin = k < 0 ? t.length : k, num = r => ROMANOS[r.toUpperCase()] || r;
+  let v = t.slice(0, fin).replace(/([\s-])([IVX]+)(?=[\s-]|$)/g, (m, a, r) => a + num(r)) + t.slice(fin);
+  v = v.replace(ROMANO_RE, (m, a, r) => a + num(r)).replace(ORD_RE, (m, o) => 'Estrofa ' + (ORDEN.indexOf(o.slice(0, 4).toLowerCase()) + 1));
+  const e = EQUIV.find(([re]) => re.test(v));
+  return e ? v.replace(e[0], e[1]) : v;
+}
+// Tipo del armador según el título: solo para la numeración de las partes agregadas a mano.
+const TIPOS = [...EQUIV.map(x => x[1]), 'Instrumental', 'Solo', 'Riff'];
+/** "Estribillo 2 x3" → { tipo: 'Coro', nombre: 'Coro 2', rep: 3 }. */
 function tipoDe(label) {
   const mv = /\s*[xX×]\s*(\d+)\s*$/.exec(label), rep = mv ? Math.max(1, Math.min(99, +mv[1])) : 1;
-  const nombre = (mv ? label.slice(0, mv.index) : label).trim();
-  const n = sinTildes(nombre), sinNum = n.replace(/\s+(\d+[a-z]?|[ivx]+)$/, '');
-  const t = ORD_RE.test(n) ? [0, 'Estrofa'] : TIPOS.find(([re]) => re.test(sinNum));
-  return { tipo: t ? t[1] : 'Otro', nombre, rep };
+  const nombre = equivalente((mv ? label.slice(0, mv.index) : label).trim());
+  const w = nombre.replace(/\s*\d+[a-z]?$/i, '').toLowerCase(), t = TIPOS.find(x => x.toLowerCase() === w);
+  return { tipo: !t ? 'Otro' : /^(Instrumental|Solo|Riff)$/.test(t) ? 'Inter' : t, nombre, rep };
 }
 /** Veces escritas después del corchete: "(x2)", "(2x)", "x2" → { n, par: con paréntesis, largo }, o null. */
 function vecesFuera(t) {
@@ -90,7 +102,7 @@ const firma = t => t.split('\n').filter(l => l.trim()).map(l => chordy(l) ? l.tr
 /**
  * Texto pegado → { titulo, tono, partes: [{ tipo, nombre, texto, rep, de? }] } para el armador (sin ids: los pone la app).
  * - Primer renglón "Título [Tono]" (como en los Word): nombre y tono.
- * - nombre: el título tal cual. "(x2)" o "x2" después del corchete son las veces (px: iba entre paréntesis, y así se vuelve a escribir).
+ * - nombre: el título, con su equivalencia (equivalente). "(x2)" o "x2" después del corchete son las veces (px: iba entre paréntesis, y así se vuelve a escribir).
  * - Una parte con título y sin contenido, o con el mismo título y el mismo texto que una anterior, es una repetición de esa
  *   (de): conserva su propio título y sus veces.
  * - Lo que va antes del primer título queda en una parte "Letra" (tipo Otro).

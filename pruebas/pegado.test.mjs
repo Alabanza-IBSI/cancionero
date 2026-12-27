@@ -317,7 +317,7 @@ E  B  C#m  A
   eq('vista previa: los renglones vacíos de lo pegado, ni más ni menos', app.armarCancion(C).song.lineas.map(l => l.t).join(' '), 'blank sec blank pair blank sec pair blank sec blank pair');
 }
 
-// ======== 5. Los títulos, tal cual están escritos (v328) ========
+// ======== 5. Los títulos: solo cambia la palabra de la lista y los números romanos (v328, v330) ========
 {
   const cuerpo = (a, b) => `F         G\n${a} inventado\nC\n${b} inventada`;
   const WORD = ['Títulos [C]', '', '[Intro x2] C - F', '', '[Verso I]', cuerpo('Uno', 'dos'), '', '[Coro 1 (y 2)]', cuerpo('Tres', 'cuatro'), '', '[Instrumental 1 x2] Dm7 - F - Am7 - G', '',
@@ -326,19 +326,27 @@ E  B  C#m  A
     return JSON.parse(JSON.stringify(run(`cancionDe_('Titulos [C].docx', ${JSON.stringify(ps)}, 'tit', {}, [])`))).song; };
   const tit = L => L.filter((l, i) => l.t === 'sec' || l.t === 'ly' && /^\(x\d+\)$/.test(l.v)).map(l => (l.mod ? l.mod + ' ' : '') + l.v);
   const s = conv(WORD), C = cargaDe(cuadroDesdeCancion(s), s), nom = app.nombresPartes(C.partes);
-  eq('títulos: en las partes de Corregir, con sus veces en el campo x', C.partes.map(p => [nom[p.id], p.rep]), [['Intro', 2], ['Verso I', 1], ['Coro 1 (y 2)', 1], ['Instrumental 1', 2],
-    ['Coro 2', 4], ['Instrumental 1', 1], ['Coro 2', 1], ['Instrumental 1', 1], ['Coro 2', 2], ['PRE-CORO', 1], ['Coro 3', 1], ['Puente 1', 3]]);
+  eq('títulos: en las partes de Corregir, con sus veces en el campo x', C.partes.map(p => [nom[p.id], p.rep]), [['Intro', 2], ['Estrofa 1', 1], ['Coro 1 (y 2)', 1], ['Instrumental 1', 2],
+    ['Coro 2', 4], ['Instrumental 1', 1], ['Coro 2', 1], ['Instrumental 1', 1], ['Coro 2', 2], ['PreCoro', 1], ['Coro 3', 1], ['Puente 1', 3]]);
   eq('títulos: las veces nunca quedan como texto', C.partes.filter(p => /\(x\d/.test(p.texto)), []);
   const L = app.armarCancion(C).song.lineas;
-  eq('títulos: guardar sin cambios deja los mismos títulos y (xN)', tit(L), tit(s.lineas));
+  const EQ = x => x.replace('Verso I', 'Estrofa 1').replace('PRE-CORO', 'PreCoro');
+  eq('títulos: guardar sin cambios deja los mismos títulos y (xN), con sus equivalencias', tit(L), tit(s.lineas).map(EQ));
   const w = JSON.parse(JSON.stringify(run(`textoWordDeLineas_(${JSON.stringify(L)})`))).texto;
-  eq('títulos: el Word que se escribe, leído otra vez, igual', tit(conv('Títulos [C]\n' + w).lineas), tit(s.lineas));
-  eq('títulos: el texto que se publica', app.textoCanonico(C).split('\n').filter(l => /\[/.test(l)).slice(1), ['[Intro] x2', '[Verso I]', '[Coro 1 (y 2)]', '[Instrumental 1] x2', '[Coro 2] (x4)', '[Instrumental 1]', '[Coro 2]',
-    '[Instrumental 1]', '[Coro 2] (x2)', '(SUBE) [PRE-CORO]', '[Coro 3]', '[Puente 1] x3']);
+  eq('títulos: el Word que se escribe, leído otra vez, igual', tit(conv('Títulos [C]\n' + w).lineas), tit(L));
+  eq('títulos: el texto que se publica', app.textoCanonico(C).split('\n').filter(l => /\[/.test(l)).slice(1), ['[Intro] x2', '[Estrofa 1]', '[Coro 1 (y 2)]', '[Instrumental 1] x2', '[Coro 2] (x4)', '[Instrumental 1]', '[Coro 2]',
+    '[Instrumental 1]', '[Coro 2] (x2)', '(SUBE) [PreCoro]', '[Coro 3]', '[Puente 1] x3']);
   // "(x2)" y "x2" en el mismo renglón, y con contenido abajo.
   const v = t => P.partirCancion(t).partes.map(p => [p.nombre, p.rep, p.texto]);
   eq('veces: (x2), (2x), x2 y dentro del corchete', v('[A] (x2)\nG\nuno\n[B] (3x)\nG\ndos\n[C] x4\nG\ntres\n[D x5]\nG\ncuatro'), [['A', 2, 'G\nuno'], ['B', 3, 'G\ndos'], ['C', 4, 'G\ntres'], ['D', 5, 'G\ncuatro']]);
   eq('veces: una nota al lado no son veces', v('[Coro 3] (Coro 1 cambiando letra)')[0].slice(0, 2), ['Coro 3', 1]);
+  // Equivalencias (v330).
+  for (const [a, b] of Object.entries({ 'Verso I': 'Estrofa 1', 'Coro II': 'Coro 2', 'Verso': 'Estrofa', 'Verse 2': 'Estrofa 2', 'Parte 3': 'Estrofa 3', 'Verso 1 y 2': 'Estrofa 1 y 2', 'Verso ii': 'Estrofa 2', 'Parte IV (bis)': 'Estrofa 4 (bis)',
+    'Primera Parte': 'Estrofa 1', 'Segunda Estrofa': 'Estrofa 2', 'Tercer Verso': 'Estrofa 3', 'Estribillo': 'Coro', 'Chorus 2': 'Coro 2', 'Refrão': 'Coro', 'Refrain': 'Coro', 'Pre-Coro': 'PreCoro', 'Pre coro 2': 'PreCoro 2', 'Precoro': 'PreCoro',
+    'Pre-estribillo': 'PreCoro', 'Pre-Chorus': 'PreCoro', 'Pré-Refrão': 'PreCoro', 'Interludio': 'Inter', 'Interlude 2': 'Inter 2', 'Ponte 2': 'Puente 2', 'Bridge': 'Puente', 'Introducción': 'Intro', 'Introdução': 'Intro', 'Outro': 'Final',
+    'CORO': 'Coro', 'PUENTE 2a': 'Puente 2a', 'CORO (Dm)': 'Coro (Dm)', 'Instrumental II': 'Instrumental 2', 'Tag III': 'Tag 3' })) eq('equivalencia: ' + a, P.equivalente(a), b);
+  for (const a of ['Coro 1 (y 2)', 'Coro 2', 'Coro (verso II)', 'Instrumental', 'INSTRUMENTAL', 'Instrumental 1', 'Solo', 'Riff 2', 'Tag', 'Bis', 'CODA', 'Ending', 'Parte Final', 'Parte D', 'Estribillo Final', 'Coro en Eb', 'Inter para subir a A', 'Letra', 'Estrofa’'])
+    eq('sin cambio: ' + a, P.equivalente(a), a);
   // Partes agregadas a mano: numeradas, sin repetir un título escrito; la repetición, el nombre de su original.
   const M = [{ id: 'a', tipo: 'Coro', nombre: 'Coro 2' }, { id: 'b', tipo: 'Coro', nombre: '' }, { id: 'c', tipo: 'Coro', nombre: '', de: 'b' }, { id: 'd', tipo: 'Estrofa', nombre: '' }];
   eq('a mano: numeradas sin pisar las escritas', Object.values(app.nombresPartes(M)), ['Coro 2', 'Coro 3', 'Estrofa', 'Coro 3']);
