@@ -20,7 +20,7 @@ let nid = 0;
 function cargaDe(pegado, datos) {
   const l = Lm.limpiarSitio(pegado), r = P.partirCancion(l.texto), ids = new Map(); r.partes.forEach(p => ids.set(p, 'p' + nid++));
   return { datos: Object.assign({ titulo: r.titulo, interprete: '', tono: r.tono, bpm: '', link: '' }, datos), forma: 'pegar', pegado: l.texto, reconocido: true,
-    partes: r.partes.map(p => ({ id: ids.get(p), tipo: p.tipo, nombre: p.nombre, texto: p.texto, rep: p.rep, ...(p.px ? { px: true } : {}), ...(p.mod ? { mod: p.mod } : {}), ...(p.de ? { de: ids.get(p.de) } : {}) })) };
+    partes: r.partes.map(p => ({ id: ids.get(p), tipo: p.tipo, nombre: p.nombre, texto: p.texto, rep: p.rep, ...(p.px ? { px: true } : {}), ...(p.mod ? { mod: p.mod } : {}), ...(p.sin ? { sin: true } : {}), ...(p.de ? { de: ids.get(p.de) } : {}) })) };
 }
 /** Lo que muestra el cuadro de Corregir abierto desde la canción (editarConCarga en app.js). */
 const cuadroDesdeCancion = s => typeof s.pegado === 'string' ? s.pegado : T.lineasATexto(s.lineas, c => c, l => l).replace(/^\s*\n+/, '').replace(/\s+$/, '');
@@ -347,6 +347,23 @@ E  B  C#m  A
     'CORO': 'Coro', 'PUENTE 2a': 'Puente 2a', 'CORO (Dm)': 'Coro (Dm)', 'Instrumental II': 'Instrumental 2', 'Tag III': 'Tag 3' })) eq('equivalencia: ' + a, P.equivalente(a), b);
   for (const a of ['Coro 1 (y 2)', 'Coro 2', 'Coro (verso II)', 'Instrumental', 'INSTRUMENTAL', 'Instrumental 1', 'Solo', 'Riff 2', 'Tag', 'Bis', 'CODA', 'Ending', 'Parte Final', 'Parte D', 'Estribillo Final', 'Coro en Eb', 'Inter para subir a A', 'Letra', 'Estrofa’'])
     eq('sin cambio: ' + a, P.equivalente(a), a);
+  // v331: si dos partes distintas quedarían con el mismo título, conservan la palabra escrita; si son la misma parte, no.
+  const nm = t => P.partirCancion(t).partes.map(p => p.nombre + (p.de ? '=' + p.de.nombre : ''));
+  eq('choque: Coro y Refrain, y cada repetida con la suya', nm('[Verso 1]\nG\nuno\n[Coro x2]\nG\ndos\n[Refrain]\nC\ntres\n[Coro]\n[Refrain]'), ['Estrofa 1', 'Coro', 'Refrain', 'Coro=Coro', 'Refrain=Refrain']);
+  eq('choque: también si una va solo con el título', nm('[Estribillo]\nG\nuno\n[Coro]\n[Puente]\nC\ndos'), ['Estribillo', 'Coro', 'Puente']);
+  eq('choque: con número romano', nm('[Verso I]\nG\nuno\n[Estrofa 1]\nC\ndos'), ['Verso I', 'Estrofa 1']);
+  eq('choque: la mayúscula no cuenta', nm('[CORO]\nG\nuno\n[Coro]\nC\ndos\n[Outro]\nG\ntres'), ['Coro', 'Coro', 'Final']);
+  eq('sin choque: la misma parte con otra palabra', nm('[Estribillo]\nG\nuno\n[Coro]\nG\nuno'), ['Coro', 'Coro=Coro']);
+  // v331: lo de antes del primer título queda sin título, en el texto, en las líneas y en el Word leído otra vez.
+  {
+    const s = conv('Títulos [C]\n\nG       C\nLetra inventada\n\n[Coro]\nF\nOtra inventada'), C = cargaDe(cuadroDesdeCancion(s), s), L = app.armarCancion(C).song.lineas;
+    eq('sin título: la canción guardada, igual', L, s.lineas);
+    const w = JSON.parse(JSON.stringify(run(`textoWordDeLineas_(${JSON.stringify(L)})`))).texto;
+    eq('sin título: el Word, leído otra vez, igual', conv('Títulos [C]\n' + w).lineas, s.lineas);
+    eq('sin título: el texto que se publica', app.textoCanonico(C).split('\n').filter(l => /\[/.test(l)), ['Titulos [C]', '[Coro]']);
+    eq('sin título: borrador viejo con "Letra"', app.conTitulos({ reconocido: true, pegado: '\nG\nuno\n[Coro]\nC\ndos', partes: [{ id: 'a', tipo: 'Otro', nombre: 'Letra', texto: 'G\nuno' }, { id: 'b', tipo: 'Coro', nombre: 'Coro', texto: 'C\ndos' }] }).partes.map(p => p.nombre), ['', 'Coro']);
+    eq('sin título: con un nombre escrito a mano, ese; si deja de ser la primera, nunca "Letra"', [[{ id: 'a', tipo: 'Otro', sin: true, nombre: 'Intro' }], [{ id: 'b', tipo: 'Coro', nombre: 'Coro' }, { id: 'a', tipo: 'Otro', sin: true, nombre: '' }]].map(l => app.nombresPartes(l).a), ['Intro', 'Otro']);
+  }
   // Partes agregadas a mano: numeradas, sin repetir un título escrito; la repetición, el nombre de su original.
   const M = [{ id: 'a', tipo: 'Coro', nombre: 'Coro 2' }, { id: 'b', tipo: 'Coro', nombre: '' }, { id: 'c', tipo: 'Coro', nombre: '', de: 'b' }, { id: 'd', tipo: 'Estrofa', nombre: '' }];
   eq('a mano: numeradas sin pisar las escritas', Object.values(app.nombresPartes(M)), ['Coro 2', 'Coro 3', 'Estrofa', 'Coro 3']);

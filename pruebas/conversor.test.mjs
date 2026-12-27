@@ -100,7 +100,7 @@ Cumple Señor`);
     ['Intro', 'Estrofa', 'Estrofa', 'Estrofa', 'PreCoro', 'Coro', 'Puente', 'Intro', 'Inter', 'Inter', 'Coro', 'Tag', 'Estrofa', 'Final', 'Estrofa', 'Estrofa'],
     'pegar: nombres unificados (Parte/Verso → Estrofa, Estribillo/Refrão → Coro, Ponte → Puente, Interludio → Inter; Tag tal cual)');
   const s = P.partirCancion('Letra sin títulos\nsegundo renglón');
-  igual([s.titulo, s.partes.length, s.partes[0].tipo, s.partes[0].nombre], ['', 1, 'Otro', 'Letra'], 'pegar: sin títulos, una parte Letra');
+  igual([s.titulo, s.partes.length, s.partes[0].tipo, s.partes[0].nombre], ['', 1, 'Otro', ''], 'pegar: sin títulos, una parte sin título (v331)');
 }
 
 // Editar la canción (02-12-2026): el motor escribe el Word con las medidas de Times New Roman y estira la letra con "_"

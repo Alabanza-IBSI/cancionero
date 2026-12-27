@@ -4762,12 +4762,13 @@ let N_PARTE = 0;   // v330: con solo la hora y 3 letras al azar, dos partes pod�
 const idParte = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5) + '-' + (N_PARTE++).toString(36);
 
 /** Nombre de cada parte: el título escrito, con su equivalencia (equivalente en js/pegar.js, v330). Sin título (agregada a mano): su tipo, numerado si hay más de una;
- *  una repetición agregada a mano, el de su original. */
+ *  una repetición agregada a mano, el de su original. Vacío: lo de antes del primer título (v331), mientras siga primero. */
 function nombresPartes(L) {
   const esc_ = p => (p.nombre || '').trim(), usados = new Set(L.map(p => esc_(p).toLowerCase())), cuenta = {}, n = {}, out = {};
   L.forEach(p => { if (!p.de) cuenta[p.tipo] = (cuenta[p.tipo] || 0) + 1; });
   L.forEach(p => { if (p.de) return;
     n[p.tipo] = (n[p.tipo] || 0) + 1;
+    if (p.sin && p === L[0] && !esc_(p)) { out[p.id] = ''; return; }
     if (esc_(p) || p.tipo === 'Otro') { out[p.id] = esc_(p) || 'Otro'; return; }
     const base = p.tipo === 'Interludio' ? 'Inter' : p.tipo === 'Precoro' ? 'PreCoro' : p.tipo;   // borradores de antes de la v115 y de la v330
     while (cuenta[p.tipo] > 1 && usados.has((base + ' ' + n[p.tipo]).toLowerCase())) n[p.tipo]++;
@@ -4778,6 +4779,9 @@ function nombresPartes(L) {
 /** Borrador de antes de la v328 (partes sin su título escrito): se le devuelven los títulos y las veces de su texto. */
 function conTitulos(C) {
   if (C && C.partes) C.partes.forEach(p => { if (p.tipo === 'Precoro') p.tipo = 'PreCoro'; });   // v330
+  // v331: "Letra" lo ponía la app a lo de antes del primer título; ahora va sin título.
+  const p0 = C && C.reconocido && (C.partes || [])[0];
+  if (p0 && !p0.sin && p0.tipo === 'Otro' && p0.nombre === 'Letra' && (partirCancion(C.pegado || '').partes[0] || {}).sin) { p0.sin = true; p0.nombre = ''; }
   if (!C || !C.reconocido || !(C.pegado || '').trim() || !(C.partes || []).length || C.partes.some(p => p.tipo !== 'Otro' && p.nombre)) return C;
   const N = partirCancion(C.pegado).partes;
   if (N.length !== C.partes.length || N.some((x, k) => x.tipo !== C.partes[k].tipo)) return C;   // se agregaron, movieron o sacaron partes
@@ -4820,8 +4824,8 @@ function armarCancion(C) {
   C.partes.filter(p => !p.de).forEach((p, k) => { tp[p.id] = sg && sg.porParte[k] ? tonoMas(sg.porParte[k], dif) : tono0; });
   const tonos = [...new Set(C.partes.map(p => tp[p.de || p.id]).filter(Boolean))];
   C.partes.forEach(p => {
-    const px = p.px && p.rep > 1, v = nom[p.id] + (p.rep > 1 && !px ? ' x' + p.rep : '');   // v328: "[Coro 2] (x2)" se guarda igual que estaba
-    lineas.push({ t: 'blank' }, { t: 'sec', v, tono: tp[p.de || p.id] || tono0, ...(p.mod ? { mod: p.mod } : {}) });   // v246: (SUBE) / (BAJA)
+    const sinT = nom[p.id] === '', px = (p.px || sinT) && p.rep > 1, v = nom[p.id] + (p.rep > 1 && !px ? ' x' + p.rep : '');   // v328: "[Coro 2] (x2)" se guarda igual que estaba
+    lineas.push({ t: 'blank' }); if (!sinT) lineas.push({ t: 'sec', v, tono: tp[p.de || p.id] || tono0, ...(p.mod ? { mod: p.mod } : {}) });   // v246: (SUBE) / (BAJA)
     if (px) lineas.push({ t: 'ly', v: `(x${p.rep})` });
     // v245: los renglones vacíos después del título, los de lo pegado (antes siempre uno). Una repetición (solo el título),
     // ninguno: el de antes de la parte siguiente la separa, como en Word (v246).
@@ -4829,7 +4833,7 @@ function armarCancion(C) {
     for (let k = 0; k < vac; k++) lineas.push({ t: 'blank' });
     if (p.de) return;
     const r = textoALineas(juntarAcordes(p.texto), c => c, l => l, false, !C.edita || !!C.deTexto);   // v246: exacto, salvo una canción de Word
-    r.avisos.forEach(a => avisos.push(nom[p.id] + ': ' + a));
+    r.avisos.forEach(a => avisos.push((sinT ? '' : nom[p.id] + ': ') + a));
     r.lineas.forEach(l => lineas.push(l));
   });
   return { song: { id: 'vista-carga', titulo: C.datos.titulo.trim() || 'Canción nueva', interprete: C.datos.interprete.trim(), tono: tono0,
@@ -4849,7 +4853,7 @@ function textoCanonico(C) {
   const tono = sg && sg.secuencia.length > 1 ? sg.secuencia.map(k => tonoMas(k, dif)).join(' - ') : t0;
   const out = [(d.titulo.trim() || 'Canción nueva') + (tono ? ' [' + tono + ']' : '')];
   C.partes.forEach(p => {
-    out.push('', (p.mod ? '(' + p.mod + ') ' : '') + '[' + nom[p.id] + ']' + (p.rep > 1 ? (p.px ? ` (x${p.rep})` : ' x' + p.rep) : ''));
+    if (nom[p.id] === '') out.push('', ...(p.rep > 1 ? [`(x${p.rep})`] : [])); else out.push('', (p.mod ? '(' + p.mod + ') ' : '') + '[' + nom[p.id] + ']' + (p.rep > 1 ? (p.px ? ` (x${p.rep})` : ' x' + p.rep) : ''));
     if (!p.de) { const t = juntarAcordes(p.texto).replace(/\r/g, '').replace(/\s+$/, ''); if (t.trim()) out.push(t); }   // v245: sin borrar los renglones vacíos del principio
   });
   return out.join('\n');
@@ -4896,7 +4900,7 @@ function leerPegada(C, texto) {
   if (!r.tono && tonoSitio) r.tono = tonoSitio;
   if (!r.partes.length) return out;
   const ids = new Map(); r.partes.forEach(p => ids.set(p, idParte()));
-  C.partes = r.partes.map(p => ({ id: ids.get(p), tipo: p.tipo, nombre: p.nombre, texto: p.texto, rep: p.rep, ...(p.px ? { px: true } : {}), ...(p.mod ? { mod: p.mod } : {}), ...(p.de ? { de: ids.get(p.de) } : {}) }));
+  C.partes = r.partes.map(p => ({ id: ids.get(p), tipo: p.tipo, nombre: p.nombre, texto: p.texto, rep: p.rep, ...(p.px ? { px: true } : {}), ...(p.mod ? { mod: p.mod } : {}), ...(p.sin ? { sin: true } : {}), ...(p.de ? { de: ids.get(p.de) } : {}) }));
   C.reconocido = true;
   if (r.titulo && !d.titulo.trim()) d.titulo = r.titulo;
   if (r.tono && !d.tono.trim()) d.tono = r.tono;
@@ -5015,10 +5019,10 @@ function cargar() {
   const cambio = ev => { anotar(ev); guardarCarga(); previa(); };
 
   const pintarPartes = () => {
-    const nom = nombresPartes(C.partes), ol = $('#cg-partes');
+    const nom = nombresPartes(C.partes), ol = $('#cg-partes'); if (C.partes[0] && nom[C.partes[0].id] === '') nom[C.partes[0].id] = 'Sin título';
     ol.innerHTML = C.partes.map((p, k) => `<li class="cgparte" data-k="${k}">
       <div class="cgph"><span class="cgasa" tabindex="0" role="button" aria-label="Mover ${esc(nom[p.id])} (flechas o arrastrar)" title="Arrastrar para mover">⋮⋮</span>
-        ${p.tipo === 'Otro' && !p.de ? `<input autocomplete="off" class="cgnom" data-nom="${k}" value="${esc(p.nombre || '')}" placeholder="Nombre de la parte" aria-label="Nombre de la parte" maxlength="40">` : `<b>${esc(nom[p.id])}</b>${p.de ? '<span class="cgrep">repetida</span>' : ''}`}
+        ${p.tipo === 'Otro' && !p.de ? `<input autocomplete="off" class="cgnom" data-nom="${k}" value="${esc(p.nombre || '')}" placeholder="${p.sin && !k ? 'Sin título' : 'Nombre de la parte'}" aria-label="Nombre de la parte" maxlength="40">` : `<b>${esc(nom[p.id])}</b>${p.de ? '<span class="cgrep">repetida</span>' : ''}`}
         <label class="cgx" title="Veces seguidas">x<input autocomplete="off" data-rep="${k}" value="${p.rep || 1}" inputmode="numeric" maxlength="2" aria-label="Veces seguidas"></label>
         <button type="button" class="cgdel" data-del="${k}" aria-label="Quitar ${esc(nom[p.id])}">✕</button></div>
       ${p.de ? `<p class="hint">Repite “${esc(nom[p.de])}” sin volver a pegarla.</p>` : `<textarea class="actx" data-tx="${k}" rows="${Math.min(14, Math.max(4, (p.texto || '').split('\n').length + 1))}" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="Pegá la parte: acordes arriba de la letra, como en el Word" aria-label="Letra y acordes de ${esc(nom[p.id])}">${esc(p.texto || '')}</textarea>`}</li>`).join('');
@@ -5048,7 +5052,7 @@ function cargar() {
   };
   $$('[data-tipo]').forEach(b => b.onclick = () => agregar({ tipo: b.dataset.tipo, texto: '', nombre: '' }));
   $('#cg-rep').onclick = () => {
-    const box = $('#cg-repl'), orig = C.partes.filter(p => !p.de), nom = nombresPartes(C.partes);
+    const box = $('#cg-repl'), nom = nombresPartes(C.partes), orig = C.partes.filter(p => !p.de && nom[p.id]);
     if (!box.hidden) { box.hidden = true; return; }
     box.innerHTML = orig.length ? `<p class="hint">¿Qué parte se repite?</p>${orig.map(p => `<button type="button" data-de="${p.id}">${esc(nom[p.id])}</button>`).join('')}`
       : '<p class="hint">Primero agregá una parte.</p>';

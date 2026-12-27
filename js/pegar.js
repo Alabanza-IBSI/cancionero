@@ -81,14 +81,25 @@ export function equivalente(t) {
   const e = EQUIV.find(([re]) => re.test(v));
   return e ? v.replace(e[0], e[1]) : v;
 }
+/** v331: títulos escritos distinto que con la equivalencia quedarían iguales ("Coro" y "Refrain") en partes distintas: conservan su
+ *  palabra. partes: [{ label, texto }] → Set de títulos, en minúsculas. Son la misma parte si todas tienen la misma letra y acordes. */
+function queChocan(partes) {
+  const G = new Map(), out = new Set();
+  partes.forEach(({ label, texto }) => { const n = sinVeces(label), e = equivalente(n).toLowerCase(), k = n.toLowerCase(), f = firma(texto);
+    if (!G.has(e)) G.set(e, new Map());
+    const g = G.get(e); if (!g.has(k)) g.set(k, new Set()); if (f) g.get(k).add(f); });
+  G.forEach(g => { const F = [...g.values()].map(x => [...x].sort().join('\n')); if (g.size > 1 && F.some(f => !f || f !== F[0])) g.forEach((x, k) => out.add(k)); });
+  return out;
+}
+const VECES_FIN = /\s*[xX×]\s*(\d+)\s*$/, sinVeces = l => l.replace(VECES_FIN, '').trim();
 // Tipo del armador según el título: solo para la numeración de las partes agregadas a mano.
 const TIPOS = [...EQUIV.map(x => x[1]), 'Instrumental', 'Solo', 'Riff'];
-/** "Estribillo 2 x3" → { tipo: 'Coro', nombre: 'Coro 2', rep: 3 }. */
-function tipoDe(label) {
-  const mv = /\s*[xX×]\s*(\d+)\s*$/.exec(label), rep = mv ? Math.max(1, Math.min(99, +mv[1])) : 1;
-  const nombre = equivalente((mv ? label.slice(0, mv.index) : label).trim());
+/** "Estribillo 2 x3" → { tipo: 'Coro', nombre: 'Coro 2', rep: 3 }. choca: ver queChocan. */
+function tipoDe(label, choca) {
+  const mv = VECES_FIN.exec(label), rep = mv ? Math.max(1, Math.min(99, +mv[1])) : 1;
+  const escrito = sinVeces(label), nombre = equivalente(escrito);
   const w = nombre.replace(/\s*\d+[a-z]?$/i, '').toLowerCase(), t = TIPOS.find(x => x.toLowerCase() === w);
-  return { tipo: !t ? 'Otro' : /^(Instrumental|Solo|Riff)$/.test(t) ? 'Inter' : t, nombre, rep };
+  return { tipo: !t ? 'Otro' : /^(Instrumental|Solo|Riff)$/.test(t) ? 'Inter' : t, nombre: choca.has(escrito.toLowerCase()) && escrito.toLowerCase() !== nombre.toLowerCase() ? escrito : nombre, rep };
 }
 /** Veces escritas después del corchete: "(x2)", "(2x)", "x2" → { n, par: con paréntesis, largo }, o null. */
 function vecesFuera(t) {
@@ -105,7 +116,7 @@ const firma = t => t.split('\n').filter(l => l.trim()).map(l => chordy(l) ? l.tr
  * - nombre: el título, con su equivalencia (equivalente). "(x2)" o "x2" después del corchete son las veces (px: iba entre paréntesis, y así se vuelve a escribir).
  * - Una parte con título y sin contenido, o con el mismo título y el mismo texto que una anterior, es una repetición de esa
  *   (de): conserva su propio título y sus veces.
- * - Lo que va antes del primer título queda en una parte "Letra" (tipo Otro).
+ * - Lo que va antes del primer título queda en una parte sin título (sin: true, nombre vacío), y así se guarda (v331).
  */
 export function partirCancion(texto) {
   const R = limpiarPegado(texto).replace(/\r/g, '').replace(/\t/g, '    ').replace(/♭/g, 'b').replace(/♯/g, '#').split('\n');
@@ -138,15 +149,16 @@ export function partirCancion(texto) {
     // "(x2)" solo, justo debajo del título: así queda en los Word que escribe la app.
     const vb = prevTitulo && cur && !cur.vf && !cur.lineas.length && !/[xX×]\s*\d+\s*$/.test(cur.label) && vecesFuera(s);
     if (vb && vb.par && vb.largo === s.length) { cur.vf = vb; continue; }
-    if (!cur) nueva('Letra', null);
+    if (!cur) { nueva('', null); cur.sin = true; }
     cur.lineas.push(t); prevTitulo = false;
   }
   const partes = [];
+  // v245: los renglones vacíos del principio de la parte se conservan (como en lo pegado); los del final, no.
+  crudas.forEach(c => { while (c.lineas.length && !c.lineas[c.lineas.length - 1].trim()) c.lineas.pop(); });
+  const choca = queChocan(crudas.map(c => ({ label: c.label, texto: c.lineas.join('\n') })));
   crudas.forEach(c => {
-    // v245: los renglones vacíos del principio de la parte se conservan (como en lo pegado); los del final, no.
-    while (c.lineas.length && !c.lineas[c.lineas.length - 1].trim()) c.lineas.pop();
-    const tx = c.lineas.join('\n'), td = tipoDe(c.label);
-    const p = { tipo: td.tipo, nombre: td.nombre, texto: tx, rep: c.vf ? c.vf.n : td.rep, ...(c.vf && c.vf.par ? { px: true } : {}), ...(c.mod ? { mod: c.mod } : {}) };
+    const tx = c.lineas.join('\n'), td = tipoDe(c.label, choca);
+    const p = { tipo: td.tipo, nombre: td.nombre, texto: tx, rep: c.vf ? c.vf.n : td.rep, ...(c.vf && c.vf.par ? { px: true } : {}), ...(c.mod ? { mod: c.mod } : {}), ...(c.sin ? { sin: true } : {}) };
     // Repetición: sin contenido → la primera anterior con ese título o, si no hay, con la misma primera palabra (como
     // blocksOf de js/songs.js); con contenido → solo si el título y el texto son los mismos.
     const n = p.nombre.toLowerCase(), con = partes.filter(x => !x.de && x.texto.trim());
