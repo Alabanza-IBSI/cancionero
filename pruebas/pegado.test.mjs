@@ -38,7 +38,7 @@ vm.runInContext(`
   function datos_(ig) { return ig.rootId; } function subcarpeta_(d, n) { const r = d + '/' + n; return { toString: () => r, getFilesByName: () => ({ hasNext: () => false }), createFile: (k, t) => { F[r + '/' + k] = t; return { getId: () => r + '/' + k }; } }; }
   function leerJson_(d, k, def) { return F[d + '/' + k] ? JSON.parse(F[d + '/' + k]) : def; }
   function escribirJson_(d, k, v) { F[d + '/' + k] = JSON.stringify(v); }
-  function medir_(k, f) { return f(); } function conLock_(f) { return f(); }
+  function medir_(k, f) { return f(); } function conLock_(f) { return f(); } var TODO_ = null; function todoONada_(ig, f) { return f(); } function alDeshacer_() {} function trasGuardar_(f) { f(); }
   const norm_ = t => String(t == null ? '' : t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
   const CAMPOS_DATOS_ = ['interprete', 'tonoOriginal', 'bpm', 'link', 'spotify']; function linkYoutube_(v) { return v; } function linkSpotify_(v) { return v; }
   function apiError_(m, c) { const e = new Error(m); e.code = c; return e; }

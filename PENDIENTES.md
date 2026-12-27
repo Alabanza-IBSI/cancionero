@@ -1,6 +1,6 @@
 # Pendientes
 
-Al 26-12-2026: app v334 y motor de PRUEBA @205, rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI.
+Al 27-12-2026: app v335 y motor de PRUEBA @206, rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI.
 
 Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.md` §0; el detalle largo que tenía este archivo, en el historial de git (commit `8297e8c`).
 
@@ -14,7 +14,8 @@ Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.
 
 Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales. En cada punto, entre paréntesis, la versión en que se hizo.
 
-**Primero, lo de v313 a v334**
+**Primero, lo de v313 a v335**
+- [ ] Guardar más rápido (v335): aprobar, cambiar el nombre y corregir una canción tarda menos (~6 a 7 s en el motor). Si algo tarda más de 10 s: Ajustes → Medidor → "Tiempos del motor" dice en qué se fue.
 - [ ] Editar perfil (v332): corregir el nombre y el instrumento de una cuenta desde Usuarios y verla en "Elegir su cuenta" de la banda.
 - [ ] Notificación de un Administrador (v333): que uno cargue y corrija canciones y al Dueño y a los otros Administradores les llegue una sola, junta; a quien lo hizo, nada. Al tocarla, Ajustes → Avisos.
 - [ ] Tono personal en la cuenta (v326): cambiar el tono de una canción de una reunión en el celular y verlo en la PC al abrir, y al revés.
@@ -71,7 +72,7 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 ## 5. Para decidir (el Dueño)
 
 - **Email de contacto, que no sea uno personal:** `privacidad.html` no lo escribe: remite al email de soporte que muestra Google al entrar. Falta confirmar en la consola de Google que sea el correcto y que alguien lo lea (ahí llegan los pedidos de "Borrar mis datos").
-- **Medidor temporal** (`js/medidor.js`, v253): se saca, con sus llamadas `medidorMarca`, cuando confirmes que la navegación anda bien en el celular.
+- **Medidor temporal** (`js/medidor.js`, v253): se saca, con sus llamadas `medidorMarca`, cuando confirmes que la navegación anda bien en el celular. "Tiempos del motor" queda (v335).
 - **Canciones de una reunión que no se juntan:** si dos personas las editan a la vez, queda la última lista guardada y se pierde el cambio de la otra. La banda sí se junta (v291). Decidir si se hace lo mismo con las canciones.
 - **15 canciones con renglones que no entran a 375 px** ni con la letra mínima (lista en `referencia/pulido-visual-v230/INFORME.md`). Propuesta: que bajen de renglón solo esos.
 - **`stash@{0}`** (18-12, canciones con acordes corridos): borrarlo o no. No tocarlo sin aviso.
@@ -80,7 +81,7 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 ## 6. Código
 
 - **Sacar la transición del token de Google:** el corte fue el 25-12-2026; desde entonces solo vale la llave. Borrar `migrarSesion` (app) y el camino de Google en `tokenInfo_` (motor).
-- **Velocidad al guardar:** ✎ sin relecturas; al aprobar, lo no esencial del Word después de responder; el aviso de Revisiones, fuera del candado.
+- **Velocidad al guardar:** después de la v335, lo que más pesa es subir el Word (~1 s) y escribir los archivos (~1,8 s). Bajarlo obliga a cambiar el todo o nada o a partir los archivos.
 - **Pruebas sensibles a la carga de la PC (26-12, v317 contra v318, 5 corridas de cada una; límites sin tocar):**
   - `usuarios-app` fallaba 5 de 5 en v317 y v318 (59 a 64 ms contra un límite de 50). El 26-12, con el código de la v324, dio 22 ms y no se pudo repetir: por qué daba 60 queda sin confirmar. Lo que sí era lento, una cuenta con mucho historial, se corrigió en la v325 y ahora la prueba lo mide.
   - `posicion-412-claro` quedó colgada una vez en la suite con v324 (cortada por el tope, sin mensaje, con 0,4 GB de memoria libre); sola pasó 2 de 2 en 90 s. Causa sin confirmar.
@@ -128,7 +129,7 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 
 **Solo cuando el Dueño lo pida**, después de la devolución de la banda. La lista completa, en orden, está en `docs/manual/12-pasar-a-estable.md`. Lo que no se puede olvidar:
 
-- **Motor y app juntos:** la app v334 va con el motor @205 ("Editar perfil" y "Disponible para reuniones" lo necesitan).
+- **Motor y app juntos:** la app v335 va con el motor @206 ("Editar perfil" y "Disponible para reuniones" lo necesitan).
 - **Los dos activadores**, que tienen que correr con el código estable (`SOLO_PRUEBA = false`): **`calentarCache`** (cada 4 h; sin él, el primero que abre después de 6 h espera unos 10 s) y **`avisosEnsayo`** (cada 5 min; sin él no sale ningún aviso de ensayo). También el diario, `anotarReunionesPasadas`.
 - **Si estable y PRUEBA comparten el proyecto de Apps Script, se pisan:** los activadores son del proyecto. No se instala un segundo si ya hay uno, y un despliegue de PRUEBA puede borrar el de estable y poner el suyo, que saltea a IBSI. Hay que resolverlo antes (§5).
 - **La app hoy escribe en la pestaña Canciones solo si la iglesia es de prueba** (`ig.prueba` en `motor/Planilla.js`, `Store.js` y `Cargas.js`). Con IBSI no agregaría filas al aprobar ni guardaría ahí los datos corregidos. Decidir si se habilita.

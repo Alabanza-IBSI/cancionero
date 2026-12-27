@@ -6,6 +6,14 @@ Todo lo definido con el Dueño durante el prototipo. La referencia visual y func
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2026-12-27 · **Guardar una canción, más rápido y todo o nada (v335, motor @206, el Dueño):** vale para aprobar, cambiar el nombre y corregir.
+  - **Todo o nada:** los archivos de Datos/ salen en un solo viaje. Si uno no se puede escribir (dos veces), los demás y el Word vuelven a como estaban, y la app avisa que no se guardó. La novedad, el aviso y el registro de la edición no frenan el guardado (v248), y la fila de la planilla se agrega con la canción ya guardada. Límite conocido: si Google corta el motor justo durante el envío (~2 s), no hay quién vuelva atrás.
+  - **Avisos con el candado suelto:** salen después de guardar y de dejar pasar a los demás. Si el guardado falla, no sale ninguno.
+  - **Caché en pocos viajes:** las claves se olvidan todas juntas, una vez antes y otra después de escribir, y los textos se leen y guardan juntos. Eran 15 a 20 borrados de ~0,1 s cada uno.
+  - **Corregir y cambiar el nombre no releen la pestaña Canciones** (el Word sigue siendo de la misma canción); aprobar sí. Un cambio a mano en la planilla sigue la regla de v302: hasta 10 minutos, o "Actualizar".
+  - **Medición permanente:** de cada pedido, total, espera del candado, candado, planilla, Drive, avisos, caché y relectura de Canciones, sin nombres, emails ni canciones. Los últimos 300, y aparte los últimos 200 de más de 10 s. Solo el Dueño, en Ajustes → Medidor → "Tiempos del motor", en hora argentina. Queda aunque se saque el medidor temporal.
+  - **Medido en PRUEBA (27-12, canciones inventadas, la misma corrida):** aprobar 17,4 → 6,9 s; cambiar el nombre 12,6 → 5,8 s; corregir 12,9 → 5,8 s. Con el candado tomado: 17,3 → 6,8; 12,4 → 5,7; 9,5 → 3,5 s. Fallas forzadas en los tres, con dos archivos distintos: todo quedó como estaba.
+  - Pruebas: `todo-o-nada`, `motor-velocidad`, `medidor`.
 - 2026-12-27 · **Impresión: letra grande, acordes al lado del título y "[Coro] x2" (v334, motor @205, el Dueño; amplía v320 y corrige v321):**
   - **Regla: el formato de impresión no se cambia sin preguntarle al Dueño.** La v321 lo cambió sin avisar: al reemplazar la impresión de la PC por el PDF del motor se perdieron estas tres cosas, que la app hacía y el motor no.
   - **Letra:** cada canción en una hoja, con la letra más grande que entre, entre 8 y 14 pt. El nombre de la canción no crece. No crece si un renglón se partiría en dos, porque los acordes quedarían corridos.

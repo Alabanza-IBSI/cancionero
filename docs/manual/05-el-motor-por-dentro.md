@@ -158,6 +158,10 @@ El prefijo (`CACHE_V_`, hoy v7) se sube si cambia el formato de lo guardado en c
 
 **Leer y escribir junto (v302):** `precargar_` trae en un viaje los archivos de Datos/ que la acción usa (`PRECARGA_`); `juntar_` escribe en un viaje, antes de responder, los que cambian (`escribirJuntos_`; si uno falla o está en la papelera, por el camino de siempre). `MEM_` recuerda lo leído dentro del pedido y se vacía al tomar el candado, para no pisar lo que guardó otro. "Actualizar" en Ajustes y F5 mandan `fresco=1`.
 
+**Guardar una canción (v335):** aprobar, cambiar el nombre y corregir pasan por `todoONada_`. Lo que se escribe queda en memoria y sale en un viaje (`guardarTodo_`, `mandarJuntos_`). Si falla, los archivos vuelven a como estaban y se deshace el Word (`alDeshacer_`). `trasGuardar_` corre con la canción ya guardada (la fila de la planilla). Dentro de `conLock_`, los avisos se juntan y salen con el candado suelto. `cacheDel_` olvida varias claves en dos viajes; con `sola`, sin lo que arrastran (`ARRASTRA_`).
+
+**Medición (v335):** `medir_` suma por paso y `anotarMedida_` deja un renglón por pedido en las propiedades del usuario (`med:`, y `medL:` si pasó 10 s). Lo lee `a=mediciones`, solo el Dueño.
+
 **Caso conocido:** si alguien edita la planilla **a mano**, Drive tarda unos segundos en actualizar la fecha de modificación; puede hacer falta otro "Actualizar" (`shortcut:` anotado en `revisarPlanilla_`).
 
 ## 5.7 Disparadores por tiempo

@@ -64,7 +64,7 @@ Los roles **no** salen de la planilla: viven en la propiedad `IGLESIAS` del moto
 |---|---|---|
 | Rama de GitHub | `desarrollo` | `main` |
 | Link | https://alabanza-ibsi.github.io/cancionero/ (GitHub Pages desde `desarrollo`, SPEC §0 del 30-11) | Mismo repo; ver [capítulo 12](#12-pasar-a-estable-con-ibsi) |
-| Motor | Despliegue "prueba" (`CONFIG.motor.prueba`), versión `@205` al 27-12-2026 (`js/config.js` → `versionMotor`) | Despliegue "estable", versión `@2`, sin tocar (PENDIENTES.md) |
+| Motor | Despliegue "prueba" (`CONFIG.motor.prueba`), versión `@206` al 27-12-2026 (`js/config.js` → `versionMotor`) | Despliegue "estable", versión `@2`, sin tocar (PENDIENTES.md) |
 | Iglesia | "Cancionero PRUEBA": copia de la planilla de IBSI en el Drive del dueño; **lee y escribe la carpeta "Letra y Acordes" real de IBSI** (autorizado el 01-12-2026) | IBSI MAS, datos reales; se registra con `registrarIBSI()` recién al pasar a estable |
 | Candado | `SOLO_PRUEBA = true` en `motor/Config.js`: el motor solo atiende iglesias con `prueba: true` y nunca la carpeta de IBSI | Se pone en `false` en el despliegue estable, con aprobación |
 
@@ -1016,6 +1016,10 @@ function conLock_(fn) {
 El prefijo (`CACHE_V_`, hoy v7) se sube si cambia el formato de lo guardado en caché.
 
 **Leer y escribir junto (v302):** `precargar_` trae en un viaje los archivos de Datos/ que la acción usa (`PRECARGA_`); `juntar_` escribe en un viaje, antes de responder, los que cambian (`escribirJuntos_`; si uno falla o está en la papelera, por el camino de siempre). `MEM_` recuerda lo leído dentro del pedido y se vacía al tomar el candado, para no pisar lo que guardó otro. "Actualizar" en Ajustes y F5 mandan `fresco=1`.
+
+**Guardar una canción (v335):** aprobar, cambiar el nombre y corregir pasan por `todoONada_`. Lo que se escribe queda en memoria y sale en un viaje (`guardarTodo_`, `mandarJuntos_`). Si falla, los archivos vuelven a como estaban y se deshace el Word (`alDeshacer_`). `trasGuardar_` corre con la canción ya guardada (la fila de la planilla). Dentro de `conLock_`, los avisos se juntan y salen con el candado suelto. `cacheDel_` olvida varias claves en dos viajes; con `sola`, sin lo que arrastran (`ARRASTRA_`).
+
+**Medición (v335):** `medir_` suma por paso y `anotarMedida_` deja un renglón por pedido en las propiedades del usuario (`med:`, y `medL:` si pasó 10 s). Lo lee `a=mediciones`, solo el Dueño.
 
 **Caso conocido:** si alguien edita la planilla **a mano**, Drive tarda unos segundos en actualizar la fecha de modificación; puede hacer falta otro "Actualizar" (`shortcut:` anotado en `revisarPlanilla_`).
 
