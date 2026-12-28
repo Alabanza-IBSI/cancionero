@@ -34,7 +34,7 @@ Al 25-12-2026 (v312) son 84. Cada archivo de `pruebas/` dice en su comentario de
 | `planilla.test.cjs` | `motor/Planilla.js` con una planilla falsa: escribir en la fila, agregar fila con fórmulas, datos a revisión | 34 ok |
 | `push.test.cjs` | `motor/Push.js`: a quién, texto, agrupado de 3 min, tokens | 18 ok |
 | `sesiones.test.cjs` | `motor/Sesiones.js` y `tokenInfo_`: crear, usar, renovar, vencer (60 días y tope de 1 año), cerrar, el Dueño cerrando otra, transición del token de Google | 61 ok |
-| `pase.test.cjs` | `pase/*.js` y el freno: ensayo, migración, verificación, copia de los Word y apertura de la beta, con los dos motores sobre un Drive falso (v340) | 56 bien |
+| `pase.test.cjs` | `pase/*.js` y el freno: ensayo, migración, verificación, copia de los Word y apertura de la beta, con los dos motores sobre un Drive falso (v340) | 63 bien |
 | `freno-app.test.mjs` | Durante el freno, lo escrito vuelve al cerrar y abrir la app en cada editor que lo promete (v340) | 10 bien |
 | `alpha-beta.test.mjs` | Alpha y beta en el mismo dominio: iglesia, versión visible, nombre, ícono y lo guardado, sin mezclarse (v340) | 22 bien |
 | `tonos.test.mjs` | `tonosDelItem` (`js/music.js`): casos de SPEC §7 y `sugerirTono`. Con un `cancionero.json` como argumento (`node pruebas/tonos.test.mjs cancionero.json`) compara además con `tonosTocados_` del motor en todas las modulantes | 99 ok |

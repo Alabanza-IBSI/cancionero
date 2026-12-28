@@ -145,7 +145,8 @@ En curso, rama local `pase-estable` (v340, sin publicar). Decisiones: SPEC §0, 
 - [x] Informe (28-12) y choques decididos (SPEC §0). `pase.json` sigue en `Datos` de PRUEBA hasta `abrir`: tiene la clave de las invitaciones.
 - [ ] Desplegar el ESTABLE y poner su dirección en `motor.estable` (js/config.js).
 - [ ] El Dueño: probar guardar una canción.
-- [ ] **Lo próximo:** ensayo completo en la copia (`adelantarCanciones`, `migrar`, `verificar`), midiendo el tiempo. Después, `borrarEnsayo`, fecha y pase.
+- [x] Primer ensayo (28-12): cortado en Canciones por "Confianza del dato"; corregido (SPEC §0). Copiar las canciones: 5 min.
+- [ ] **Lo próximo:** ensayo desde cero (`borrarEnsayo`, `crearEnsayo`, `adelantarCanciones`, `migrar`, `verificar`), midiendo el tiempo. Después, `borrarEnsayo`, fecha y pase.
 - La vista previa al compartir un link de la beta sigue diciendo "Cancionero".
 
 ## 9. Más adelante

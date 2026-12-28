@@ -66,13 +66,13 @@ const idsJson = Object.fromEntries(['uno', 'dos', 'tres'].map(x => [x, Object.va
 const abrirF = w => `=HYPERLINK("https://drive.google.com/file/d/${w.getId()}/view","Abrir")`, ult = n => `=MAXIFS(Registro!A:A,Registro!B:B,A${n})`;
 const ENS = J({ f: '2027-01-02', h: '10:00', av: [{ d: 1, h: '10:00', s: 1 }] }), HR = ['id', 'nombre', 'fecha', 'director', 'clave (sal:hash)', 'canciones (JSON)', 'borrada', 'registrada', 'actualizada', 'historial admin (JSON)', 'banda (JSON)', 'playlist', 'banda registrada (JSON)', 'ensayo (JSON)'];
 SS[PLA] = planilla({
-  Canciones: [['Ver tonos de:', ''], [], ['Canción', 'Intérprete', 'Tono original', 'BPM', 'Última vez', 'Letra y acordes', 'Link'], ['Dos', 'Grupo B', 'A', 90, ult(4), abrirF(W[1]), ''], ['Tres', 'Grupo C', 'C', '-', ult(5), abrirF(W[2]), ''], ['Uno', 'Grupo A', 'G', 120, ult(6), abrirF(W[0]), 'https://youtu.be/x']],
+  Canciones: [['Ver tonos de:', ''], [], ['Canción', 'Intérprete', 'Tono original', 'BPM', 'Última vez', 'Letra y acordes', 'Link', 'Tono de Camilo'], ['Dos', 'Grupo B', 'A', 90, ult(4), abrirF(W[1]), '', '=B1&A4'], ['Tres', 'Grupo C', 'C', '-', ult(5), abrirF(W[2]), '', '=B1&A5'], ['Uno', 'Grupo A', 'G', 120, ult(6), abrirF(W[0]), 'https://youtu.be/x', '=B1&A6']],
   Registro: [['Fecha', 'Canción', 'Tono', 'Quién', 'Origen'], ['2026-11-01', 'Uno', 'G', 'Eva', ''], ['2026-12-20', 'Dos', 'A', 'Eva', 'reunión r1#p1#dos'], ['2026-12-20', 'Uno', 'A', 'Dora', 'reunión r1#p2#uno'], ['2026-12-13', 'Tres', 'C', 'Eva', '']],
   Personas: [['Nombre', 'borrada', 'cuenta'], ['Eva', '', EVA], ['Dora', '', DUE], ['Nuevo', '', '']],
   Reuniones: [HR, ['r1', 'Domingo', '2026-12-20', 'Eva', 's:h', '[]', '', 'sí', '', '[]', J([{ n: 'Eva', c: cod(A, EVA), e: EVA, i: ['Voz'] }]), '', J([{ n: 'Eva', c: cod(A, EVA), i: ['Voz'] }]), ''], ['r2', 'Domingo', '2027-01-03', 'Eva', 's:h', J([{ pid: 'n', nota: 'mía', priv: true, de: DUE }]), '', '', '', '[]', '', '', '', ENS]],
   Cuentas: [['email', 'nombre', 'primera vez', 'última vez', 'canciones cargadas'], [DUE, 'Dora', '', '', 1], [EVA, 'Eva', '', '', 0]] });
 SS[PLB] = planilla({
-  Canciones: [['Ver tonos de:', ''], [], ['Canción', 'Intérprete', 'Tono original', 'BPM', 'Última vez', 'Letra y acordes'], ['Uno', 'Grupo A', 'F', '', ult(4), ''], ['Vieja', 'Nadie', 'E', 70, ult(5), abrirF({ getId: () => 'wordviejo'.padEnd(28, 'x') })]],
+  Canciones: [['Ver tonos de:', ''], [], ['Canción', 'Intérprete', 'Tono original', 'BPM', 'Última vez', 'Letra y acordes', 'Tono de Virgi', 'Confianza del dato'], ['Uno', 'Grupo A', 'F', '', ult(4), '', '=B1&A4', 'alta'], ['Vieja', 'Nadie', 'E', 70, ult(5), abrirF({ getId: () => 'wordviejo'.padEnd(28, 'x') }), '=B1&A5', 'sin cifrado']],
   Registro: [['Fecha', 'Canción', 'Tono', 'Quién'], ['2026-11-01', 'Uno', 'G', 'Eva'], ['2026-12-20', 'Uno', 'G', 'Dora'], ['2026-12-06', 'Vieja', 'E', 'Eva'], ['2026-12-20', 'Dos', 'A', 'Eva']], Personas: [['Nombre'], ['eva'], ['Otra']] });
 const ses = [DUE, EVA].map(e => ({ h: crypto.createHash('sha256').update('s1.' + e).digest('hex'), email: e, creada: new Date().toISOString(), uso: new Date().toISOString(), v: 'v339' }));
 const DAT = { 'cancionero.json': [{ id: 'uno', titulo: 'Uno', fuente: 'Uno [G].docx', lineas: [] }, { id: 'dos', titulo: 'Dos', fuente: 'Dos [A].docx', lineas: [] }], 'import-estado.json': { archivos: Object.fromEntries(W.map((w, i) => [w.getId(), { id: ['uno', 'dos', 'tres'][i], upd: w.upd, v: 1 }])), canciones: {}, jsonIds: idsJson },
@@ -113,6 +113,13 @@ S.LOG.length = 0; let I = S.run('informe()'); eq('informe: registro', [I.registr
 eq('informe: personas', [I.personas.faltan.map(x => x.n), I.personas.cuenta.map(x => x.c), I.personas.choques], [['Dora', 'Nuevo'], [EVA], []]); eq('informe: canciones', [I.canciones.soloReal.map(x => x.k), I.canciones.nuevas, I.canciones.pisa.map(x => [x.n, x.campo, x.real, x.prueba])], [['vieja|nadie'], 2, [['Uno', 'tono', 'F', 'G']]]);
 eq('el informe no dice emails', S.LOG.join().includes('@'), false);
 S.run(`DECIDIDO_.huella = '${I.huella}'; DECIDIDO_.registro = {}; DECIDIDO_.canciones = []`); tira('falta el choque', () => S.run('migrar()'), /registro 2026-12-20\|uno/); S.run(`DECIDIDO_.registro = 'prueba'; DECIDIDO_.canciones = 'todas'`);
+// Si algo no cierra, migrar() lo dice todo junto y no escribe nada: ni en las pestañas ni en Datos, ni deja la marca o un respaldo.
+{ const e = ARCH[ENSAYO], pl = SS[JSON.parse(S.PROP.IGLESIAS)[ENSAYO].planillaId], h = n => pl.getSheetByName(n), foto = () => J([pl.hojas.map(x => [x.nombre, x.V, x.F]), Object.values(ARCH).filter(a => !a.tacho).map(a => [a.nombre, a.s]), S.PROP, COPIAS]);
+  const nada = (n, re) => { const f = foto(); tira(n, () => S.run('migrar()'), re); eq(n + ': nada escrito', foto() === f, true); };
+  const c = h('Canciones'); c.V[2].push('Notas'); c.V[4].push('ojo'); const pe = h('Personas'); pe.nombre = 'Gente'; pl.hojas.push(hoja('Cuentas', [['a']], pl));
+  nada('revisa todo antes', /^No se cambió nada\. 3 para resolver: .*Cuentas.*Personas.*Vieja.*notas/); c.V[2].pop(); c.V[4].pop(); pe.nombre = 'Personas'; pl.deleteSheet(h('Cuentas'));
+  const f0 = c.F['5:6']; c.F['5:6'] = abrirF(W[0]); nada('una fila que aparecería en la app', /1 para resolver: en la app se vería distinta: Uno/); c.F['5:6'] = f0;
+  S.PROP['pase-hecho:' + ENSAYO] = 'empezado'; nada('una cortada no sigue', /quedó cortada/); delete S.PROP['pase-hecho:' + ENSAYO]; }
 eq('canciones por tandas', [S.run('adelantarCanciones(2)'), S.run('adelantarCanciones()'), S.run('adelantarCanciones()')], [1, 0, 0]);
 S.run('migrar()'); eq('ensayo: llegó todo', S.run('verificar()'), []); eq('la real y PRUEBA, intactas', [J(SS[PLB].hojas.map(h => [h.V, h.F])) === real0, fotoP() === antes], [true, true]);
 tira('con el ensayo puesto no se abre', () => S.run('abrir()'), /ensayo/); S.run('borrarEnsayo()'); eq('ensayo borrado', [ARCH[ENSAYO].tacho, Object.keys(JSON.parse(S.PROP.IGLESIAS))], [true, [B]]);
@@ -128,6 +135,7 @@ const V1 = J(RB.hojas.map(h => [h.nombre, h.V])); S.run('migrar()'); eq('repetir
 { const f = db.getFilesByName('tonos.json').next(), s = f.s; f.s = '{}'; hb('Reuniones').V[2][1] = 'Otra'; eq('verificar ve lo que falta', S.run('verificar()'), ['Datos/tonos.json', 'Reuniones fila 3']); tira('y no deja abrir', () => S.run('abrir()'), /diferencias/); f.s = s; hb('Reuniones').V[2][1] = 'Domingo'; }
 // Una fila de la real que abre un Word que la app ya usa se vería como una versión más: verificar() lo dice.
 { const h = hb('Canciones'), f0 = h.F['7:6']; h.F['7:6'] = abrirF(W[0]); const E = S.run('verificar()'); eq('fila de la real que aparecería en la app', [E.length, /^En la app se vería distinta: Uno .*Nadie/.test(E[0])], [1, true]); h.F['7:6'] = f0; eq('y sin eso, nada', S.run('verificar()'), []); }
+eq('sin Confianza; la fila que se conserva calcula su tono', [hb('Canciones').V[2].includes('Confianza del dato'), J(hb('Canciones').V).includes('sin cifrado'), !!hb('Canciones').F['7:8']], [false, false, true]);
 eq('PRUEBA, igual que al frenar', fotoP(), antes); const sB = b => { S.__b = J({ iglesia: B, v: 'v340', ...b }); return JSON.parse(S.run('doPost({ postData: { contents: __b } }).s')); };
 eq('estable frenado hasta abrir', sB({ a: 'crearReunion', nombre: 'N', fecha: '2027-02-07', director: 'Eva', clave: '1234' }).code, 'pase'); S.run('abrir()');
 eq('abierta: guarda', sB({ a: 'crearReunion', nombre: 'N', fecha: '2027-02-07', director: 'Eva', clave: '1234' }).ok, true); eq('la sesión de antes sirve', sB({ a: 'miRol', idToken: 's1.' + DUE }).data?.rol, 'duenio');

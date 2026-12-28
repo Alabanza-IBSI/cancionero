@@ -6,6 +6,10 @@ Todo lo definido con el Dueño durante el prototipo. La referencia visual y func
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2026-12-28 · **Pase a estable, corrección tras el primer ensayo (el Dueño):**
+  - **"Confianza del dato"** no pasa a la planilla nueva (la v340 no la usa); queda en el respaldo de antes del pase.
+  - **La migración revisa todo antes de escribir:** si algo no cierra, lo dice todo junto y no cambia nada en ninguna pestaña.
+  - "Tono de <nombre>" y "Última vez de <nombre>" son la misma columna aunque cambie el nombre elegido arriba.
 - 2026-12-28 · **Pase a estable, choques del informe (el Dueño; huella `4c935043`):**
   - **Registro:** en las 7 anotaciones con quien dirigió escrito distinto, queda el nombre completo, el de PRUEBA.
   - **Canciones que están solo en la planilla real (20):** quedan en la planilla como están y no se cargan a la app.

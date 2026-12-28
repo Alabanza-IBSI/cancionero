@@ -12,4 +12,4 @@ El día: P `copiarWords` y E `adelantarCanciones` (antes, con la banda usando la
 
 **Volver atrás.** Antes de `abrir`: P `soltar` y listo (PRUEBA no cambió). La planilla real se recupera de la copia de `Datos/Respaldos`.
 
-`copiarWords` y `adelantarCanciones` se repiten hasta que digan que no falta nada. `migrar` se puede repetir. Pruebas: `pase.test.cjs`.
+`copiarWords` y `adelantarCanciones` se repiten hasta que digan que no falta nada. `migrar` revisa todo antes de escribir (si falla ahí, no cambió nada) y se puede repetir; si Google la corta mientras escribe la planilla, hay que restaurar el respaldo. Pruebas: `pase.test.cjs`.

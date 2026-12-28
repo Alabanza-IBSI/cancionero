@@ -127,36 +127,62 @@ function pasarPersonas_(x, P) {
   P.choques.forEach(c => { if (decidido_(DECIDIDO_, 'personas', c.k) === 'prueba') sh.getRange(c.real.i, 2, 1, 2).setValues([[c.prueba.b, c.prueba.c]]); });
   if (P.faltan.length) sh.getRange(sh.getLastRow() + 1, 1, P.faltan.length, 3).setValues(P.faltan.map(y => [y.n, y.b, y.c]));
 }
-/** Contenido de Canciones de PRUEBA dentro de la pestaña que ya está (así no se rompe lo que la nombra en otras pestañas). */
-function pasarCanciones_(x, C) {
-  const a = x.A.getSheetByName('Canciones'), b = x.B.getSheetByName('Canciones'), t = a.copyTo(x.B), nf = a.getLastRow(), nc = a.getLastColumn(), F = a.getRange(1, 1, nf, nc).getFormulas();
-  const deReal = valores_(x.B, 'Canciones'), HR = deReal[encCanciones_(deReal)].map(norm_), quedan = conservar_(C, DECIDIDO_), esAbrir = h => /letra y acordes|abrir/.test(h);
-  // El link "Abrir" de las filas que se conservan: la fórmula, o el link de la celda.
-  const jA = HR.findIndex(esAbrir), link = quedan.map(y => { if (jA < 0) return ''; const c = b.getRange(y.i, jA + 1), f = c.getFormula(); if (f) return f;
+// "Tono de <nombre>" y "Última vez de <nombre>" cambian con el nombre elegido en B1: son la misma columna.
+const colCan_ = h => norm_(h).replace(/^(tono|ultima vez) de( .*)?$/, '$1 de'), esAbrir_ = h => /letra y acordes|abrir/.test(h);
+const SACADAS_ = ['confianza del dato'];   // el Dueño, 28-12-2026: no pasa; queda en el respaldo
+/** Solo lee. Las filas de la real que se conservan, con su link "Abrir" (la fórmula, o el link de la celda), y sus columnas. */
+function planCanciones_(x, C) {
+  const b = x.B.getSheetByName('Canciones'), v = valores_(x.B, 'Canciones'), HR = v[encCanciones_(v)].map(colCan_), quedan = conservar_(C, DECIDIDO_), jA = HR.findIndex(esAbrir_);
+  const link = quedan.map(y => { if (jA < 0) return ''; const c = b.getRange(y.i, jA + 1), f = c.getFormula(); if (f) return f;
     const u = c.getRichTextValue && c.getRichTextValue() && c.getRichTextValue().getLinkUrl(); return u ? '=HYPERLINK("' + u + '","' + (txt_(y.r[jA]) || 'Abrir') + '")' : y.r[jA]; });
-  const HP = valores_(x.A, 'Canciones'), HN = HP[encCanciones_(HP)].map(norm_), pierde = quedan.find(y => HR.some((h, q) => h && HN.indexOf(h) < 0 && !vacio_(y.r[q])));
-  if (pierde) throw new Error('La fila "' + pierde.n + '" tiene datos en una columna que PRUEBA no tiene.');
+  return { HR, quedan, link };
+}
+/** Solo lee. Todo lo que haría fallar a migrar() después de empezar a escribir (vacío: puede). primera: la planilla todavía no se tocó. */
+function revisar_(x, I, plan, primera) {
+  const E = [], mias = (PropertiesService.getScriptProperties().getProperty('pase-pestanas:' + x.ig.rootId) || '').split(',');
+  ['Reuniones', 'Cuentas'].forEach(n => { if (!x.A.getSheetByName(n)) E.push('PRUEBA no tiene la pestaña ' + n); if (x.B.getSheetByName(n) && mias.indexOf(n) < 0) E.push('la planilla real ya tiene una pestaña ' + n + ' que no puso el pase'); });
+  if (!primera) return E;
+  const reg = valores_(x.B, 'Registro'), C = colsReg_(reg[0] || []); ['f', 'c', 't', 'q'].forEach((c, i) => { if (C[c] < 0) E.push('al Registro de la real le falta la columna ' + ['Fecha', 'Canción', 'Tono', 'Quién'][i]); });
+  if (!valores_(x.B, 'Personas').length) E.push('la real no tiene la pestaña Personas');
+  const vp = valores_(x.A, 'Canciones'), HP = vp[encCanciones_(vp)].map(colCan_), F = filasCan_(vp);
+  if (!F.length || F[F.length - 1].i !== vp.length) E.push('la última fila de Canciones de PRUEBA no es una canción');   // es el molde de las que se conservan
+  plan.quedan.forEach(y => plan.HR.forEach((h, q) => { if (h && SACADAS_.indexOf(h) < 0 && HP.indexOf(h) < 0 && !vacio_(y.r[q])) E.push('la fila "' + y.n + '" tiene datos en la columna "' + h + '", que PRUEBA no tiene'); }));
+  if (E.length) return E;
+  // Cómo se vería la app con las filas que se conservan: igual que en PRUEBA.
+  const p = { rootId: x.p.rootId, planillaId: x.p.planillaId, datosId: x.p.datosId }, t = filasCanciones_(p, true), H = t.headers, ids = wordIds_(p), songs = leerJson_(x.da, 'cancionero.json', []);
+  const cols = { cT: col_(H, /cancion|titulo|nombre/), cI: col_(H, /interprete|artista|autor/), cK: col_(H, /tono original/), cB: col_(H, /bpm/), cL: col_(H, /^link$|^enlace$/) };
+  const ver = (rows, abrir) => conPlanilla_(songs, filasPlanilla_(rows, cols, abrir, t.n0, w => ids[w] || null)), mas = plan.quedan.map(y => H.map(h => { const q = plan.HR.indexOf(colCan_(h)); return h && q >= 0 ? y.r[q] : ''; }));
+  return distintas_(ver(t.rows, t.abrir), ver(t.rows.concat(mas), t.abrir.concat(plan.link))).map(d => 'en la app se vería distinta: ' + d);
+}
+const distintas_ = (a, b) => a.map((s, i) => JSON.stringify(s) === JSON.stringify(b[i]) ? '' : s.titulo + ' · ' + JSON.stringify([s.interprete, s.tonoOriginal, s.bpm, s.versiones]) + ' → ' + JSON.stringify([b[i].interprete, b[i].tonoOriginal, b[i].bpm, b[i].versiones])).filter(Boolean);
+/** Contenido de Canciones de PRUEBA dentro de la pestaña que ya está (así no se rompe lo que la nombra en otras pestañas). */
+function pasarCanciones_(x, plan) {
+  const a = x.A.getSheetByName('Canciones'), b = x.B.getSheetByName('Canciones'), t = a.copyTo(x.B), nf = a.getLastRow(), nc = a.getLastColumn(), F = a.getRange(1, 1, nf, nc).getFormulas(), { HR, quedan, link } = plan;
   try { b.clear(); if (b.getMaxRows() < nf) b.insertRowsAfter(b.getMaxRows(), nf - b.getMaxRows()); if (b.getMaxColumns() < nc) b.insertColumnsAfter(b.getMaxColumns(), nc - b.getMaxColumns());
     t.getRange(1, 1, nf, nc).copyTo(b.getRange(1, 1, nf, nc)); } finally { x.B.deleteSheet(t); }
   // Las fórmulas, otra vez desde el texto: al venir de otra planilla, una que nombra otra pestaña puede quedar en #REF!.
   for (let j = 0; j < nc; j++) for (let i = 0; i < nf; i++) if (F[i][j]) { let n = i; while (n < nf && F[n][j]) n++; b.getRange(i + 1, j + 1, n - i, 1).setFormulas(F.slice(i, n).map(r => [r[j]])); i = n; }
-  const v = b.getRange(1, 1, nf, nc).getValues(), H = v[encCanciones_(v)].map(norm_);
+  const v = b.getRange(1, 1, nf, nc).getValues(), H = v[encCanciones_(v)].map(colCan_);
   quedan.forEach((y, n) => { const f = b.getLastRow() + 1; b.getRange(f - 1, 1, 1, nc).copyTo(b.getRange(f, 1, 1, nc));
-    H.forEach((h, j) => { const q = HR.indexOf(h); if (esAbrir(h)) b.getRange(f, j + 1).setValue(link[n]); else if (!F[nf - 1][j]) b.getRange(f, j + 1).setValue(h && q >= 0 ? y.r[q] : ''); }); });
+    H.forEach((h, j) => { const q = HR.indexOf(h); if (esAbrir_(h)) b.getRange(f, j + 1).setValue(link[n]); else if (!F[nf - 1][j]) b.getRange(f, j + 1).setValue(h && q >= 0 ? y.r[q] : ''); }); });
   PropertiesService.getScriptProperties().setProperty('pase-conservadas:' + x.ig.rootId, String(quedan.length));
 }
 const PESTANAS_ = ['cancionero', 'cargas', 'datos-canciones', 'novedades', 'perfiles', 'sesiones', 'cuentas', 'personas', 'registro', 'reuniones', 'notas', 'planilla-filas', 'word-ids', 'personas-filas'];
 function migrar() {
   const x = lados_(), P = PropertiesService.getScriptProperties(); if (pase_() !== 'freno') throw new Error('Estable no está frenado: corré ponerFreno.');
-  const k = 'pase-hecho:' + x.ig.rootId, I = informeDe_(x), F = P.getProperty(k) ? [] : sinDecidir_(I, DECIDIDO_); if (F.length) throw new Error('Falta decidir: ' + F.join(' · '));
+  const k = 'pase-hecho:' + x.ig.rootId, hecho = P.getProperty(k);
+  // Primero se revisa todo, sin escribir nada; recién después, el respaldo y los cambios.
+  if (hecho && hecho !== 'si') throw new Error('Una migración anterior quedó cortada: restaurar la planilla del respaldo y borrar la propiedad ' + k + '.');
+  const I = informeDe_(x), F = hecho ? [] : sinDecidir_(I, DECIDIDO_); if (F.length) throw new Error('Falta decidir: ' + F.join(' · '));
+  const plan = hecho ? null : planCanciones_(x, I.canciones), E = revisar_(x, I, plan, !hecho); if (E.length) throw new Error('No se cambió nada. ' + E.length + ' para resolver: ' + E.join(' · '));
+  const D = archivosDatos_(x.da), M = mapaCuentas_(Object.keys(D).map(n => D[n]).concat(JSON.stringify(['Cuentas', 'Personas', 'Reuniones'].map(n => valores_(x.A, n))), JSON.stringify([x.p.duenio, x.p.admins])), x.p.rootId, x.ig.rootId), nuevos = {};
+  Object.keys(D).forEach(n => { nuevos[n] = archivoMigrado_(n, D[n], M); });
   if (adelantarCanciones()) throw new Error('Faltan canciones: repetí adelantarCanciones.');
-  if (!P.getProperty(k)) respaldoAhora_(x.ig, 'antes del pase');
-  const D = archivosDatos_(x.da), M = mapaCuentas_(Object.keys(D).map(n => D[n]).concat(JSON.stringify(['Cuentas', 'Personas', 'Reuniones'].map(n => valores_(x.A, n))), JSON.stringify([x.p.duenio, x.p.admins])), x.p.rootId, x.ig.rootId);
-  Object.keys(D).forEach(n => escribirUno_(x.db, n, archivoMigrado_(n, D[n], M)));
+  if (!hecho) respaldoAhora_(x.ig, 'antes del pase');
+  Object.keys(D).forEach(n => escribirUno_(x.db, n, nuevos[n]));
   ['Reuniones', 'Cuentas'].forEach(n => traerPestana_(x, n, M));
   // Estas tres cambian filas de la real: van una sola vez. Si se cortó en el medio, se restaura la planilla del respaldo y se borra la marca.
-  if (!P.getProperty(k)) { P.setProperty(k, 'empezado'); pasarRegistro_(x, I.registro); pasarPersonas_(x, I.personas); pasarCanciones_(x, I.canciones); SpreadsheetApp.flush(); P.setProperty(k, 'si'); }
-  else if (P.getProperty(k) !== 'si') throw new Error('Una migración anterior quedó cortada: restaurar la planilla del respaldo y borrar la propiedad ' + k + '.');
+  if (!hecho) { P.setProperty(k, 'empezado'); pasarRegistro_(x, I.registro); pasarPersonas_(x, I.personas); pasarCanciones_(x, plan); SpreadsheetApp.flush(); P.setProperty(k, 'si'); }
   SpreadsheetApp.flush();
   if (x.p.invSecreto) P.setProperty('invSecreto', x.p.invSecreto); P.setProperty('fotosBanda:' + x.ig.rootId, JSON.stringify({ n: 0, cuando: new Date().toISOString() }));
   registrarIglesia_(x.ig.rootId, Object.assign({ admins: x.p.admins, importado: x.p.importado }, x.p.duenio ? { duenio: x.p.duenio } : {}));
@@ -165,8 +191,8 @@ function migrar() {
 /** Canciones que la app mostraría distinto con la planilla nueva que con la de PRUEBA (las filas que están solo en la real no tienen que aparecer). */
 function enLaApp_(x, songs) {
   PLAN_ = {}; const con = ig => { const P = datosPlanilla_(ig, true); if (!P.f) throw new Error('No se pudo leer la pestaña Canciones.'); return conPlanilla_(songs, P); };
-  const a = con({ rootId: x.p.rootId, planillaId: x.p.planillaId, datosId: x.p.datosId }), b = con(x.ig), J = JSON.stringify;
-  return a.map((s, i) => J(s) === J(b[i]) ? '' : s.titulo + ' · ' + J([s.interprete, s.tonoOriginal, s.bpm, s.versiones]) + ' → ' + J([b[i].interprete, b[i].tonoOriginal, b[i].bpm, b[i].versiones])).filter(Boolean);
+  const a = con({ rootId: x.p.rootId, planillaId: x.p.planillaId, datosId: x.p.datosId }), b = con(x.ig);
+  return distintas_(a, b);
 }
 /** Solo lee. Devuelve las diferencias que no se explican (vacío: todo llegó). */
 function verificar() {
