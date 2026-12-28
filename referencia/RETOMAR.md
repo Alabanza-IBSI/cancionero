@@ -1,7 +1,7 @@
 # Retomar (28-12-2026)
 
 ## Estado
-- **App:** v340 (`sw.js` VERSION `v340-2026-12-28`), rama `desarrollo`. Publicada en https://alabanza-ibsi.github.io/cancionero/
+- **App:** v341 (`sw.js` VERSION `v341-2026-12-28`), rama `desarrollo`. Publicada en https://alabanza-ibsi.github.io/cancionero/
 - **Motor de PRUEBA:** @211 (el del pase). El HEAD es el motor de `pase-estable` más `pase/Prueba.js`, temporal. Activadores revisados: `calentarCache` y `avisosEnsayo` en la 211, `anotarReunionesPasadas` en HEAD. **Proyecto ESTABLE nuevo:** @1 (el del pase), frenado y sin publicar; el despliegue "estable" @2 de PRUEBA es el viejo, sin tocar. Nada en `main` ni en IBSI.
 - **Conversor:** `CONV_V` 20.
 - **Pruebas:** 102 (`pruebas/`). La suite completa se corrió el 28-12 con v339: 102 de 102. En `pase-estable` son 105 (`freno-app` es posterior a la completa): con la del pase, 28-12, 103 bien en la completa y `banda-juntar`, que no conocía el freno, arreglada y corrida sola. Las que fallaron antes alguna vez sin causa confirmada (`posicion-412-claro`, `ensayo`, `usuarios-app`, `fechas`) siguen anotadas en PENDIENTES.
