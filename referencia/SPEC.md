@@ -6,6 +6,12 @@ Todo lo definido con el Dueño durante el prototipo. La referencia visual y func
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2026-12-28 · **Pase a estable, choques del informe (el Dueño; huella `4c935043`):**
+  - **Registro:** en las 7 anotaciones con quien dirigió escrito distinto, queda el nombre completo, el de PRUEBA.
+  - **Canciones que están solo en la planilla real (20):** quedan en la planilla como están y no se cargan a la app.
+  - **Datos distintos (26: intérprete, tono, BPM):** gana lo de la app (PRUEBA) en todos.
+  - **Personas:** sin choques; se suman 9 y se vincula 1.
+  - Si antes del pase cambia algo de lo que había para decidir, la huella no coincide, la migración no arranca y el Dueño vuelve a ver el informe.
 - 2026-12-28 · **Pase a estable, paso 3 aprobado (el Dueño; v340, sin publicar):**
   - **Aprobados:** ícono naranja con "β", "Versión beta" y el mensaje para una app vieja.
   - **Mensaje durante el pase:** "Estamos trabajando en el cancionero: por un rato no se pueden guardar cambios. Lo que estabas editando queda guardado en tu celular."

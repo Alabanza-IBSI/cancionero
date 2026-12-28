@@ -1,8 +1,11 @@
 // Pase a estable: lo que corre en el proyecto ESTABLE (ver README.md). Temporal. PRUEBA solo se lee.
 const PRUEBA_ROOT_ = '1BjV_7ZrAKoO0IW6F92YGLj8bGyMfjDnc', NOMBRE_ENSAYO_ = 'Cancionero ENSAYO DEL PASE';
-// Lo que decide el Dueño con el informe. huella: la que muestra el informe aprobado; si algo cambió después, migrar() no sigue.
-//   canciones: claves de las filas que están solo en la real y se quieren conservar. registro y personas: { clave: 'real' | 'prueba' }.
-const DECIDIDO_ = { huella: '', canciones: [], registro: {}, personas: {} };
+// Lo que decidió el Dueño con el informe (28-12-2026). huella: la de ese informe; si cambia algo de lo que había para decidir, migrar() no sigue.
+//   canciones (filas que están solo en la real y se conservan): 'todas' o una lista de claves.
+//   registro y personas (choques): 'real' o 'prueba' para todos, o { clave: 'real' | 'prueba' }.
+const DECIDIDO_ = { huella: '4c935043', canciones: 'todas', registro: 'prueba', personas: {} };
+const decidido_ = (D, que, k) => typeof D[que] === 'string' ? D[que] : D[que][k];
+const conservar_ = (C, D) => C.soloReal.filter(y => D.canciones === 'todas' || D.canciones.indexOf(y.k) >= 0);
 
 const exigirEstable_ = () => { if (!enEstable_()) throw new Error('Esto corre solo en el proyecto ESTABLE.'); };
 /** De dónde se copia y adónde. Con la carpeta del ensayo registrada va al ensayo; si no, a IBSI. */
@@ -19,7 +22,7 @@ function crearEnsayo() {
   ponerFreno(); Logger.log('Ensayo listo.');
 }
 /** Al terminar el ensayo: lo saca del registro y manda la carpeta a la papelera. */
-function borrarEnsayo() { exigirEstable_(); const m = iglesias_(); Object.keys(m).filter(k => m[k].ensayo).forEach(k => { DriveApp.getFolderById(k).setTrashed(true); delete m[k]; PropertiesService.getScriptProperties().deleteProperty('pase-pestanas:' + k); PropertiesService.getScriptProperties().deleteProperty('pase-hecho:' + k); }); guardarIglesias_(m); }
+function borrarEnsayo() { exigirEstable_(); const m = iglesias_(); Object.keys(m).filter(k => m[k].ensayo).forEach(k => { DriveApp.getFolderById(k).setTrashed(true); delete m[k]; PropertiesService.getScriptProperties().deleteProperty('pase-pestanas:' + k); PropertiesService.getScriptProperties().deleteProperty('pase-hecho:' + k); PropertiesService.getScriptProperties().deleteProperty('pase-conservadas:' + k); }); guardarIglesias_(m); }
 function ponerFreno() { exigirEstable_(); PropertiesService.getScriptProperties().setProperty('pase', 'freno'); }
 /** Punto sin retorno: la alpha empieza a guardar. */
 function abrir() { const x = lados_(); const V = verificar(); if (V.length) throw new Error('Hay diferencias: no se abre.'); if (x.ig.ensayo) throw new Error('Sigue registrado el ensayo: corré borrarEnsayo.');
@@ -63,8 +66,8 @@ function compararCanciones_(real, prueba) {
 /** Lo que falta decidir según DECIDIDO_ (vacío: se puede migrar). */
 function sinDecidir_(I, D) { const F = [];
   if (D.huella !== I.huella) F.push('la huella del informe (' + I.huella + ')'); const v = x => x === 'real' || x === 'prueba';
-  I.registro.choques.forEach(x => { if (!v(D.registro[x.k])) F.push('registro ' + x.k); }); I.personas.choques.forEach(x => { if (!v(D.personas[x.k])) F.push('personas ' + x.k); });
-  D.canciones.forEach(k => { if (!I.canciones.soloReal.some(x => x.k === k)) F.push('canción desconocida ' + k); }); return F; }
+  I.registro.choques.forEach(x => { if (!v(decidido_(D, 'registro', x.k))) F.push('registro ' + x.k); }); I.personas.choques.forEach(x => { if (!v(decidido_(D, 'personas', x.k))) F.push('personas ' + x.k); });
+  if (D.canciones !== 'todas') D.canciones.forEach(k => { if (!I.canciones.soloReal.some(x => x.k === k)) F.push('canción desconocida ' + k); }); return F; }
 
 // ---------- Cuentas: su código depende de la carpeta de la iglesia (cuentaId_) ----------
 /** Todos los emails de los textos → { código en PRUEBA: código en la nueva }. */
@@ -114,27 +117,33 @@ function pasarRegistro_(x, R) {
   const sh = x.B.getSheetByName('Registro'); let H = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String), C = colsReg_(H);
   if (C.o < 0) { sh.getRange(1, H.length + 1).setValue('Origen'); H = H.concat('Origen'); C = colsReg_(H); }
   R.origen.forEach(y => sh.getRange(y.i, C.o + 1).setValue(y.o));
-  R.choques.forEach(c => { if (DECIDIDO_.registro[c.k] !== 'prueba') return; if (C.t >= 0) sh.getRange(c.real.i, C.t + 1).setValue(c.prueba.t); if (C.q >= 0) sh.getRange(c.real.i, C.q + 1).setValue(c.prueba.q); if (c.prueba.o) sh.getRange(c.real.i, C.o + 1).setValue(c.prueba.o); });
+  R.choques.forEach(c => { if (decidido_(DECIDIDO_, 'registro', c.k) !== 'prueba') return; if (C.t >= 0) sh.getRange(c.real.i, C.t + 1).setValue(c.prueba.t); if (C.q >= 0) sh.getRange(c.real.i, C.q + 1).setValue(c.prueba.q); if (c.prueba.o) sh.getRange(c.real.i, C.o + 1).setValue(c.prueba.o); });
   const filas = R.faltan.map(y => { const f = H.map(() => ''), m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(y.f); if (C.f >= 0) f[C.f] = m ? new Date(+m[1], +m[2] - 1, +m[3]) : y.f; f[C.c] = y.c; if (C.t >= 0) f[C.t] = y.t; if (C.q >= 0) f[C.q] = y.q; f[C.o] = y.o; return f; });
   if (filas.length) sh.getRange(sh.getLastRow() + 1, 1, filas.length, H.length).setValues(filas);
 }
 function pasarPersonas_(x, P) {
   const sh = x.B.getSheetByName('Personas'); ['borrada', 'cuenta'].forEach((n, i) => { if (!txt_(sh.getRange(1, i + 2).getValue())) sh.getRange(1, i + 2).setValue(n); });
   P.cuenta.forEach(y => sh.getRange(y.i, 3).setValue(y.c));
-  P.choques.forEach(c => { if (DECIDIDO_.personas[c.k] === 'prueba') sh.getRange(c.real.i, 2, 1, 2).setValues([[c.prueba.b, c.prueba.c]]); });
+  P.choques.forEach(c => { if (decidido_(DECIDIDO_, 'personas', c.k) === 'prueba') sh.getRange(c.real.i, 2, 1, 2).setValues([[c.prueba.b, c.prueba.c]]); });
   if (P.faltan.length) sh.getRange(sh.getLastRow() + 1, 1, P.faltan.length, 3).setValues(P.faltan.map(y => [y.n, y.b, y.c]));
 }
 /** Contenido de Canciones de PRUEBA dentro de la pestaña que ya está (así no se rompe lo que la nombra en otras pestañas). */
 function pasarCanciones_(x, C) {
   const a = x.A.getSheetByName('Canciones'), b = x.B.getSheetByName('Canciones'), t = a.copyTo(x.B), nf = a.getLastRow(), nc = a.getLastColumn(), F = a.getRange(1, 1, nf, nc).getFormulas();
-  const deReal = valores_(x.B, 'Canciones'), HR = deReal[encCanciones_(deReal)].map(norm_);
+  const deReal = valores_(x.B, 'Canciones'), HR = deReal[encCanciones_(deReal)].map(norm_), quedan = conservar_(C, DECIDIDO_), esAbrir = h => /letra y acordes|abrir/.test(h);
+  // El link "Abrir" de las filas que se conservan: la fórmula, o el link de la celda.
+  const jA = HR.findIndex(esAbrir), link = quedan.map(y => { if (jA < 0) return ''; const c = b.getRange(y.i, jA + 1), f = c.getFormula(); if (f) return f;
+    const u = c.getRichTextValue && c.getRichTextValue() && c.getRichTextValue().getLinkUrl(); return u ? '=HYPERLINK("' + u + '","' + (txt_(y.r[jA]) || 'Abrir') + '")' : y.r[jA]; });
+  const HP = valores_(x.A, 'Canciones'), HN = HP[encCanciones_(HP)].map(norm_), pierde = quedan.find(y => HR.some((h, q) => h && HN.indexOf(h) < 0 && !vacio_(y.r[q])));
+  if (pierde) throw new Error('La fila "' + pierde.n + '" tiene datos en una columna que PRUEBA no tiene.');
   try { b.clear(); if (b.getMaxRows() < nf) b.insertRowsAfter(b.getMaxRows(), nf - b.getMaxRows()); if (b.getMaxColumns() < nc) b.insertColumnsAfter(b.getMaxColumns(), nc - b.getMaxColumns());
     t.getRange(1, 1, nf, nc).copyTo(b.getRange(1, 1, nf, nc)); } finally { x.B.deleteSheet(t); }
   // Las fórmulas, otra vez desde el texto: al venir de otra planilla, una que nombra otra pestaña puede quedar en #REF!.
   for (let j = 0; j < nc; j++) for (let i = 0; i < nf; i++) if (F[i][j]) { let n = i; while (n < nf && F[n][j]) n++; b.getRange(i + 1, j + 1, n - i, 1).setFormulas(F.slice(i, n).map(r => [r[j]])); i = n; }
   const v = b.getRange(1, 1, nf, nc).getValues(), H = v[encCanciones_(v)].map(norm_);
-  C.soloReal.filter(y => DECIDIDO_.canciones.indexOf(y.k) >= 0).forEach(y => { const f = b.getLastRow() + 1; b.getRange(f - 1, 1, 1, nc).copyTo(b.getRange(f, 1, 1, nc));
-    H.forEach((h, j) => { const q = HR.indexOf(h), esF = F[nf - 1][j] && !/letra y acordes|abrir/.test(h); if (!esF) b.getRange(f, j + 1).setValue(h && q >= 0 ? y.r[q] : ''); }); });
+  quedan.forEach((y, n) => { const f = b.getLastRow() + 1; b.getRange(f - 1, 1, 1, nc).copyTo(b.getRange(f, 1, 1, nc));
+    H.forEach((h, j) => { const q = HR.indexOf(h); if (esAbrir(h)) b.getRange(f, j + 1).setValue(link[n]); else if (!F[nf - 1][j]) b.getRange(f, j + 1).setValue(h && q >= 0 ? y.r[q] : ''); }); });
+  PropertiesService.getScriptProperties().setProperty('pase-conservadas:' + x.ig.rootId, String(quedan.length));
 }
 const PESTANAS_ = ['cancionero', 'cargas', 'datos-canciones', 'novedades', 'perfiles', 'sesiones', 'cuentas', 'personas', 'registro', 'reuniones', 'notas', 'planilla-filas', 'word-ids', 'personas-filas'];
 function migrar() {
@@ -153,6 +162,12 @@ function migrar() {
   registrarIglesia_(x.ig.rootId, Object.assign({ admins: x.p.admins, importado: x.p.importado }, x.p.duenio ? { duenio: x.p.duenio } : {}));
   PESTANAS_.forEach(n => cacheDel_(ck_(x.ig, n))); MEM_ = {}; PLAN_ = {}; Logger.log('Migrado. Ahora, verificar.');
 }
+/** Canciones que la app mostraría distinto con la planilla nueva que con la de PRUEBA (las filas que están solo en la real no tienen que aparecer). */
+function enLaApp_(x, songs) {
+  PLAN_ = {}; const con = ig => { const P = datosPlanilla_(ig, true); if (!P.f) throw new Error('No se pudo leer la pestaña Canciones.'); return conPlanilla_(songs, P); };
+  const a = con({ rootId: x.p.rootId, planillaId: x.p.planillaId, datosId: x.p.datosId }), b = con(x.ig), J = JSON.stringify;
+  return a.map((s, i) => J(s) === J(b[i]) ? '' : s.titulo + ' · ' + J([s.interprete, s.tonoOriginal, s.bpm, s.versiones]) + ' → ' + J([b[i].interprete, b[i].tonoOriginal, b[i].bpm, b[i].versiones])).filter(Boolean);
+}
 /** Solo lee. Devuelve las diferencias que no se explican (vacío: todo llegó). */
 function verificar() {
   const x = lados_(), E = [], D = archivosDatos_(x.da), N = archivosDatos_(x.db), J = JSON.stringify;
@@ -161,10 +176,11 @@ function verificar() {
   const a = md5s_(subcarpeta_(x.da, 'canciones')), b = md5s_(subcarpeta_(x.db, 'canciones')); Object.keys(Object.assign({}, a, b)).forEach(n => { if (!a[n] || !b[n] || a[n].md5 !== b[n].md5) E.push('canciones/' + n); });
   const plano = (v, m) => v.map(r => r.map(c => m ? cambiarCuentas_(txt_(c), M) : txt_(c)));
   ['Reuniones', 'Cuentas'].forEach(n => { const A = plano(valores_(x.A, n), true), B = plano(valores_(x.B, n)); if (A.length !== B.length) E.push(n + ': ' + A.length + ' filas contra ' + B.length); A.forEach((r, i) => { if (B[i] && J(r) !== J(B[i])) E.push(n + ' fila ' + (i + 1)); }); });
-  const R = compararRegistro_(valores_(x.B, 'Registro'), valores_(x.A, 'Registro')); R.faltan.forEach(y => E.push('Registro ' + y.k)); if (R.origen.length) E.push('Registro: ' + R.origen.length + ' sin origen'); R.choques.forEach(c => { if (DECIDIDO_.registro[c.k] !== 'real') E.push('Registro ' + c.k); });
-  const Q = compararPersonas_(valores_(x.B, 'Personas'), valores_(x.A, 'Personas')); Q.faltan.concat(Q.cuenta).forEach(y => E.push('Personas fila ' + y.i)); Q.choques.forEach(c => { if (DECIDIDO_.personas[c.k] !== 'real') E.push('Personas ' + c.k); });
+  const R = compararRegistro_(valores_(x.B, 'Registro'), valores_(x.A, 'Registro')); R.faltan.forEach(y => E.push('Registro ' + y.k)); if (R.origen.length) E.push('Registro: ' + R.origen.length + ' sin origen'); R.choques.forEach(c => { if (decidido_(DECIDIDO_, 'registro', c.k) !== 'real') E.push('Registro ' + c.k); });
+  const Q = compararPersonas_(valores_(x.B, 'Personas'), valores_(x.A, 'Personas')); Q.faltan.concat(Q.cuenta).forEach(y => E.push('Personas fila ' + y.i)); Q.choques.forEach(c => { if (decidido_(DECIDIDO_, 'personas', c.k) !== 'real') E.push('Personas ' + c.k); });
   const ca = x.A.getSheetByName('Canciones'), cb = x.B.getSheetByName('Canciones'), nf = ca.getLastRow(), nc = ca.getLastColumn(), va = ca.getRange(1, 1, nf, nc), vb = cb.getRange(1, 1, nf, nc), Fa = va.getFormulas(), Fb = vb.getFormulas(), Va = va.getValues(), Vb = vb.getValues();
   Va.forEach((r, i) => r.forEach((c, j) => { if (Fa[i][j] !== Fb[i][j]) E.push('Canciones ' + (i + 1) + ',' + (j + 1) + ' fórmula'); else if (!Fa[i][j] && txt_(c) !== txt_(Vb[i][j])) E.push('Canciones ' + (i + 1) + ',' + (j + 1)); else if (/^#(REF|NAME|ERROR|N\/A|VALUE)/.test(txt_(Vb[i][j])) && txt_(c) !== txt_(Vb[i][j])) E.push('Canciones ' + (i + 1) + ',' + (j + 1) + ' da error'); }));
-  if (cb.getLastRow() !== nf + DECIDIDO_.canciones.length) E.push('Canciones: ' + cb.getLastRow() + ' filas, se esperaban ' + (nf + DECIDIDO_.canciones.length));
+  const mas = +PropertiesService.getScriptProperties().getProperty('pase-conservadas:' + x.ig.rootId) || 0; if (cb.getLastRow() !== nf + mas) E.push('Canciones: ' + cb.getLastRow() + ' filas, se esperaban ' + (nf + mas));
+  enLaApp_(x, JSON.parse(D['cancionero.json'] || '[]')).forEach(t => E.push('En la app se vería distinta: ' + t));
   Logger.log(E.length ? 'DIFERENCIAS: ' + E.length + '\n' + E.slice(0, 100).join('\n') : 'TODO LLEGÓ: ' + Object.keys(D).length + ' archivos, ' + Object.keys(a).length + ' canciones, ' + (valores_(x.A, 'Reuniones').length - 1) + ' reuniones.'); return E;
 }

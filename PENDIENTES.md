@@ -142,10 +142,10 @@ En curso, rama local `pase-estable` (v340, sin publicar). Decisiones: SPEC §0, 
 - [x] Código v340 y `pase/Migrar.js`, subidos al proyecto ESTABLE sin desplegar (28-12).
 - [x] Registro de PRUEBA limpio (28-12): de 349 a 340 filas, solo las 9 aprobadas, comprobado con datos frescos.
 - [x] ESTABLE: permisos aceptados, frenado (`ponerFreno`) y `FCM_SA` cargada por el Dueño (28-12).
-- [ ] **TEMPORAL en HEAD de PRUEBA desde el 28-12:** `Entrega.js` (v339 más `entregarEnsayo`). Sacarlo apenas corra y comprobar con `clasp pull` que HEAD quede igual a `desarrollo`.
+- [x] Informe (28-12) y choques decididos (SPEC §0). `pase.json` sigue en `Datos` de PRUEBA hasta `abrir`: tiene la clave de las invitaciones.
 - [ ] Desplegar el ESTABLE y poner su dirección en `motor.estable` (js/config.js).
 - [ ] El Dueño: probar guardar una canción.
-- [ ] Informe, ensayo completo en una copia, fecha y pase.
+- [ ] **Lo próximo:** ensayo completo en la copia (`adelantarCanciones`, `migrar`, `verificar`), midiendo el tiempo. Después, `borrarEnsayo`, fecha y pase.
 - La vista previa al compartir un link de la beta sigue diciendo "Cancionero".
 
 ## 9. Más adelante
