@@ -107,7 +107,7 @@ function pdfLineasParte_(o, L) {
 /**
  * La canción (o el medley) armada con las partes de la reunión: { texto, negrita: Set, extras }, contando el título como renglón 0.
  * Músico: una parte repetida igual va solo con su título. Cantante: solo letra, las repetidas completas; una parte de solo acordes
- * va con su título y su (xN), sin acordes (v337). extras: { renglón: { t, din, propio } }, lo que se agrega sin ser del Word (pdfExtras_).
+ * va con su título y su (xN), sin acordes (v337). En los dos, el cambio de tono va con el título: "(Sube a X)" (Cantante, v339). extras: { renglón: { t, din, propio } }, lo que se agrega sin ser del Word (pdfExtras_).
  */
 function pdfArmar_(titulo, it, songs, mus) {
   const R = [titulo], negrita = new Set(), extras = {}, vistas = {}, acInter = {}; let ant = null;
@@ -128,7 +128,7 @@ function pdfArmar_(titulo, it, songs, mus) {
     L = L.filter(l => !(l.t === 'ly' && PDF_SUBA_.test(l.v.trim())));
     if (mus) L = pdfLineasParte_(o, L);
     else {
-      L = L.filter(l => l.t !== 'ch' && l.t !== 'mix').map(l => blanco(l) ? l : { t: 'ly', v: (l.t === 'pair' ? l.segs.map(x => x[1]).join('') : String(l.v)).replace(/\s{2,}/g, ' ').trim() }).filter(l => blanco(l) || (l.v && !pdfConAcordes_(l.v)));
+      L = L.filter(l => l.t !== 'ch' && l.t !== 'mix').map(l => blanco(l) ? l : { t: 'ly', v: (l.t === 'pair' ? l.segs.map(x => x[1]).join('') : String(l.v)).replace(/\s{2,}/g, ' ').trim() }).filter(l => blanco(l) || (l.v && !pdfConAcordes_(l.v) && !(o.sube && /^\(\s*(sube|baja)\s*\)$/i.test(l.v))));   // "(Sube)" sobra al lado de "(Sube a X)"
       const letra = L.some(l => !blanco(l) && /[a-zà-ÿ]/i.test(l.v) && !/^\(.*\)$/.test(l.v) && !chordy_(l.v));
       if (!letra) L = L.filter(l => /^\(.*\)$/.test(l.v || '') && !(vista && /^\(\s*(?:[x×]\s*\d+|\d+\s*[x×])\s*\)$/i.test(l.v))).slice(0, 1);   // su "(xN)" o aclaración, al lado del título; al repetirse, sin las veces, como en la pantalla
     }
@@ -138,7 +138,7 @@ function pdfArmar_(titulo, it, songs, mus) {
     let tit = nom ? '[' + (o.sh ? nom.replace(PDF_TONO_TIT_, (m, x, k) => x + tonoMas_(k, o.sh)) : nom) + ']' : '';
     if (tit && L[0] && L[0].t === 'ly' && /^\(.*\)$/.test(L[0].v.trim())) { tit += ' ' + L[0].v.trim(); L = L.slice(1); }
     else if (tit && L.length === 1 && esAc(L[0]) && pdfSoloAc_(L[0].v)) { tit += ' ' + L[0].v.trim(); L = []; }
-    if (mus && o.sube && !/(sube|baja) a/i.test(tit)) tit = (tit + ' (' + (o.sube < 0 ? 'Baja' : 'Sube') + ' a ' + o.tono + ')').trim();
+    if (o.sube && !/(sube|baja) a/i.test(tit)) tit = (tit + ' (' + (o.sube < 0 ? 'Baja' : 'Sube') + ' a ' + o.tono + ')').trim();
     if (!tit && !e.din && !L.length) return;
     R.push('');
     if (tit || e.din) { R.push(tit); if (e.din) extras[R.length - 1] = { t: (tit ? '  ' : '') + '▸ ' + String(e.din).slice(0, 140), din: true }; }

@@ -83,6 +83,15 @@ export function variantesDe(s, src) {
 
 // "(Sube a A)" / "(Baja a F#)": indicación de cambio de tono (la vista la reemplaza por el indicador).
 export const SUBA = /^\(?\s*(sube|baja|subida|bajada)\s+(?:a|al)\s+([A-G][#b]?m?)\s*\)?\.?$/i;
+// En Cantante (v339): "(Sube)" a secas, que sobra al lado del "(Sube a X)" de la misma parte.
+export const SUBE_SOLO = /^\(\s*(sube|baja)\s*\)$/i;
+/** Indicación con acordes escrita entre la letra ("Subida a F: (Bb/C C)", "(Solo D)"): en Cantante no va. "A" y "E" también son palabras:
+ *  un renglón con letra nunca se oculta. Misma regla que pdfConAcordes_ (motor/PdfReunion.js). */
+export const conAcordes = v => {
+  const T = v.split(/[\s–\-,:()|]+|\/\//).filter(Boolean), ac = T.filter(x => /^[A-G][#b]?(?:m|maj|sus|add|dim)?\d*(?:\/[A-G][#b]?)?\.*$/.test(x));
+  if (ac.every(x => /^[AE]\.*$/.test(x)) && T.some(x => !ac.includes(x) && /[a-zà-ÿ]{2}/i.test(x))) return false;
+  return ac.length >= (/^\(.*\)$/.test(v) ? 1 : 2);
+};
 const soloIndicacion = b => { const r = b.lines.filter(l => l.t !== 'blank'); return r.length > 0 && r.every(l => l.t === 'ly' && SUBA.test(l.v.trim())); };
 /**
  * Bloque cuya letra y acordes se muestran para el bloque `id`. Un bloque que solo trae "(Sube/Baja a X)"

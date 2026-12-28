@@ -6,7 +6,7 @@ import { CONFIG } from './config.js';
 import { demoSeed, demoNovedades } from './demo.js';
 import { KEYS, keyAt, shiftTo, keyOption, showKey, transposer, tonosDelItem, tonoMas, intervalo, enTonos, tituloTransportado, sugerirTono } from './music.js';
 import { lineasATexto, textoALineas, chordy, juntarAcordes, cambiosAlGuardar } from './texto.js';
-import { prepare, blocksOf, contenidoDe, SUBA, defArr, mismoOrden, ordenCambiado, mismaEstructura, variantesDe, blockText, norm, base, rOf, labOf, summary, historyOf, search, fmt, isoOf } from './songs.js';
+import { prepare, blocksOf, contenidoDe, SUBA, SUBE_SOLO, conAcordes, defArr, mismoOrden, ordenCambiado, mismaEstructura, variantesDe, blockText, norm, base, rOf, labOf, summary, historyOf, search, fmt, isoOf } from './songs.js';
 import { CONSERVA, OCULTAS, TITULOS } from './grupos.js';
 import { VISTA_CANCIONES, VISTA_REUNION } from './vista-tema.js';
 import { leerAcorde, notasDe, guitarra, svgPiano, svgBajo, svgGuitarra, instrumentoDe } from './acordes.js';
@@ -1506,8 +1506,14 @@ function sheetRows(item, mus, vari, ed) {
       if (ls.some(ac)) acInter[kI] = acInter[kI] || ls.filter(ac); else if (acInter[kI] && !ls.some(l => l.t !== 'blank')) ls = acInter[kI];
     }
     info[k] = { escr, sh: shT, tono: p.tono, lines: base_ || [] };
-    ls = ls.filter(l => (mus || (l.t !== 'ch' && l.t !== 'mix')) && !(l.t === 'ly' && SUBA.test(l.v.trim())))
-      .filter((l, i, a) => l.t !== 'blank' || (i > 0 && a[i - 1].t !== 'blank'));
+    ls = ls.filter(l => (mus || (l.t !== 'ch' && l.t !== 'mix')) && !(l.t === 'ly' && SUBA.test(l.v.trim())));
+    // data-l: número de renglón de letra dentro de la parte, igual en Cantante y en Músico (para acomodarlos al cambiar).
+    const nl = new Map(); ls.forEach(l => { if (l.t === 'pair' || l.t === 'ly') nl.set(l, nl.size); });
+    const dl = l => ` data-l="${k}.${nl.get(l)}"`;
+    // v339, Cantante: sin las indicaciones para músicos, y el cambio de tono con texto, "(Sube a F)", una sola vez (la flecha queda en Músico).
+    const cambio = !mus && p.indicador;
+    if (!mus) ls = ls.filter(l => { const v = l.t === 'pair' ? l.segs.map(x => x[1]).join('') : String(l.v || ''), t = v.replace(/\s{2,}/g, ' ').trim(); return l.t === 'blank' || !(conAcordes(t) || (cambio && SUBE_SOLO.test(t))); });
+    ls = ls.filter((l, i, a) => l.t !== 'blank' || (i > 0 && a[i - 1].t !== 'blank'));
     while (ls.length && ls[0].t === 'blank') ls.shift();
     while (ls.length && ls[ls.length - 1].t === 'blank') ls.pop();
 
@@ -1531,8 +1537,6 @@ function sheetRows(item, mus, vari, ed) {
       });
       return out.replace(/\s+$/, '');
     };
-    // data-l: número de renglón de letra dentro de la parte, igual en Cantante y en Músico (para acomodarlos al cambiar).
-    let nl = 0; const dl = () => ` data-l="${k}.${nl++}"`;
     // v250: renglón de solo acordes debajo de una letra, con su lugar en esa letra (cols): cada acorde va debajo de su letra
     // (en el mismo renglón de la hoja, así baja con su palabra si la letra no entra). Si no se puede, queda como siempre.
     const bajos = new Set();
@@ -1541,7 +1545,7 @@ function sheetRows(item, mus, vari, ed) {
     const line = (l, nx) => {
       if (l.t === 'blank') return '<div class="gap"></div>';
       if (l.t === 'pair') {
-        if (!mus) return `<div${dl()}>${esc(l.segs.map(x => x[1]).join('').trim())}</div>`;
+        if (!mus) return `<div${dl(l)}>${esc(l.segs.map(x => x[1]).join('').trim())}</div>`;
         const g = l.puente || l.modula || l.repite ? gruposAcordes(l.segs.map(x => x[0]), l.puente) : [];
         // Una nota con palabras ("(Para repetir coro: C#/F)") va entera; se transportan solo sus acordes.
         const ac = (X, c) => X.chord(c);
@@ -1563,22 +1567,23 @@ function sheetRows(item, mus, vari, ed) {
           else if ((o.c || o.u) && !o.t && !cur.length && words.length && /^\s{2,}$/.test(words[words.length - 1][0].t)) words[words.length - 1].push(o); else cur.push(o); });
         if (cur.length) words.push(cur);
         const sg = o => `<span class="sg"><b>${esc(o.c)}</b><span>${esc(o.t)}</span>${ab ? `<i>${conSube(esc(o.u))}</i>` : ''}</span>`;
-        return `<div class="pair${ab ? ' bajo' : ''}"${dl()}>${words.map(w => `<span class="w">${w.map(sg).join('')}</span>`).join('')}</div>`;
+        return `<div class="pair${ab ? ' bajo' : ''}"${dl(l)}>${words.map(w => `<span class="w">${w.map(sg).join('')}</span>`).join('')}</div>`;
       }
       if (l.t === 'ch' && bajos.has(l)) return '';
       if (l.t === 'ch') { const v = textoCh(l); return v.trim() ? `<div class="ch">${conSube(esc(v))}</div>` : ''; }
       if (l.t === 'mix') { const v = textoCh(l); return v.trim() ? `<div class="mix${l.at != null ? ' at' : ''}"${l.at != null ? ` data-anchor="${esc(l.at)}"` : ''}>${conSube(esc(v))}</div>` : ''; }
-      return `<div${l.t === 'ly' ? ' class="ly"' + dl() : ''}>${esc(mus ? l.v : l.v.replace(/\s{2,}/g, ' ').trim())}</div>`;
+      return `<div${l.t === 'ly' ? ' class="ly"' + dl(l) : ''}>${esc(mus ? l.v : l.v.replace(/\s{2,}/g, ' ').trim())}</div>`;
     };
     // Aclaración del título ("(Primera vez menos acordes)", primer renglón de la parte): va en el renglón del título.
-    const iA = ls.findIndex(l => l.t !== 'blank'), acl = iA >= 0 && ls[iA].t === 'ly' && /^\(.*\)$/.test(String(ls[iA].v).trim()) && labOf(e) ? String(ls[iA].v).trim() : '';
-    const L = ls.filter((l, i) => !acl || i !== iA).map((l, i, a) => line(l, a[i + 1])).filter(Boolean);
-    const aclH = acl ? `<span class="acl">${esc(acl)}</span>` : '';
+    const iA = ls.findIndex(l => l.t !== 'blank'), acl0 = iA >= 0 && ls[iA].t === 'ly' && /^\(.*\)$/.test(String(ls[iA].v).trim()) && labOf(e) ? String(ls[iA].v).trim() : '';
+    const L = ls.filter((l, i) => !acl0 || i !== iA).map((l, i, a) => line(l, a[i + 1])).filter(Boolean);
     // Indicador en el renglón del título: "Coro  ↑ A (+1½)".
-    const ind = p.indicador ? `<span class="modi">${p.indicador.dir} ${esc(showKey(T.key, P.not))} (${enTonos(p.indicador.dif)})</span>` : '';
+    const ind = mus && p.indicador ? `<span class="modi">${p.indicador.dir} ${esc(showKey(T.key, P.not))} (${enTonos(p.indicador.dif)})</span>` : '';
     // Un título que nombra un tono ("Inter para subir a A") lo transporta igual que los acordes.
     const label = tituloTransportado(labOf(e), p.sh, k => showKey(k, P.not));
-    if (!label && !ind && !L.length) return sep;
+    const sube = cambio && !/(sube|baja) a/i.test(label || '') ? `(${p.indicador.dir === '↓' ? 'Baja' : 'Sube'} a ${showKey(T.key, P.not)})` : '';
+    const acl = [acl0, sube].filter(Boolean).join(' '), aclH = acl ? `<span class="acl">${esc(acl)}</span>` : '';
+    if (!label && !ind && !acl && !L.length) return sep;
     // Dinámica de la parte (una sola): al lado del título, con su mismo formato. En Intro, Inter y Final (los acordes van
     // al lado del título) va en el renglón de abajo, también con formato de título (pedido por el Dueño, 08-12-2026).
     const instr = /^(intro|inter|interludio|instrumental|final|outro)\b/i.test(labOf(e) || '');
@@ -1597,7 +1602,7 @@ function sheetRows(item, mus, vari, ed) {
     // Variantes (Músico, en una reunión): el nombre de la parte es un chip para elegir otra ("es el Coro 2"). No en modo edición.
     const nv = vari && !ed && e.src != null && !e.nueva ? variantesDe(s, e.src).length : 0;
     const nomP = nv ? `<button type="button" class="varc" data-var="${k}" aria-haspopup="dialog" aria-label="${esc(label || 'Parte')}: elegir otra variante (hay ${nv})">${label ? corch(label) : 'Parte'} <span class="vart" aria-hidden="true">▾</span></button>` : label ? `<span>${corch(label)}</span>` : '';
-    const head = label || ind || nv ? `<div class="sec${acl ? ' cacl' : ind ? ' inl' : ''}">${acl ? `<span class="tit">${nomP}${ind}${dinT}</span>` : nomP + ind + dinT}${aclH}</div>` : '';
+    const head = label || ind || acl || nv ? `<div class="sec${acl ? ' cacl' : ind ? ' inl' : ''}">${acl ? `<span class="tit">${nomP}${ind}${dinT}</span>` : nomP + ind + dinT}${aclH}</div>` : '';
     return `${sep}${L.length ? sec : sec.replace('class="parte', 'class="parte solo')}${head}${dinB}${tag}${L.join('')}</section>`;
   })(p, k)).join('') + dlH(item.dinFin);
   return { rows, kd, info, arr: R.arr };
