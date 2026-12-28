@@ -12,12 +12,12 @@ export const CONFIG = {
   visibles: ESTABLE ? { v340: 'v1.0.0' } : {},
   motor: {
     prueba: 'https://script.google.com/macros/s/AKfycbwTr_TJAMkMLbJYjT733HQgMdeia74ChuPxnk8FHCm-fPZe77me3drkaZ6Kv5U0c7hCtw/exec',
-    estable: 'https://script.google.com/macros/s/AKfycbxsSFMZtkk1DFfDCW0hXq9hD53FsJ_JRwdIMR4KqmQM_2Rrt-F93HcF63K6KPu5LL4aaw/exec',
+    estable: 'https://script.google.com/macros/s/AKfycbxNqwiZRhyBIV6LekiRzvq2fh6y660tZaqRntNl3-WsDr77cOYKqFUT0XjBR2ZJJPsxwA/exec',
   },
   // ID de cliente OAuth (público) para "Ingresar como administrador" en Ajustes. Vacío = sin ingreso.
   googleClientId: '926061150112-trehviof2ot7cs8bfbn2blnbck934cl5.apps.googleusercontent.com',
   // Versión desplegada del motor de cada entorno (se ve al final de Ajustes). Subirla al desplegar con clasp.
-  versionMotor: { prueba: '@210', estable: '' },
+  versionMotor: { prueba: '@211', estable: '@1' },
   // Notificaciones (fase 5): Firebase del proyecto "Cancionero". Todo público (la clave privada está solo en el motor).
   // La alpha y la beta, cada una con su app web (appId): con la misma, cada una anula las notificaciones de la otra en el celular.
   firebase: { apiKey: 'AIzaSyB_uCY_dZEgIBdsxkCUm2L1kyIKBbp5bHU', authDomain: 'cancionero-516004.firebaseapp.com', projectId: 'cancionero-516004',

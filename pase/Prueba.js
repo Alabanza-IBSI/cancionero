@@ -52,6 +52,44 @@ function limpiarRegistro() {
   Logger.log('Registro: antes ' + antes + ' filas, después ' + (antes - borradas) + '. Borradas: ' + borradas + '.'); return borradas;
 }
 
+// ---------- Reuniones de prueba ya borradas en la app (el Dueño, 28-12-2026) ----------
+// Se van del todo: las 41 filas, sus 3 anotaciones del Registro y sus 2 PDF (a la papelera). Solo exactamente esas.
+const BORRADAS_ = ('rmwyc63iu1l4 rmwyd9rvwcru rmwydhgak9p3 rmwye48n8ezn rmwyhiol6iwg rmwzce0xoirc rmwzd17q36q2 rmwzdc9825ga rmwzdkhx5tzl rmwzdktyp1i3 rmwzen0x5h44 '
+  + 'rmwzf22ifqc7 rmx0io46v499 rmx20tf4rbu1 rmx3ny3d7ylg rmx3omzt3a1m rmx3on0pa3ma rmx3oqsqsbo0 rmx3or9lv2s5 rmx3osbljhqf rmx3osqm7gc9 rmx4nhpgzmw3 '
+  + 'rmx4qwmxekhs rmxbu1h3c0b9 rmxch0qthcj3 rmxhm4wzra2j rmxhqaomtdt4 rmxhx1zxk8m0 rmxhx9buxzjy rmxi9lpmxiis rmxmmev32u99 rmxmn3y5ao9i rmxmn599uyr6 '
+  + 'rmy0renli45z rmy0ytmcz7rb rmy1gplh2w7h rmy1mf6s7mcv rmy3x7wg8wcm rmy3x8z2u84r rmy4zd2636p8 rmy5tjzjd1de').split(' ');
+const BORRADAS_REG_ = ['2026-11-25|alaba', '2026-11-25|alabadle', '2026-11-26|santo santo santo'];   // dirigió "Test", origen "reunión" sin id
+const BORRADAS_PDF_ = { '1DeGIpFYtkX0CsxGBicNDgVSj6rRBcEyL': 'rmxmn599uyr6', '18AqWQz_BhI_7hO7-3rXkXUqIHSloval2': 'rmxmn3y5ao9i' };
+/** Lo que se borraría (solo lee). Si no son exactamente las aprobadas, o ya no están todas, no sigue. */
+function borradas_(ig) {
+  const tomar = (nombre, fn) => { const t = tabla_(planilla_(ig), nombre), F = []; t.rows.forEach((r, i) => { if (fn(r, t.headers)) F.push({ fila: i + 2, r }); }); return { t, F }; };
+  const R = tomar('Reuniones', (r, H) => r[0] && r[col_(H, /^borrada$/)]), ids = R.F.map(x => String(x.r[0]));
+  if (ids.length && ids.slice().sort().join() !== BORRADAS_.slice().sort().join()) throw new Error('No son las 41 aprobadas: ' + ids.length + '. De más: ' + ids.filter(x => BORRADAS_.indexOf(x) < 0).join(', '));
+  const G = tomar('Registro', (r, H) => norm_(r[col_(H, /quien|dirig/)]) === 'test' && norm_(r[col_(H, /origen/)]) === 'reunion' && BORRADAS_REG_.indexOf(isoDe_(r[col_(H, /fecha/)]) + '|' + norm_(r[col_(H, /cancion/)])) >= 0);
+  if (G.F.length && G.F.length !== BORRADAS_REG_.length) throw new Error('No son las 3 filas aprobadas del Registro: ' + G.F.length);
+  const pdf = Object.keys(BORRADAS_PDF_).map(id => DriveApp.getFileById(id)).filter(f => !f.isTrashed());
+  pdf.forEach(f => { if (f.getDescription() !== 'reunion:' + BORRADAS_PDF_[f.getId()]) throw new Error('Un PDF no es el de esa reunión: ' + f.getName()); });
+  return { R, G, pdf };
+}
+const cuentaBorradas_ = (cuando, x) => Logger.log(cuando + ' · Reuniones: ' + x.R.t.rows.length + ' filas (' + (x.R.t.rows.length - x.R.F.length) + ' vigentes, ' + x.R.F.length + ' borradas) · Registro: ' + x.G.t.rows.length + ' filas (' + x.G.F.length + ' de prueba) · PDF de prueba: ' + x.pdf.length);
+/** Antes (solo lee). */
+function verBorradas() {
+  const x = borradas_(igPrueba_()), fecha = v => v instanceof Date ? isoDe_(v) : String(v); cuentaBorradas_('ANTES', x);
+  x.R.F.forEach(f => Logger.log('reunión · fila ' + f.fila + ' · ' + [f.r[2], f.r[1], f.r[3]].map(fecha).join(' · '))); x.G.F.forEach(f => Logger.log('Registro · fila ' + f.fila + ' · ' + f.r.map(fecha).join(' · '))); x.pdf.forEach(f => Logger.log('PDF · ' + f.getName()));
+}
+/** Borra eso, con respaldo de la planilla, y comprueba que lo demás quedó igual. Repetirlo no borra nada más. */
+function limpiarBorradas() {
+  const ig = igPrueba_(), x0 = borradas_(ig); cuentaBorradas_('ANTES', x0);
+  if (x0.R.F.length || x0.G.F.length) {
+    respaldoAhora_(ig, 'antes de borrar las reuniones de prueba');
+    conLock_(() => { const x = borradas_(ig), J = JSON.stringify, P = [['Reuniones', x.R], ['Registro', x.G]].map(([nombre, y]) => { const van = {}; y.F.forEach(f => { van[f.fila] = 1; }); return { nombre, y, quedan: J(y.t.rows.filter((r, i) => !van[i + 2])) }; });
+      P.forEach(p => p.y.F.slice().reverse().forEach(f => p.y.t.sh.deleteRow(f.fila)));   // de abajo hacia arriba: los números de fila no se corren
+      SpreadsheetApp.flush(); olvidar_(ig);
+      P.forEach(p => { if (J(tabla_(planilla_(ig), p.nombre).rows) !== p.quedan) throw new Error(p.nombre + ' no quedó como se esperaba: restaurar del respaldo.'); }); });
+  }
+  x0.pdf.forEach(f => f.setTrashed(true)); cuentaBorradas_('DESPUÉS', borradas_(ig));
+}
+
 // ---------- Los Word de la beta ----------
 const exigirFreno_ = () => { if (pase_() !== 'freno') throw new Error('Primero hay que frenar PRUEBA.'); };
 const carpetaCopia_ = () => subcarpeta_(DriveApp.getFolderById(PASE_ROOT_), 'Letra y Acordes');

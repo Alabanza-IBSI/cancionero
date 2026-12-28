@@ -1,6 +1,6 @@
 # Pendientes
 
-Al 28-12-2026: app v339 y motor de PRUEBA @210, rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI. En la rama local `pase-estable`, la v340 (§8), sin publicar.
+Al 28-12-2026: app v339 y motor de PRUEBA @211 (v340), rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI. En la rama local `pase-estable`, la v340 (§8), sin publicar.
 
 Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.md` §0; el detalle largo que tenía este archivo, en el historial de git (commit `8297e8c`).
 
@@ -143,14 +143,16 @@ En curso, rama local `pase-estable` (v340, sin publicar). Decisiones: SPEC §0, 
 - [x] Registro de PRUEBA limpio (28-12): de 349 a 340 filas, solo las 9 aprobadas, comprobado con datos frescos.
 - [x] ESTABLE: permisos aceptados, frenado (`ponerFreno`) y `FCM_SA` cargada por el Dueño (28-12).
 - [x] Informe (28-12) y choques decididos (SPEC §0). `pase.json` sigue en `Datos` de PRUEBA hasta `abrir`: tiene la clave de las invitaciones.
-- [ ] Desplegar el ESTABLE y poner su dirección en `motor.estable` (js/config.js).
 - [ ] El Dueño: probar guardar una canción.
 - [x] Primer ensayo (28-12): cortado en Canciones por "Confianza del dato"; corregido (SPEC §0). Copiar las canciones: 5 min.
 - [x] Ensayo completo con datos reales (28-12): TODO LLEGÓ, 21 archivos, 315 canciones, 47 filas de Reuniones (6 vigentes y 41 borradas). `migrar` 1 min 12 s, `verificar` 54 s; copiar las canciones, unos 6 min (antes de frenar).
 - [x] Fecha: martes 29-12, 20:00 (SPEC §0). Suite completa v340: 105 de 105 (28-12).
-- [ ] **TEMPORAL en HEAD de PRUEBA desde el 28-12:** motor v340 más `Real.js` (`probarV339`: la v339 guarda con el motor v340). Sacar `Real.js` al terminar; si no se despliega la v340, HEAD vuelve a `desarrollo`.
-- [ ] Borrar de PRUEBA las 41 reuniones borradas: frenado, 3 dejaron filas de prueba en el Registro y 2 un PDF en Drive; decide el Dueño.
-- [ ] **Lo próximo:** desplegar los dos motores, `borrarEnsayo`, `registrarIBSI` y adelantar canciones y Word.
+- [x] La v339 guarda con el motor v340: prueba local y guardado real en PRUEBA (`probarV339`, 28-12).
+- [x] Motor v340 desplegado (28-12): PRUEBA @211 y ESTABLE @1, frenado y sin iglesias que atender. Dirección de ESTABLE en `js/config.js`, sin publicar.
+- [ ] **TEMPORAL en HEAD desde el 28-12:** PRUEBA, v340 más `pase/Prueba.js`; ESTABLE, v340 más `pase/Migrar.js`. Sacarlos después del pase.
+- [ ] Borrar de PRUEBA las 41 reuniones borradas, 3 filas del Registro y 2 PDF (el Dueño: sí a todo): `limpiarBorradas` subida, falta correrla.
+- [ ] Revisar los activadores de PRUEBA después de la @211.
+- [ ] **Lo próximo:** el Dueño prueba guardar una canción. Después, `borrarEnsayo`, `registrarIBSI` y adelantar canciones y Word.
 - **No subir la v340 a `desarrollo` antes del pase:** hoy …/cancionero/ se publica desde esa rama.
 - La vista previa al compartir un link de la beta sigue diciendo "Cancionero".
 

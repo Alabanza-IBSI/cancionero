@@ -98,6 +98,18 @@ tira('lo de estable no corre en otro proyecto', () => { const X = motor('OTRO', 
   h.V = JSON.parse(base);
 }
 
+// 1c. Reuniones de prueba ya borradas: solo las 41 aprobadas, sus 3 anotaciones y sus 2 PDF; con respaldo; lo demás, igual.
+{
+  const r = SS[PLA].getSheetByName('Reuniones'), g = SS[PLA].getSheetByName('Registro'), r0 = J(r.V), g0 = J(g.V), viva = r.V.filter(f => f[0] !== 'rb'), ids = P.run('BORRADAS_'), pdf = Object.entries(P.run('BORRADAS_PDF_')).map(([id, x]) => { const a = archivo('p.pdf', '', B, id); a.getDescription = () => 'reunion:' + x; return a; });
+  tira('borradas: con otra de más no sigue', () => P.run('limpiarBorradas()'), /No son las 41 aprobadas: 1. De más: rb/);
+  r.V = r.V.filter(f => f[0] !== 'rb'); ids.forEach((id, i) => r.V.splice(1 + i % 3, 0, [id, 'Prueba', '2026-12-25', 'Test', 's:h', '[]', '2026-12-26', '', '', '[]', '', '', '', '']));
+  const T = [['2026-11-25', 'Alaba', 'A'], ['2026-11-25', 'Alabadle', 'D'], ['2026-11-26', 'Santo, Santo, Santo', 'C']].map(f => f.concat('Test', 'reunión')); g.V.splice(2, 0, T[0], T[1]); g.V.push(['2026-11-25', 'Alaba', 'A', 'Eva', 'reunión']); const quedaG = J(g.V.filter(f => f[3] !== 'Test'));
+  tira('borradas: falta una anotación, no sigue', () => P.run('limpiarBorradas()'), /3 filas aprobadas/); g.V.push(T[2]); const c0 = COPIAS, n = r.V.length; P.run('verBorradas()'); eq('ver no toca nada', [COPIAS - c0, r.V.length], [0, n]);
+  P.LOG.length = 0; P.run('limpiarBorradas()'); eq('borradas: antes y después', P.LOG, ['ANTES · Reuniones: 43 filas (2 vigentes, 41 borradas) · Registro: 8 filas (3 de prueba) · PDF de prueba: 2', 'DESPUÉS · Reuniones: 2 filas (2 vigentes, 0 borradas) · Registro: 5 filas (0 de prueba) · PDF de prueba: 0']);
+  eq('borradas: lo demás igual, un respaldo, PDF a la papelera', [J(r.V) === J(viva), J(g.V) === quedaG, COPIAS - c0, pdf.every(a => a.tacho)], [true, true, 1, true]); P.run('limpiarBorradas()'); eq('borradas: repetir no hace nada', COPIAS - c0, 1);
+  r.V = JSON.parse(r0); g.V = JSON.parse(g0);
+}
+
 // 2. Freno: nadie guarda, tampoco el que ya esperaba el candado; leer anda.
 const tono = v => P.pedir({ a: 'misTonos', idToken: 's1.' + EVA, v, cambios: { 'r2|uno': [3, Date.now()] } }), crearR = v => P.pedir({ a: 'crearReunion', nombre: 'Nueva', fecha: '2027-02-07', director: 'Eva', clave: '1234', v });
 { const n = SS[PLA].getSheetByName('Reuniones').V.length; P.AL_ESPERAR = () => { P.PROP.pase = 'freno'; }; eq('esperaba el candado: tampoco guarda', [crearR('v339').code, SS[PLA].getSheetByName('Reuniones').V.length], ['pase', n]); delete P.PROP.pase; }
