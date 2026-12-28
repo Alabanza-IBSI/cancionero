@@ -147,7 +147,10 @@ En curso, rama local `pase-estable` (v340, sin publicar). Decisiones: SPEC §0, 
 - [ ] El Dueño: probar guardar una canción.
 - [x] Primer ensayo (28-12): cortado en Canciones por "Confianza del dato"; corregido (SPEC §0). Copiar las canciones: 5 min.
 - [x] Ensayo completo con datos reales (28-12): TODO LLEGÓ, 21 archivos, 315 canciones, 47 filas de Reuniones (6 vigentes y 41 borradas). `migrar` 1 min 12 s, `verificar` 54 s; copiar las canciones, unos 6 min (antes de frenar).
-- [ ] **Lo próximo:** fecha y hora, que elige el Dueño. Antes: suite completa, app v339 contra el motor v340, desplegar los dos motores, `borrarEnsayo`, `registrarIBSI` y adelantar canciones y Word.
+- [x] Fecha: martes 29-12, 20:00 (SPEC §0). Suite completa v340: 105 de 105 (28-12).
+- [ ] **TEMPORAL en HEAD de PRUEBA desde el 28-12:** motor v340 más `Real.js` (`probarV339`: la v339 guarda con el motor v340). Sacar `Real.js` al terminar; si no se despliega la v340, HEAD vuelve a `desarrollo`.
+- [ ] Borrar de PRUEBA las 41 reuniones borradas: frenado, 3 dejaron filas de prueba en el Registro y 2 un PDF en Drive; decide el Dueño.
+- [ ] **Lo próximo:** desplegar los dos motores, `borrarEnsayo`, `registrarIBSI` y adelantar canciones y Word.
 - **No subir la v340 a `desarrollo` antes del pase:** hoy …/cancionero/ se publica desde esa rama.
 - La vista previa al compartir un link de la beta sigue diciendo "Cancionero".
 

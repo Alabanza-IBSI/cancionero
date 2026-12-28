@@ -6,6 +6,8 @@ Todo lo definido con el Dueño durante el prototipo. La referencia visual y func
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2026-12-28 · **Fecha del pase (el Dueño):** martes 29-12 a las 20:00; si fallan los preparativos, miércoles 30 a las 20:00.
+- 2026-12-28 · **Reuniones borradas (el Dueño):** eran todas de prueba. No pasan a la planilla nueva, y se eliminan definitivamente de la pestaña Reuniones de PRUEBA, con respaldo. La verificación compara solo las vigentes.
 - 2026-12-28 · **Pase a estable, corrección tras el primer ensayo (el Dueño):**
   - **"Confianza del dato"** no pasa a la planilla nueva (la v340 no la usa); queda en el respaldo de antes del pase.
   - **La migración revisa todo antes de escribir:** si algo no cierra, lo dice todo junto y no cambia nada en ninguna pestaña.

@@ -10,7 +10,7 @@
 - **En `desarrollo`, nada a medias en el código.** Lo único sin commit es `.claude/launch.json`: no es de esta tarea, no se sube.
 
 ## Lo próximo
-**El pase a estable, paso 9:** el ensayo completo salió bien (28-12); falta la fecha. La copia es "Cancionero ENSAYO DEL PASE" (Drive de la cuenta del motor). ESTABLE tiene el código, los permisos y `FCM_SA`; está frenado y sin desplegar. Nada de estable, planilla real, IBSI, `main` ni Pages sin su pedido explícito en ese mismo mensaje. Pasos: `docs/manual/12-pasar-a-estable.md`; lo que falta: PENDIENTES §8; herramientas: `pase/README.md`.
+**El pase a estable, paso 9:** el ensayo completo salió bien (28-12); el pase es el martes 29-12 a las 20:00. La copia es "Cancionero ENSAYO DEL PASE" (Drive de la cuenta del motor). ESTABLE tiene el código, los permisos y `FCM_SA`; está frenado y sin desplegar. Nada de estable, planilla real, IBSI, `main` ni Pages sin su pedido explícito en ese mismo mensaje. Pasos: `docs/manual/12-pasar-a-estable.md`; lo que falta: PENDIENTES §8; herramientas: `pase/README.md`.
 
 ## Cómo arrancar
 1. Leer `CLAUDE.md` (reglas) y `referencia/SPEC.md` §0, las primeras entradas, las de v339, v338, v337, v336, v335, v334, v333 y v332 y "Lo vigente de v326 a v331"; después "Lo vigente de v313 a v325" y, más abajo, "Lo vigente de v281 a v312".
