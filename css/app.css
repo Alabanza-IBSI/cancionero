@@ -1122,6 +1122,10 @@ body.libre :is(.back, .ctl, .stamp, .songhead .meta, .mesc, .edm, .sheetend, .sn
 body.libre, body.libre .lines:not(.ancha) { touch-action: pan-y pinch-zoom; }
 body.libre .lines { overscroll-behavior-x: contain; }
 body.libre main { padding-top: calc(var(--s-1) + env(safe-area-inset-top)); }
+/* v339.1 (el Dueño): donde hay pantalla completa (Android; .completa, libreEntrar) el título va arriba de todo, también sobre la franja de la
+   cámara. El iPhone no la tiene: ahí queda el lugar de la hora. */
+body.libre.completa main { padding-top: 0; }
+body.libre .lines .parte + .parte { margin-top: .35em; }   /* un tercio de la vista normal */
 body.libre .songhead { margin: 0 0 var(--s-1); }
 body.libre .title { font-size: 15px; margin: 0; color: var(--mute); }
 body.libre.autoon .sheet { padding-bottom: 0; }
