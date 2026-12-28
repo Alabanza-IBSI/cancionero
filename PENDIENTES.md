@@ -137,8 +137,10 @@ En curso, rama local `pase-estable` (v340, sin publicar). Decisiones: SPEC §0, 
 
 - [x] Paso 2: separación, numeración, freno y migración, con pruebas.
 - [x] Paso 3: ícono y cambios visibles, aprobados (28-12).
-- [ ] El Dueño: confirmar que el mensaje del freno diga "queda guardado en tu celular" solo en los editores donde es cierto (SPEC §0).
-- [ ] **Paso 4**, lo próximo:
+- [x] Paso 4, creados el 28-12: repo `Alabanza-IBSI/cancionero-beta` (público, vacío, sin Pages) y proyecto de Apps Script "Cancionero ESTABLE" (vacío, sin versiones ni despliegue propio). Su conexión está en `estable/.clasp.json`, solo en la PC del Dueño: git la ignora.
+- [ ] Paso 4, falta: la app web de Firebase "Cancionero beta" (Claude en Chrome) y su `firebaseConfig` en js/config.js.
+- [ ] El id del proyecto ESTABLE no va escrito en el repo, que es público: resolver cómo lo reconoce `ID_ESTABLE_` antes de subir el código.
+- [ ] **Paso 4**, detalle:
 - [ ] Crear el repo de la beta, su app web de Firebase (hasta entonces `firebase` es null y la beta no tiene notificaciones) y el proyecto ESTABLE (su id va en `ID_ESTABLE_`, motor/Config.js, y su dirección en `motor.estable`, js/config.js).
 - [ ] El Dueño: cargar `FCM_SA`, autorizar permisos y probar guardar una canción.
 - [ ] Limpiar el Registro de PRUEBA antes de migrar: 9 anotaciones, con respaldo y mostrando antes y después (`verLimpieza`, `limpiarRegistro`).
