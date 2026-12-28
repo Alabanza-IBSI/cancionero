@@ -13,3 +13,23 @@ El día: P `copiarWords` y E `adelantarCanciones` (antes, con la banda usando la
 **Volver atrás.** Antes de `abrir`: P `soltar` y listo (PRUEBA no cambió). La planilla real se recupera de la copia de `Datos/Respaldos`.
 
 `copiarWords` y `adelantarCanciones` se repiten hasta que digan que no falta nada. `migrar` revisa todo antes de escribir (si falla ahí, no cambió nada) y se puede repetir; si Google la corta mientras escribe la planilla, hay que restaurar el respaldo. Pruebas: `pase.test.cjs`.
+
+## Guion del martes 29-12
+
+P: proyecto de PRUEBA, archivo `Prueba`. E: "Cancionero ESTABLE", archivo `Migrar`.
+
+**Antes, sin frenar a nadie**
+1. E `borrarEnsayo`, `crearEnsayo`, `informe`: la huella tiene que seguir siendo `4c935043`. Después, `borrarEnsayo`.
+2. E `registrarIBSI` (crea `Datos` en la carpeta real; pide el OK del Dueño).
+3. E `adelantarCanciones` y P `copiarWords`, hasta "faltan 0".
+
+**20:00**
+1. P `frenar` → E `ponerFreno`, `informe`, `migrar`, `verificar`.
+2. El Dueño confirma → E `abrir`.
+3. `pase-estable` a `main` (avance directo) → Pages a `main` → comprobar v1.0.0 en …/cancionero/ → `desarrollo`.
+4. El Dueño entra a la alpha, mira y guarda algo.
+
+**Después**
+1. P: propiedad `pase-quedan`, `copiarWords`, `usarCopia`, `limpiarPrueba`, `abrirBeta`.
+2. Subir a `cancionero-beta`, encender su Pages y probar las notificaciones.
+3. Sacar `Prueba` y `Migrar` de los HEAD. Activadores y ejecuciones, 48 h.

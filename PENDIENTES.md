@@ -143,20 +143,25 @@ En curso, rama local `pase-estable` (v340, sin publicar). Decisiones: SPEC §0, 
 - [x] Registro de PRUEBA limpio (28-12): de 349 a 340 filas, solo las 9 aprobadas, comprobado con datos frescos.
 - [x] ESTABLE: permisos aceptados, frenado (`ponerFreno`) y `FCM_SA` cargada por el Dueño (28-12).
 - [x] Informe (28-12) y choques decididos (SPEC §0). `pase.json` sigue en `Datos` de PRUEBA hasta `abrir`: tiene la clave de las invitaciones.
-- [ ] El Dueño: probar guardar una canción.
+- [x] El Dueño probó guardar una canción (28-12, v339 con motor @211): subir, aprobar y borrar, bien.
 - [x] Primer ensayo (28-12): cortado en Canciones por "Confianza del dato"; corregido (SPEC §0). Copiar las canciones: 5 min.
 - [x] Ensayo completo con datos reales (28-12): TODO LLEGÓ, 21 archivos, 315 canciones, 47 filas de Reuniones (6 vigentes y 41 borradas). `migrar` 1 min 12 s, `verificar` 54 s; copiar las canciones, unos 6 min (antes de frenar).
 - [x] Fecha: martes 29-12, 20:00 (SPEC §0). Suite completa v340: 105 de 105 (28-12).
 - [x] La v339 guarda con el motor v340: prueba local y guardado real en PRUEBA (`probarV339`, 28-12).
 - [x] Motor v340 desplegado (28-12): PRUEBA @211 y ESTABLE @1, frenado y sin iglesias que atender. Dirección de ESTABLE en `js/config.js`, sin publicar.
 - [ ] **TEMPORAL en HEAD desde el 28-12:** PRUEBA, v340 más `pase/Prueba.js`; ESTABLE, v340 más `pase/Migrar.js`. Sacarlos después del pase.
-- [ ] Borrar de PRUEBA las 41 reuniones borradas, 3 filas del Registro y 2 PDF (el Dueño: sí a todo): `limpiarBorradas` subida, falta correrla.
-- [ ] Revisar los activadores de PRUEBA después de la @211.
-- [ ] **Lo próximo:** el Dueño prueba guardar una canción. Después, `borrarEnsayo`, `registrarIBSI` y adelantar canciones y Word.
+- [x] Borradas de PRUEBA las 41 reuniones, 3 filas del Registro y 2 PDF (28-12): 6 reuniones y 337 filas, comprobado con datos frescos.
+- [x] Activadores de PRUEBA, revisados por el Dueño (28-12): `calentarCache` y `avisosEnsayo` en la 211, `anotarReunionesPasadas` en HEAD, 0 % de error.
+- [ ] Sacar de la pestaña Canciones de PRUEBA la fila 262, "Cancion de prueba": si no, pasa a la planilla real.
+- [ ] **Lo próximo:** el guion del martes, en `pase/README.md`.
 - **No subir la v340 a `desarrollo` antes del pase:** hoy …/cancionero/ se publica desde esa rama.
 - La vista previa al compartir un link de la beta sigue diciendo "Cancionero".
 
 ## 9. Más adelante
+
+- **Después del pase:** lo que sube el Dueño o un Administrador, aprobado directo (SPEC §0, 28-12).
+- **Aprobar tardó 12 s** en el celular del Dueño, y 5 s más en irse de Revisiones (28-12, @211). Los 6,9 s de la v335 eran solo del motor, con los Word en una carpeta temporal. Mirar el renglón de `aprobarCarga` en Ajustes → Medidor → "Tiempos del motor". Los 5 s: la app vuelve a pedir Revisiones entera antes de sacar la tarjeta.
+- Borrar una canción deja su fila en la pestaña Canciones.
 
 - Revisión de canciones: el Dueño la tiene pensada; esperar su planteo.
 - Importar en dos botones: "Agregar canciones nuevas" y "Revisar cambios en la carpeta".

@@ -6,6 +6,7 @@ Todo lo definido con el Dueño durante el prototipo. La referencia visual y func
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2026-12-28 · **Lo que sube el Dueño o un Administrador queda aprobado directo (el Dueño; pedido, SIN programar):** no pasa por Revisiones. Lo de los demás sigue igual. Cuando sube un Administrador, el Dueño recibe el aviso igual, para revisarlo: la palabra final es siempre del Dueño. No se restringe lo que un Administrador puede subir ni aprobar. Hoy ya es así al publicar un borrador (v243, avisos de v332 y v333); falta al publicar directo.
 - 2026-12-28 · **Fecha del pase (el Dueño):** martes 29-12 a las 20:00; si fallan los preparativos, miércoles 30 a las 20:00.
 - 2026-12-28 · **Reuniones borradas (el Dueño):** eran todas de prueba. No pasan a la planilla nueva, y se eliminan definitivamente de la pestaña Reuniones de PRUEBA, con respaldo. También sus 3 anotaciones del Registro (25 y 26-11) y sus 2 PDF, a la papelera. La verificación compara solo las vigentes.
 - 2026-12-28 · **Pase a estable, corrección tras el primer ensayo (el Dueño):**
