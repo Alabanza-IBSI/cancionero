@@ -105,21 +105,37 @@ function limitesPublicar_(L, email) {
   if (P.filter(x => SIN_REVISAR_.includes(x.estado)).length >= LIM_CARGA_.total) throw apiError_('Hay demasiadas canciones esperando revisión.', 'limite');
 }
 /** Publicar una carga. email/nombre: la cuenta verificada. Devuelve { id, estado, cancion? }. */
-function publicarCarga_(ig, email, nombre, b) {
+/** v343: lo que carga el Dueño o un Administrador queda aprobado directo, como al publicar un borrador; lo de los demás, a Revisiones. */
+function publicarCarga_(ig, email, nombre, rol, b) {
   const original = String(b.original || ''), texto = String(b.texto || '');
   if (original.length > LIM_CARGA_.bytes || texto.length > LIM_CARGA_.bytes) throw apiError_('La canción es demasiado larga.', 'limite');
   if (!original.trim() && !texto.trim()) throw apiError_('No hay nada para publicar.', 'vacio');
   const L = cargasTodas_(ig).slice();
-  limitesPublicar_(L, email);
+  const adm = rol === 'duenio' || rol === 'admin';
+  if (!adm) limitesPublicar_(L, email);
   const datos = datosCarga_(b.datos);
   const id = 'n-' + Utilities.getUuid().slice(0, 8);
   const carga = Object.assign({ id, email, nombre: nombre || '', fecha: new Date().toISOString(), datos, original, texto }, medir_('convertir', () => convertirCarga_(id, datos, texto, b.lineas, original)));
+  let cancion = carga.song || null;
+  if (adm) cancion = aprobarDirecto_(ig, carga, email);
   L.unshift(carga);
   medir_('escribir', () => escribirJson_(datos_(ig), 'cargas.json', L));
   cacheDel_(ck_(ig, 'cargas'));
-  if (SIN_REVISAR_.indexOf(carga.estado) >= 0) avisarRevision_(ig, email, quienAviso_(ig, email, nombre) + ' cargó ' + (datos.titulo || 'una canción'));   // v260
+  if (adm) cancion = anunciarDirecta_(ig, carga, cancion, email, rol);
+  else if (SIN_REVISAR_.indexOf(carga.estado) >= 0) avisarRevision_(ig, email, quienAviso_(ig, email, nombre) + ' cargó ' + (datos.titulo || 'una canción'));   // v260
   // "Canciones cargadas" (Cuentas) se cuenta de cargas.json: ya no se abre la planilla al publicar (tardaba 1-2 s).
-  return { id, estado: carga.estado, motivo: carga.motivo || '', cancion: carga.song || null };
+  return { id, estado: carga.estado, motivo: carga.motivo || '', cancion, word: adm ? carga.word.nombre : '' };
+}
+/** Aprobar en el mismo paso lo que publica el Dueño o un Administrador. Sin letra reconocida no se publica: queda en el editor. */
+function aprobarDirecto_(ig, c, email) {
+  if (!c.song) throw apiError_(c.motivo || 'No se reconoció la letra.', 'formato');
+  return aprobarYa_(ig, c, email);
+}
+/** Ya guardada: novedad y, si la cargó un Administrador, aviso al Dueño y a los demás Administradores (v332). */
+function anunciarDirecta_(ig, c, cancion, email, rol) {
+  const id = cancion && cancion.id || c.id, s = conNov_(cancion, anotarNovedad_(ig, id, 'nueva'));
+  if (rol === 'admin') agregarAviso_(ig, { quien: email, que: 'cargo', cancion: id, titulo: c.song.titulo });
+  return s;
 }
 
 // ---- Revisiones pendientes (fase 7, SPEC §13.4; decisiones del Dueño del 01-12-2026) ----
@@ -252,15 +268,11 @@ function publicarBorrador_(ig, email, nombre, rol, b) {
   const p = { id: c.id, email, nombre: nombre || c.nombre || '', fecha: new Date().toISOString(), datos: c.datos, original: c.original, texto: c.texto };
   Object.assign(p, conv);
   let cancion = p.song || null, word = '';
-  if (adm) {
-    if (!p.song) throw apiError_(p.motivo || 'No se reconoció la letra.', 'formato');
-    cancion = aprobarYa_(ig, p, email); word = p.word.nombre;
-  }
+  if (adm) { cancion = aprobarDirecto_(ig, p, email); word = p.word.nombre; }
   L[i] = p;
   escribirJson_(datos_(ig), 'cargas.json', L);
   cacheDel_(ck_(ig, 'cargas'));
-  if (adm) { cancion = conNov_(cancion, anotarNovedad_(ig, cancion && cancion.id || p.id, 'nueva'));
-    if (rol === 'admin') agregarAviso_(ig, { quien: email, que: 'cargo', cancion: cancion && cancion.id || p.id, titulo: p.song.titulo }); }   // v332
+  if (adm) cancion = anunciarDirecta_(ig, p, cancion, email, rol);
   else if (SIN_REVISAR_.indexOf(p.estado) >= 0) avisarRevision_(ig, email, quienAviso_(ig, email, p.nombre) + ' cargó ' + (p.datos.titulo || 'una canción'));   // v260
   return { id: p.id, estado: p.estado, motivo: p.motivo || '', cancion, word };
 }

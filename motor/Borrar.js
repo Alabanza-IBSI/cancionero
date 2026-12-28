@@ -1,7 +1,8 @@
 // Borrar canciones y pedidos de borrar (pedido por el Dueño, 01-12-2026; SPEC §13.1).
 // - Dueño y Administrador borran:
 //     · una canción cargada desde la app (id "n-…"): queda en Datos/cargas.json con estado 'borrada' y deja de verse;
-//     · una canción de un Word: el Word va a la papelera del Drive (recuperable 30 días) y sale del cancionero.
+//     · una canción de un Word: el Word va a la papelera del Drive (recuperable 30 días) y sale del cancionero. Su fila de la pestaña
+//       Canciones se borra, salvo que la use otro tono de la misma canción (v343, filasAlBorrar_ en Planilla.js).
 //   Si borra un Administrador, al Dueño le llega un aviso (Avisos.js).
 // - Un Usuario con cuenta pide que la borren: Datos/pedidos.json, que ven Dueño y Administradores en Ajustes; desde ahí
 //   se borra la canción o se descarta el pedido. (En la fase 7 pasa a "Revisiones pendientes".)
@@ -19,7 +20,7 @@ function borrarCancion_(ig, id, email) {
   id = String(id || '');
   const s = cancionero_(ig).find(x => x.id === id);
   if (!s) throw apiError_('No existe esa canción (quizás ya se borró).', 'no-existe');
-  const datos = datos_(ig);
+  const datos = datos_(ig); let fila = null;
   const L = /^n-/.test(id) ? cargasTodas_(ig).slice() : [], c = L.find(x => x.id === id);
   if (c) {   // cargada desde la app: queda como borrada (si ya tenía Word por haberse aprobado, sigue abajo)
     c.estado = 'borrada'; c.borrada = { quien: email, fecha: new Date().toISOString() };
@@ -31,6 +32,10 @@ function borrarCancion_(ig, id, email) {
     const estado = leerJson_(datos, 'import-estado.json', { archivos: {}, canciones: {} });
     const fid = Object.keys(estado.archivos || {}).find(k => estado.archivos[k].id === id);
     if (fid) {
+      // La fila de la planilla: si falla, la canción se borra igual y el Dueño recibe un aviso.
+      const conFila = fn => { try { return medir_('planilla', fn); } catch (e) { agregarAviso_(ig, { que: 'planilla', quien: email, cancion: id, titulo: s.titulo, campos: ['borrar la fila'], error: String(e && e.message || e).slice(0, 200) }); return null; } };
+      const nombre = estado.archivos[fid].nombre, x = conFila(() => filasAlBorrar_(ig, s, fid));
+      if (x && x.filas.length) fila = () => conFila(() => { aplicarFilasAlBorrar_(ig, x, fid, email, nombre); SpreadsheetApp.flush(); });
       try { DriveApp.getFileById(fid).setTrashed(true); }
       catch (e) { throw apiError_('No se pudo mandar el Word a la papelera del Drive: ' + (e && e.message || e), 'drive'); }
       delete estado.archivos[fid];
@@ -40,6 +45,7 @@ function borrarCancion_(ig, id, email) {
     escribirJson_(datos, 'cancionero.json', leerJson_(datos, 'cancionero.json', []).filter(x => x.id !== id));
     cacheDel_(ck_(ig, 'cancionero')); cacheDel_(ck_(ig, 'reuniones'));   // v216: las reuniones llevan las partes al día con la canción
   }
+  if (fila) fila();
   // Los pedidos de borrar esa canción quedan resueltos.
   const P = pedidos_(ig); let cambia = false;
   P.forEach(p => { if (p.cancion === id && !p.resuelto) { p.resuelto = 'borrada'; p.por = email; cambia = true; } });

@@ -5013,7 +5013,7 @@ function cargar() {
     <details class="cgav" id="cg-avd" hidden><summary id="cg-avs"></summary><ul class="acav" id="cg-av"></ul></details>
     <div class="cgfin"><div class="cgpubs"><button type="button" class="primary" id="cg-pub">${PUB}</button>${rev ? '' : `<button type="button" id="cg-bor">${C.borrador ? 'Guardar borrador' : 'Guardar como borrador'}</button>`}</div>
       ${rev ? '' : C.borrador ? `<p class="hint" data-1r>Borrador: solo lo ves vos</p>`
-        : `<p class="hint" data-1r>Se ve ya como “sin revisar”; la revisa un admin</p>`}
+        : `<p class="hint" data-1r>${esAdmin() ? /*1r S*/'Queda aprobada al publicar' : 'Se ve ya como “sin revisar”; la revisa un admin'}</p>`}
       <div id="cg-pres" role="status"></div>
       ${rev ? '' : `<div class="cgfinb">${C.borrador ? '<button type="button" class="cgborrar" id="cg-bdel">Borrar borrador</button>' : '<button type="button" class="cgborrar" id="cg-del">Empezar de nuevo</button>'}<button type="button" class="cgborrar" id="cg-can">Cancelar</button></div>`}</div>`;
 

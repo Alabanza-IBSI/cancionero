@@ -116,7 +116,7 @@ function circuito(nombre, pegado, datos, rolAprueba) {
   const chV = nombre !== 'Casos' ? eq : () => {};
   chV(nombre + ': renglones vacíos después de cada título (vista previa)', vaciosCancion(app.armarCancion(C).song.lineas), vaciosTexto);
   // Publicar (Usuario).
-  const pub = pedido('publicarCarga_', 'u@x', 'U', cargaMotor(C));
+  const pub = pedido('publicarCarga_', 'u@x', 'U', 'usuario', cargaMotor(C));
   eq(nombre + ': publicada', pub.estado, 'publicada');
   const id = pub.id;
   let s = cancion(id);
@@ -173,7 +173,7 @@ circuito('Puente', ORIG, { titulo: 'Puente prueba', tono: 'D' });
 // se descarta y Corregir muestra la canción editada (no el texto de antes de la edición).
 {
   const C = cargaDe(ORIG, { titulo: 'Puente vieja', tono: 'D' });
-  const id = pedido('publicarCarga_', 'u@x', 'U', cargaMotor(C)).id;
+  const id = pedido('publicarCarga_', 'u@x', 'U', 'usuario', cargaMotor(C)).id;
   pedido('aprobarCarga_', id, 'admin@x', {});
   const antes = cancion(id);
   eq('app vieja: antes de editar, Corregir = lo pegado', cuadroDesdeCancion(antes), ORIG);
@@ -192,7 +192,7 @@ circuito('Puente', ORIG, { titulo: 'Puente prueba', tono: 'D' });
 {
   const vigente = id => JSON.parse(JSON.stringify(run(`pegadoVigente_(cancionero_(IG).find(s => s.id === ${JSON.stringify(id)}))`)));
   const C = cargaDe(ORIG, { titulo: 'Firma', tono: 'D' });
-  const id = pedido('publicarCarga_', 'u@x', 'U', cargaMotor(C)).id;
+  const id = pedido('publicarCarga_', 'u@x', 'U', 'usuario', cargaMotor(C)).id;
   pedido('aprobarCarga_', id, 'admin@x', {});
   eq('firma: aprobada, Editar muestra lo pegado exacto (ida y vuelta)', cuadroDesdeCancion(vigente(id)), ORIG);
   const C2 = cargaDe(cuadroDesdeCancion(vigente(id)), cancion(id));

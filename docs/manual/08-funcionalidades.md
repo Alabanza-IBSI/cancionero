@@ -20,7 +20,7 @@ Pantalla `#/canciones/cargar`, función `cargar()` (sección "Cargar canción: a
 - **Tono sugerido**: `sugerirTono` (`music.js`, mismo puntaje que `puntaje_` del motor; 87 % de aciertos medido en PRUEBA) y aviso al publicar si no coincide (`mismoTonoOrelativo`, `tonoSugerido`, `transponerTexto`).
 - **Limpiador al pegar**: `limpiarPegado` (`texto.js`) saca caracteres invisibles; `juntarAcordes` une renglones seguidos de solo acordes con " | ".
 - **Borrador** en el teléfono (`cancionero.carga`, `leerCarga`, `guardarCarga`); "Empezar de nuevo", "Cancelar".
-- **Publicar**: `textoCanonico` arma el texto con formato de Word → `publicar` → `publicarCarga_` (`Cargas.js`) lo convierte con `convertirParrafos_`. Resultado: con acordes → publicada; solo letra → publicada "sin acordes todavía"; sin letra → guardada para revisión. Se ve al instante con "Nueva · sin revisar".
+- **Publicar**: `textoCanonico` arma el texto con formato de Word → `publicar` → `publicarCarga_` (`Cargas.js`) lo convierte con `convertirParrafos_`. Resultado: con acordes → publicada; solo letra → publicada "sin acordes todavía"; sin letra → guardada para revisión. Se ve al instante con "Nueva · sin revisar". Dueño/Admin: queda aprobada en el mismo paso (v343).
 
 ## Revisiones
 

@@ -1,10 +1,10 @@
 # Retomar (28-12-2026)
 
 ## Estado
-- **App:** v342 (`sw.js` VERSION `v342-2026-12-28`), rama `desarrollo`. Publicada en https://alabanza-ibsi.github.io/cancionero/
-- **Motor de PRUEBA:** @211 (el del pase). El HEAD es el motor de `pase-estable` más `pase/Prueba.js`, temporal. Activadores revisados: `calentarCache` y `avisosEnsayo` en la 211, `anotarReunionesPasadas` en HEAD. **Proyecto ESTABLE nuevo:** @1 (el del pase), frenado y sin publicar; el despliegue "estable" @2 de PRUEBA es el viejo, sin tocar. Nada en `main` ni en IBSI.
+- **App:** v343 (`sw.js` VERSION `v343-2026-12-28`), rama `desarrollo`. Publicada en https://alabanza-ibsi.github.io/cancionero/
+- **Motor de PRUEBA:** @212 (el del pase). El HEAD es el motor de `pase-estable` más `pase/Prueba.js`, temporal. Activadores revisados: `calentarCache` y `avisosEnsayo` en la 212, `anotarReunionesPasadas` en HEAD. **Proyecto ESTABLE nuevo:** @2 (el del pase), frenado y sin publicar; el despliegue "estable" @2 de PRUEBA es el viejo, sin tocar. Nada en `main` ni en IBSI.
 - **Conversor:** `CONV_V` 20.
-- **Pruebas:** 103 (`pruebas/`). La suite completa se corrió el 28-12 con v342: 103 de 103. En `pase-estable` son 106 (`freno-app` es posterior a la completa): con la del pase, 28-12, 103 bien en la completa y `banda-juntar`, que no conocía el freno, arreglada y corrida sola. Las que fallaron antes alguna vez sin causa confirmada (`posicion-412-claro`, `ensayo`, `usuarios-app`, `fechas`) siguen anotadas en PENDIENTES.
+- **Pruebas:** 104 (`pruebas/`). La suite completa se corrió el 28-12 con v343: 104 de 104. En `pase-estable` son 107 (`freno-app` es posterior a la completa): con la del pase, 28-12, 103 bien en la completa y `banda-juntar`, que no conocía el freno, arreglada y corrida sola. Las que fallaron antes alguna vez sin causa confirmada (`posicion-412-claro`, `ensayo`, `usuarios-app`, `fechas`) siguen anotadas en PENDIENTES.
 - **Versiones del motor:** hay 25 de 200 (1 a 4 y 190 a 210); en uso 2, 4 y 210. La regla está en `CLAUDE.md`.
 - **Rama local `pase-estable`:** la versión del pase, el paso 2 del pase a estable. Sin publicar, sin subir a GitHub y sin desplegar el motor. No se publica en …/cancionero/ hasta el día del pase.
 - **En `desarrollo`, nada a medias en el código.** Lo único sin commit es `.claude/launch.json`: no es de esta tarea, no se sube.

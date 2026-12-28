@@ -73,7 +73,7 @@ try {
     for (const [h, ...t] of [['#/ajustes', 'Leandro · Dueño', 'Zafiro', 'Sin revisiones pendientes', 'Link por 7 días'], ['#/ajustes/perfil', 'Así te ven los demás.'],
       ['#/ajustes/pantalla', 'Solo en este dispositivo.', 'Al tocar otro'], ['#/ajustes/usuarios', 'Tocá una cuenta', 'En 12 bandas · cargó 34 canciones'], ['#/ajustes/directores', 'Los nombres para elegir'],
       ['#/ajustes/dispositivos', 'Donde entraste'], ['#/ajustes/registro/reuniones', 'Reuniones desde que'], ['#/canciones/cargar', 'Todo opcional.']]) { await abrir(h); await revisar(`${w} · ${h}`, ...t); if (h === '#/ajustes') await foto(`ajustes-${w}`); }
-    await abrir('#/canciones/cargar'); await revisar(`${w} · Cargar canción, al pie`, 'Se ve ya como “sin revisar”');
+    await abrir('#/canciones/cargar'); await revisar(`${w} · Cargar canción, al pie`, 'Queda aprobada al publicar');
     for (const [t, frase] of [['Prueba corta', 'Ya existe (Ana). ¿Otra versión? Poné intérprete.'], ['Prueba larga', 'Ya existe (Orquesta y Coro Inventado de la Ciudad). ¿Otra versión? Poné intérprete.'],
       ['Prueba varias', 'Ya existe (Ana, Conjunto Inventado, Otro Conjunto). ¿Otra versión? Poné intérprete.'], ['Prueba sola', 'Ya existe. ¿Otra versión? Poné intérprete.']]) {
       await ev(`(() => { const i = document.querySelector('#cg-titulo'); i.value = ${JSON.stringify(t)}; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
@@ -85,7 +85,7 @@ try {
     await tocar('[data-re="banda"]'); await revisar(`${w} · Editar reunión, Banda`, 'Quién toca en esta reunión.');
     preguntar = true; await ev(`localStorage.removeItem('cancionero.cta'); true`); await abrir('#/inicio'); await revisar(`${w} · ¿Activar notificaciones?`, 'Te avisamos cuando'); preguntar = false;
     rol = 'usuario'; await limpio(); await sesion(rol, { email: 'd@x.com', nombre: 'Leandro', perfilOk: true }); await modo();
-    await abrir('#/reunion/r1'); await tocar('#ed'); await revisar(`${w} · clave del director`, 'Los 4 números'); rol = 'duenio';
+    await abrir('#/reunion/r1'); await tocar('#ed'); await revisar(`${w} · clave del director`, 'Los 4 números'); await abrir('#/canciones/cargar'); await revisar(`${w} · Cargar canción, al pie (Usuario)`, 'Se ve ya como “sin revisar”'); rol = 'duenio';
   }
   // Todos los marcados del código, cada uno en su lugar.
   const L = await marcados(); ok(`${L.length} textos marcados en el código`, L.length >= 120);

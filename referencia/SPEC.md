@@ -6,6 +6,10 @@ Todo lo definido con el Dueño durante el prototipo. La referencia visual y func
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2026-12-28 · **Aprobar directo y borrar la fila (v343, el Dueño):**
+  - **Aprobar directo:** lo que publica el Dueño o un Administrador, con o sin borrador, queda aprobado en el mismo paso (Word, fila, novedad). Lo de los demás sigue yendo a Revisiones. Si lo carga un Administrador, el aviso llega al Dueño y a los demás Administradores. No se restringe lo que un Administrador carga ni aprueba. Si no se reconoce la letra, da error y queda en el editor, como al publicar un borrador.
+  - **Borrar una canción borra también su fila de la pestaña Canciones** (la del link "Abrir" a su Word). Si otro tono de la misma canción (misma letra) se quedaría sin fila, la fila se conserva y su "Abrir" pasa a ese Word (opción A). Las filas sin link no se tocan. Si la planilla falla, la canción se borra igual y llega un aviso. Recuperar el Word de la papelera no devuelve la fila.
+  - Pruebas: `borrar-fila`, `borradores`, `revaviso`.
 - 2026-12-28 · **Pantalla libre: A− / A+ de cada canción (v342, solo app, el Dueño):**
   - El tamaño de letra en este modo es propio de cada canción y se recuerda por canción y por aparato, como la velocidad del autoplay. Músico y Cantante, por separado (2A).
   - Una canción sin tamaño propio abre con el de la vista normal (1A). Desde Pantalla libre ya no se cambia el de la vista normal, que sigue siendo uno para todas; la impresión, igual.
@@ -19,8 +23,8 @@ Una línea por decisión. Lo que está acá ya se decidió: no volver a pregunta
   - **Cartel de Chrome:** queda como está (se repasó; misma decisión de la v339).
   - Salió primero como "v339.1", un formato inventado; se volvió a publicar como v340.
   - Prueba: `pantalla-libre`.
-- 2026-12-28 · **Borrar una canción en la app borra también su fila de la planilla (el Dueño; pedido, SIN programar, después del pase):** hoy la fila queda. Hasta entonces, el `informe` del pase avisa qué filas son de canciones que ya no están en la app, para borrarlas antes de migrar.
-- 2026-12-28 · **Lo que sube el Dueño o un Administrador queda aprobado directo (el Dueño; pedido, SIN programar):** no pasa por Revisiones. Lo de los demás sigue igual. Cuando sube un Administrador, el Dueño recibe el aviso igual, para revisarlo: la palabra final es siempre del Dueño. No se restringe lo que un Administrador puede subir ni aprobar. Hoy ya es así al publicar un borrador (v243, avisos de v332 y v333); falta al publicar directo.
+- 2026-12-28 · **Borrar una canción en la app borra también su fila de la planilla (el Dueño; hecho en la v343):** hoy la fila queda. Hasta entonces, el `informe` del pase avisa qué filas son de canciones que ya no están en la app, para borrarlas antes de migrar.
+- 2026-12-28 · **Lo que sube el Dueño o un Administrador queda aprobado directo (el Dueño; hecho en la v343):** no pasa por Revisiones. Lo de los demás sigue igual. Cuando sube un Administrador, el Dueño recibe el aviso igual, para revisarlo: la palabra final es siempre del Dueño. No se restringe lo que un Administrador puede subir ni aprobar. Hoy ya es así al publicar un borrador (v243, avisos de v332 y v333); falta al publicar directo.
 - 2026-12-28 · **Fecha del pase (el Dueño):** martes 29-12 a las 20:00; si fallan los preparativos, miércoles 30 a las 20:00.
 - 2026-12-28 · **Reuniones borradas (el Dueño):** eran todas de prueba. No pasan a la planilla nueva, y se eliminan definitivamente de la pestaña Reuniones de PRUEBA, con respaldo. También sus 3 anotaciones del Registro (25 y 26-11) y sus 2 PDF, a la papelera. La verificación compara solo las vigentes.
 - 2026-12-28 · **Pase a estable, corrección tras el primer ensayo (el Dueño):**

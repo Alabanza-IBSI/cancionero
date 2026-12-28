@@ -98,7 +98,7 @@ function agregarFilaPlanilla_(ig, s, word) {
  * v251: pone en la fila f el link "Abrir" al Word fid (=HYPERLINK, como al aprobar una carga). Queda en el historial de la
  * canción de ese Word (campo "word") y en el de la que lo tenía antes. Solo la celda de "Letra y acordes".
  */
-function ponerAbrir_(ig, f, fid, quien) {
+function ponerAbrir_(ig, f, fid, quien, nombreAntes) {   // nombreAntes: el del Word que ya se borró (v343)
   const t = hojaCanciones_(ig), jH = col_(t.H, /letra y acordes|abrir/); if (jH < 0) throw new Error('falta la columna Letra y acordes');
   const cel = t.sh.getRange(f, jH + 1), antes = idDeAbrir_(cel.getFormula() || ''), est = leerJson_(datos_(ig), 'import-estado.json', { archivos: {} });
   const de = x => (est.archivos[x] || {}), fecha = new Date().toISOString();
@@ -106,12 +106,37 @@ function ponerAbrir_(ig, f, fid, quien) {
   const d = leerJson_(datos_(ig), 'datos-canciones.json', {});
   [de(fid).id, de(antes).id].filter((x, i, a) => x && a.indexOf(x) === i).forEach(id => {
     const x = d[id] || { cambios: [] };
-    x.cambios = [{ campo: 'word', antes: 'fila ' + f + ': ' + (de(antes).nombre || antes || '—'), despues: 'fila ' + f + ': ' + (de(fid).nombre || fid), fecha, admin: quien }].concat(x.cambios || []).slice(0, LIM_ACORDES_.cambios);
+    x.cambios = [{ campo: 'word', antes: 'fila ' + f + ': ' + (de(antes).nombre || nombreAntes || antes || '—'), despues: 'fila ' + f + ': ' + (de(fid).nombre || fid), fecha, admin: quien }].concat(x.cambios || []).slice(0, LIM_ACORDES_.cambios);
     d[id] = x;
   });
   escribirJson_(datos_(ig), 'datos-canciones.json', d); cacheDel_(ck_(ig, 'datos-canciones'));
   cacheDel_(ck_(ig, 'planilla-filas'));
   return { fila: f, antes: de(antes).nombre || antes, ahora: de(fid).nombre };
+}
+
+/**
+ * v343, al borrar una canción: qué hacer con las filas cuyo "Abrir" va a su Word (fid). Si otro Word de la misma canción (otro
+ * tono, misma letra) se queda sin ninguna fila, hereda: la fila se conserva y su "Abrir" pasa a ese Word; si no, se borra.
+ * Se calcula antes de borrar (después el Word ya no está en el cancionero). Las filas sin link no se tocan. → { filas, hereda: fid | '' }
+ */
+function filasAlBorrar_(ig, s, fid) {
+  const P = datosPlanilla_(ig, true); if (!P.f) throw new Error('no se pudo leer la pestaña Canciones');
+  const filas = P.f.filter(r => r.w === fid).map(r => r.r); if (!filas.length) return { filas, hereda: '' };
+  const de = cancionero_(ig).filter(x => x.fuente && !x.deTexto), GL = gruposLetra_(de);
+  const otros = de.filter(x => x.id !== s.id && GL[s.id] && GL[x.id] === GL[s.id]).map(x => x.id);
+  if (!otros.length || P.f.some(r => r.sid && otros.indexOf(r.sid) >= 0)) return { filas, hereda: '' };
+  const W = wordIds_(ig);
+  return { filas, hereda: Object.keys(W).find(w => W[w] === otros[0]) || '' };
+}
+function aplicarFilasAlBorrar_(ig, x, fid, quien, nombre) {
+  const t = hojaCanciones_(ig), jH = col_(t.H, /letra y acordes|abrir/);
+  // De abajo hacia arriba, y solo si la fila sigue siendo la de ese Word: alguien pudo mover filas a mano.
+  x.filas.slice().sort((a, b) => b - a).forEach(f => {
+    const c = t.sh.getRange(f, jH + 1);
+    if (idDeAbrir_(c.getFormula() || (c.getRichTextValue && c.getRichTextValue() || { getLinkUrl() {} }).getLinkUrl()) !== fid) throw new Error('la fila ' + f + ' cambió de lugar: no se tocó');
+    if (x.hereda) ponerAbrir_(ig, f, x.hereda, quien, nombre); else t.sh.deleteRow(f);
+  });
+  cacheDel_(ck_(ig, 'planilla-filas'));
 }
 
 // ---------- Datos que carga un Usuario: se ven al instante y quedan en revisión (05-12-2026, SPEC §0) ----------
