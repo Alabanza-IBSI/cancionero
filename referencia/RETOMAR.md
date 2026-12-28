@@ -2,7 +2,7 @@
 
 ## Estado
 - **App:** v339 (`sw.js` VERSION `v339-2026-12-28`), rama `desarrollo`. Publicada en https://alabanza-ibsi.github.io/cancionero/
-- **Motor de PRUEBA:** @211 (v340). El HEAD es el motor de `pase-estable` más `pase/Prueba.js`, temporal. Activadores, revisados con la 210 (falta con la 211): `calentarCache` y `avisosEnsayo` en la 210, `anotarReunionesPasadas` en HEAD. **Motor estable:** @2, sin tocar. Nada en `main` ni en IBSI.
+- **Motor de PRUEBA:** @211 (v340). El HEAD es el motor de `pase-estable` más `pase/Prueba.js`, temporal. Activadores, revisados con la 210 (falta con la 211): `calentarCache` y `avisosEnsayo` en la 210, `anotarReunionesPasadas` en HEAD. **Proyecto ESTABLE nuevo:** @1 (v340), frenado y sin publicar; el despliegue "estable" @2 de PRUEBA es el viejo, sin tocar. Nada en `main` ni en IBSI.
 - **Conversor:** `CONV_V` 20.
 - **Pruebas:** 102 (`pruebas/`). La suite completa se corrió el 28-12 con v339: 102 de 102. En `pase-estable` son 105 (`freno-app` es posterior a la completa): con v340, 28-12, 103 bien en la completa y `banda-juntar`, que no conocía el freno, arreglada y corrida sola. Las que fallaron antes alguna vez sin causa confirmada (`posicion-412-claro`, `ensayo`, `usuarios-app`, `fechas`) siguen anotadas en PENDIENTES.
 - **Versiones del motor:** hay 25 de 200 (1 a 4 y 190 a 210); en uso 2, 4 y 210. La regla está en `CLAUDE.md`.

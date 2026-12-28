@@ -23,7 +23,10 @@ const nueva = () => ev(`document.body.innerText.includes('Hay una versión nueva
 const appId = () => ev(`import('./js/config.js').then(m => m.CONFIG.firebase.appId.slice(-22))`);
 try {
   // La raíz del sitio de verdad no tiene service worker; el que dejó el armado de la prueba se saca.
+  // Primero se espera a que termine de registrarse y se deja esa página: si no, a veces se registraba después de sacarlo y la beta avisaba.
+  await ev(`navigator.serviceWorker.ready.then(() => true)`); await limpio();
   await ev(`navigator.serviceWorker.getRegistrations().then(L => Promise.all(L.map(x => x.unregister()))).then(() => caches.keys()).then(L => Promise.all(L.map(x => caches.delete(x)))).then(() => true)`);
+  igual(await ev(`navigator.serviceWorker.getRegistrations().then(L => L.length)`), 0, 'raíz sin service worker');
   // 1. El celular de la banda: sesión y copia de PRUEBA de antes. Abre la alpha SIN red y ve lo guardado.
   await limpio(); await ev(`(() => { const P = 'cancionero:api:${PRUEBA}:', G = { info: { nombre: 'PRUEBA' }, canciones: [], historial: [], personas: [], reuniones: ${JSON.stringify(REU)}, at: 1 }; for (const k in G) localStorage.setItem(P + k, JSON.stringify(G[k])); localStorage.setItem('cancionero.admin', ${JSON.stringify(ses)}); return true; })()`);
   RED = false; await ir('cancionero/'); await hasta(`document.body.innerText.includes('Domingo especial')`); ok(true, '');
