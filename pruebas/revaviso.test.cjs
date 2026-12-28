@@ -98,6 +98,12 @@ vm.runInContext(fs.readFileSync(M + 'Editar.js', 'utf8') + '\nfunction guardarEn
 const lin = [{ t: 'ly', v: 'Hola' }], quienes = () => run('ENVIOS').map(m => m.email + ':' + m.tipo);
 eq('Usuario corrige la letra', pedido('juan@x', 'editarCancion', { cancion: 'lavado', lineas: lin }).guardada, false);
 eq('letra de un Usuario: a Dueño y a los dos Admin, a revisar', [quienes(), run('ENVIOS')[0].body], [['duenio@x:rev', 'admin@x:rev', 'beto@x:rev'], 'Juan sugirió un cambio en la letra de Lavado']);
+// v344: sugerencia de letra aceptada: avisa a quien la hizo, y solo a esa persona; rechazada, propia o si no se pudo guardar, nada.
+const sug = () => JSON.parse(ctx.F['A/sugerencias.json'])[0].id, resolver = (q, acepta) => { run('ENVIOS = []'); const x = pedido(q, 'resolverSugerencia', { sid: sug(), acepta }); return [x.code || 'ok', run('ENVIOS').map(m => [m.email, m.tipo, m.body])]; };
+run('var guardar0 = guardarEnWord_; guardarEnWord_ = () => { throw apiError_("falla", "drive"); }'); eq('no se pudo guardar: no avisa', resolver('beto@x', true), ['drive', []]); run('guardarEnWord_ = guardar0');
+eq('aceptar: solo a quien la hizo', resolver('beto@x', true), ['ok', [['juan@x', 'aprob', 'Tu sugerencia para Lavado fue aceptada y ya está en el cancionero']]]);
+pedido('juan@x', 'editarCancion', { cancion: 'lavado', lineas: lin }); eq('rechazar: nada', resolver('beto@x', false), ['ok', []]);
+pedido('juan@x', 'editarCancion', { cancion: 'lavado', lineas: lin }); { const S = JSON.parse(ctx.F['A/sugerencias.json']); S[0].email = 'Beto@x'; ctx.F['A/sugerencias.json'] = JSON.stringify(S); } eq('la acepta quien la hizo: nada', resolver('beto@x', true), ['ok', []]);
 run('ENVIOS = []'); pedido('juan@x', 'publicar', carga('De un usuario')); eq('carga de un Usuario: a los tres', quienes(), ['duenio@x:rev', 'admin@x:rev', 'beto@x:rev']);
 run('ENVIOS = []');
 const deBorrador = (q, t) => { const b = pedido(q, 'guardarBorrador', carga(t)); return pedido(q, 'publicarBorrador', { id: b.id }); };

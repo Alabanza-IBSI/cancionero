@@ -30,6 +30,7 @@ function lineaAviso_(ig, a) {
   if (a.que === 'borro') return q + ' borró ' + t;
   if (a.que === 'nombre') return q + ' cambió el nombre: ' + t;
   if (a.que === 'letra') return q + ' editó la letra de ' + t;
+  if (a.que === 'planilla' && a.borrada) return 'Se borró ' + t + ', pero falló su fila de la planilla';   // v344
   if (a.que === 'planilla') return 'No se pudo escribir en la planilla: ' + t;
   return (q ? q + ': ' : '') + t;
 }

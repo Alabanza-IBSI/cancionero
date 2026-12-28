@@ -1,11 +1,11 @@
 # Retomar (28-12-2026)
 
 ## Estado
-- **App:** v343 (`sw.js` VERSION `v343-2026-12-28`), rama `desarrollo`. Publicada en https://alabanza-ibsi.github.io/cancionero/
-- **Motor de PRUEBA:** @212, desplegado desde la rama local `pase-estable` (el HEAD tiene además `pase/Prueba.js`, temporal). Activadores revisados el 28-12: `calentarCache` y `avisosEnsayo` en la 212, `anotarReunionesPasadas` en HEAD. **Motor estable:** @2, sin tocar. Nada en `main` ni en IBSI.
+- **App:** v344 (`sw.js` VERSION `v344-2026-12-28`), rama `desarrollo`. Publicada en https://alabanza-ibsi.github.io/cancionero/
+- **Motor de PRUEBA:** @213, desplegado desde la rama local `pase-estable` (el HEAD tiene además `pase/Prueba.js`, temporal). Activadores revisados el 28-12: `calentarCache` y `avisosEnsayo` en la 213, `anotarReunionesPasadas` en HEAD. **Motor estable:** @2, sin tocar. Nada en `main` ni en IBSI.
 - **Conversor:** `CONV_V` 20.
-- **Pruebas:** 104 (`pruebas/`). La suite completa se corrió el 28-12 con v343: 104 de 104. Las que fallaron antes alguna vez sin causa confirmada (`posicion-412-claro`, `ensayo`, `usuarios-app`, `fechas`) siguen anotadas en PENDIENTES.
-- **Versiones del motor:** hay 27 de 200; en uso 2, 4 y 212. La regla está en `CLAUDE.md`.
+- **Pruebas:** 104 (`pruebas/`). La suite completa se corrió el 28-12 con v344: 104 de 104. Las que fallaron antes alguna vez sin causa confirmada (`posicion-412-claro`, `ensayo`, `usuarios-app`, `fechas`) siguen anotadas en PENDIENTES.
+- **Versiones del motor:** hay 28 de 200; en uso 2, 4 y 213. La regla está en `CLAUDE.md`.
 - **En `desarrollo`, nada a medias en el código.** Lo único sin commit es `.claude/launch.json`: no es de esta tarea, no se sube.
 
 ## Lo próximo

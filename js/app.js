@@ -4396,7 +4396,8 @@ function avisosDuenio() {
       ${a.que === 'letra' ? `<b>${esc(a.quien)} cambió la letra y los acordes de ${esc(a.titulo || a.cancion)}</b>
       <small>Guardado en el Word</small>` : a.que === 'cargo' ? `<b>${esc(a.quien)} cargó ${esc(a.titulo || a.cancion)}</b>
       <small>Guardado en el Word</small>` : a.que === 'nombre' ? `<b>${esc(a.quien)} cambió el nombre: ${esc(a.titulo || a.cancion)}</b>
-      <small>Guardado en el Word</small>` : a.que === 'planilla' ? `<b>No se pudo escribir en la planilla: ${esc(a.titulo || a.cancion)}</b>
+      <small>Guardado en el Word</small>` : a.que === 'planilla' && a.borrada ? `<b>Se borró ${esc(a.titulo || a.cancion)}, pero falló su fila de la planilla</b>
+      <small>Revisala en la planilla${a.error ? ' · ' + esc(a.error) : ''}</small>` : a.que === 'planilla' ? `<b>No se pudo escribir en la planilla: ${esc(a.titulo || a.cancion)}</b>
       <small>${esc((a.campos || []).map(c => CAMPO_AVISO[c] || c).join(', '))} · quedó guardado en la app${a.error ? ' · ' + esc(a.error) : ''}</small>` : a.que === 'borro' ? `<b>${esc(a.quien)} borró ${esc(a.titulo || a.cancion)}${a.interprete ? ' · ' + esc(a.interprete) : ''}</b>` : `<b>${esc(a.quien)} cambió ${esc(CAMPO_AVISO[a.campo] || a.campo)} de ${esc(a.titulo || a.cancion)}</b>
       <small>«${esc(a.antes ?? '') || '—'}» → «${esc(a.despues ?? '') || '—'}»</small>`}</span><time>${esc(haceCuanto(a.fecha))}</time></div></li>`).join('')}</ul>
       ${nuevos ? '<button type="button" id="avl">Marcar como leídos</button>' : ''}<p class="err" id="ave" role="alert"></p>`;

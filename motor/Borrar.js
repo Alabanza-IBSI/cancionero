@@ -20,7 +20,7 @@ function borrarCancion_(ig, id, email) {
   id = String(id || '');
   const s = cancionero_(ig).find(x => x.id === id);
   if (!s) throw apiError_('No existe esa canción (quizás ya se borró).', 'no-existe');
-  const datos = datos_(ig); let fila = null;
+  const datos = datos_(ig); let fila = null, sinFila = '';
   const L = /^n-/.test(id) ? cargasTodas_(ig).slice() : [], c = L.find(x => x.id === id);
   if (c) {   // cargada desde la app: queda como borrada (si ya tenía Word por haberse aprobado, sigue abajo)
     c.estado = 'borrada'; c.borrada = { quien: email, fecha: new Date().toISOString() };
@@ -32,8 +32,8 @@ function borrarCancion_(ig, id, email) {
     const estado = leerJson_(datos, 'import-estado.json', { archivos: {}, canciones: {} });
     const fid = Object.keys(estado.archivos || {}).find(k => estado.archivos[k].id === id);
     if (fid) {
-      // La fila de la planilla: si falla, la canción se borra igual y el Dueño recibe un aviso.
-      const conFila = fn => { try { return medir_('planilla', fn); } catch (e) { agregarAviso_(ig, { que: 'planilla', quien: email, cancion: id, titulo: s.titulo, campos: ['borrar la fila'], error: String(e && e.message || e).slice(0, 200) }); return null; } };
+      // La fila de la planilla: si falla, la canción se borra igual y el Dueño recibe un aviso (recién con la canción ya borrada).
+      const conFila = fn => { try { return medir_('planilla', fn); } catch (e) { sinFila = String(e && e.message || e).slice(0, 200); return null; } };
       const nombre = estado.archivos[fid].nombre, x = ig.prueba ? conFila(() => filasAlBorrar_(ig, s, fid)) : null;
       if (x && x.filas.length) fila = () => conFila(() => { aplicarFilasAlBorrar_(ig, x, fid, email, nombre); SpreadsheetApp.flush(); });
       try { DriveApp.getFileById(fid).setTrashed(true); }
@@ -46,6 +46,7 @@ function borrarCancion_(ig, id, email) {
     cacheDel_(ck_(ig, 'cancionero')); cacheDel_(ck_(ig, 'reuniones'));   // v216: las reuniones llevan las partes al día con la canción
   }
   if (fila) fila();
+  if (sinFila) agregarAviso_(ig, { que: 'planilla', quien: email, cancion: id, titulo: s.titulo, borrada: true, error: sinFila });
   // Los pedidos de borrar esa canción quedan resueltos.
   const P = pedidos_(ig); let cambia = false;
   P.forEach(p => { if (p.cancion === id && !p.resuelto) { p.resuelto = 'borrada'; p.por = email; cambia = true; } });
