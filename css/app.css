@@ -1069,7 +1069,13 @@ body[data-screen="ajustes"] .status { box-shadow: 0 50svh 0 50svh var(--bg); cli
 body[data-screen="usuarios"] #ctas { margin-top: var(--s-4); }
 
 /* Banda de la reunión (fase 4, v182). En la reunión: compacta, arriba de la lista. */
-.bandav { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--s-2) var(--s-3); align-items: baseline; margin: var(--s-1) 0 var(--s-4); padding: var(--s-3) var(--s-3); border-radius: var(--r-card); background: color-mix(in srgb, var(--ink) 4%, var(--card)); font-size: 14px; }
+.bandad { margin: var(--s-1) 0 var(--s-2); border-radius: var(--r-btn); background: color-mix(in srgb, var(--ink) 4%, var(--card)); }
+.bandad summary { display: flex; align-items: center; gap: var(--s-2); min-height: 44px; padding: 0 var(--s-3); cursor: pointer; list-style: none; font-size: 14px; font-weight: 600; }
+.bandad summary::-webkit-details-marker { display: none; }
+.bandad summary::after { content: '▾'; flex: none; color: var(--mute); transition: rotate .18s; }
+.bandad[open] summary::after { rotate: 180deg; }
+@media (prefers-reduced-motion: reduce) { .bandad summary::after { transition: none; } }
+.bandav { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--s-2) var(--s-3); align-items: baseline; padding: var(--s-1) var(--s-3) var(--s-3); font-size: 14px; }
 .bandav p { display: contents; }   /* v293: todos los nombres en la misma columna, uno por renglón */
 .bandav b { font-size: 12px; font-weight: 600; color: var(--mute); text-transform: uppercase; letter-spacing: .04em; }
 .bandav > p > span { display: grid; gap: var(--s-05); min-width: 0; }
@@ -1452,8 +1458,7 @@ button.ajrow:disabled { opacity: .6; }
 .bpkh .askwrap:not(:empty) { margin-top: var(--s-3); }
 
 /* v286: banda de una reunión registrada (la foto de ese día) y las marcas de Mi registro → Reuniones. */
-.bandaf { margin: var(--s-1) 0 var(--s-4); padding: var(--s-3); border-radius: var(--r-card); background: color-mix(in srgb, var(--ink) 4%, var(--card)); }
-.bandaf h3 { margin: 0 0 var(--s-2); font-size: 12px; font-weight: 600; color: var(--mute); text-transform: uppercase; letter-spacing: .04em; }
+.bandaf { padding: var(--s-1) var(--s-3) var(--s-3); }
 .bandaf ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-1); font-size: 14px; }
 .bandaf li { display: flex; flex-wrap: wrap; gap: 0 var(--s-2); align-items: baseline; }
 .bandaf li b { font-weight: 600; }

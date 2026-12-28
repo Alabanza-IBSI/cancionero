@@ -75,7 +75,7 @@ const $ = s => app.querySelector(s), $$ = s => [...app.querySelectorAll(s)];
 const VISTA_SONGS = prepare(VISTA_CANCIONES.map(x => ({ ...x })));
 const FILAS_H = new Map();   // v257: HTML de cada fila de Canciones (ver songList)
 let ALTO_FILA = 0;   // v273: alto real de una fila de Canciones (todas miden lo mismo), medido al verla
-const claveFila = x => x.s.id + '|' + (x.ver || '') + '|' + (x.who || '') + '|' + (x.snip || '');
+const claveFila = x => x.s.id + '|' + (x.ver || '') + '|' + (x.who || '') + '|' + (x.snip || '') + (conCartel(x.s) ? '|n' : '');
 // v258: las filas de la lista completa se arman de antemano en los ratos libres (la primera vez que se abría Canciones
 // tardaba más de 1 s armándolas); de a pocas, sin trabar nada. Se vuelve a empezar si cambian los datos.
 let CALIENTA = 0;
@@ -322,7 +322,9 @@ const buscar = q => { const vistos = new Set();
     : [repLista(x.s.id) !== x.s.id ? { ...x, s: songBy(repLista(x.s.id)) } : x]))
     .filter(x => !vistos.has(x.s.id) && vistos.add(x.s.id)).sort((a, b) => (a.rank || 0) - (b.rank || 0)); };
 // Versiones del mismo título o del mismo grupo (otro tono, otro archivo) comparten historial.
-const versiones = id => { const s = songBy(id); if (!s) return [id]; const t = s.titulo.toLowerCase();
+// v336: con más de una versión del título, solo los Word de ESTA (otro tono suma; otro intérprete o variante, no). Con una sola,
+// todos los del mismo título, también los ocultos ("Infinito Dios").
+const versiones = id => { const s = songBy(id); if (!s) return [id]; if (VERS[id]) return GR[id] || [id]; const t = s.titulo.toLowerCase();
   return [...new Set([...SONGS.filter(x => x.titulo.toLowerCase() === t).map(x => x.id), ...(GR[id] || [])])]; };
 // ===== INTERRUPTOR DE ANIMACIONES =====
 // false = ninguna animación en toda la app (cambios de pantalla, Cantante/Músico, transportar, hojas que suben,
@@ -1102,7 +1104,7 @@ addEventListener('online', paintStatus); addEventListener('offline', paintStatus
 // Una versión de un título con varias (otro intérprete o variante): el título sin variante y, abajo, cuál es.
 // v135 (el Dueño): el paréntesis (Simple, New…) va al lado del título, no abajo como si fuera el intérprete.
 const songItem = ({ s, snip, who, ver }, attr) => (ver && (ver === s.titulo.replace(VARIANTE, '') || varianteDe(s)) && (ver = varianteDe(s) ? interp(s) : ''), ver && ver === interp(s) && (ver = ''), `<li><button type="button" ${attr}="${esc(s.id)}" class="row${ver ? ' ver' : ''}">
-  <span class="row-main"><b>${esc(ver && !varianteDe(s) ? s.titulo.replace(VARIANTE, '') : s.titulo)}${s.estado === 'nueva' ? ' <span class="nueva">Nueva</span>' : ''}</b><small>${ver ? `<span class="vn">${esc(ver)}</span>` + (who ? ' · ' + esc(who) : snip ? ' · “' + esc(snip) + '”' : '') : who ? esc(who) : snip ? '“' + esc(snip) + '”' : esc(interp(s))}</small></span>
+  <span class="row-main"><b>${esc(ver && !varianteDe(s) ? s.titulo.replace(VARIANTE, '') : s.titulo)}${conCartel(s) ? ' <span class="nueva">Nueva</span>' : ''}</b><small>${ver ? `<span class="vn">${esc(ver)}</span>` + (who ? ' · ' + esc(who) : snip ? ' · “' + esc(snip) + '”' : '') : who ? esc(who) : snip ? '“' + esc(snip) + '”' : esc(interp(s))}</small></span>
   <span class="key">${esc(escrito(s, menorRel(s) ? enMenor(tonoInicial(s)) : /^[A-G][#b]?m/.test(s.tono || '') && !s.medley ? ['Cm', 'C#m', 'Dm', 'Ebm', 'Em', 'Fm', 'F#m', 'Gm', 'G#m', 'Am', 'Bbm', 'Bm'][KEYS.indexOf(tonoInicial(s))] || tonoInicial(s) : tonoInicial(s)))}</span></button></li>`);   // versión sin nombre propio: sin repetir el título abajo (v134)
 
 // Flecha de volver: sube un nivel, al padre de la pantalla actual, y dice adónde ("← Inicio", "← Reuniones").
@@ -1432,7 +1434,7 @@ function openSheet(s, mode, ctx) {
   // Al redibujar con datos nuevos (redibujar()), la misma canción conserva el tono elegido; si en la reunión le
   // cambiaron el tono o la canción, arranca en el nuevo.
   const keep = MANTENER && MANTENER.hash === location.hash && MANTENER.k === claveVista(s, ctx) ? MANTENER : null; MANTENER = null;
-  view = { song: s, mode: mode === 'c' ? 'c' : 'm', shift: keep ? keep.shift : ctx ? ctx.shift : (view.song === s ? view.shift : shOrig(s)), ctx };
+  view = { song: s, mode: mode === 'c' ? 'c' : 'm', shift: keep ? keep.shift : ctx ? ctx.shift : (view.song === s && !view.ctx ? view.shift : shOrig(s)), ctx };   // v336: el tono de una reunión no pasa a la canción suelta
   drawSheet();
 }
 
@@ -2206,15 +2208,17 @@ function newSes() {
   };
 }
 
-/** Banda de la reunión, compacta (fase 4): Voces (nombres) e Instrumentos (nombre · instrumento). Sin banda, nada. */
+/** v336: un renglón "Banda · 6 integrantes ▾", siempre cerrado al entrar; al tocarlo se despliega ahí mismo. */
+const bandaPlegada = (r, n, html) => `<details class="bandad" data-r="${esc(r.id)}"><summary>Banda · ${n} ${n === 1 ? 'integrante' : 'integrantes'}</summary>${html}</details>`;
+/** Lo desplegado: Voces (nombres) e Instrumentos (nombre · instrumento). Sin banda, nada. */
 function bandaVista(r) {
   // v286: registrada con foto → la banda tal como fue (no cambia aunque después cambien nombres o la banda).
-  if (r.bandaFoto) return r.bandaFoto.length ? `<section class="bandaf" aria-labelledby="bft"><h3 id="bft">Banda</h3><ul>${r.bandaFoto.map(p => `<li><b>${esc(p.n)}</b><span>${esc(p.i.join(', ') || '—')}</span></li>`).join('')}</ul></section>` : '';
+  if (r.bandaFoto) return r.bandaFoto.length ? bandaPlegada(r, r.bandaFoto.length, `<div class="bandaf"><ul>${r.bandaFoto.map(p => `<li><b>${esc(p.n)}</b><span>${esc(p.i.join(', ') || '—')}</span></li>`).join('')}</ul></div>`) : '';
   const B = r.banda || []; if (!B.length) return '';
   const sinVoz = p => p.i.filter(x => x !== 'Voz');
   const voces = B.filter(p => p.i.includes('Voz')), inst = B.filter(p => sinVoz(p).length || !p.i.length);
-  return `<div class="bandav">${voces.length ? `<p><b>Voces</b><span>${voces.map(p => `<span class="bvi">${esc(p.n)}</span>`).join('')}</span></p>` : ''}
-    ${inst.length ? `<p><b>Instrumentos</b><span>${inst.map(p => `<span class="bvi">${esc(p.n)}${sinVoz(p).length ? ' · ' + esc(sinVoz(p).join(', ')) : ''}</span>`).join('')}</span></p>` : ''}</div>`;
+  return bandaPlegada(r, B.length, `<div class="bandav">${voces.length ? `<p><b>Voces</b><span>${voces.map(p => `<span class="bvi">${esc(p.n)}</span>`).join('')}</span></p>` : ''}
+    ${inst.length ? `<p><b>Instrumentos</b><span>${inst.map(p => `<span class="bvi">${esc(p.n)}${sinVoz(p).length ? ' · ' + esc(sinVoz(p).join(', ')) : ''}</span>`).join('')}</span></p>` : ''}</div>`);
 }
 // Menús chicos (repeticiones y ⋯ de una parte, ⋯ de la reunión): flotan junto al botón; se cierran al tocar afuera, con Escape o al desplazar.
 // v266: los espacios que calcula el JS salen de la misma escala del CSS (--s-1 4 px, --s-2 8 px…).
@@ -2264,7 +2268,8 @@ function openSes(r) {
     $$('[data-mode]').forEach(b => b.onclick = () => { P.modos[r.id] = b.dataset.mode; savePrefs(); transition(() => openSes(r)); });
     return;
   }
-  app.innerHTML = sesHTML(r, P.modos[r.id]);
+  const abierta = $('.bandad[open]')?.dataset.r === r.id;   // v336: redibujar la misma reunión no cierra la banda
+  app.innerHTML = sesHTML(r, P.modos[r.id]); if (abierta) $('.bandad')?.setAttribute('open', '');
   $$('[data-o]').forEach(b => b.onclick = () => go(`#/reunion/${r.id}/${b.dataset.o}`));
   $('#pr').onclick = () => {
     const mus = P.modos[r.id] === 'm';
@@ -5424,6 +5429,8 @@ function aplicar(songs, reg, ses, pers) {
 // Sin revisar no cuenta (aparece recién al aprobarla).
 const novedades = () => { const lim = Date.now() - 48 * 36e5;
   return SONGS.filter(s => s.nov && !s.verDe && s.estado !== 'nueva' && Date.parse(s.nov.f) > lim).sort((a, b) => b.nov.f.localeCompare(a.nov.f)); };
+// v336: cartel "Nueva" en Canciones: sin revisar o, ya en el cancionero, 48 h desde que entró (nov.d; corregirla no lo renueva).
+const conCartel = s => s.estado === 'nueva' || !!s.nov && !s.verDe && s.nov.tipo === 'nueva' && Date.parse(s.nov.d || s.nov.f) > Date.now() - 48 * 36e5;
 const cuandoNov = f => { const d = Math.round((new Date(isoOf(new Date()) + 'T00:00') - new Date(isoOf(new Date(f)) + 'T00:00')) / 864e5);
   return d <= 0 ? 'hoy' : d === 1 ? 'ayer' : 'hace ' + d + ' días'; };
 // Avisos (v236): "hace 5 min", "hace 2 h" en el día; después como Novedades ("ayer", "hace 3 días").
@@ -5713,6 +5720,7 @@ if (ds.info) {
     navigator.serviceWorker.addEventListener('message', async e => {
       if (e.data && e.data.abrirRevisiones) { go('#/ajustes/revisiones'); return; }
       if (e.data && e.data.abrirAvisos) { AVISOS_IR = true; if (location.hash === '#/ajustes/avisos') avisosDuenio(); else go('#/ajustes/avisos'); return; }   // v332
+      if (e.data && e.data.aviso) { toast(e.data.aviso); porDetras().catch(() => {}); return; }   // v336: "X fue aprobada…" con la app abierta
       const rid = e.data && e.data.abrirReunion; if (!rid) return;
       if (e.data.banda) BANDA_IR = rid;   // v282
       if (!sesBy(rid)) { try { aplicar(...await traer()); } catch (x) {} }

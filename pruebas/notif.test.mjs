@@ -142,6 +142,12 @@ try {
   await push({ data: { tipo: 'union', rid: 'r1', tag: 'inv-c8-r1', title: 'Tu invitación', body: 'Uno se unió y quedó en la banda de Domingo con Bajo' } }); await pausa(300);
   I = await inv();
   if (I.length !== 2 || I.filter(n => n.tag === 'inv-c8-r1').length !== 1) fallas.push('invitación con un instrumento: ' + JSON.stringify(I));
+  // v336: "X fue aprobada…": una notificación por canción y, con la app abierta, también el aviso adentro.
+  await push({ data: { tipo: 'aprob', tag: 'ap-n-1', title: 'Cancionero', body: 'Uno fue aprobada y ya está en el cancionero' } });
+  await hasta(`!document.querySelector('#toast').hidden && document.querySelector('#toast').textContent.includes('Uno fue aprobada y ya está en el cancionero')`);
+  await hasta(`navigator.serviceWorker.ready.then(r => r.getNotifications({ tag: 'ap-n-1' })).then(L => L.length > 0)`).catch(() => {});
+  const AP = await ev(`navigator.serviceWorker.ready.then(r => r.getNotifications({ tag: 'ap-n-1' })).then(L => L.map(n => n.title + '|' + n.body))`);
+  if (JSON.stringify(AP) !== JSON.stringify(['Cancionero|Uno fue aprobada y ya está en el cancionero'])) fallas.push('aprobada: ' + JSON.stringify(AP));
 } finally { ch.kill(); srv.close(); await pausa(300); await rm(perfil, { recursive: true, force: true }).catch(() => {}); }
 if (fallas.length) { console.log('notif: FALLA', fallas); process.exit(1); }
 console.log('notif: ok (interruptor 375/412 claro/oscuro; 8 avisos de Revisiones = 1 notificación con 8 líneas, la de reunión aparte; se limpia al abrir Revisiones; invitación: la de elegir reemplaza a la pendiente)');

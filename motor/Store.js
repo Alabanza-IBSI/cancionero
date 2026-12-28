@@ -329,10 +329,23 @@ function registro_(ig) {
   const k = ck_(ig, 'registro'); const c = medir_('registro-cache', () => cacheGet_(k)); if (c) return c;
   const t = tabla_(planilla_(ig), 'Registro'), H = t.headers, ids = idPorTitulo_(ig);
   const cF = col_(H, /fecha/), cC = col_(H, /cancion/), cT = col_(H, /tono/), cQ = col_(H, /quien|dirig/), cO = col_(H, /origen/);
+  // v336: la versión exacta va en Origen ("reunión <id>#<pid>#<canción>"). Las filas de reuniones de antes no la traen: sale de la reunión,
+  // si el título coincide. Sin ninguna de las dos (planilla vieja, domingo), por título, como siempre.
+  // shortcut: si esa canción ya no existe (Word reemplazado o borrado) vuelve a contar por título, así un Word repetido que se borra no
+  // pierde su historial; si se borra una versión entera, sus usos pasan a la otra. Guardar también el intérprete si llega a pasar.
+  const C = {}; try { cancionero_(ig).forEach(s => { C[s.id] = norm_(s.titulo); }); } catch (e) {}
+  let R = null;
+  const exacta = (o, raw) => {
+    const m = /^reuni[oó]n ([^#\s]+)#([^#]*)(?:#(.+))?$/.exec(o); if (!m) return '';
+    if (m[3]) return C[m[3]] != null ? m[3] : '';
+    if (!R) { R = {}; try { reunionesTodas_(ig).forEach(r => { R[r.id] = r; }); } catch (e) {} }
+    const x = m[2] && R[m[1]] && (R[m[1]].canciones || []).find(c => c.pid === m[2]); if (!x) return '';
+    return (x.tipo === 'medley' ? x.canciones || [] : [x]).map(c => c.id).find(id => C[id] != null && C[id] === norm_(raw)) || '';
+  };
   const out = t.rows.filter(r => cC >= 0 && r[cC] !== '').map(r => {
-    const raw = String(r[cC]).trim();
-    return { f: cF >= 0 ? isoDe_(r[cF]) : '', id: ids[norm_(raw)] || raw, t: cT >= 0 ? String(r[cT]).trim() : '',
-             q: cQ >= 0 ? String(r[cQ]).trim() : '', o: cO >= 0 ? String(r[cO]).trim() : '' };
+    const raw = String(r[cC]).trim(), o = cO >= 0 ? String(r[cO]).trim() : '';
+    return { f: cF >= 0 ? isoDe_(r[cF]) : '', id: exacta(o, raw) || ids[norm_(raw)] || raw, t: cT >= 0 ? String(r[cT]).trim() : '',
+             q: cQ >= 0 ? String(r[cQ]).trim() : '', o };
   });
   cachePut_(k, out); return out;
 }
@@ -650,7 +663,7 @@ function itemsPlanos_(ig, r) {
     let tt;
     try { tt = tonosTocados_(itemAlDia_(x, songs), songs); }
     catch (e) { tt = (x.tipo === 'medley' ? x.canciones : [x]).map(c => ({ id: c.id, quien: c.quien || x.quien, tonos: [x.tono] })); }
-    tt.forEach(t => out.push({ id: t.id, quien: t.quien, tono: t.tonos.filter(Boolean).join('→'), ref: 'reunión ' + r.id + '#' + (x.pid || ''), extra: x.extra }));
+    tt.forEach(t => out.push({ id: t.id, quien: t.quien, tono: t.tonos.filter(Boolean).join('→'), ref: 'reunión ' + r.id + '#' + (x.pid || '') + '#' + t.id, extra: x.extra }));
   });
   return out;
 }
@@ -689,16 +702,20 @@ function novedadesLista_(ig) {
 }
 function novedades_(ig) {
   const k = ck_(ig, 'novedades'); let N = cacheGet_(k);
-  if (!N) { N = {}; novedadesLista_(ig).forEach(x => { if (!N[x.id]) N[x.id] = { tipo: x.tipo, f: x.f }; }); cachePut_(k, N); }
+  if (!N) { N = {}; novedadesLista_(ig).forEach(x => { if (!N[x.id]) N[x.id] = Object.assign({ tipo: x.tipo, f: x.f }, x.d ? { d: x.d } : {}); }); cachePut_(k, N); }
   return N;
 }
-/** Anota una novedad (la más nueva va primero). Una canción nueva que después se corrige sigue siendo "nueva". */
+/** Anota una novedad (la más nueva va primero) y la devuelve. Una canción nueva que después se corrige sigue siendo "nueva"; d: cuándo
+ *  entró al cancionero, que corregirla no cambia (v336, el cartel "Nueva"). */
 function anotarNovedad_(ig, id, tipo) {
   if (!id) return;
   try {
-    const L = novedadesLista_(ig), prev = L.find(x => x.id === id);
-    const n = [{ id, tipo: prev && prev.tipo === 'nueva' ? 'nueva' : tipo, f: new Date().toISOString() }].concat(L.filter(x => x.id !== id)).slice(0, 50);
+    const L = novedadesLista_(ig), prev = L.find(x => x.id === id), f = new Date().toISOString();
+    const x = { tipo: prev && prev.tipo === 'nueva' ? 'nueva' : tipo, f };
+    if (x.tipo === 'nueva') x.d = prev && prev.tipo === 'nueva' ? prev.d || prev.f : f;
+    const n = [Object.assign({ id }, x)].concat(L.filter(x => x.id !== id)).slice(0, 50);
     escribirJson_(datos_(ig), 'novedades.json', n); cacheDel_(ck_(ig, 'novedades'));
+    return x;
   } catch (e) { /* una novedad que no se anota no frena lo que se estaba guardando */ }
 }
 

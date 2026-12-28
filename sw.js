@@ -1,7 +1,7 @@
 // Service worker: la app abre con los archivos guardados en el teléfono, sin esperar a la red (29-11-2026); los .json,
 // red primero y caché si no hay conexión. Una versión nueva llega con un sw.js nuevo (VERSION): se instala con los
 // archivos frescos del servidor y espera: toma el control en la próxima apertura o al tocar "Actualizar" en el aviso (js/app.js).
-const VERSION = 'v335-2026-12-27';
+const VERSION = 'v336-2026-12-27';
 // La copia de prueba (alabanza-ibsi.github.io/cancionero-prueba/) comparte el dominio con la app real: sus cachés llevan
 // otro nombre, así ninguna de las dos borra ni lee las de la otra.
 const PFX = self.registration.scope.includes('/cancionero-prueba/') ? 'prueba-' : '';
@@ -90,8 +90,11 @@ self.addEventListener('push', e => {
   if (d.tipo === 'adm') return e.waitUntil(mostrarJunta('adm', p => juntarAdm(p, d)));
   // v281: "X se unió" (tipo union): una notificación por persona, no se pisan entre sí.
   const entera = t => String(t || '').replace(/(\d)-(?=\d)/g, '$1\u2011');   // v301: guion que no corta, así la fecha no se parte
-  e.waitUntil(self.registration.showNotification(entera(d.title) || 'Cancionero', { body: entera(d.body), tag: d.tag || (d.tipo === 'union' ? 'u-' + (d.body || '') : 'r-' + (d.rid || '')), renotify: true,
-    icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { rid: d.rid || '', banda: d.tipo === 'union' && !!d.rid } }));   // v282: "se unió y quedó en la banda" abre la banda
+  const sale = self.registration.showNotification(entera(d.title) || 'Cancionero', { body: entera(d.body), tag: d.tag || (d.tipo === 'union' ? 'u-' + (d.body || '') : 'r-' + (d.rid || '')), renotify: true,
+    icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { rid: d.rid || '', banda: d.tipo === 'union' && !!d.rid } });   // v282: "se unió y quedó en la banda" abre la banda
+  // v336: "X fue aprobada…": con la app abierta, también adentro.
+  const dentro = d.tipo === 'aprob' && clients.matchAll({ type: 'window', includeUncontrolled: true }).then(L => L.forEach(c => c.postMessage({ aviso: d.body })));
+  e.waitUntil(Promise.all([sale, dentro]));
 });
 // Al tocarla (v187): con la app abierta o en segundo plano, se la trae al frente y se le pide que vaya a la reunión
 // (sin recargar); con la app cerrada, se abre con "?r=<reunión>", que el arranque respeta en vez de ir a Inicio.

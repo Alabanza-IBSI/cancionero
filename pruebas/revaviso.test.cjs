@@ -81,6 +81,11 @@ for (const e of ['duenio@x', 'admin@x']) {
 run('ENVIOS = []'); const id1 = JSON.parse(ctx.F['A/cargas.json'])[0].id;
 const ap = pedido('admin@x', 'aprobarCarga', { id: id1 }); eq('aprobar', ap.error || 'ok', 'ok');
 eq('aprobar: no le llega al Admin', run('ENVIOS').filter(m => m.email === 'admin@x').length, 0);
+// v336: a quien la cargó, y solo a esa persona, "X fue aprobada…"; si se aprueba la propia o se rechaza, nada.
+eq('aprobar: avisa a quien la cargó', run('ENVIOS').map(m => [m.email, m.tipo, m.body]), [['juan@x', 'aprob', 'Canción 5 fue aprobada y ya está en el cancionero']]);
+run('ENVIOS = []'); const id2 = pedido('admin@x', 'publicar', carga('Del admin')).id; run('ENVIOS = []'); pedido('admin@x', 'aprobarCarga', { id: id2 }); eq('aprobar la propia: nada', run('ENVIOS').length, 0);
+const id3 = pedido('juan@x', 'publicar', carga('Rechazada')).id; run('ENVIOS = []'); pedido('admin@x', 'rechazarCarga', { id: id3, motivo: 'x' }); eq('rechazar: nada', run('ENVIOS').length, 0);
+const id4 = pedido('juan@x', 'publicar', carga('Falla')).id; run('ENVIOS = []; FALLA_WORD = true'); eq('no se pudo aprobar', pedido('admin@x', 'aprobarCarga', { id: id4 }).code, 'drive'); run('FALLA_WORD = false'); eq('y no avisa', run('ENVIOS').length, 0);
 // Un Admin hace algo que avisa al Dueño (aviso de Revisiones): al Dueño sí, al Admin no.
 run('ENVIOS = []'); run(`agregarAviso_(IG, { quien: 'admin@x', que: 'dato', campo: 'bpm', cancion: 'lavado', titulo: 'Lavado', antes: 70, despues: 72 })`);
 eq('aviso de Admin: solo al Dueño', run('ENVIOS').map(m => [m.email, m.body]), [['duenio@x', 'admin cambió BPM de Lavado']]);

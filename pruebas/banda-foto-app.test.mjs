@@ -31,7 +31,8 @@ try {
     // 1. Historial: la banda de la foto.
     await abrir('#/reunion/r1'); await hasta(`!!document.querySelector('.bandaf')`, 10000).catch(() => fallas.push(`${n}: sin sección Banda`));
     ok(await ev('innerWidth') === w, `${n}: ancho`);
-    ok(await ev(`document.querySelector('.bandaf h3').textContent`) === 'Banda', `${n}: título`);
+    ok(await ev(`document.querySelector('.bandad summary').textContent`) === 'Banda · 3 integrantes' && !(await ev(`document.querySelector('.bandad').open`)), `${n}: renglón cerrado`);   // v336
+    await ev(`document.querySelector('.bandad summary').click(); true`);
     const L = await ev(`[...document.querySelectorAll('.bandaf li')].map(li => [li.querySelector('b').textContent, li.querySelector('span').textContent])`);
     ok(JSON.stringify(L) === JSON.stringify([['Feli', 'Voz'], ['Benito Pérez de la Fuente', 'Piano, Voz, Guitarra acústica'], ['Magui', 'Bajo']]), `${n}: integrantes ${JSON.stringify(L)}`);
     ok(!(await ev(`document.body.textContent.includes('Batería')`)), `${n}: muestra la banda de hoy en vez de la foto`);

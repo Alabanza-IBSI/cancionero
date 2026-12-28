@@ -149,8 +149,17 @@ function aprobarCarga_(ig, id, email, b) {
   const cancion = aprobarYa_(ig, c, email);
   escribirJson_(datos_(ig), 'cargas.json', L);
   cacheDel_(ck_(ig, 'cargas'));
-  anotarNovedad_(ig, cancion && cancion.id || id, 'nueva');
-  return { id, cancion, word: c.word.nombre };
+  const nov = anotarNovedad_(ig, cancion && cancion.id || id, 'nueva');
+  avisarAprobada_(ig, c, cancion, email);
+  return { id, cancion: conNov_(cancion, nov), word: c.word.nombre };
+}
+const conNov_ = (s, nov) => s && nov ? Object.assign({}, s, { nov }) : s;   // v336: la app la reemplaza con esta; sin nov perdía el cartel "Nueva"
+/** v336: a quien la cargó, y solo a esa persona; si la aprueba ella misma, nada. Nunca hace fallar la aprobación. */
+function avisarAprobada_(ig, c, cancion, quien) {
+  try {
+    const email = String(c.email || '').toLowerCase(); if (!email || email === String(quien || '').toLowerCase()) return;
+    enviarPush_(ig, [{ email, tipo: 'aprob', tag: 'ap-' + c.id, title: 'Cancionero', body: (c.datos.titulo || cancion && cancion.titulo || 'Tu canción') + ' fue aprobada y ya está en el cancionero' }]);
+  } catch (e) { console.log('aviso de aprobada: ' + e.message); }
 }
 /** Aprobar la carga c (ya con canción): Word, fila en la planilla y estado. No escribe cargas.json (lo hace quien llama). */
 function aprobarYa_(ig, c, email) {
@@ -250,7 +259,7 @@ function publicarBorrador_(ig, email, nombre, rol, b) {
   L[i] = p;
   escribirJson_(datos_(ig), 'cargas.json', L);
   cacheDel_(ck_(ig, 'cargas'));
-  if (adm) { anotarNovedad_(ig, cancion && cancion.id || p.id, 'nueva');
+  if (adm) { cancion = conNov_(cancion, anotarNovedad_(ig, cancion && cancion.id || p.id, 'nueva'));
     if (rol === 'admin') agregarAviso_(ig, { quien: email, que: 'cargo', cancion: cancion && cancion.id || p.id, titulo: p.song.titulo }); }   // v332
   else if (SIN_REVISAR_.indexOf(p.estado) >= 0) avisarRevision_(ig, email, quienAviso_(ig, email, p.nombre) + ' cargó ' + (p.datos.titulo || 'una canción'));   // v260
   return { id: p.id, estado: p.estado, motivo: p.motivo || '', cancion, word };

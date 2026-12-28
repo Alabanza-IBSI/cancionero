@@ -44,7 +44,7 @@ const quieto = () => hasta(`!document.getAnimations().some(a => a.playState === 
 const enReunion = `location.hash === '#/reunion/r1' && !!document.querySelector('#ed')`;
 const guardarTodo = async () => { await quieto(); await tocar('#edsi'); await hasta(`!!document.querySelector('[data-re="banda"]')`); await quieto(); await tocar('#edsi'); await hasta(enReunion); };
 // Recarga en la vista de la reunión y mira desde el primer cambio de la pantalla si aparece alguno de los nombres.
-const recargar = async () => { await cdp('Page.navigate', { url: URL0 + '?r=r1' }, S); await pausa(300); await hasta(`/#\\/reunion\\/r1$/.test(location.hash) && document.querySelector('#app').innerText.includes('Joel Arana')`, 15000); };
+const recargar = async () => { await cdp('Page.navigate', { url: URL0 + '?r=r1' }, S); await pausa(300); await hasta(`/#\\/reunion\\/r1$/.test(location.hash) && document.querySelector('#app').textContent.includes('Joel Arana')`, 15000); };
 const vistos = () => ev(`window.__vistos.filter(x => !/Joel/.test(x))`);
 try {
   await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `addEventListener('beforeunload', e => e.stopImmediatePropagation()); window.__vistos = [];

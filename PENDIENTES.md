@@ -1,6 +1,6 @@
 # Pendientes
 
-Al 27-12-2026: app v335 y motor de PRUEBA @206, rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI.
+Al 27-12-2026: app v336 y motor de PRUEBA @207, rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI.
 
 Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.md` §0; el detalle largo que tenía este archivo, en el historial de git (commit `8297e8c`).
 
@@ -14,7 +14,10 @@ Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.
 
 Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales. En cada punto, entre paréntesis, la versión en que se hizo.
 
-**Primero, lo de v313 a v335**
+**Primero, lo de v313 a v336**
+- [ ] Aviso de aprobada (v336): que alguien cargue una canción, aprobarla, y que le llegue solo a esa persona "X fue aprobada y ya está en el cancionero"; con la app abierta, también adentro.
+- [ ] Historial por versión (v336): dos versiones del mismo título, cada una con su Última vez, su tono y sus tonos por persona. Si se borra del Drive una versión entera, sus usos pasan a la otra (límite conocido).
+- [ ] Banda en un renglón y cartel "Nueva" por 48 h (v336).
 - [ ] Guardar más rápido (v335): aprobar, cambiar el nombre y corregir una canción tarda menos (~6 a 7 s en el motor). Si algo tarda más de 10 s: Ajustes → Medidor → "Tiempos del motor" dice en qué se fue.
 - [ ] Editar perfil (v332): corregir el nombre y el instrumento de una cuenta desde Usuarios y verla en "Elegir su cuenta" de la banda.
 - [ ] Notificación de un Administrador (v333): que uno cargue y corrija canciones y al Dueño y a los otros Administradores les llegue una sola, junta; a quien lo hizo, nada. Al tocarla, Ajustes → Avisos.
@@ -129,7 +132,7 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 
 **Solo cuando el Dueño lo pida**, después de la devolución de la banda. La lista completa, en orden, está en `docs/manual/12-pasar-a-estable.md`. Lo que no se puede olvidar:
 
-- **Motor y app juntos:** la app v335 va con el motor @206 ("Editar perfil" y "Disponible para reuniones" lo necesitan).
+- **Motor y app juntos:** la app v336 va con el motor @207 ("Editar perfil" y "Disponible para reuniones" lo necesitan).
 - **Los dos activadores**, que tienen que correr con el código estable (`SOLO_PRUEBA = false`): **`calentarCache`** (cada 4 h; sin él, el primero que abre después de 6 h espera unos 10 s) y **`avisosEnsayo`** (cada 5 min; sin él no sale ningún aviso de ensayo). También el diario, `anotarReunionesPasadas`.
 - **Si estable y PRUEBA comparten el proyecto de Apps Script, se pisan:** los activadores son del proyecto. No se instala un segundo si ya hay uno, y un despliegue de PRUEBA puede borrar el de estable y poner el suyo, que saltea a IBSI. Hay que resolverlo antes (§5).
 - **La app hoy escribe en la pestaña Canciones solo si la iglesia es de prueba** (`ig.prueba` en `motor/Planilla.js`, `Store.js` y `Cargas.js`). Con IBSI no agregaría filas al aprobar ni guardaría ahí los datos corregidos. Decidir si se habilita.

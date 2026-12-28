@@ -43,7 +43,7 @@ const cargar = t => post(EVA, 'publicar', { datos: { titulo: t, tono: 'G', inter
 // 1. Aprobar: un solo viaje, todo guardado.
 const a = cargar('Prueba Uno'); limpio(); const r1 = post(DUE, 'aprobarCarga', { id: a });
 eq('aprobar: responde con el Word', [r1.cancion && r1.cancion.titulo, r1.word], ['Prueba Uno', 'Prueba Uno [G].docx']);
-eq('aprobar: una sola escritura, con los 6 archivos', escrituras().map(L => L.length), [6]);
+eq('aprobar: una sola escritura, con los 6 archivos; la segunda es del aviso a quien la cargó, ya guardada (v336)', [escrituras().map(L => L.length), escrituras()[1].every(x => / push/.test(x) || / nuevo$/.test(x))], [[6, 2], true]);
 eq('aprobar: quedó todo', [D('cargas.json')[0].estado, D('cancionero.json').some(s => s.id === a), !!D('import-estado.json').canciones[a], D(a + '.json').id, D('datos-canciones.json')[a].bpm, D('novedades.json')[0], run('FILAS')].map(x => x && x.id ? x.id : x), ['aprobada', true, true, a, 80, a, ['Prueba Uno [G].docx']]);
 eq('aprobar: la app la ve', canciones().find(s => s.id === a).titulo, 'Prueba Uno');
 

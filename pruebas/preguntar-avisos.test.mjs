@@ -83,7 +83,7 @@ try {
     await celular(); await inicio(); ok(!(await esta()), `${n}: preguntó sin que el motor lo pida`);
     // ---- Recuadro de la banda ----
     await ev(`localStorage.setItem('cancionero:prefs', JSON.stringify({ modos: { r1: 'm' } })); true`);
-    await abrir('#/reunion/r1'); await hasta(`!!document.querySelector('.bandav')`, 15000); await pausa(500);
+    await abrir('#/reunion/r1'); await hasta(`!!document.querySelector('.bandav')`, 15000); await ev(`document.querySelector('.bandad summary').click(); true`); await pausa(500);   // v336: cerrada al entrar
     const B = await ev(`(() => { const R = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
       return { t: [...document.querySelectorAll('.bandav b')].map(e => ({ y: R(e).bottom, r: R(e).right })), n: [...document.querySelectorAll('.bvi')].map(e => { const b = R(e); return { x: Math.round(b.left * 10) / 10, y: b.top, f: b.bottom, r: b.right, t: e.textContent }; }), ancho: innerWidth, sw: document.documentElement.scrollWidth, der: document.querySelector('.bandav').getBoundingClientRect().right }; })()`);
     ok(B.ancho === w && B.sw <= w, `${n}: la banda ensancha`);
