@@ -66,9 +66,9 @@ Los roles **no** salen de la planilla: viven en la propiedad `IGLESIAS` del moto
 | Link | https://alabanza-ibsi.github.io/cancionero/ (GitHub Pages desde `desarrollo`, SPEC §0 del 30-11) | Mismo repo; ver [capítulo 12](#12-pasar-a-estable-con-ibsi) |
 | Motor | Despliegue "prueba" (`CONFIG.motor.prueba`), versión `@211` al 28-12-2026 (`js/config.js` → `versionMotor`) | Despliegue "estable", versión `@2`, sin tocar (PENDIENTES.md) |
 | Iglesia | "Cancionero PRUEBA": copia de la planilla de IBSI en el Drive del dueño; **lee y escribe la carpeta "Letra y Acordes" real de IBSI** (autorizado el 01-12-2026) | IBSI MAS, datos reales; se registra con `registrarIBSI()` recién al pasar a estable |
-| Candado | `iglesia_` en `motor/Config.js`: el motor solo atiende iglesias con `prueba: true` y nunca la carpeta de IBSI | El proyecto ESTABLE (`HASH_ESTABLE_`) no atiende iglesias de prueba (v340) |
+| Candado | `iglesia_` en `motor/Config.js`: el motor solo atiende iglesias con `prueba: true` y nunca la carpeta de IBSI | El proyecto ESTABLE (`HASH_ESTABLE_`) no atiende iglesias de prueba (desde el pase) |
 
-`js/config.js` elige el entorno por la dirección (v340, [capítulo 12](#12-pasar-a-estable-con-ibsi)). La regla de trabajo (SPEC §0.1): **nada a `main`, ni a la planilla o el Drive de IBSI, sin pedido explícito del Dueño.**
+`js/config.js` elige el entorno por la dirección (desde el pase, [capítulo 12](#12-pasar-a-estable-con-ibsi)). La regla de trabajo (SPEC §0.1): **nada a `main`, ni a la planilla o el Drive de IBSI, sin pedido explícito del Dueño.**
 
 Además existe una **copia de prueba aparte**, `Alabanza-IBSI/cancionero-prueba` (https://alabanza-ibsi.github.io/cancionero-prueba/?demo=1), siempre en modo demo, que comparte dominio con la app real; por eso existen `js/prefijo.js` y el prefijo `prueba-` de las cachés en `sw.js` (PENDIENTES.md, "Copia de prueba aparte").
 
@@ -204,7 +204,7 @@ El motor (`motor/*.js`) es un solo proyecto de Apps Script: todos los archivos c
 | `PENDIENTES.md` | Estado del proyecto y lo que falta: pruebas en el celular, tareas del Dueño en Drive y Word, errores conocidos, pasos para pasar a estable. Se lee junto con SPEC §0. |
 | `README.md` | Presentación de tres renglones; remite a `referencia/SPEC.md`. |
 | `index.html` | Única página de la app. Carga fuentes, `css/`, define `window.TEMAS` (Escenario, Cuaderno) y aplica tema y modo antes de pintar; arma encabezado, `<main id="app">`, barra de estado, barra de pestañas y toast; carga `js/app.js` como módulo. Tiene el prefijo `prueba:` para la copia de prueba. |
-| `manifest-beta.webmanifest` | El manifest de la beta (v340). |
+| `manifest-beta.webmanifest` | El manifest de la beta. |
 | `manifest.webmanifest` | Manifest de la PWA: nombre, colores, íconos, `start_url`/`scope` relativos y `share_target` (Compartir → Cancionero, parámetros `st`, `sx`, `su`). |
 | `privacidad.html` | Política de privacidad (pedida por Google al publicar el ingreso con Google). Enlazada desde Ajustes. Está en `FILES` de `sw.js`. |
 | `skills-lock.json` | Lista de las skills de IA instaladas en `.agents/skills` y `.claude/skills`, con su repositorio de origen y commit. No lo usa la app. |
@@ -480,7 +480,7 @@ El motor (`motor/*.js`) es un solo proyecto de Apps Script: todos los archivos c
 | Archivo | Qué hace / de qué depende |
 |---|---|
 | `icons/icon-192.png` | Ícono 192×192 (manifest, apple-touch-icon y notificaciones). |
-| `icons/beta-*.png`, `icons/beta.svg` | Los mismos íconos, para la beta (naranja, sello β; v340). |
+| `icons/beta-*.png`, `icons/beta.svg` | Los mismos íconos, para la beta (naranja, sello β). |
 | `icons/icon-512.png` | Ícono 512×512 del manifest. |
 | `icons/icon.svg` | Ícono vectorial (favicon y manifest). |
 | `icons/maskable-512.png` | Ícono "maskable" para Android (el sistema lo recorta en círculo o redondeado). |
@@ -1054,7 +1054,7 @@ Editor de Apps Script → **Configuración del proyecto** → **Propiedades del 
 
 ## 5.10 Candado de iglesias y freno
 
-Desde la v340 el candado es por proyecto. En `iglesia_()`: el proyecto ESTABLE (`HASH_ESTABLE_`, `motor/Config.js`) no atiende iglesias con `prueba: true` (`solo-estable`); cualquier otro solo atiende esas y nunca la carpeta de IBSI (`solo-prueba`). Es la huella SHA-256 del id: el id no se escribe en el repo, que es público (está en `estable/.clasp.json`, solo en la PC del Dueño).
+Desde el pase a estable el candado es por proyecto. En `iglesia_()`: el proyecto ESTABLE (`HASH_ESTABLE_`, `motor/Config.js`) no atiende iglesias con `prueba: true` (`solo-estable`); cualquier otro solo atiende esas y nunca la carpeta de IBSI (`solo-prueba`). Es la huella SHA-256 del id: el id no se escribe en el repo, que es público (está en `estable/.clasp.json`, solo en la PC del Dueño).
 
 `revisarPase_()` es el freno del pase (capítulo 12): se mira dentro de los dos candados de escritura y antes de importar. Código `pase`.
 
@@ -1504,7 +1504,7 @@ clasp list-versions
 clasp create-deployment -i <ID del despliegue "estable"> -V <número de versión> -d "estable v1.1"
 ```
 
-Para volver atrás: repetir el último con el número de versión anterior. **Antes de desplegar estable, ver el capítulo 12** (desde la v340 el estable va en su propio proyecto de Apps Script, con el mismo código).
+Para volver atrás: repetir el último con el número de versión anterior. **Antes de desplegar estable, ver el capítulo 12** (desde el pase el estable va en su propio proyecto de Apps Script, con el mismo código).
 
 ## 9.5 Qué versión lleva cada cosa
 
@@ -1640,9 +1640,9 @@ Al 25-12-2026 (v312) son 84. Cada archivo de `pruebas/` dice en su comentario de
 | `planilla.test.cjs` | `motor/Planilla.js` con una planilla falsa: escribir en la fila, agregar fila con fórmulas, datos a revisión | 34 ok |
 | `push.test.cjs` | `motor/Push.js`: a quién, texto, agrupado de 3 min, tokens | 18 ok |
 | `sesiones.test.cjs` | `motor/Sesiones.js` y `tokenInfo_`: crear, usar, renovar, vencer (60 días y tope de 1 año), cerrar, el Dueño cerrando otra, transición del token de Google | 61 ok |
-| `pase.test.cjs` | `pase/*.js` y el freno: ensayo, migración, verificación, copia de los Word y apertura de la beta, con los dos motores sobre un Drive falso (v340) | 73 bien |
-| `freno-app.test.mjs` | Durante el freno, lo escrito vuelve al cerrar y abrir la app en cada editor que lo promete (v340) | 10 bien |
-| `alpha-beta.test.mjs` | Alpha y beta en el mismo dominio: iglesia, versión visible, nombre, ícono y lo guardado, sin mezclarse (v340) | 25 bien |
+| `pase.test.cjs` | `pase/*.js` y el freno: ensayo, migración, verificación, copia de los Word y apertura de la beta, con los dos motores sobre un Drive falso (pase a estable) | 74 bien |
+| `freno-app.test.mjs` | Durante el freno, lo escrito vuelve al cerrar y abrir la app en cada editor que lo promete (pase a estable) | 10 bien |
+| `alpha-beta.test.mjs` | Alpha y beta en el mismo dominio: iglesia, versión visible, nombre, ícono y lo guardado, sin mezclarse (pase a estable) | 25 bien |
 | `tonos.test.mjs` | `tonosDelItem` (`js/music.js`): casos de SPEC §7 y `sugerirTono`. Con un `cancionero.json` como argumento (`node pruebas/tonos.test.mjs cancionero.json`) compara además con `tonosTocados_` del motor en todas las modulantes | 99 ok |
 
 Ojo: `links.test.cjs` imprime las fallas pero no termina con código de error (no llama a `process.exit`); los demás sí, así que sirven en un script que corte al primer error.
@@ -1680,8 +1680,9 @@ Decidido por el Dueño el 28-12-2026 (SPEC §0). Todo lo que toca estable, la pl
 - **Un solo código.** La app elige por la dirección (`js/config.js`); el motor, por el proyecto en que corre (`HASH_ESTABLE_`, `motor/Config.js`). Un merge no los cruza.
 - **Lo guardado en el celular:** las dos comparten dominio. La beta usa el prefijo `beta:` en localStorage y `beta-` en sus cachés.
 - **Notificaciones:** la beta necesita su propia app web de Firebase; con la misma, cada una anula las de la otra.
-- **Versión visible:** `CONFIG.visibles`. Un arreglo de la alpha sube `VERSION` como siempre y agrega su línea (`v341: 'v1.0.1'`).
-- **Freno:** propiedad `pase` del proyecto. `freno`: nadie guarda. `beta`: no guardan las apps de antes de la v340.
+- **Versión visible:** `CONFIG.visibles`. Un arreglo de la alpha sube `VERSION` como siempre y agrega su línea (`vNNN: 'v1.0.1'`, con el número de esa publicación).
+- **Número de la versión del pase:** no se reserva. `pase/numero.mjs` toma el siguiente al último publicado y lo pone en `sw.js`, `js/config.js` y `motor/Config.js`; después hay que desplegar el motor de PRUEBA.
+- **Freno:** propiedad `pase` del proyecto. `freno`: nadie guarda. `beta`: no guardan las apps de antes de la versión del pase (`PASE_MIN_V_`).
 
 ## Pasos
 
@@ -1990,7 +1991,7 @@ Generado del historial de git: el **primer commit** que menciona cada versión `
 | **CONV_V** | Versión del conversor; subirla obliga a reconvertir los Word. |
 | **VERSION** | Versión de la app en `sw.js`; subirla hace que los celulares actualicen. |
 | **@N** | Número de versión de un despliegue del motor. |
-| **HASH_ESTABLE_** | Huella del id del proyecto estable: el motor sabe por él qué iglesias atiende (v340; antes, `SOLO_PRUEBA`). |
+| **HASH_ESTABLE_** | Huella del id del proyecto estable: el motor sabe por él qué iglesias atiende (desde el pase; antes, `SOLO_PRUEBA`). |
 | **conLock_** | El lock general de escrituras del motor (reentrante). |
 | **fresco** | Parámetro `fresco=1`: pedir sin la caché de la planilla ("Actualizar", F5). |
 | **Modo demo** | La app con datos simulados en el teléfono, sin motor (`?demo=1`). |

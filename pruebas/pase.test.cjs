@@ -1,7 +1,7 @@
 // El pase a estable (pase/*.js y el freno de motor/Config.js), con el código real de los dos motores sobre un Drive y planillas
 // falsos que comparten, como en la realidad. Datos inventados. Correr: node pruebas/pase.test.cjs
 const fs = require('fs'), vm = require('vm'), crypto = require('crypto'), path = require('path');
-const R = path.join(__dirname, leerR = f => fs.readFileSync(R + f, 'utf8'), '..') + '/', J = JSON.stringify;
+const R = path.join(__dirname, '..') + '/', leerR = f => fs.readFileSync(R + f, 'utf8'), J = JSON.stringify;
 let ok = 0, bad = 0; const eq = (n, a, b) => { if (J(a) === J(b)) ok++; else { bad++; console.log('FALLA', n, J(a), '≠', J(b)); } };
 const tira = (n, f, re) => { try { f(); } catch (e) { return eq(n, re.test(e.message) || e.message, true); } eq(n, 'no falló', true); };
 
