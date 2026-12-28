@@ -6,6 +6,7 @@ Todo lo definido con el Dueño durante el prototipo. La referencia visual y func
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2026-12-28 · **Regla de trabajo (el Dueño), arriba de todo en `CLAUDE.md`:** nunca cambiar, sacar ni simplificar algo que no se pidió. Si un cambio pedido obliga a tocar otra cosa, o hay más de una forma razonable, frenar y preguntar antes de programar. Al terminar, listar todo lo que cambió visualmente, aunque sea mínimo.
 - 2026-12-28 · **Cambios de tono con texto en Cantante y arreglos de Pantalla libre (v339, motor @210, el Dueño):**
   - **Cantante, pantalla y PDF:** el cambio de tono va al lado del título, "[Coro] (Sube a F)" o "(Baja a D)", en el tono en que se está viendo y aunque el Word no lo escriba (Hay poder, Awesome God…). **Reemplaza en Cantante la flecha ↑/↓ del 27-11-2026; Músico sigue con la flecha.** Sale una sola vez: "(Sube)" o "(Sube ½ tono - F)" del Word no se repiten al lado. "(Sube +2)", "(Sube de tono)" y "(Sube)" sin cambio de tono en la canción quedan tal cual. La regla de v232 no cambia: es de los renglones de acordes, que Cantante no muestra.
   - **Las demás indicaciones para músicos** ("Melody : E, Eb…", "(Solo D)", "Subida a F: (Bb/C C)") tampoco salen en la pantalla de Cantante: misma regla que el PDF (`conAcordes`, js/songs.js = `pdfConAcordes_`, motor).
@@ -31,7 +32,7 @@ Una línea por decisión. Lo que está acá ya se decidió: no volver a pregunta
   - Límite: si se borra del Drive una versión entera, sus usos vuelven a contar por título y pasan a la otra.
   - **Tono al abrir:** una canción vista en una reunión y abierta después desde Canciones abre en su tono, no en el de la reunión.
   - **Aprobada:** a quien la cargó, y solo a esa persona, "X fue aprobada y ya está en el cancionero", y el mismo aviso adentro si tiene la app abierta. Si la aprueba quien la cargó, nada. Rechazar no cambió. Sin notificaciones activadas, queda guardado hasta 7 días (v292).
-  - **Banda en la reunión (reemplaza el recuadro de v182 y v293):** un renglón "Banda · 6 integrantes ▾", siempre cerrado al entrar; se abre y se cierra ahí mismo. También en las ya registradas. Editar la banda no cambia.
+  - **Banda en la reunión (reemplaza el recuadro de v182 y v293):** un renglón "Banda · 6 integrantes ▾", siempre cerrado al entrar; se abre y se cierra ahí mismo. También en las ya registradas. Editar la banda no cambia. (v337: adentro, Voces e Instrumentos en todas.)
   - **Cartel "Nueva" en Canciones:** 48 h desde que entra al cancionero (aprobada, cargada directo o Word nuevo), igual para todos. Abrirla, revisarla o aprobarla no lo saca, y corregirla no lo renueva (`nov.d`). Sin revisar, como siempre.
   - Pruebas: `versiones-historial`, `versiones-app`, `revaviso`, `notif`, `banda-foto-app`.
 - 2026-12-27 · **Guardar una canción, más rápido y todo o nada (v335, motor @206, el Dueño):** vale para aprobar, cambiar el nombre y corregir.
