@@ -83,7 +83,8 @@ const ap = pedido('admin@x', 'aprobarCarga', { id: id1 }); eq('aprobar', ap.erro
 eq('aprobar: no le llega al Admin', run('ENVIOS').filter(m => m.email === 'admin@x').length, 0);
 // v336: a quien la cargó, y solo a esa persona, "X fue aprobada…"; si se aprueba la propia o se rechaza, nada.
 eq('aprobar: avisa a quien la cargó', run('ENVIOS').map(m => [m.email, m.tipo, m.body]), [['juan@x', 'aprob', 'Canción 5 fue aprobada y ya está en el cancionero']]);
-run('ENVIOS = []'); const id2 = pedido('admin@x', 'publicar', carga('Del admin')).id; run('ENVIOS = []'); pedido('admin@x', 'aprobarCarga', { id: id2 }); eq('aprobar la propia: nada', run('ENVIOS').length, 0);
+// v343: lo que publica un Admin sin borrador queda aprobado directo: aviso al Dueño (no "para revisar"), nada a quien la cargó.
+run('ENVIOS = []'); eq('publicar de un Admin: aprobada', pedido('admin@x', 'publicar', carga('Del admin')).estado, 'aprobada'); eq('y avisa al Dueño', run('ENVIOS').map(m => m.email + ':' + m.tipo), ['duenio@x:adm']);
 const id3 = pedido('juan@x', 'publicar', carga('Rechazada')).id; run('ENVIOS = []'); pedido('admin@x', 'rechazarCarga', { id: id3, motivo: 'x' }); eq('rechazar: nada', run('ENVIOS').length, 0);
 const id4 = pedido('juan@x', 'publicar', carga('Falla')).id; run('ENVIOS = []; FALLA_WORD = true'); eq('no se pudo aprobar', pedido('admin@x', 'aprobarCarga', { id: id4 }).code, 'drive'); run('FALLA_WORD = false'); eq('y no avisa', run('ENVIOS').length, 0);
 // Un Admin hace algo que avisa al Dueño (aviso de Revisiones): al Dueño sí, al Admin no.
@@ -114,10 +115,11 @@ run(`agregarAviso_(IG, { quien: 'beto@x', que: 'borro', cancion: 'y', titulo: 'Y
 eq('cada Admin, sin lo suyo', [juntas('admin@x'), juntas('beto@x')[1].some(l => l.startsWith('beto'))], [['beto borró 1 canción', ['beto borró Y']], false]);
 run('ENVIOS = []'); deBorrador('duenio@x', 'Propia'); pedido('duenio@x', 'editarCancion', { cancion: 'lavado', lineas: lin }); eq('lo del Dueño no avisa a nadie', quienes(), []);
 run(`ENVIOS = []; agregarAviso_(IG, { quien: 'admin@x', que: 'planilla', titulo: 'Z' })`); eq('error de la planilla: como siempre', quienes(), ['duenio@x:rev', 'beto@x:rev']);
+run('ENVIOS = []'); pedido('admin@x', 'publicar', carga('Sin borrador')); eq('v343: Admin publica sin borrador: al Dueño y al otro Admin', quienes(), ['duenio@x:adm', 'beto@x:adm']);
 run(`IG.admins.pop()`);
-// El Dueño carga una canción por la vía de Usuario (queda sin revisar): avisa al Admin, no al Dueño.
-run('ENVIOS = []'); pedido('duenio@x', 'publicar', carga('Del dueño'));
-eq('carga del Dueño: solo al Admin', run('ENVIOS').map(m => m.email), ['admin@x']);
+// v343: el Dueño publica sin borrador: aprobada directo, no queda nada para revisar y no avisa a nadie.
+run('ENVIOS = []'); eq('carga del Dueño: aprobada', pedido('duenio@x', 'publicar', carga('Del dueño')).estado, 'aprobada');
+eq('carga del Dueño: a nadie', run('ENVIOS').map(m => m.email), []);
 // Más de 30: se ven las 30 más nuevas y "…y N más".
 let n = null; for (let i = 1; i <= 33; i++) n = run(`juntarRev(${JSON.stringify(n)}, 'línea ${i}')`);
 eq('33: título', n.title, 'Para revisar: 33 cambios'); eq('33: primera y última', [n.body.split('\n')[0], n.body.split('\n').slice(-1)[0]], ['línea 33', '…y 3 más']);

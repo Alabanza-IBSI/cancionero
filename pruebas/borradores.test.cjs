@@ -43,7 +43,7 @@ vm.runInContext(`
 `, ctx);
 for (const f of ['Api', 'Cargas', 'Borrar']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
 vm.runInContext(fs.readFileSync(M + 'Invitaciones.js', 'utf8') + '\nfunction exigirPerfil_() {}', ctx, { filename: 'Invitaciones' });   // v281: el perfil obligatorio se prueba en perfil-obligatorio.test.cjs
-const run = s => vm.runInContext(s, ctx); run('function anotarMedida_() {}');   // v335: se prueba en todo-o-nada.test.cjs
+const run = s => vm.runInContext(s, ctx); run('function anotarMedida_() {} var SpreadsheetApp = { flush() {} };');   // v335: se prueba en todo-o-nada.test.cjs
 let ok = 0, bad = 0;
 const eq = (n, a, b) => { if (JSON.stringify(a) === JSON.stringify(b)) ok++; else { bad++; console.log('FALLA', n, JSON.stringify(a), '≠', JSON.stringify(b)); } };
 // Un pedido nuevo: caché vacía y todo leído de lo guardado.
@@ -145,6 +145,17 @@ eq('Admin publica: sin el estado del editor guardado', 'app' in JSON.parse(ctx.F
 // Dueño también.
 const DB = pedido('duenio@x', 'guardarBorrador', carga('Del dueño')).id;
 eq('Dueño publica: aprobada', pedido('duenio@x', 'publicarBorrador', { id: DB }).estado, 'aprobada');
+
+// 7b (v343). Publicar sin borrador: Dueño y Admin, aprobada directo; si falla el Word o no se lee la letra, no cambia nada.
+{ const foto = () => [ctx.F['A/cargas.json'], ctx.F['A/novedades.json'], ctx.F['A/avisos.json'], ctx.PLANILLA.length], an = foto();
+  run('FALLA_WORD = true'); eq('directo, Word falla: error', pedido('admin@x', 'publicar', carga('Directa')).code, 'drive'); run('FALLA_WORD = false'); eq('directo, Word falla: todo igual', foto(), an);
+  eq('directo, sin letra: error y todo igual', [pedido('duenio@x', 'publicar', { datos: { titulo: 'Vacía' }, texto: 'Vacía [G]', original: 'x' }).code, foto()], ['formato', an]);
+  const d = pedido('admin@x', 'publicar', carga('Directa'));
+  eq('directo, Admin: aprobada con Word y su canción', [d.estado, d.word, d.cancion.id === d.id, d.cancion.estado], ['aprobada', 'Directa.docx', true, undefined]);
+  eq('directo: fila, novedad y aviso', [ctx.PLANILLA.slice(-1)[0], JSON.parse(ctx.F['A/novedades.json'])[0], JSON.parse(ctx.F['A/avisos.json'])[0]], ['Directa', { id: d.id, tipo: 'nueva' }, { quien: 'admin@x', que: 'cargo', cancion: d.id, titulo: 'Directa' }]);
+  eq('directo: no va a Revisiones', ids(pedido('duenio@x', 'revisiones').cargas).includes(d.id), false);
+  const av = ctx.F['A/avisos.json']; eq('directo, Dueño: aprobada, sin aviso', [pedido('duenio@x', 'publicar', carga('Directa dos')).estado, ctx.F['A/avisos.json'] === av], ['aprobada', true]);
+  const us = pedido('b@x', 'publicar', carga('De usuario')); eq('Usuario: sigue a Revisiones, sin Word', [us.estado, us.word, ids(pedido('duenio@x', 'revisiones').cargas).includes(us.id)], ['publicada', '', true]); }
 
 // 8. Lo que no es borrador sigue igual: publicar normal y escribir no borra los borradores de otros.
 const X = pedido('otro@x', 'misBorradores')[0].id;

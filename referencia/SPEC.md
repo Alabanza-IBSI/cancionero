@@ -6,6 +6,10 @@ Todo lo definido con el Dueño durante el prototipo. La referencia visual y func
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2026-12-28 · **Aprobar directo y borrar la fila (v343, el Dueño):**
+  - **Aprobar directo:** lo que publica el Dueño o un Administrador, con o sin borrador, queda aprobado en el mismo paso (Word, fila, novedad). Lo de los demás sigue yendo a Revisiones. Si lo carga un Administrador, el aviso llega al Dueño y a los demás Administradores. No se restringe lo que un Administrador carga ni aprueba. Si no se reconoce la letra, da error y queda en el editor, como al publicar un borrador.
+  - **Borrar una canción borra también su fila de la pestaña Canciones** (la del link "Abrir" a su Word). Si otro tono de la misma canción (misma letra) se quedaría sin fila, la fila se conserva y su "Abrir" pasa a ese Word (opción A). Las filas sin link no se tocan. Si la planilla falla, la canción se borra igual y llega un aviso. Recuperar el Word de la papelera no devuelve la fila.
+  - Pruebas: `borrar-fila`, `borradores`, `revaviso`.
 - 2026-12-28 · **Pantalla libre: A− / A+ de cada canción (v342, solo app, el Dueño):**
   - El tamaño de letra en este modo es propio de cada canción y se recuerda por canción y por aparato, como la velocidad del autoplay. Músico y Cantante, por separado (2A).
   - Una canción sin tamaño propio abre con el de la vista normal (1A). Desde Pantalla libre ya no se cambia el de la vista normal, que sigue siendo uno para todas; la impresión, igual.

@@ -947,7 +947,7 @@ Todas llevan `iglesia=<id de carpeta raíz>`. "Cualquiera" = sin cuenta ni clave
 | `eliminarCuenta` | `idToken, c` | `true`; respalda antes en Datos/Respaldos lo que cambia (`motor/Cuentas.js`, v300: unos 6 s) | Dueño |
 | `nombrarAdmin` | `idToken`, `email`, `admin` (bool) | cuentas | Dueño (el Dueño no se puede quitar) |
 | `avisos` / `avisosLeidos` | `idToken` | avisos | Dueño |
-| `borrarCancion` | `idToken`, `id` | — | Dueño/Admin, o quien la cargó mientras esté sin revisar |
+| `borrarCancion` | `idToken`, `id` | — (Word a la papelera y su fila de Canciones, v343) | Dueño/Admin, o quien la cargó mientras esté sin revisar |
 | `misCargas` | `idToken`, `detalle?` | ids de mis cargas publicadas, o el detalle con estado y motivo | Cuenta |
 | `pedirBorrar` | `idToken`, `id`, `motivo?` | — | Cuenta |
 | `pedidos` | `idToken` | pedidos abiertos | Dueño/Admin |
@@ -959,7 +959,7 @@ Todas llevan `iglesia=<id de carpeta raíz>`. "Cualquiera" = sin cuenta ni clave
 | `resolverSugerencia` | `idToken`, `sid`, `acepta`, `motivo?` | — | Dueño/Admin |
 | `aprobarCarga` | `idToken`, `id`, y si se corrigió, el texto y datos nuevos | — (crea el Word) | Dueño/Admin |
 | `rechazarCarga` | `idToken`, `id`, `motivo?` | — | Dueño/Admin |
-| `publicar` | `idToken`, datos de la carga (texto armado, original, nombre, intérprete, tono, BPM, link) | la carga | Cuenta (10 por hora, 500 sin revisar, 20.000 caracteres: `LIM_CARGA_`) |
+| `publicar` | `idToken`, datos de la carga (texto armado, original, nombre, intérprete, tono, BPM, link) | la carga; Dueño/Admin: ya aprobada, con su Word (v343) | Cuenta (10 por hora, 500 sin revisar, 20.000 caracteres: `LIM_CARGA_`) |
 | `importar` | `idToken` | progreso de la tanda (repetir hasta completo) | Dueño/Admin |
 
 Cualquier otro `a` → `Acción desconocida.` (código `accion`).
@@ -1333,7 +1333,7 @@ Pantalla `#/canciones/cargar`, función `cargar()` (sección "Cargar canción: a
 - **Tono sugerido**: `sugerirTono` (`music.js`, mismo puntaje que `puntaje_` del motor; 87 % de aciertos medido en PRUEBA) y aviso al publicar si no coincide (`mismoTonoOrelativo`, `tonoSugerido`, `transponerTexto`).
 - **Limpiador al pegar**: `limpiarPegado` (`texto.js`) saca caracteres invisibles; `juntarAcordes` une renglones seguidos de solo acordes con " | ".
 - **Borrador** en el teléfono (`cancionero.carga`, `leerCarga`, `guardarCarga`); "Empezar de nuevo", "Cancelar".
-- **Publicar**: `textoCanonico` arma el texto con formato de Word → `publicar` → `publicarCarga_` (`Cargas.js`) lo convierte con `convertirParrafos_`. Resultado: con acordes → publicada; solo letra → publicada "sin acordes todavía"; sin letra → guardada para revisión. Se ve al instante con "Nueva · sin revisar".
+- **Publicar**: `textoCanonico` arma el texto con formato de Word → `publicar` → `publicarCarga_` (`Cargas.js`) lo convierte con `convertirParrafos_`. Resultado: con acordes → publicada; solo letra → publicada "sin acordes todavía"; sin letra → guardada para revisión. Se ve al instante con "Nueva · sin revisar". Dueño/Admin: queda aprobada en el mismo paso (v343).
 
 ## Revisiones
 

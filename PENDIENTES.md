@@ -1,6 +1,6 @@
 # Pendientes
 
-Al 28-12-2026: app v342 y motor de PRUEBA @210, rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI.
+Al 28-12-2026: app v343 y motor de PRUEBA @212, rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI.
 
 Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.md` §0; el detalle largo que tenía este archivo, en el historial de git (commit `8297e8c`).
 
@@ -18,6 +18,7 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 - [ ] Pantalla libre (v337) en un Android y en un iPhone: entrar, tocar, deslizar entre canciones, el desplazamiento, y salir con el atrás o el gesto. En iPhone la barra de la hora queda.
 - [x] Pantalla libre (v341), Android: el espacio de arriba quedó bien (probado por el Dueño, 28-12).
 - [ ] Pantalla libre (v342): A− / A+ de cada canción, en el celular.
+- [ ] Aprobar directo y borrar la fila (v343), con guardado real desde el celular (el Dueño).
 - [ ] Pantalla libre (v339): el pie abajo de todo con una canción corta, y sin "▶ Escuchar".
 - [ ] Cantante, en pantalla y en PDF: Intro, Inter y las demás partes sin letra, solo con su título (v337); los cambios de tono, "(Sube a F)", en el tono en que se ve (v339); "A ti me rindo", con el Coro completo en el PDF (v338).
 - [ ] Aviso de aprobada (v336): que alguien cargue una canción, aprobarla, y que le llegue solo a esa persona "X fue aprobada y ya está en el cancionero"; con la app abierta, también adentro.
@@ -101,8 +102,9 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 - **Errores conocidos:**
   - A un Usuario cuyo dato ya se aprobó le sigue apareciendo el ✎ en ese celular; al guardar, el motor lo rechaza.
   - Quien sugiere un cambio no se entera de si lo aceptaron o rechazaron.
-  - 14 de 302 Word dan distinto en "Pegar todo" que en el conversor (medido el 01-12).
-  - Al volver a escribir el Word, 3 canciones cambian un detalle (Al que es digno, Dios de promesas, Tu proveerás). La app avisa antes; se arregla corrigiendo esos Word.
+  - 16 de 280 Word dan distinto en "Pegar todo" que en el conversor (medido el 28-12): Al que está sentado en el trono [B], El Dios que adoramos [F] y [F#], Fidelidad [C], Ha nacido [A], No hay otro nombre [C-D], [C], [D] y [G], Roca firme [A], [Bb], [C] y [G], Tal como soy [D], Tu mirada + Temprano [F#], Ven ante Su trono [Eb].
+  - Al volver a escribir el Word, 1 canción cambia un detalle (28-12): Al que está sentado en el trono [B]; un renglón de acordes entre paréntesis pasa de letra a acordes. Las 3 de antes ya no.
+  - 20 canciones tienen renglones que no entran a 375 px (28-12); se ven corriendo la hoja de costado. La más larga, Mi vida eres Tú (279 px).
   - El historial dice "word" en inglés.
   - Si Google corta un PDF a la mitad, el documento temporal lo borra el próximo PDF o `calentarCache` (v320); falta comprobarlo con un corte de verdad.
 - **Renombradas (v278):** las filas del Registro con un nombre intermedio quedan como texto y no abren la canción.

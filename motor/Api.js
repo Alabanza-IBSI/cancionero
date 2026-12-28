@@ -308,7 +308,8 @@ function doPost(e) {
       case 'resolverSugerencia': { const e = verificarAdmin_(ig, b.idToken); return guardarCancion_(ig, () => resolverSugerencia_(ig, String(b.sid || ''), e, !!b.acepta, b.motivo)); }
       case 'aprobarCarga': { const e = verificarAdmin_(ig, b.idToken); return guardarCancion_(ig, () => aprobarCarga_(ig, String(b.id || ''), e, b)); }
       case 'rechazarCarga': { const e = verificarAdmin_(ig, b.idToken); return conLock_(() => rechazarCarga_(ig, String(b.id || ''), e, b.motivo)); }
-      case 'publicar': { const t = verificarCuenta_(b.idToken); return conLock_(() => publicarCarga_(ig, t.email, t.nombre, b)); }
+      case 'publicar': { const t = verificarCuenta_(b.idToken), rol = rolDe_(ig, t.email); const f = () => publicarCarga_(ig, t.email, t.nombre, rol, b);
+        return rol === 'duenio' || rol === 'admin' ? guardarCancion_(ig, f) : conLock_(f); }
       // Borradores (v243): solo los de la cuenta que pide; para cualquier otra, "no existe" (Cargas.js).
       case 'guardarBorrador': { const t = verificarCuenta_(b.idToken); return conLock_(() => guardarBorrador_(ig, t.email, t.nombre, b)); }
       case 'misBorradores': { const t = verificarCuenta_(b.idToken); return misBorradores_(ig, t.email, b.id ? String(b.id) : ''); }
