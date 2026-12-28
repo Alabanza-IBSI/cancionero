@@ -19,6 +19,39 @@ function frenar() {
 /** Vuelta atrás: PRUEBA vuelve a guardar como siempre. */
 function soltar() { igPrueba_(); setPase_(''); Logger.log('PRUEBA vuelve a guardar.'); }
 
+// ---------- Limpieza del Registro (el Dueño, 28-12-2026) ----------
+// Bautismo del 29-11, anotado dos veces: queda una de cada una. La reunión del 20-11 no existió: se van sus 4 anotaciones.
+const LIMPIA_ = { repetida: ['rmwzwrmifyfn', '2026-11-29', 5], borrada: ['rmwzf22ifqc7', '2026-11-20', 4] };
+/** Filas a borrar: [{ fila, por, texto }]. Si no son exactamente las que aprobó el Dueño, no sigue. */
+function filasALimpiar_(ig) {
+  const t = tabla_(planilla_(ig), 'Registro'), cF = col_(t.headers, /fecha/), cO = col_(t.headers, /origen/), vistas = {}, out = [], n = { repetida: 0, borrada: 0 };
+  t.rows.forEach((r, i) => {
+    const id = (/^reuni[oó]n ([^#\s]+)#/.exec(String(r[cO] || '')) || [])[1], por = Object.keys(LIMPIA_).find(k => LIMPIA_[k][0] === id); if (!por) return;
+    const texto = r.map(x => x instanceof Date ? isoDe_(x) : String(x)).join(' · ');
+    if (isoDe_(r[cF]) !== LIMPIA_[por][1]) throw new Error('Una fila de esa reunión tiene otra fecha: ' + texto);
+    if (por === 'repetida' && !vistas[texto]) { vistas[texto] = 1; return; }
+    n[por]++; out.push({ fila: i + 2, por, texto });
+  });
+  if (out.length && Object.keys(n).some(k => n[k] !== LIMPIA_[k][2])) throw new Error('No son las filas aprobadas: ' + JSON.stringify(n));
+  return { filas: out, total: t.rows.length, t };
+}
+/** Antes (solo lee): qué filas se borrarían. */
+function verLimpieza() { const x = filasALimpiar_(igPrueba_()); Logger.log('Registro: ' + x.total + ' filas. A borrar: ' + x.filas.length); x.filas.forEach(f => Logger.log(f.por + ' · fila ' + f.fila + ' · ' + f.texto)); return x.filas; }
+/** Borra esas filas, con respaldo de la planilla, y comprueba que lo demás quedó igual. Repetirlo no borra nada más. */
+function limpiarRegistro() {
+  const ig = igPrueba_(); let antes = 0, borradas = 0;
+  if (!filasALimpiar_(ig).filas.length) { Logger.log('Ya estaba limpio.'); return 0; }
+  respaldoAhora_(ig, 'antes de limpiar el Registro');
+  conLock_(() => {
+    const x = filasALimpiar_(ig), van = {}; x.filas.forEach(f => { van[f.fila] = 1; }); antes = x.total; borradas = x.filas.length;
+    const quedan = JSON.stringify(x.t.rows.filter((r, i) => !van[i + 2]));
+    x.filas.slice().reverse().forEach(f => x.t.sh.deleteRow(f.fila));   // de abajo hacia arriba: los números de fila no se corren
+    SpreadsheetApp.flush(); PLAN_ = {}; MEM_ = {}; cacheDel_(ck_(ig, 'registro'));
+    if (JSON.stringify(tabla_(planilla_(ig), 'Registro').rows) !== quedan) throw new Error('El Registro no quedó como se esperaba: restaurar del respaldo.');
+  });
+  Logger.log('Registro: antes ' + antes + ' filas, después ' + (antes - borradas) + '. Borradas: ' + borradas + '.'); return borradas;
+}
+
 // ---------- Los Word de la beta ----------
 const exigirFreno_ = () => { if (pase_() !== 'freno') throw new Error('Primero hay que frenar PRUEBA.'); };
 const carpetaCopia_ = () => subcarpeta_(DriveApp.getFolderById(PASE_ROOT_), 'Letra y Acordes');
@@ -65,7 +98,7 @@ function limpiarPrueba() {
   exigirFreno_(); const ig = igPrueba_(), d = datos_(ig), Q = (PropertiesService.getScriptProperties().getProperty('pase-quedan') || '').toLowerCase().split(/[\s,;]+/).filter(Boolean);
   if (!Q.length) throw new Error("Falta la propiedad 'pase-quedan'.");
   escribirUno_(d, 'sesiones.json', JSON.stringify(leerJson_(d, 'sesiones.json', []).filter(s => Q.indexOf(String(s.email).toLowerCase()) >= 0)));
-  // Todos los tokens, también los de quienes quedan: son de la app que ya es la alpha. Con ellos, lo de la beta sonaría en la alpha.
+  // Todos los tokens, también los de quienes quedan (el Dueño, 28-12-2026): son de la app que ya es la alpha y lo de la beta sonaría ahí.
   [['push.json', {}], ['pushcola.json', {}], ['pushpend.json', {}]].forEach(x => escribirUno_(d, x[0], JSON.stringify(x[1])));
   let n = 0; reunionesTodas_(ig).forEach(r => { if (r.ensayo && (r.ensayo.av || []).length) { r.ensayo.av = []; guardarReunion_(ig, r); n++; } });
   SpreadsheetApp.flush(); olvidar_(ig); Logger.log('Limpio. Reuniones sin avisos de ensayo: ' + n + '.');

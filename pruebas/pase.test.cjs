@@ -21,7 +21,7 @@ function hoja(nombre, filas, ss) {
   const h = { nombre, V: filas.map(f => f.slice()), F: {}, ss }, k = (r, c) => r + ':' + c, ancho = () => Math.max(0, ...h.V.map(f => f.length));
   const pon = (r, c, v) => { while (h.V.length < r) h.V.push([]); while (h.V[r - 1].length < c) h.V[r - 1].push(''); delete h.F[k(r, c)]; if (typeof v === 'string' && v[0] === '=') { h.F[k(r, c)] = v; v = 'f'; } h.V[r - 1][c - 1] = v; };
   Object.assign(h, { getName: () => h.nombre, setName: n => { h.nombre = n; }, getLastRow: () => h.V.length, getLastColumn: ancho, getMaxRows: () => Math.max(h.V.length, 1), getMaxColumns: () => Math.max(ancho(), 1), insertRowsAfter() {}, insertColumnsAfter() {}, setFrozenRows() {}, appendRow: f => h.V.push(f),
-    clear() { h.V = []; h.F = {}; }, getDataRange: () => h.getRange(1, 1, Math.max(1, h.V.length), Math.max(1, ancho())),
+    clear() { h.V = []; h.F = {}; }, deleteRow: r => { h.V.splice(r - 1, 1); }, getDataRange: () => h.getRange(1, 1, Math.max(1, h.V.length), Math.max(1, ancho())),
     copyTo: d => { const n = hoja('Copia de ' + h.nombre, h.V, d); Object.keys(h.F).forEach(x => { n.F[x] = /!/.test(h.F[x]) ? '=#REF!' : h.F[x]; }); d.hojas.push(n); return n; },
     getRange: (r, c, nr = 1, nc = 1) => { const G = { r, c, h, setNumberFormat: () => G, getValues: () => Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, j) => { const v = (h.V[r - 1 + i] || [])[c - 1 + j]; return v === undefined ? '' : v; })), getValue: () => G.getValues()[0][0],
       setValues: m => { if (m.length !== nr || m.some(f => f.length !== nc)) throw new Error('setValues: medidas'); m.forEach((f, i) => f.forEach((v, j) => pon(r + i, c + j, v))); return G; }, setValue: v => { pon(r, c, v); return G; }, setFormula: v => { pon(r, c, v); return G; }, setFormulas: m => G.setValues(m),
@@ -88,11 +88,22 @@ tira('PRUEBA no atiende IBSI', () => P.run(`iglesia_('${B}')`), /no registrada|s
 S.run(`registrarIglesia_('${A}', { prueba: true })`); tira('ESTABLE no atiende la de prueba', () => S.run(`iglesia_('${A}')`), /no atiende iglesias de prueba/); S.run(`{ const m = iglesias_(); delete m['${A}']; guardarIglesias_(m); }`);
 tira('lo de estable no corre en otro proyecto', () => { const X = motor('OTRO', 'Migrar.js'); X.run('ponerFreno()'); }, /solo en el proyecto ESTABLE/);
 
+// 1b. Limpieza del Registro: solo las filas aprobadas, con respaldo; lo demás, igual. Con otra cantidad, nada.
+{
+  const h = SS[PLA].getSheetByName('Registro'), base = J(h.V), bau = ['a', 'b', 'c', 'd', 'e'].map(x => ['2026-11-29', 'Tema ' + x, 'E', 'Eva', 'reunión rmwzwrmifyfn#' + x]), no = ['f', 'g', 'h', 'h'].map((x, i) => ['2026-11-20', 'Falsa ' + i, 'G', 'Eva', 'reunión rmwzf22ifqc7#' + x]);
+  const agrega = L => L.forEach(f => h.V.push(f.slice())); agrega(no); agrega(bau); h.V.push(['2026-11-29', 'Tema a', 'E', 'Eva', '']); const queda = J(h.V.filter(f => !/rmwzf22ifqc7/.test(f[4])));
+  agrega(bau.slice(0, 4)); tira('limpieza: con otra cantidad no sigue', () => P.run('limpiarRegistro()'), /No son las filas aprobadas/); agrega(bau.slice(4));
+  const c0 = COPIAS; eq('limpieza: muestra las 9 y no toca nada', [P.run('verLimpieza()').map(f => f.por + f.fila), COPIAS - c0, h.V.length], [[6, 7, 8, 9].map(n => 'borrada' + n).concat([16, 17, 18, 19, 20].map(n => 'repetida' + n)), 0, 20]);
+  eq('limpieza: borra 9, con respaldo', [P.run('limpiarRegistro()'), COPIAS - c0, J(h.V) === queda], [9, 1, true]); eq('limpieza: repetirla no hace nada', [P.run('limpiarRegistro()'), COPIAS - c0, J(h.V) === queda], [0, 1, true]);
+  h.V = JSON.parse(base);
+}
+
 // 2. Freno: nadie guarda, tampoco el que ya esperaba el candado; leer anda.
 const tono = v => P.pedir({ a: 'misTonos', idToken: 's1.' + EVA, v, cambios: { 'r2|uno': [3, Date.now()] } }), crearR = v => P.pedir({ a: 'crearReunion', nombre: 'Nueva', fecha: '2027-02-07', director: 'Eva', clave: '1234', v });
 { const n = SS[PLA].getSheetByName('Reuniones').V.length; P.AL_ESPERAR = () => { P.PROP.pase = 'freno'; }; eq('esperaba el candado: tampoco guarda', [crearR('v339').code, SS[PLA].getSheetByName('Reuniones').V.length], ['pase', n]); delete P.PROP.pase; }
 P.run('frenar()'); eq('frenar', [P.PROP.pase, D(da, 'invitaciones.json').map(x => x.id), !!D(da, 'pase.json').frenado], ['freno', ['i1', 'i2'], true]);
-const antes = fotoP(); eq('crear reunión', crearR('v340').code, 'pase'); eq('tono', tono('v340').code, 'pase'); eq('entrar no guarda sesión', P.pedir({ a: 'salir', idToken: 's1.' + EVA }).code, 'pase');
+const antes = fotoP(); eq('crear reunión', crearR('v340').code, 'pase'); eq('tono', tono('v340').code, 'pase'); { const m = b => P.pedir({ v: 'v339', ...b }).error, T = 'Estamos trabajando en el cancionero: por un rato no se pueden guardar cambios.';
+  eq('mensaje: con y sin borrador', [m({ a: 'crearReunion', nombre: 'N', fecha: '2027-02-07', director: 'Eva', clave: '1234' }), m({ a: 'misTonos', idToken: 's1.' + EVA, cambios: { 'r2|uno': [3, Date.now()] } })], [T + ' Lo que estabas editando queda guardado en tu celular.', T]); } eq('entrar no guarda sesión', P.pedir({ a: 'salir', idToken: 's1.' + EVA }).code, 'pase');
 { const t = JSON.parse(P.run(`doGet({ parameter: { iglesia: '${A}', a: 'todo' } }).s`)); eq('leer anda', [t.ok, t.data.reuniones.length], [true, 2]); } P.run('avisosEnsayo(); calentarCache(); avisosPendientes()'); eq('nada cambió en PRUEBA', fotoP(), antes);
 
 // 3. Ensayo completo en una copia: ni la real ni PRUEBA cambian.

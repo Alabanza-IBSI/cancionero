@@ -4,10 +4,10 @@ Temporales. No están en `motor/` a propósito: se suben al HEAD del proyecto qu
 
 | Archivo | Proyecto | Qué hace |
 |---|---|---|
-| `Prueba.js` | PRUEBA | Copia de los Word, freno, entrega de datos (`Datos/pase.json`), cambio a la copia, limpieza y apertura de la beta |
+| `Prueba.js` | PRUEBA | Limpieza del Registro, copia de los Word, freno, entrega de datos (`Datos/pase.json`), cambio a la copia, limpieza y apertura de la beta |
 | `Migrar.js` | ESTABLE | Informe de diferencias, migración y verificación |
 
-**Orden.** Ensayo: P `entregarEnsayo` → E `crearEnsayo`, `informe`, `adelantarCanciones`, `migrar`, `verificar`.
+**Orden.** Antes que nada: P `verLimpieza` (se le muestra al Dueño) y `limpiarRegistro`. Ensayo: P `entregarEnsayo` → E `crearEnsayo`, `informe`, `adelantarCanciones`, `migrar`, `verificar`.
 El día: P `copiarWords` y E `adelantarCanciones` (antes, con la banda usando la app) → P `frenar` → E `ponerFreno`, `informe`, `migrar`, `verificar` → **confirma el Dueño** → E `abrir` → Pages → P `usarCopia`, `limpiarPrueba`, `abrirBeta`.
 
 **Volver atrás.** Antes de `abrir`: P `soltar` y listo (PRUEBA no cambió). La planilla real se recupera de la copia de `Datos/Respaldos`.

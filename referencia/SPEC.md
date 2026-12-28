@@ -6,6 +6,14 @@ Todo lo definido con el Dueño durante el prototipo. La referencia visual y func
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2026-12-28 · **Pase a estable, paso 3 aprobado (el Dueño; v340, sin publicar):**
+  - **Aprobados:** ícono naranja con "β", "Versión beta" y el mensaje para una app vieja.
+  - **Mensaje durante el pase:** "Estamos trabajando en el cancionero: por un rato no se pueden guardar cambios. Lo que estabas editando queda guardado en tu celular."
+  - **La segunda frase es cierta** en Nueva reunión (menos la clave, que nunca se guarda), Editar reunión, Corregir canción, Corregir y aprobar, y Cargar canción nueva: comprobado cerrando y abriendo la app (`freno-app`). **No es cierta** en los demás (datos sueltos de una canción, nombre, acordes de una reunión, perfil, directores, pedidos, y un borrador de la cuenta que se vuelve a editar): lo escrito sigue en pantalla y se pierde al cerrarla. Ahí el motor manda solo la primera frase (`PASE_BORRADOR_`, motor/Config.js). El tono personal queda en el celular y se manda después. **Falta que el Dueño confirme esta diferencia.**
+  - **Registro de PRUEBA, antes de migrar:** se borran las 5 anotaciones repetidas del Bautismo (29-11) y las 4 de la reunión del 20-11, que no existió. Con respaldo y mostrándole al Dueño el antes y el después (`verLimpieza` y `limpiarRegistro`, pase/Prueba.js).
+  - **Reuniones:** las 6 de PRUEBA son reales, no se borra ninguna.
+  - **Tokens de notificaciones de PRUEBA:** se borran todos, también los del Dueño, en el momento del pase.
+  - Pruebas: `freno-app`, `pase`.
 - 2026-12-28 · **Pase a estable: lo que decidió el Dueño (v340, sin publicar; pasos en el manual, capítulo 12):**
   - **Alpha:** la app instalada (…/cancionero/) pasa a ser la oficial, con el motor ESTABLE en un proyecto aparte y la planilla real. Sale con la v339 más solo lo necesario para el pase. Después, solo arreglos de errores urgentes (v1.0.1…), cada uno con OK del Dueño. **Beta:** …/cancionero-beta/, sobre PRUEBA; la usan el Dueño y unas pocas personas.
   - **La alpha escribe la pestaña Canciones real** al aprobar y al corregir (reemplaza el "solo en prueba" del 05-12-2026).

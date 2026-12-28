@@ -136,11 +136,12 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 En curso, rama local `pase-estable` (v340, sin publicar). Decisiones: SPEC §0, 28-12-2026. Pasos: `docs/manual/12-pasar-a-estable.md`. **No publicar la v340 en …/cancionero/ antes del día del pase:** esa dirección pasa a hablar con el motor estable.
 
 - [x] Paso 2: separación, numeración, freno y migración, con pruebas.
-- [ ] **Paso 3 (el Dueño): aprobar el ícono y los cambios visibles.**
+- [x] Paso 3: ícono y cambios visibles, aprobados (28-12).
+- [ ] El Dueño: confirmar que el mensaje del freno diga "queda guardado en tu celular" solo en los editores donde es cierto (SPEC §0).
+- [ ] **Paso 4**, lo próximo:
 - [ ] Crear el repo de la beta, su app web de Firebase (hasta entonces `firebase` es null y la beta no tiene notificaciones) y el proyecto ESTABLE (su id va en `ID_ESTABLE_`, motor/Config.js, y su dirección en `motor.estable`, js/config.js).
 - [ ] El Dueño: cargar `FCM_SA`, autorizar permisos y probar guardar una canción.
-- [ ] El Dueño: decidir los tokens de quienes quedan en la beta. `limpiarPrueba` los borra todos: son de la app que pasa a ser la alpha, y con ellos lo de la beta sonaría ahí.
-- [ ] El Dueño: decidir qué hacer con los restos del Registro (una reunión borrada y otra anotada dos veces) antes de migrar.
+- [ ] Limpiar el Registro de PRUEBA antes de migrar: 9 anotaciones, con respaldo y mostrando antes y después (`verLimpieza`, `limpiarRegistro`).
 - [ ] Informe, ensayo completo en una copia, fecha y pase.
 - La vista previa al compartir un link de la beta sigue diciendo "Cancionero".
 

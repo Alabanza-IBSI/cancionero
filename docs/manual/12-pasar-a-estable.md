@@ -22,10 +22,10 @@ Decidido por el Dueño el 28-12-2026 (SPEC §0). Todo lo que toca estable, la pl
 ## Pasos
 
 - [x] 1 y 2. Decisiones y código, con pruebas.
-- [ ] 3. **El Dueño aprueba el ícono y lo visible.**
+- [x] 3. **El Dueño aprobó el ícono y lo visible** (28-12).
 - [ ] 4. Repo de la beta, app web de Firebase y proyecto ESTABLE.
 - [ ] 5. El Dueño carga `FCM_SA` y autoriza los permisos.
-- [ ] 6. `informe` (solo lee).
+- [ ] 6. Limpiar el Registro de PRUEBA (`verLimpieza`, `limpiarRegistro`) e `informe` (solo lee).
 - [ ] 7. **El Dueño decide los choques**; van en `DECIDIDO_` (`pase/Migrar.js`), sin subirlos al repo.
 - [ ] 8. Ensayo completo en una copia, midiendo el tiempo.
 - [ ] 9. **Fecha y hora.** 10. Avisar a la banda.

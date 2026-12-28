@@ -47,10 +47,12 @@ function iglesia_(rootId) {
 // antes de la v340, que son de la banda y ya tienen que estar en la alpha. Sin la propiedad, todo como siempre.
 // Se mira con el candado YA tomado: un pedido que lo estaba esperando cuando se puso el freno tampoco guarda.
 const PASE_MIN_V_ = 340;
+// Editores que dejan lo escrito en el celular y lo ofrecen al volver a abrir la app (pruebas/freno-app.test.mjs). En los demás no se promete.
+const PASE_BORRADOR_ = ['crearReunion', 'editarReunion', 'publicar', 'editarCancion', 'aprobarCarga'];
 const pase_ = () => PropertiesService.getScriptProperties().getProperty('pase') || '';
 function revisarPase_() {
   const p = pase_(); if (!p) return;
-  if (p === 'freno') throw apiError_('Estamos actualizando el cancionero: por un rato no se puede guardar. Probá más tarde.', 'pase');
+  if (p === 'freno') throw apiError_('Estamos trabajando en el cancionero: por un rato no se pueden guardar cambios.' + (PASE_BORRADOR_.indexOf(ACCION_) >= 0 ? ' Lo que estabas editando queda guardado en tu celular.' : ''), 'pase');
   if (p === 'beta' && ACCION_ && !(+String(APP_V_ || '').slice(1) >= PASE_MIN_V_)) throw apiError_('No se guardó: hay una versión nueva del cancionero. Cerrá la app y volvé a abrirla.', 'pase');   // ACCION_ vacía: un activador
 }
 

@@ -1640,7 +1640,8 @@ Al 25-12-2026 (v312) son 84. Cada archivo de `pruebas/` dice en su comentario de
 | `planilla.test.cjs` | `motor/Planilla.js` con una planilla falsa: escribir en la fila, agregar fila con fórmulas, datos a revisión | 34 ok |
 | `push.test.cjs` | `motor/Push.js`: a quién, texto, agrupado de 3 min, tokens | 18 ok |
 | `sesiones.test.cjs` | `motor/Sesiones.js` y `tokenInfo_`: crear, usar, renovar, vencer (60 días y tope de 1 año), cerrar, el Dueño cerrando otra, transición del token de Google | 61 ok |
-| `pase.test.cjs` | `pase/*.js` y el freno: ensayo, migración, verificación, copia de los Word y apertura de la beta, con los dos motores sobre un Drive falso (v340) | 49 bien |
+| `pase.test.cjs` | `pase/*.js` y el freno: ensayo, migración, verificación, copia de los Word y apertura de la beta, con los dos motores sobre un Drive falso (v340) | 54 bien |
+| `freno-app.test.mjs` | Durante el freno, lo escrito vuelve al cerrar y abrir la app en cada editor que lo promete (v340) | 10 bien |
 | `alpha-beta.test.mjs` | Alpha y beta en el mismo dominio: iglesia, versión visible, nombre, ícono y lo guardado, sin mezclarse (v340) | 22 bien |
 | `tonos.test.mjs` | `tonosDelItem` (`js/music.js`): casos de SPEC §7 y `sugerirTono`. Con un `cancionero.json` como argumento (`node pruebas/tonos.test.mjs cancionero.json`) compara además con `tonosTocados_` del motor en todas las modulantes | 99 ok |
 
@@ -1685,10 +1686,10 @@ Decidido por el Dueño el 28-12-2026 (SPEC §0). Todo lo que toca estable, la pl
 ## Pasos
 
 - [x] 1 y 2. Decisiones y código, con pruebas.
-- [ ] 3. **El Dueño aprueba el ícono y lo visible.**
+- [x] 3. **El Dueño aprobó el ícono y lo visible** (28-12).
 - [ ] 4. Repo de la beta, app web de Firebase y proyecto ESTABLE.
 - [ ] 5. El Dueño carga `FCM_SA` y autoriza los permisos.
-- [ ] 6. `informe` (solo lee).
+- [ ] 6. Limpiar el Registro de PRUEBA (`verLimpieza`, `limpiarRegistro`) e `informe` (solo lee).
 - [ ] 7. **El Dueño decide los choques**; van en `DECIDIDO_` (`pase/Migrar.js`), sin subirlos al repo.
 - [ ] 8. Ensayo completo en una copia, midiendo el tiempo.
 - [ ] 9. **Fecha y hora.** 10. Avisar a la banda.
@@ -1788,7 +1789,7 @@ Revisar en orden:
 |---|---|
 | Iglesia no registrada en el motor. (`iglesia`) | Falta en `IGLESIAS` o el `?c=` está mal |
 | Este motor es solo de prueba… (`solo-prueba`) | Una iglesia sin `prueba: true`, o IBSI, pedida al motor de PRUEBA |
-| Estamos actualizando el cancionero… / No se guardó: hay una versión nueva… (`pase`) | El freno del pase (capítulo 12): propiedad `pase` del proyecto |
+| Estamos trabajando en el cancionero… / No se guardó: hay una versión nueva… (`pase`) | El freno del pase (capítulo 12): propiedad `pase` del proyecto |
 | El motor no tiene acceso a la carpeta… (`acceso`) | La carpeta no está compartida como editor con la cuenta dueña |
 | Todavía no se importaron las canciones… (`sin-canciones`) | Falta `Datos/cancionero.json`: importar |
 | Clave incorrecta. / Demasiados intentos… (`clave`, `bloqueo`) | 5 intentos → 10 min de bloqueo por reunión |
