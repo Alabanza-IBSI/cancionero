@@ -23,7 +23,7 @@ P: proyecto de PRUEBA, archivo `Prueba`. E: "Cancionero ESTABLE", archivo `Migra
 1. E `borrarEnsayo`, `crearEnsayo`, `informe`: la huella tiene que seguir siendo `4c935043`. Después, `borrarEnsayo`.
 2. E `registrarIBSI` (crea `Datos` en la carpeta real; pide el OK del Dueño).
 3. E `adelantarCanciones` y P `copiarWords`, hasta "faltan 0".
-4. **Número de la versión.** (Hecho el 28-12: v344, PRUEBA @212, ESTABLE @2; se repite solo si se publica algo más.) `git fetch`, sumar `desarrollo` si hubo publicaciones, `node pase/numero.mjs` y la prueba `pase`. Subir el motor a PRUEBA **sin `Prueba.js`**, desplegarlo, anotarlo en `versionMotor.prueba` y volver a subir `Prueba.js`. Sin esto la beta dejaría guardar a la app de la banda: el motor @211 aceptaba desde la v340, que ya es la de la banda. Si después se publica algo más antes del pase, se repite.
+4. **Número de la versión.** (Hecho el 28-12: v345, PRUEBA @213, ESTABLE @3; se repite solo si se publica algo más.) `git fetch`, sumar `desarrollo` si hubo publicaciones, `node pase/numero.mjs` y la prueba `pase`. Subir el motor a PRUEBA **sin `Prueba.js`**, desplegarlo, anotarlo en `versionMotor.prueba` y volver a subir `Prueba.js`. Sin esto la beta dejaría guardar a la app de la banda: el motor @211 aceptaba desde la v340, que ya es la de la banda. Si después se publica algo más antes del pase, se repite.
 
 **20:00**
 1. P `frenar` → E `ponerFreno`, `informe`, `migrar`, `verificar`. Si el informe dice "OJO", borrar esas filas de Canciones de PRUEBA y repetirlo antes de `migrar`.

@@ -45,7 +45,8 @@ const perfilDe = () => ({ nombre: 'Leandro', opciones: ['Voz', 'Piano', 'Guitarr
 const motor = a => {
   if (a === 'todo') return { info: { nombre: 'Iglesia' }, canciones: SONGS, historial: [], reuniones: [], personas: ['Feli', 'Benito'] };
   if (a === 'cuenta') return { email: 'd@x.com', rol: ROL, sid: 'a', perfil: perfilDe(), revisiones: { cargas: [], pedidos: [], sugerencias: [] },
-    avisos: ROL === 'usuario' ? [] : [{ que: 'dato', quien: 'Ana', titulo: 'Hay poder', campos: ['bpm'], antes: '70', despues: '72', fecha: new Date().toISOString(), leido: false }], sesiones: [], borradores: [{ id: 'n-b1', titulo: 'B', interprete: '', fecha: '2026-12-20T00:00:00Z' }] };
+    avisos: ROL === 'usuario' ? [] : [{ que: 'dato', quien: 'Ana', titulo: 'Hay poder', campos: ['bpm'], antes: '70', despues: '72', fecha: new Date().toISOString(), leido: false },
+      { que: 'planilla', borrada: true, quien: 'Ana', titulo: 'Lavado', error: 'hoja protegida', fecha: new Date().toISOString(), leido: true }], sesiones: [], borradores: [{ id: 'n-b1', titulo: 'B', interprete: '', fecha: '2026-12-20T00:00:00Z' }] };
   if (a === 'miRol') return { email: 'd@x.com', rol: ROL };
   if (a === 'guardarPerfil') return { ...perfilDe(), parecidos: [] };
   if (a === 'misCargasDetalle') return [{ titulo: 'Mi canción', estado: 'pendiente', fecha: '2026-12-20T10:00:00Z' }];
@@ -144,6 +145,7 @@ try {
     ok(tP.includes(x), `Mi perfil: falta "${x}"`);
   ok(tP.indexOf('Mi registro') < tP.indexOf('Borradores') && tP.indexOf('Borradores') < tP.indexOf('Mis canciones cargadas') && tP.indexOf('Mis canciones cargadas') < tP.indexOf('Ingresaste como'), 'Mi perfil: orden');
   const tA = await textos('avisos');
+  ok(tA.includes('Se borró Lavado, pero falló su fila de la planilla') && tA.includes('Revisala en la planilla · hoja protegida') && !tA.includes('quedó guardado en la app'), 'Aviso de la planilla al borrar: ' + tA); await foto('aviso-planilla-borrar');   // v344
   for (const x of ['Disponible para reuniones', 'Notificaciones', 'Avisos']) ok(tA.includes(x), `Avisos y disponibilidad: falta "${x}"`);
   const tPa = await textos('pantalla');
   for (const x of ['Modo', 'Tema']) ok(tPa.includes(x), `Pantalla: falta "${x}"`);

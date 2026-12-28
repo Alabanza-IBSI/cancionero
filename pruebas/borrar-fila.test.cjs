@@ -17,11 +17,11 @@ function armar({ prueba = true, falla = '' } = {}) {
   const F = { 'import-estado.json': { archivos: Object.fromEntries(CANC.map((c, i) => [W(i + 1), { id: c[0], nombre: c[2] }])), canciones: Object.fromEntries(CANC.map(c => [c[0], {}])) },
     'cancionero.json': CANC.map(([id, titulo, fuente, l]) => ({ id, titulo, fuente, lineas: verso(l) })) };
   const ctx = { console, F, sh, CacheService: { getScriptCache: () => ({ get: () => null, put() {}, remove() {}, getAll: () => ({}), putAll() {}, removeAll() {} }) }, SpreadsheetApp: { flush() {} },
-    DriveApp: { getFileById: i => ({ setTrashed: () => { if (falla === 'drive') throw new Error('sin permiso'); papelera.push(i); }, getLastUpdated: () => new Date(0) }) } };
-  vm.createContext(ctx); for (const f of ['Store', 'Links', 'Planilla', 'Borrar']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
+    DriveApp: { getFileById: i => ({ setTrashed: () => { if (falla.includes('drive')) throw new Error('sin permiso'); papelera.push(i); }, getLastUpdated: () => new Date(0) }) } };
+  vm.createContext(ctx); for (const f of ['Store', 'Links', 'Planilla', 'Avisos', 'Borrar']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
   ctx.ig = { rootId: 'r', planillaId: 'p', prueba };
-  vm.runInContext(`function apiError_(m, c) { return Object.assign(new Error(m), { code: c }); } var AV = []; function agregarAviso_(ig, a) { AV.push(a); } function medir_(k, fn) { return fn(); }
-    function planilla_() { ${falla === 'leer' ? "throw new Error('no abre')" : 'return { getSheetByName: n => n === "Canciones" ? sh : null }'}; } function datos_() { return 'D'; } function rolDe_(ig, e) { return e === 'adm@x' ? 'admin' : 'duenio'; }
+  vm.runInContext(`function quienAviso_(ig, e) { return e; } function apiError_(m, c) { return Object.assign(new Error(m), { code: c }); } var AV = []; function agregarAviso_(ig, a) { AV.push(a); } function medir_(k, fn) { return fn(); }
+    function planilla_() { ${falla.includes('leer') ? "throw new Error('no abre')" : 'return { getSheetByName: n => n === "Canciones" ? sh : null }'}; } function datos_() { return 'D'; } function rolDe_(ig, e) { return e === 'adm@x' ? 'admin' : 'duenio'; }
     function leerJson_(d, n, def) { return F[n] ? JSON.parse(JSON.stringify(F[n])) : def; } function escribirJson_(d, n, v) { F[n] = JSON.parse(JSON.stringify(v)); }
     function cancionero_() { return leerJson_('D', 'cancionero.json', []); } function cargasTodas_() { return leerJson_('D', 'cargas.json', []); }`, ctx);
   const filas = () => V.slice(2).map(r => [r[0], r[1], (/d\/(word\d+)/.exec(r[4]) || ['', ''])[1]].join('|'));
@@ -35,8 +35,9 @@ const T0 = armar().filas(), sin = (...k) => T0.filter((_, i) => !k.includes(i));
 { const m = armar(); m.borrar('c5'); eq('el otro tono tiene su fila: se borra solo la suya', m.filas(), sin(2)); }
 { const m = armar(); m.borrar('c7'); eq('dos filas del mismo Word: las dos', m.filas(), sin(4, 5)); }
 { const m = armar(); m.borrar('c8'); eq('mismo nombre con otra letra no hereda', m.filas(), sin(6)); }
-{ const m = armar({ falla: 'fila' }); eq('la fila falla: la canción se borra igual', [m.borrar('c7', 'adm@x'), m.papelera.length, m.F['cancionero.json'].some(s => s.id === 'c7')], ['c7', 1, false]); eq('y avisa', m.av().map(a => [a.que, a.error || '']), [['planilla', 'hoja protegida'], ['borro', '']]); }
+{ const m = armar({ falla: 'fila' }); eq('la fila falla: la canción se borra igual', [m.borrar('c7', 'adm@x'), m.papelera.length, m.F['cancionero.json'].some(s => s.id === 'c7')], ['c7', 1, false]); eq('el aviso dice que se borró', [m.av()[0].borrada, vm.runInContext('lineaAviso_(ig, AV[0])', m.ctx)], [true, 'Se borró Tres, pero falló su fila de la planilla']); eq('y avisa', m.av().map(a => [a.que, a.error || '']), [['planilla', 'hoja protegida'], ['borro', '']]); }
 { const m = armar({ falla: 'leer' }); eq('la planilla no abre: igual', [m.borrar('c7'), m.papelera.length, m.av().map(a => a.que)], ['c7', 1, ['planilla']]); }
+{ const m = armar({ falla: 'leer drive' }); eq('fallan la planilla y el Word: no se borró y no avisa', [m.borrar('c1'), m.F['cancionero.json'].length, m.av()], ['drive', 9, []]); }
 { const m = armar({ falla: 'drive' }); eq('el Word no se pudo borrar: no cambia nada', [m.borrar('c1'), m.filas(), m.F['cancionero.json'].length], ['drive', T0, 9]); }
 { const m = armar(); vm.runInContext(`{ const f0 = filasAlBorrar_; filasAlBorrar_ = (...a) => { const x = f0(...a); x.filas = x.filas.map(n => n + 1); return x; }; }`, m.ctx); m.borrar('c1'); eq('la fila se movió a mano: no toca otra y avisa', [m.filas(), m.av()[0].que], [T0, 'planilla']); }
 { const m = armar({ prueba: false }); m.borrar('c1'); m.borrar('c5'); eq('en la iglesia real (ESTABLE), igual', m.filas(), T0.map(x => x === 'Uno|Ana|word1' ? 'Uno|Ana|word2' : x).filter((_, i) => i !== 2)); }

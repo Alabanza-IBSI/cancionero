@@ -1,6 +1,6 @@
 # Pendientes
 
-Al 28-12-2026: app v343 y motor de PRUEBA @212 (el del pase), rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI. En la rama local `pase-estable`, la versión del pase (§8), sin publicar.
+Al 28-12-2026: app v344 y motor de PRUEBA @213 (el del pase), rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI. En la rama local `pase-estable`, la versión del pase (§8), sin publicar.
 
 Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.md` §0; el detalle largo que tenía este archivo, en el historial de git (commit `8297e8c`).
 
@@ -18,7 +18,8 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 - [ ] Pantalla libre (v337) en un Android y en un iPhone: entrar, tocar, deslizar entre canciones, el desplazamiento, y salir con el atrás o el gesto. En iPhone la barra de la hora queda.
 - [x] Pantalla libre (v341), Android: el espacio de arriba quedó bien (probado por el Dueño, 28-12).
 - [ ] Pantalla libre (v342): A− / A+ de cada canción, en el celular.
-- [ ] Aprobar directo y borrar la fila (v343), con guardado real desde el celular (el Dueño).
+- [x] Aprobar directo y borrar la fila (v343), con guardado real: bien, pero tarda (el Dueño, 28-12; ver "Velocidad al guardar").
+- [ ] Aviso de sugerencia aceptada (v344), en un celular de verdad.
 - [ ] Pantalla libre (v339): el pie abajo de todo con una canción corta, y sin "▶ Escuchar".
 - [ ] Cantante, en pantalla y en PDF: Intro, Inter y las demás partes sin letra, solo con su título (v337); los cambios de tono, "(Sube a F)", en el tono en que se ve (v339); "A ti me rindo", con el Coro completo en el PDF (v338).
 - [ ] Aviso de aprobada (v336): que alguien cargue una canción, aprobarla, y que le llegue solo a esa persona "X fue aprobada y ya está en el cancionero"; con la app abierta, también adentro.
@@ -90,7 +91,7 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 ## 6. Código
 
 - **Sacar la transición del token de Google:** el corte fue el 25-12-2026; desde entonces solo vale la llave. Borrar `migrarSesion` (app) y el camino de Google en `tokenInfo_` (motor).
-- **Velocidad al guardar:** después de la v335, lo que más pesa es subir el Word (~1 s) y escribir los archivos (~1,8 s). Bajarlo obliga a cambiar el todo o nada o a partir los archivos.
+- **Velocidad al guardar (después del pase):** en el celular, publicar y borrar tardan bastante (el Dueño, 28-12, v343; antes midió subir 8 s, aprobar 12 s, borrar 11 s). Después de la v335, lo que más pesa es subir el Word (~1 s) y escribir los archivos (~1,8 s). Bajarlo obliga a cambiar el todo o nada o a partir los archivos.
 - **Pruebas sensibles a la carga de la PC (26-12, v317 contra v318, 5 corridas de cada una; límites sin tocar):**
   - `usuarios-app` fallaba 5 de 5 en v317 y v318 (59 a 64 ms contra un límite de 50). El 26-12, con el código de la v324, dio 22 ms y no se pudo repetir: por qué daba 60 queda sin confirmar. Lo que sí era lento, una cuenta con mucho historial, se corrigió en la v325 y ahora la prueba lo mide.
   - `posicion-412-claro` quedó colgada una vez en la suite con v324 (cortada por el tope, sin mensaje, con 0,4 GB de memoria libre); sola pasó 2 de 2 en 90 s. Causa sin confirmar.
@@ -99,9 +100,9 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
   - `ensayo` falló una vez en la suite con v318 (la rueda de la hora quedó entre dos números) y no se repitió: 0 fallas de 5 en cada versión. Causa sin confirmar.
 - **Manual (`docs/manual/`):** sigue escrito sobre la v210, con partes al día (pase a estable, v312). Falta ponerlo al día antes de pasar a estable.
 - **Borrador de Corregir:** probado solo con el guardado simulado. No se prueba con guardado real mientras PRUEBA use la carpeta "Letra y Acordes" de IBSI (el Dueño, 26-12); haría falta una carpeta de Word solo de PRUEBA.
-- **Errores conocidos:**
+- **Errores conocidos (del diagnóstico del 28-12; el Dueño: después del pase):**
   - A un Usuario cuyo dato ya se aprobó le sigue apareciendo el ✎ en ese celular; al guardar, el motor lo rechaza.
-  - Quien sugiere un cambio no se entera de si lo aceptaron o rechazaron.
+  - Quien sugiere un cambio de letra no se entera si se lo rechazan (aceptada, avisa desde la v344). Datos y links sugeridos no avisan en ningún caso.
   - 16 de 280 Word dan distinto en "Pegar todo" que en el conversor (medido el 28-12): Al que está sentado en el trono [B], El Dios que adoramos [F] y [F#], Fidelidad [C], Ha nacido [A], No hay otro nombre [C-D], [C], [D] y [G], Roca firme [A], [Bb], [C] y [G], Tal como soy [D], Tu mirada + Temprano [F#], Ven ante Su trono [Eb].
   - Al volver a escribir el Word, 1 canción cambia un detalle (28-12): Al que está sentado en el trono [B]; un renglón de acordes entre paréntesis pasa de letra a acordes. Las 3 de antes ya no.
   - 20 canciones tienen renglones que no entran a 375 px (28-12); se ven corriendo la hoja de costado. La más larga, Mi vida eres Tú (279 px).
@@ -158,7 +159,7 @@ En curso, rama local `pase-estable` (sin publicar; toma el número siguiente cua
 - [x] Activadores de PRUEBA, revisados por el Dueño (28-12): `calentarCache` y `avisosEnsayo` en la 211, `anotarReunionesPasadas` en HEAD, 0 % de error.
 - [x] Fila 262, "Cancion de prueba", borrada por el Dueño (28-12). Comprobado con datos frescos: no queda ninguna de una canción que ya no esté.
 - [x] Preparativos (28-12): huella `4c935043` igual, IBSI registrada en ESTABLE (frenado), 316 canciones copiadas a su `Datos` y 296 Word para la beta.
-- [x] **Antes de abrir la beta:** ponerle el número a la versión del pase y volver a desplegar el motor de PRUEBA. Hecho el 28-12: v344 y PRUEBA @212; se repite solo si se publica algo más antes del pase.
+- [x] **Antes de abrir la beta:** ponerle el número a la versión del pase y volver a desplegar el motor de PRUEBA. Hecho el 28-12: v345 y PRUEBA @213; se repite solo si se publica algo más antes del pase.
 - [ ] **Lo próximo:** el guion del martes, en `pase/README.md`.
 - **No subir la versión del pase a `desarrollo` antes del pase:** hoy …/cancionero/ se publica desde esa rama.
 - La vista previa al compartir un link de la beta sigue diciendo "Cancionero".

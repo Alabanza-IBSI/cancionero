@@ -253,5 +253,13 @@ function resolverSugerencia_(ig, sid, email, acepta, motivo) {
   x.revision = { quien: email, fecha: new Date().toISOString(), motivo: String(motivo || '').trim().slice(0, 300) };
   delete x.lineas; delete x.pegado;   // ya aplicada o descartada: no hace falta guardarla
   escribirJson_(datos_(ig), 'sugerencias.json', S);
+  if (acepta) avisarAceptada_(ig, x, email);
   return { id: sid, cancion };
+}
+/** v344: a quien hizo la sugerencia, y solo a esa persona, como el aviso de aprobada (Cargas.js); si la acepta ella misma, nada. */
+function avisarAceptada_(ig, x, quien) {
+  try {
+    const email = String(x.email || '').toLowerCase(); if (!email || email === String(quien || '').toLowerCase()) return;
+    enviarPush_(ig, [{ email, tipo: 'aprob', tag: 'sg-' + x.id, title: 'Cancionero', body: 'Tu sugerencia para ' + (x.titulo || 'una canción') + ' fue aceptada y ya está en el cancionero' }]);
+  } catch (e) { console.log('aviso de sugerencia aceptada: ' + e.message); }
 }

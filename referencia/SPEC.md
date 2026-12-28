@@ -6,6 +6,10 @@ Todo lo definido con el Dueño durante el prototipo. La referencia visual y func
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2026-12-28 · **Sugerencia aceptada y aviso de la planilla al borrar (v344, el Dueño):**
+  - **Sugerencia aceptada:** a quien sugirió un cambio de letra o acordes, y solo a esa persona, "Tu sugerencia para X fue aceptada y ya está en el cancionero", igual que el aviso de aprobada (v336): notificación y, con la app abierta, también adentro. Si la acepta quien la hizo, nada. Rechazar no avisa. Los datos y links sugeridos, tampoco.
+  - **Planilla que falla al borrar:** el aviso dice "Se borró X, pero falló su fila de la planilla", y sale solo si la canción se borró de verdad.
+  - Lo demás del diagnóstico del 28-12 queda para después del pase (PENDIENTES).
 - 2026-12-28 · **Aprobar directo y borrar la fila (v343, el Dueño):**
   - **Aprobar directo:** lo que publica el Dueño o un Administrador, con o sin borrador, queda aprobado en el mismo paso (Word, fila, novedad). Lo de los demás sigue yendo a Revisiones. Si lo carga un Administrador, el aviso llega al Dueño y a los demás Administradores. No se restringe lo que un Administrador carga ni aprueba. Si no se reconoce la letra, da error y queda en el editor, como al publicar un borrador.
   - **Borrar una canción borra también su fila de la pestaña Canciones** (la del link "Abrir" a su Word). Si otro tono de la misma canción (misma letra) se quedaría sin fila, la fila se conserva y su "Abrir" pasa a ese Word (opción A). Las filas sin link no se tocan. Si la planilla falla, la canción se borra igual y llega un aviso. Recuperar el Word de la papelera no devuelve la fila.

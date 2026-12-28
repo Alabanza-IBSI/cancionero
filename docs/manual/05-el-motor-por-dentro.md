@@ -97,7 +97,7 @@ Todas llevan `iglesia=<id de carpeta raíz>`. "Cualquiera" = sin cuenta ni clave
 | `revisiones` | `idToken` | `{ cargas, pedidos, sugerencias }` | Dueño/Admin |
 | `editarCancion` | `idToken`, `cancion`, `lineas`, `nota?` | `{ guardada, cancion? \| sugerencia? }` | Dueño/Admin: al Word (Admin avisa). Usuario: sugerencia. |
 | `renombrarCancion` | `idToken`, `cancion`, `nombre` | `{ cancion }` | Dueño/Admin |
-| `resolverSugerencia` | `idToken`, `sid`, `acepta`, `motivo?` | — | Dueño/Admin |
+| `resolverSugerencia` | `idToken`, `sid`, `acepta`, `motivo?` | — (aceptada: avisa a quien la hizo, v344) | Dueño/Admin |
 | `aprobarCarga` | `idToken`, `id`, y si se corrigió, el texto y datos nuevos | — (crea el Word) | Dueño/Admin |
 | `rechazarCarga` | `idToken`, `id`, `motivo?` | — | Dueño/Admin |
 | `publicar` | `idToken`, datos de la carga (texto armado, original, nombre, intérprete, tono, BPM, link) | la carga; Dueño/Admin: ya aprobada, con su Word (v343) | Cuenta (10 por hora, 500 sin revisar, 20.000 caracteres: `LIM_CARGA_`) |

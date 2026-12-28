@@ -47,7 +47,7 @@ function iglesia_(rootId) {
 // Propiedad 'pase' del proyecto. 'freno': nadie guarda (leer sigue andando). 'beta' (PRUEBA, después del pase): no guardan las apps de
 // antes de la versión del pase, que son de la banda y ya tienen que estar en la alpha. Sin la propiedad, todo como siempre.
 // Se mira con el candado YA tomado: un pedido que lo estaba esperando cuando se puso el freno tampoco guarda.
-const PASE_MIN_V_ = 344;   // la versión del pase: la pone pase/numero.mjs
+const PASE_MIN_V_ = 345;   // la versión del pase: la pone pase/numero.mjs
 // Editores que dejan lo escrito en el celular y lo ofrecen al volver a abrir la app (pruebas/freno-app.test.mjs). En los demás no se promete.
 const PASE_BORRADOR_ = ['crearReunion', 'editarReunion', 'publicar', 'editarCancion', 'aprobarCarga'];
 const pase_ = () => PropertiesService.getScriptProperties().getProperty('pase') || '';
