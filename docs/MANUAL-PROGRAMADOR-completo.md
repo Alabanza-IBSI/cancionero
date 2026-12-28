@@ -1284,6 +1284,7 @@ Los nombres de campo detallados salen del código de cada archivo del motor; lo 
 | `cancionero.vistos`, `cancionero.faltanX` | Novedades vistas; avisos de "canción quitada" cerrados | `app.js` |
 | `cancionero-autor`, `cancionero-mis-datos` | Marca del dispositivo para datos sin cuenta | `app.js` |
 | `cancionero-autovel` | Velocidad del desplazamiento por canción | `app.js` |
+| `cancionero-libretam` | Tamaño de letra en Pantalla libre, por canción y por vista (v342) | `TAM_K` |
 | `cancionero-diagrama` | Instrumento del diagrama por reunión | `DIAG_K` |
 
 `sessionStorage`: `cancionero:ruta`, `cancionero:desdeInicio`, `cancionero:desdeRev` (navegación). Las cachés del service worker: `shell-<VERSION>`, `data-v1`, `fonts-v1`.

@@ -1,10 +1,10 @@
 # Retomar (28-12-2026)
 
 ## Estado
-- **App:** v341 (`sw.js` VERSION `v341-2026-12-28`), rama `desarrollo`. Publicada en https://alabanza-ibsi.github.io/cancionero/
+- **App:** v342 (`sw.js` VERSION `v342-2026-12-28`), rama `desarrollo`. Publicada en https://alabanza-ibsi.github.io/cancionero/
 - **Motor de PRUEBA:** @210. El HEAD es igual a `desarrollo` y a la 210 (comprobado el 28-12). Activadores revisados: `calentarCache` y `avisosEnsayo` en la 210, `anotarReunionesPasadas` en HEAD. **Motor estable:** @2, sin tocar. Nada en `main` ni en IBSI.
 - **Conversor:** `CONV_V` 20.
-- **Pruebas:** 102 (`pruebas/`). La suite completa se corrió el 28-12 con v339: 102 de 102. Las que fallaron antes alguna vez sin causa confirmada (`posicion-412-claro`, `ensayo`, `usuarios-app`, `fechas`) siguen anotadas en PENDIENTES.
+- **Pruebas:** 103 (`pruebas/`). La suite completa se corrió el 28-12 con v342: 103 de 103. Las que fallaron antes alguna vez sin causa confirmada (`posicion-412-claro`, `ensayo`, `usuarios-app`, `fechas`) siguen anotadas en PENDIENTES.
 - **Versiones del motor:** hay 25 de 200 (1 a 4 y 190 a 210); en uso 2, 4 y 210. La regla está en `CLAUDE.md`.
 - **En `desarrollo`, nada a medias en el código.** Lo único sin commit es `.claude/launch.json`: no es de esta tarea, no se sube.
 

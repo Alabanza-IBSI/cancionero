@@ -1700,13 +1700,13 @@ function drawSheet(anim) {
     $('#not').onclick = keep(() => { P.not = (P.not + 1) % 3; savePrefs(); drawSheet(); });
   }
   const tam = d => keep(() => { const t = TOPE; if (!t) return; const v = Math.max(t.lo, Math.min(t.hi, t.ef + d)); if (v === t.ef) return;
-    if (mus) P.adj = v; else P.sadj = v; savePrefs(); drawSheet(); });
+    if (enLibre()) libreTam(v); else { if (mus) P.adj = v; else P.sadj = v; savePrefs(); } drawSheet(); });
   $('#sm').onclick = tam(-1);
   $('#bg').onclick = tam(1);
   $('#auto').onclick = () => AUTO.id ? autoParar(true) : autoPrender(s.id);   // v196: prende o cierra (pausa: en la barra / pastilla)
   if (AUTO.id) autoPintar();
   $('#libre').onclick = libreEntrar;
-  { const L = $('.lines'); L.classList.toggle('ancha', L.scrollWidth > L.clientWidth + 2); }   // v337: un renglón que no entra se corre de costado también en Pantalla libre
+  marcarAncha();
   if (LIBRE.sigue) { LIBRE.sigue = false; autoPrender(s.id); }
   $('#sw').onclick = () => {
     view.mode = mus ? 'c' : 'm';
@@ -2116,10 +2116,13 @@ const TAM = { m: { min: 9, max: 40 }, c: { min: 10, max: 44 } };
 let TOPE = null;   // { lo, hi, ef } de la hoja abierta (ef: el ajuste que se está viendo)
 const topesTam = (modo, fs, adj) => { const t = TAM[modo], lo = Math.ceil(t.min - fs - 1e-6), hi = Math.floor(t.max - fs + 1e-6);
   return { lo, hi, ef: Math.max(lo, Math.min(hi, Math.round(adj))) }; };
+// v337: un renglón que no entra se corre de costado también en Pantalla libre.
+const marcarAncha = () => { const L = $('.lines'); L.classList.toggle('ancha', L.scrollWidth > L.clientWidth + 2); };
 function marcarTopes(box, t) {
   const h = box.closest('.sheet'); if (!h) return;
   const sm = h.querySelector('#sm'), bg = h.querySelector('#bg');
   if (sm) sm.disabled = t.ef <= t.lo; if (bg) bg.disabled = t.ef >= t.hi;
+  librePintar();   // v342: los de Pantalla libre pueden seguir a la vista al deslizar a otra canción
 }
 // Ajuste automático: achica hasta que entre la línea más larga (mín. 11 px); un renglón de solo acordes que aun así
 // no entra pasa abajo cortado en una "|"; si sigue sin entrar, la letra se corta entre palabras.
@@ -2134,7 +2137,7 @@ function fitSheet(box = $('.lines')) {
   const set = f => { box.style.setProperty('--fs', f + 'px'); clear(); fixChords(box); };
   let fs = tokenPx('--fs-hoja', 17, box);
   for (let k = 0; k < 12; k++) { set(fs); const w = widest(); if (w <= avail + 1 || fs <= 11) break; fs = Math.max(11, Math.floor(fs * Math.min(.97, avail / w) * 10) / 10); }
-  const t = topesTam('m', fs, P.adj);
+  const t = topesTam('m', fs, ajusteTam('m'));
   set(Math.round((fs + t.ef) * 10) / 10);
   cortarAcordes(box);
   if (widest() > avail + 1) { box.classList.add('wrap'); clear(); fixChords(box); }
@@ -2145,7 +2148,7 @@ function fitSinger(box = $('.lines.singer')) {
   const avail = box.clientWidth, widest = () => { let w = 0; box.querySelectorAll('div').forEach(r => { w = Math.max(w, r.scrollWidth); }); return w; };
   let fs = tokenPx('--fs-cantante', 26, box);
   for (let k = 0; k < 14; k++) { box.style.setProperty('--fs', fs + 'px'); const w = widest(); if (w <= avail + 1 || fs <= 12) break; fs = Math.max(12, Math.floor(fs * Math.min(.97, avail / w) * 10) / 10); }
-  const t = topesTam('c', fs, P.sadj);
+  const t = topesTam('c', fs, ajusteTam('c'));
   box.style.setProperty('--fs', Math.round((fs + t.ef) * 10) / 10 + 'px'); box.classList.remove('measure');
   marcarTopes(box, t); return t;
 }
@@ -5522,11 +5525,18 @@ const autoSalir = () => { if (AUTO.id && location.hash !== AUTO.h) autoParar(tru
 // Solo el título chico, la letra y el pie. Es una clase en <body> (tapa lo demás en css/app.css) y una "capa": el atrás la cierra.
 // Donde el navegador deja (Android, PC), además pantalla completa: ahí el atrás sale de la pantalla completa sin tocar el historial, y se
 // escucha con fullscreenchange. El iPhone solo la da a los videos: queda la barra de la hora.
+// v342 (el Dueño): A− / A+ de este modo es de cada canción y de cada vista (m / c), en el aparato: { id: { m, c } }, px de más o de menos
+// como P.adj. Sin uno propio, vale el de la vista normal, que desde acá no se cambia.
+const TAM_K = 'cancionero-libretam';
+const tamGuardados = () => { try { return JSON.parse(localStorage.getItem(TAM_K) || '{}'); } catch (e) { return {}; } };
+const ajusteTam = modo => (enLibre() ? tamGuardados()[view.song?.id]?.[modo] : null) ?? (modo === 'm' ? P.adj : P.sadj);
+function libreTam(v) { const T = tamGuardados(), id = view.song.id; T[id] = { ...T[id], [view.mode]: v }; try { localStorage.setItem(TAM_K, JSON.stringify(T)); } catch (e) {} }
 const LIBRE = { sigue: false, dedo: 0, y: 0, quieta: 0, t: 0 };
 /** Cambia lo de arriba sin que se mueva el renglón que se está leyendo. */
 function libreCambiar(f) {
   const arriba = scrollY < 5, el = !arriba && $$('.lines .parte > *').find(x => x.getBoundingClientRect().bottom > 0), y = el && el.getBoundingClientRect().top;
-  f(); if (el) scrollBy(0, el.getBoundingClientRect().top - y); else scrollTo(0, 0);
+  f(); if ($('.lines')) { TOPE = view.mode === 'm' ? fitSheet() : fitSinger(); anchorMixes(); marcarAncha(); }   // v342: el tamaño de este modo o el normal
+  if (el) scrollBy(0, el.getBoundingClientRect().top - y); else scrollTo(0, 0);
   if (AUTO.on) AUTO.y = scrollY;
 }
 function libreEntrar() {

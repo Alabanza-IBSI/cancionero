@@ -6,6 +6,11 @@ Todo lo definido con el Dueño durante el prototipo. La referencia visual y func
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2026-12-28 · **Pantalla libre: A− / A+ de cada canción (v342, solo app, el Dueño):**
+  - El tamaño de letra en este modo es propio de cada canción y se recuerda por canción y por aparato, como la velocidad del autoplay. Músico y Cantante, por separado (2A).
+  - Una canción sin tamaño propio abre con el de la vista normal (1A). Desde Pantalla libre ya no se cambia el de la vista normal, que sigue siendo uno para todas; la impresión, igual.
+  - **Error corregido:** al deslizar con los controles a la vista, A− y A+ quedaban con los topes de la canción anterior. Ahora son siempre los de la que se ve.
+  - Prueba: `libre-tamano`.
 - 2026-12-28 · **Pantalla libre, Android: espacio chico arriba del título (v341, solo app, el Dueño):** 12 px; pegado al borde (v340) quedaba demasiado justo. En su celular la cámara no tapa ningún título. El iPhone y el espacio entre partes, igual. Prueba: `pantalla-libre`.
 - 2026-12-28 · **Numeración (el Dueño):** por dentro, cada publicación es un entero nuevo que sube de a uno (vNNN). El formato x.y.z es solo lo que muestra la alpha (v1.0.0). No se reservan números: la versión del pase toma el siguiente cuando se publique.
 - 2026-12-28 · **Pantalla libre: título arriba de todo y partes más juntas (v340, solo app, el Dueño):**
