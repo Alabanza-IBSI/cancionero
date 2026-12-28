@@ -1,6 +1,6 @@
 # Pendientes
 
-Al 28-12-2026: app v337 y motor de PRUEBA @208, rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI.
+Al 28-12-2026: app v338 y motor de PRUEBA @209, rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI.
 
 Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.md` §0; el detalle largo que tenía este archivo, en el historial de git (commit `8297e8c`).
 
@@ -14,9 +14,8 @@ Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.
 
 Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales. En cada punto, entre paréntesis, la versión en que se hizo.
 
-**Primero, lo de v313 a v337**
+**Primero, lo de v313 a v338**
 - [ ] Pantalla libre (v337) en un Android y en un iPhone: entrar, tocar, deslizar entre canciones, el desplazamiento, y salir con el atrás o el gesto. En iPhone la barra de la hora queda.
-- [ ] **PDF en Cantante, falla de la v322, sin tocar (28-12-2026):** borra un renglón de letra si tiene dos veces la palabra "A" en mayúscula ("A ti me rindo, A ti me rindo"), porque la toma por el acorde A (`pdfConAcordes_`, motor/PdfReunion.js). Decide el Dueño; lleva versión nueva del motor.
 - [ ] PDF en Cantante (v337): Intro, Inter y las demás partes sin letra, solo con su título.
 - [ ] Aviso de aprobada (v336): que alguien cargue una canción, aprobarla, y que le llegue solo a esa persona "X fue aprobada y ya está en el cancionero"; con la app abierta, también adentro.
 - [ ] Historial por versión (v336): dos versiones del mismo título, cada una con su Última vez, su tono y sus tonos por persona. Si se borra del Drive una versión entera, sus usos pasan a la otra (límite conocido).
@@ -135,7 +134,7 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 
 **Solo cuando el Dueño lo pida**, después de la devolución de la banda. La lista completa, en orden, está en `docs/manual/12-pasar-a-estable.md`. Lo que no se puede olvidar:
 
-- **Motor y app juntos:** la app v337 va con el motor @208 ("Editar perfil" y "Disponible para reuniones" lo necesitan).
+- **Motor y app juntos:** la app v338 va con el motor @209 ("Editar perfil" y "Disponible para reuniones" lo necesitan).
 - **Los dos activadores**, que tienen que correr con el código estable (`SOLO_PRUEBA = false`): **`calentarCache`** (cada 4 h; sin él, el primero que abre después de 6 h espera unos 10 s) y **`avisosEnsayo`** (cada 5 min; sin él no sale ningún aviso de ensayo). También el diario, `anotarReunionesPasadas`.
 - **Si estable y PRUEBA comparten el proyecto de Apps Script, se pisan:** los activadores son del proyecto. No se instala un segundo si ya hay uno, y un despliegue de PRUEBA puede borrar el de estable y poner el suyo, que saltea a IBSI. Hay que resolverlo antes (§5).
 - **La app hoy escribe en la pestaña Canciones solo si la iglesia es de prueba** (`ig.prueba` en `motor/Planilla.js`, `Store.js` y `Cargas.js`). Con IBSI no agregaría filas al aprobar ni guardaría ahí los datos corregidos. Decidir si se habilita.

@@ -51,7 +51,12 @@ const PDF_INSTR_ = /^(intro|introducci[oó]n|inter|interludio|instrumental|solo|
 // "Inter para subir a A": el tono del título se transporta (igual que tituloTransportado de js/music.js).
 const PDF_TONO_TIT_ = /((?:[Ss]u[bv]|SU[BV]|[Bb]aj|BAJ)[A-Za-zÁÉÍÓÚáéíóú]*\s+(?:(?:a|al|A|AL)\s+)?)([A-G][#b]?m?)(?![A-Za-z0-9#])/g;
 // Indicación con acordes escrita entre la letra ("Subida a F: (Bb/C C)", "(Solo D)"): en Cantante no va. Una letra puede empezar con "A".
-const pdfConAcordes_ = v => v.split(/[\s–\-,:()|]+|\/\//).filter(x => /^[A-G][#b]?(?:m|maj|sus|add|dim)?\d*(?:\/[A-G][#b]?)?\.*$/.test(x)).length >= (/^\(.*\)$/.test(v) ? 1 : 2);
+// Un renglón con letra nunca se borra (v338): "A" y "E" también son palabras ("A ti me rindo, A ti me rindo"), y con letra al lado no cuentan como acordes.
+const pdfConAcordes_ = v => {
+  const T = v.split(/[\s–\-,:()|]+|\/\//).filter(Boolean), ac = T.filter(x => /^[A-G][#b]?(?:m|maj|sus|add|dim)?\d*(?:\/[A-G][#b]?)?\.*$/.test(x));
+  if (ac.every(x => /^[AE]\.*$/.test(x)) && T.some(x => !ac.includes(x) && /[a-zà-ÿ]{2}/i.test(x))) return false;
+  return ac.length >= (/^\(.*\)$/.test(v) ? 1 : 2);
+};
 const pdfDins_ = L => (Array.isArray(L) ? L : []).map(t => String(t || '').trim().slice(0, 140)).filter(Boolean).slice(0, 20);
 /** ¿La reunión le cambió algo a la canción respecto del Word? (orden, partes, tonos o acordes propios, dinámicas) */
 function pdfPropio_(it, s) {

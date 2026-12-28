@@ -6,6 +6,7 @@ Todo lo definido con el Dueño durante el prototipo. La referencia visual y func
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2026-12-28 · **Un renglón con letra nunca se borra del PDF en Cantante (v338, motor @209, el Dueño):** aunque empiece con algo que parezca un acorde. "A" y "E" también son palabras: con letra al lado no cuentan como acordes ("A ti me rindo, A ti me rindo" se perdía desde la v322). Los renglones de acordes y las indicaciones con acordes ("Subida a F: (Bb/C C)", "Melody : E, Eb…") siguen sin salir. Revisadas las 296 canciones: la única afectada era "A ti me rindo" (Eb y F). Prueba: `pdfreunion`.
 - 2026-12-28 · **Pantalla libre, pie más chico, banda igual en las registradas y partes sin letra en Cantante (v337, motor @208, el Dueño):**
   - **Pantalla libre** (canción de una reunión y suelta): botón al lado del ▶. Quedan el título chico, la letra (o letra y acordes) en el tono elegido y, en una reunión, un renglón de 24 px ("2 de 6 · siguiente [tono]"). Se sale con el atrás de Android o el gesto del iPhone (en la PC, Escape), en la misma canción y el mismo renglón. La pantalla no se apaga.
   - **iPhone:** no deja ocultar la barra de la hora y la batería (solo da pantalla completa a los videos); el resto se oculta igual.
