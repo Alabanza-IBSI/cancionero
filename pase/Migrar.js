@@ -82,13 +82,18 @@ function archivosDatos_(d) { const o = {}, it = d.getFiles(); while (it.hasNext(
 function informeDe_(x) { const I = { registro: compararRegistro_(valores_(x.B, 'Registro'), valores_(x.A, 'Registro')), personas: compararPersonas_(valores_(x.B, 'Personas'), valores_(x.A, 'Personas')), canciones: compararCanciones_(valores_(x.B, 'Canciones'), valores_(x.A, 'Canciones')) };
   // La huella cubre lo que hay que decidir, no las filas que se suman solas: que se registre otra reunión no invalida lo aprobado.
   I.huella = hashLlave_(JSON.stringify([I.registro.choques.map(c => [c.k, c.real.t, c.real.q, c.prueba.t, c.prueba.q]), I.personas.choques.map(c => [c.k, c.real.c, c.prueba.c, !!c.real.b]), I.canciones.soloReal.map(c => c.k), I.canciones.pisa])).slice(0, 8); return I; }
+/** Filas de Canciones de PRUEBA cuyo link "Abrir" va a un Word que ya no está en la app: borrar una canción deja su fila (SPEC §0, 28-12-2026). No entra en la huella. */
+function sobran_(x) { const t = filasCanciones_({ rootId: x.p.rootId, planillaId: x.p.planillaId }, true), A = leerJson_(x.da, 'import-estado.json', {}).archivos; if (!A) throw new Error('No se pudo leer import-estado.json de PRUEBA.');
+  const cT = col_(t.headers, /cancion|titulo|nombre/), cI = col_(t.headers, /interprete|artista|autor/), F = t.rows.map((r, q) => ({ i: t.n0 + q, n: txt_(r[cT]), a: txt_(r[cI]), w: idDeAbrir_(t.abrir[q]) })).filter(y => y.n);
+  return { sobran: F.filter(y => y.w && !A[y.w]), sinLink: F.filter(y => !y.w).length }; }
 /** Solo lee. */
-function informe() { const I = informeDe_(lados_()), R = I.registro, P = I.personas, C = I.canciones, L = ['HUELLA ' + I.huella,
+function informe() { const x = lados_(), I = informeDe_(x), Z = sobran_(x), R = I.registro, P = I.personas, C = I.canciones, L = ['HUELLA ' + I.huella,
   'REGISTRO: iguales ' + R.iguales + ', se suman ' + R.faltan.length + ', solo en la real ' + R.soloReal + ' (quedan), se completa el origen en ' + R.origen.length + ', a decidir ' + R.choques.length].concat(
   R.choques.map(c => '  ' + c.k + ' · real: ' + [c.real.t, c.real.q].join(' / ') + ' · prueba: ' + [c.prueba.t, c.prueba.q].join(' / ')),
   'PERSONAS: se suman ' + P.faltan.length + ', se vinculan ' + P.cuenta.length + ', a decidir ' + P.choques.length, P.choques.map(c => '  ' + c.real.n + ' · borrada en la real: ' + (c.real.b ? 'sí' : 'no') + ', en prueba: ' + (c.prueba.b ? 'sí' : 'no') + ' · misma cuenta: ' + (c.real.c === c.prueba.c ? 'sí' : 'no')),
-  'CANCIONES: nuevas ' + C.nuevas + ', solo en la real ' + C.soloReal.length + ', datos de la real que se pisan ' + C.pisa.length, C.soloReal.map(c => '  SOLO REAL ' + c.k), C.pisa.map(c => '  ' + c.n + ' · ' + c.campo + ' · real: ' + c.real + ' · prueba: ' + (c.prueba || '(vacío)')));
-  L.forEach(x => Logger.log(x)); return I; }
+  'CANCIONES: nuevas ' + C.nuevas + ', solo en la real ' + C.soloReal.length + ', datos de la real que se pisan ' + C.pisa.length, C.soloReal.map(c => '  SOLO REAL ' + c.k), C.pisa.map(c => '  ' + c.n + ' · ' + c.campo + ' · real: ' + c.real + ' · prueba: ' + (c.prueba || '(vacío)')),
+  Z.sobran.length ? 'OJO: ' + Z.sobran.length + ' filas de Canciones de PRUEBA son de canciones que ya no están en la app. Borrarlas antes de migrar:' : 'Filas de canciones que ya no están en la app: ninguna.', Z.sobran.map(y => '  FILA ' + y.i + ' · ' + y.n + ' · ' + y.a), '  (sin link a un Word, no se pueden revisar: ' + Z.sinLink + ')');
+  L.forEach(l => Logger.log(l)); I.sobran = Z.sobran; return I; }
 
 // ---------- Migrar ----------
 /** { nombre: { id, md5 } } de una carpeta, en pocos viajes. */

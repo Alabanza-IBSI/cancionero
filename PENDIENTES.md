@@ -152,7 +152,8 @@ En curso, rama local `pase-estable` (v340, sin publicar). Decisiones: SPEC §0, 
 - [ ] **TEMPORAL en HEAD desde el 28-12:** PRUEBA, v340 más `pase/Prueba.js`; ESTABLE, v340 más `pase/Migrar.js`. Sacarlos después del pase.
 - [x] Borradas de PRUEBA las 41 reuniones, 3 filas del Registro y 2 PDF (28-12): 6 reuniones y 337 filas, comprobado con datos frescos.
 - [x] Activadores de PRUEBA, revisados por el Dueño (28-12): `calentarCache` y `avisosEnsayo` en la 211, `anotarReunionesPasadas` en HEAD, 0 % de error.
-- [ ] Sacar de la pestaña Canciones de PRUEBA la fila 262, "Cancion de prueba": si no, pasa a la planilla real.
+- [x] Fila 262, "Cancion de prueba", borrada por el Dueño (28-12). Comprobado con datos frescos: no queda ninguna de una canción que ya no esté.
+- [x] Preparativos (28-12): huella `4c935043` igual, IBSI registrada en ESTABLE (frenado), 316 canciones copiadas a su `Datos` y 296 Word para la beta.
 - [ ] **Lo próximo:** el guion del martes, en `pase/README.md`.
 - **No subir la v340 a `desarrollo` antes del pase:** hoy …/cancionero/ se publica desde esa rama.
 - La vista previa al compartir un link de la beta sigue diciendo "Cancionero".
@@ -161,7 +162,7 @@ En curso, rama local `pase-estable` (v340, sin publicar). Decisiones: SPEC §0, 
 
 - **Después del pase:** lo que sube el Dueño o un Administrador, aprobado directo (SPEC §0, 28-12).
 - **Aprobar tardó 12 s** en el celular del Dueño, y 5 s más en irse de Revisiones (28-12, @211). Los 6,9 s de la v335 eran solo del motor, con los Word en una carpeta temporal. Mirar el renglón de `aprobarCarga` en Ajustes → Medidor → "Tiempos del motor". Los 5 s: la app vuelve a pedir Revisiones entera antes de sacar la tarjeta.
-- Borrar una canción deja su fila en la pestaña Canciones.
+- **Después del pase, junto con lo de aprobar directo:** al borrar una canción en la app, que también se borre su fila de la planilla (SPEC §0, 28-12).
 
 - Revisión de canciones: el Dueño la tiene pensada; esperar su planteo.
 - Importar en dos botones: "Agregar canciones nuevas" y "Revisar cambios en la carpeta".

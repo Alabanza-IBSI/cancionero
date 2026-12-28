@@ -18,13 +18,13 @@ El día: P `copiarWords` y E `adelantarCanciones` (antes, con la banda usando la
 
 P: proyecto de PRUEBA, archivo `Prueba`. E: "Cancionero ESTABLE", archivo `Migrar`.
 
-**Antes, sin frenar a nadie**
+**Antes, sin frenar a nadie** (hecho el 28-12: huella igual, IBSI registrada, 316 canciones y 296 Word copiados; el martes, solo repetir el punto 3)
 1. E `borrarEnsayo`, `crearEnsayo`, `informe`: la huella tiene que seguir siendo `4c935043`. Después, `borrarEnsayo`.
 2. E `registrarIBSI` (crea `Datos` en la carpeta real; pide el OK del Dueño).
 3. E `adelantarCanciones` y P `copiarWords`, hasta "faltan 0".
 
 **20:00**
-1. P `frenar` → E `ponerFreno`, `informe`, `migrar`, `verificar`.
+1. P `frenar` → E `ponerFreno`, `informe`, `migrar`, `verificar`. Si el informe dice "OJO", borrar esas filas de Canciones de PRUEBA y repetirlo antes de `migrar`.
 2. El Dueño confirma → E `abrir`.
 3. `pase-estable` a `main` (avance directo) → Pages a `main` → comprobar v1.0.0 en …/cancionero/ → `desarrollo`.
 4. El Dueño entra a la alpha, mira y guarda algo.
