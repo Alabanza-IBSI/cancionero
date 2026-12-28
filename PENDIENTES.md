@@ -1,6 +1,6 @@
 # Pendientes
 
-Al 28-12-2026: app v339 y motor de PRUEBA @210, rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI.
+Al 28-12-2026: app v340 y motor de PRUEBA @210, rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI.
 
 Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.md` §0; el detalle largo que tenía este archivo, en el historial de git (commit `8297e8c`).
 
@@ -16,7 +16,7 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 
 **Primero, lo de v313 a v339**
 - [ ] Pantalla libre (v337) en un Android y en un iPhone: entrar, tocar, deslizar entre canciones, el desplazamiento, y salir con el atrás o el gesto. En iPhone la barra de la hora queda.
-- [ ] Pantalla libre (v339.1), Android: que la cámara no tape el título; si lo tapa, volver atrás el espacio de arriba.
+- [ ] Pantalla libre (v340), Android: que la cámara no tape el título; si lo tapa, volver atrás el espacio de arriba.
 - [ ] Pantalla libre (v339): el pie abajo de todo con una canción corta, y sin "▶ Escuchar".
 - [ ] Cantante, en pantalla y en PDF: Intro, Inter y las demás partes sin letra, solo con su título (v337); los cambios de tono, "(Sube a F)", en el tono en que se ve (v339); "A ti me rindo", con el Coro completo en el PDF (v338).
 - [ ] Aviso de aprobada (v336): que alguien cargue una canción, aprobarla, y que le llegue solo a esa persona "X fue aprobada y ya está en el cancionero"; con la app abierta, también adentro.

@@ -43,7 +43,7 @@ try {
     ok(await seVe('.title') && await seVe('.snav .pos') && await seVe('.snav .nx b'), `${n}: falta el título o el pie`);
     const m = await ev(`({ t: getComputedStyle(document.querySelector('.title')).fontSize, p: document.querySelector('.snav').getBoundingClientRect().height, f: Math.round(innerHeight - document.querySelector('.snav').getBoundingClientRect().bottom), k: document.querySelector('.lines .sg b').textContent, x: document.querySelector('.snav').innerText.replace(/\\s+/g, ' ').trim() })`);
     ok(m.t === '15px' && m.p === 24 && m.f === 0 && m.k === 'D' && /^1 de 3 Canto inventado de prueba A$/.test(m.x), `${n}: medidas ${JSON.stringify(m)}`); await foto('libre-' + n);
-    // v339.1: con la franja de la cámara (40 px), en Android el título va arriba de todo; en iPhone queda abajo de la hora. Entre partes, un tercio.
+    // v340: con la franja de la cámara (40 px), en Android el título va arriba de todo; en iPhone queda abajo de la hora. Entre partes, un tercio.
     const sep = () => ev(`(() => { const P = [...document.querySelectorAll('.lines .parte')], e = getComputedStyle(P[1]), L = getComputedStyle(document.querySelector('.lines')); return [+(parseFloat(e.marginTop) / parseFloat(e.fontSize)).toFixed(2), L.fontSize, getComputedStyle(document.querySelector('.lines .pair')).marginBottom, document.querySelector('.lines .pair').getBoundingClientRect().height]; })()`);
     await cdp('Emulation.setSafeAreaInsetsOverride', { insets: { top: 40, topMax: 40 } }, S); await pausa(150);
     const tit = await ev(`document.querySelector('.title').getBoundingClientRect().top`); ok(tit === (ios ? 44 : 0), `${n}: título a ${tit} px`); await cdp('Emulation.setSafeAreaInsetsOverride', { insets: {} }, S); await pausa(150);
