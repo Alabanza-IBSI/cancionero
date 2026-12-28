@@ -139,7 +139,8 @@ En curso, rama local `pase-estable` (v340, sin publicar). Decisiones: SPEC §0, 
 - [x] Paso 3: ícono y cambios visibles, aprobados (28-12).
 - [x] Paso 4, creados el 28-12: repo `Alabanza-IBSI/cancionero-beta` (público, vacío, sin Pages) y proyecto de Apps Script "Cancionero ESTABLE" (vacío, sin versiones ni despliegue propio). Su conexión está en `estable/.clasp.json`, solo en la PC del Dueño: git la ignora.
 - [x] App web de Firebase "Cancionero beta", creada y en js/config.js (`appId` propio). El motor reconoce al proyecto ESTABLE por la huella de su id (`HASH_ESTABLE_`).
-- [ ] **Lo próximo, con OK del Dueño:** subir el código v340 al proyecto ESTABLE (vacío) para que autorice los permisos y cargue `FCM_SA` (paso 5); y subir por un rato a HEAD de PRUEBA `pase/Prueba.js` para limpiar el Registro.
+- [x] Código v340 y `pase/Migrar.js`, subidos al proyecto ESTABLE sin desplegar (28-12).
+- [ ] **TEMPORAL en HEAD de PRUEBA desde el 28-12:** `Limpieza.js` (v339 más la limpieza del Registro). Sacarlo apenas corra `limpiarRegistro` y comprobar con `clasp pull` que HEAD quede igual a `desarrollo`.
 - [ ] Desplegar el ESTABLE y poner su dirección en `motor.estable` (js/config.js).
 - [ ] El Dueño: cargar `FCM_SA`, autorizar permisos y probar guardar una canción.
 - [ ] Limpiar el Registro de PRUEBA antes de migrar: 9 anotaciones, con respaldo y mostrando antes y después (`verLimpieza`, `limpiarRegistro`).
