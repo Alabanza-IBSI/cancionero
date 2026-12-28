@@ -367,7 +367,7 @@ function doPost(e) {
         verificarAdmin_(ig, b.idToken);
         // Sin el lock general (la tanda dura ~4,5 min y bloquearía las reuniones): marca propia por iglesia.
         const cache = CacheService.getScriptCache(), k = 'importando:' + ig.rootId;
-        revisarPase_();   // v340
+        revisarPase_();   // el freno del pase a estable
         if (cache.get(k)) throw apiError_('Ya hay una importación en curso. Esperá unos minutos.', 'ocupado');
         cache.put(k, '1', 360);
         try { return importarCanciones_(ig); } finally { cache.remove(k); }

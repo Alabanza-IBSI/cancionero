@@ -102,7 +102,7 @@ clasp list-versions
 clasp create-deployment -i <ID del despliegue "estable"> -V <número de versión> -d "estable v1.1"
 ```
 
-Para volver atrás: repetir el último con el número de versión anterior. **Antes de desplegar estable, ver el capítulo 12** (desde la v340 el estable va en su propio proyecto de Apps Script, con el mismo código).
+Para volver atrás: repetir el último con el número de versión anterior. **Antes de desplegar estable, ver el capítulo 12** (desde el pase el estable va en su propio proyecto de Apps Script, con el mismo código).
 
 ## 9.5 Qué versión lleva cada cosa
 

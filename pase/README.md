@@ -1,4 +1,4 @@
-# Herramientas del pase a estable (v340)
+# Herramientas del pase a estable
 
 Temporales. No están en `motor/` a propósito: se suben al HEAD del proyecto que corresponde solo el rato en que se usan, se corren desde el editor y se sacan. No llevan datos de personas: los toman de PRUEBA al correr.
 
@@ -6,6 +6,7 @@ Temporales. No están en `motor/` a propósito: se suben al HEAD del proyecto qu
 |---|---|---|
 | `Prueba.js` | PRUEBA | Limpieza del Registro, copia de los Word, freno, entrega de datos (`Datos/pase.json`), cambio a la copia, limpieza y apertura de la beta |
 | `Migrar.js` | ESTABLE | Informe de diferencias, migración y verificación |
+| `numero.mjs` | La PC | Le pone a la versión del pase el número que sigue al último publicado |
 
 **Orden.** Antes que nada: P `verLimpieza` (se le muestra al Dueño) y `limpiarRegistro`; `verBorradas` y `limpiarBorradas`. Ensayo: P `entregarEnsayo` → E `crearEnsayo`, `informe`, `adelantarCanciones`, `migrar`, `verificar`.
 El día: P `copiarWords` y E `adelantarCanciones` (antes, con la banda usando la app) → P `frenar` → E `ponerFreno`, `informe`, `migrar`, `verificar` → **confirma el Dueño** → E `abrir` → Pages → P `usarCopia`, `limpiarPrueba`, `abrirBeta`.
@@ -22,6 +23,7 @@ P: proyecto de PRUEBA, archivo `Prueba`. E: "Cancionero ESTABLE", archivo `Migra
 1. E `borrarEnsayo`, `crearEnsayo`, `informe`: la huella tiene que seguir siendo `4c935043`. Después, `borrarEnsayo`.
 2. E `registrarIBSI` (crea `Datos` en la carpeta real; pide el OK del Dueño).
 3. E `adelantarCanciones` y P `copiarWords`, hasta "faltan 0".
+4. **Número de la versión.** `git fetch`, sumar `desarrollo` si hubo publicaciones, `node pase/numero.mjs` y la prueba `pase`. Subir el motor a PRUEBA **sin `Prueba.js`**, desplegarlo, anotarlo en `versionMotor.prueba` y volver a subir `Prueba.js`. Sin esto la beta dejaría guardar a la app de la banda: el motor @211 acepta desde la v340, que ya es la de la banda. Si después se publica algo más antes del pase, se repite.
 
 **20:00**
 1. P `frenar` → E `ponerFreno`, `informe`, `migrar`, `verificar`. Si el informe dice "OJO", borrar esas filas de Canciones de PRUEBA y repetirlo antes de `migrar`.
@@ -30,6 +32,6 @@ P: proyecto de PRUEBA, archivo `Prueba`. E: "Cancionero ESTABLE", archivo `Migra
 4. El Dueño entra a la alpha, mira y guarda algo.
 
 **Después**
-1. P: propiedad `pase-quedan`, `copiarWords`, `usarCopia`, `limpiarPrueba`, `abrirBeta`.
+1. P: propiedad `pase-quedan`, `copiarWords`, `usarCopia`, `limpiarPrueba`, `abrirBeta`. Comprobar que un pedido de guardado con la versión anterior a la del pase contesta `pase`.
 2. Subir a `cancionero-beta`, encender su Pages y probar las notificaciones.
 3. Sacar `Prueba` y `Migrar` de los HEAD. Activadores y ejecuciones, 48 h.

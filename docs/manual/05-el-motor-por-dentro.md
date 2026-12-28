@@ -193,7 +193,7 @@ Editor de Apps Script → **Configuración del proyecto** → **Propiedades del 
 
 ## 5.10 Candado de iglesias y freno
 
-Desde la v340 el candado es por proyecto. En `iglesia_()`: el proyecto ESTABLE (`HASH_ESTABLE_`, `motor/Config.js`) no atiende iglesias con `prueba: true` (`solo-estable`); cualquier otro solo atiende esas y nunca la carpeta de IBSI (`solo-prueba`). Es la huella SHA-256 del id: el id no se escribe en el repo, que es público (está en `estable/.clasp.json`, solo en la PC del Dueño).
+Desde el pase a estable el candado es por proyecto. En `iglesia_()`: el proyecto ESTABLE (`HASH_ESTABLE_`, `motor/Config.js`) no atiende iglesias con `prueba: true` (`solo-estable`); cualquier otro solo atiende esas y nunca la carpeta de IBSI (`solo-prueba`). Es la huella SHA-256 del id: el id no se escribe en el repo, que es público (está en `estable/.clasp.json`, solo en la PC del Dueño).
 
 `revisarPase_()` es el freno del pase (capítulo 12): se mira dentro de los dos candados de escritura y antes de importar. Código `pase`.
 

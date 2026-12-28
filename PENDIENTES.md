@@ -1,6 +1,6 @@
 # Pendientes
 
-Al 28-12-2026: app v339 y motor de PRUEBA @211 (v340), rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI. En la rama local `pase-estable`, la v340 (§8), sin publicar.
+Al 28-12-2026: app v339 y motor de PRUEBA @211 (el del pase), rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI. En la rama local `pase-estable`, la versión del pase (§8), sin publicar.
 
 Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.md` §0; el detalle largo que tenía este archivo, en el historial de git (commit `8297e8c`).
 
@@ -134,29 +134,30 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 
 ## 8. Pase a estable con IBSI
 
-En curso, rama local `pase-estable` (v340, sin publicar). Decisiones: SPEC §0, 28-12-2026. Pasos: `docs/manual/12-pasar-a-estable.md`. **No publicar la v340 en …/cancionero/ antes del día del pase:** esa dirección pasa a hablar con el motor estable.
+En curso, rama local `pase-estable` (sin publicar; toma el número siguiente cuando se publique). Decisiones: SPEC §0, 28-12-2026. Pasos: `docs/manual/12-pasar-a-estable.md`. **No publicar esa versión en …/cancionero/ antes del día del pase:** esa dirección pasa a hablar con el motor estable.
 
 - [x] Paso 2: separación, numeración, freno y migración, con pruebas.
 - [x] Paso 3: ícono y cambios visibles, aprobados (28-12).
 - [x] Paso 4, creados el 28-12: repo `Alabanza-IBSI/cancionero-beta` (público, vacío, sin Pages) y proyecto de Apps Script "Cancionero ESTABLE" (vacío, sin versiones ni despliegue propio). Su conexión está en `estable/.clasp.json`, solo en la PC del Dueño: git la ignora.
 - [x] App web de Firebase "Cancionero beta", creada y en js/config.js (`appId` propio). El motor reconoce al proyecto ESTABLE por la huella de su id (`HASH_ESTABLE_`).
-- [x] Código v340 y `pase/Migrar.js`, subidos al proyecto ESTABLE sin desplegar (28-12).
+- [x] Código del pase y `pase/Migrar.js`, subidos al proyecto ESTABLE sin desplegar (28-12).
 - [x] Registro de PRUEBA limpio (28-12): de 349 a 340 filas, solo las 9 aprobadas, comprobado con datos frescos.
 - [x] ESTABLE: permisos aceptados, frenado (`ponerFreno`) y `FCM_SA` cargada por el Dueño (28-12).
 - [x] Informe (28-12) y choques decididos (SPEC §0). `pase.json` sigue en `Datos` de PRUEBA hasta `abrir`: tiene la clave de las invitaciones.
 - [x] El Dueño probó guardar una canción (28-12, v339 con motor @211): subir, aprobar y borrar, bien.
 - [x] Primer ensayo (28-12): cortado en Canciones por "Confianza del dato"; corregido (SPEC §0). Copiar las canciones: 5 min.
 - [x] Ensayo completo con datos reales (28-12): TODO LLEGÓ, 21 archivos, 315 canciones, 47 filas de Reuniones (6 vigentes y 41 borradas). `migrar` 1 min 12 s, `verificar` 54 s; copiar las canciones, unos 6 min (antes de frenar).
-- [x] Fecha: martes 29-12, 20:00 (SPEC §0). Suite completa v340: 105 de 105 (28-12).
-- [x] La v339 guarda con el motor v340: prueba local y guardado real en PRUEBA (`probarV339`, 28-12).
-- [x] Motor v340 desplegado (28-12): PRUEBA @211 y ESTABLE @1, frenado y sin iglesias que atender. Dirección de ESTABLE en `js/config.js`, sin publicar.
-- [ ] **TEMPORAL en HEAD desde el 28-12:** PRUEBA, v340 más `pase/Prueba.js`; ESTABLE, v340 más `pase/Migrar.js`. Sacarlos después del pase.
+- [x] Fecha: martes 29-12, 20:00 (SPEC §0). Suite completa: 105 de 105 (28-12).
+- [x] La v339 guarda con el motor del pase: prueba local y guardado real en PRUEBA (`probarV339`, 28-12).
+- [x] Motor del pase desplegado (28-12): PRUEBA @211 y ESTABLE @1, frenado y sin iglesias que atender. Dirección de ESTABLE en `js/config.js`, sin publicar.
+- [ ] **TEMPORAL en HEAD desde el 28-12:** PRUEBA, el motor del pase más `pase/Prueba.js`; ESTABLE, el mismo más `pase/Migrar.js`. Sacarlos después del pase.
 - [x] Borradas de PRUEBA las 41 reuniones, 3 filas del Registro y 2 PDF (28-12): 6 reuniones y 337 filas, comprobado con datos frescos.
 - [x] Activadores de PRUEBA, revisados por el Dueño (28-12): `calentarCache` y `avisosEnsayo` en la 211, `anotarReunionesPasadas` en HEAD, 0 % de error.
 - [x] Fila 262, "Cancion de prueba", borrada por el Dueño (28-12). Comprobado con datos frescos: no queda ninguna de una canción que ya no esté.
 - [x] Preparativos (28-12): huella `4c935043` igual, IBSI registrada en ESTABLE (frenado), 316 canciones copiadas a su `Datos` y 296 Word para la beta.
+- [ ] **Antes de abrir la beta:** ponerle el número a la versión del pase y volver a desplegar el motor de PRUEBA. El @211 deja guardar desde la v340, que ya es la app de la banda (guion, "Antes", punto 4).
 - [ ] **Lo próximo:** el guion del martes, en `pase/README.md`.
-- **No subir la v340 a `desarrollo` antes del pase:** hoy …/cancionero/ se publica desde esa rama.
+- **No subir la versión del pase a `desarrollo` antes del pase:** hoy …/cancionero/ se publica desde esa rama.
 - La vista previa al compartir un link de la beta sigue diciendo "Cancionero".
 
 ## 9. Más adelante

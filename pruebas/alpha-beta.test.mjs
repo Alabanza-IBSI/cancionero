@@ -1,7 +1,9 @@
-// v340: la alpha (…/cancionero/) y la beta (…/cancionero-beta/), en el mismo dominio y con el mismo código. Cada una habla con su iglesia,
+// Pase a estable: la alpha (…/cancionero/) y la beta (…/cancionero-beta/), en el mismo dominio y con el mismo código. Cada una habla con su iglesia,
 // guarda lo suyo sin tocar lo de la otra, se llama distinto y muestra su versión; la alpha se queda con la copia sin conexión de PRUEBA.
 // Motor simulado, datos inventados. Correr: node pruebas/alpha-beta.test.mjs   (CAPTURAS=carpeta guarda capturas)
+import { readFile } from 'node:fs/promises';
 import { arrancar } from './app-comun.mjs';
+const NUM = /VERSION = '(v\d+)-/.exec(await readFile(new URL('../sw.js', import.meta.url), 'utf8'))[1];   // la versión de sw.js, sea cual sea
 const PRUEBA = '1BjV_7ZrAKoO0IW6F92YGLj8bGyMfjDnc', IBSI = '1-UJSGbhH7vfbSYpiOoygZ-R4e7MECFcD';
 let RED = true; const IGL = [];
 const REU = [{ id: 'r1', nombre: 'Domingo especial', fecha: '2027-01-03', director: 'Eva', canciones: [] }];
@@ -11,7 +13,7 @@ const { limpio, cdp, S, ev, hasta, pausa, foto, pantalla, txt, URL0, fin } = awa
   if (a === 'cuenta') return { email: 'due@x.com', rol: 'duenio', sid: 'a', celulares: 1, perfil: { nombre: 'Yo', ok: true, opciones: ['Voz'], instrumentos: ['Voz'], google: 'Yo', disponible: true }, revisiones: { cargas: [], pedidos: [], sugerencias: [] }, avisos: [], sesiones: SES, borradores: [] };
   return a === 'sesiones' ? SES : [];
 }, 'alphabeta');
-const SES = [{ sid: 'a', email: 'due@x.com', nombre: 'Yo', creada: '2026-12-01T10:00:00Z', uso: '2026-12-28T10:00:00Z', disp: 'Este', v: 'v340' }, { sid: 'b', email: 'due@x.com', nombre: 'Yo', creada: '2026-12-01T10:00:00Z', uso: '2026-12-20T10:00:00Z', disp: 'Otro', v: 'v339' }];
+const SES = [{ sid: 'a', email: 'due@x.com', nombre: 'Yo', creada: '2026-12-01T10:00:00Z', uso: '2026-12-28T10:00:00Z', disp: 'Este', v: NUM }, { sid: 'b', email: 'due@x.com', nombre: 'Yo', creada: '2026-12-01T10:00:00Z', uso: '2026-12-20T10:00:00Z', disp: 'Otro', v: 'v339' }];
 let bien = 0; const fallas = [], ok = (c, n) => { if (c) bien++; else fallas.push(n); }, igual = (a, b, n) => ok(JSON.stringify(a) === JSON.stringify(b), n + ': ' + JSON.stringify(a));
 const ir = async r => { await cdp('Page.navigate', { url: 'about:blank' }, S); await pausa(200); await cdp('Page.navigate', { url: URL0 + r }, S); await hasta(`document.readyState === 'complete' && !!document.querySelector('#app') && !document.querySelector('.esq')`, 20000); };
 const claves = p => ev(`Object.keys(localStorage).filter(k => k.startsWith(${JSON.stringify(p)})).length`), arriba = async () => (await txt('.church'))[0];
@@ -40,7 +42,7 @@ try {
   ok(!await nueva(), 'alpha recién instalada: no avisa versión nueva'); const antes = await deAlpha(); IGL.length = 0; await ir('cancionero-beta/'); await hasta(`document.body.innerText.includes('Domingo especial')`); await pausa(600);
   ok(IGL.length === 0 || IGL.every(x => x === PRUEBA), 'beta: su iglesia ' + IGL); igual(await ev(`localStorage.getItem('cancionero.admin')`), null, 'beta: no hereda la sesión'); ok(await claves('beta:cancionero:api:' + PRUEBA) >= 5, 'beta: guarda con su prefijo');
   igual([await arriba(), await ev('document.title')], ['Versión beta', 'Cancionero β'], 'beta: se ve que es la beta'); await foto('beta-inicio');
-  await ev(`location.hash = '#/ajustes'; true`); await hasta(`!!document.querySelector('.vapp')`); ok((await txt('.vapp'))[0].startsWith('v340'), 'beta: versión ' + await txt('.vapp')); await foto('beta-ajustes');
+  await ev(`location.hash = '#/ajustes'; true`); await hasta(`!!document.querySelector('.vapp')`); ok((await txt('.vapp'))[0].startsWith(NUM + ' '), 'beta: versión ' + await txt('.vapp')); await foto('beta-ajustes');
   ok(!await nueva(), 'beta recién instalada: no avisa versión nueva');
   // Cerrar sesión en la beta borra lo de la beta, y nada de la alpha (busca sus claves con Object.keys).
   await ev(`localStorage.setItem('cancionero.admin', ${JSON.stringify(ses)}); localStorage.setItem('cancionero.v:avisos:due@x.com', '[]'); true`); await cdp('Page.reload', {}, S); await pausa(400);

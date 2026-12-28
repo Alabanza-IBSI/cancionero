@@ -8,7 +8,7 @@
 
 const GOOGLE_CLIENT_ID_ = '926061150112-trehviof2ot7cs8bfbn2blnbck934cl5.apps.googleusercontent.com';
 
-// Candado (30-11-2026; por proyecto desde la v340): el mismo código va a los dos motores y cada uno atiende solo lo suyo. El proyecto
+// Candado (30-11-2026; por proyecto desde el pase a estable): el mismo código va a los dos motores y cada uno atiende solo lo suyo. El proyecto
 // ESTABLE, nunca una iglesia de prueba; cualquier otro, solo las de prueba y nunca la carpeta de IBSI.
 // SHA-256 del id del proyecto "Cancionero ESTABLE": el repo es público y el id no va escrito.
 const HASH_ESTABLE_ = '7635eaba95a81606405040cace3e5a8631202de70392c4fca276ef4bd7589500';
@@ -43,11 +43,11 @@ function iglesia_(rootId) {
   return ig;
 }
 
-// ---------- Pase a estable (v340) ----------
+// ---------- Pase a estable ----------
 // Propiedad 'pase' del proyecto. 'freno': nadie guarda (leer sigue andando). 'beta' (PRUEBA, después del pase): no guardan las apps de
-// antes de la v340, que son de la banda y ya tienen que estar en la alpha. Sin la propiedad, todo como siempre.
+// antes de la versión del pase, que son de la banda y ya tienen que estar en la alpha. Sin la propiedad, todo como siempre.
 // Se mira con el candado YA tomado: un pedido que lo estaba esperando cuando se puso el freno tampoco guarda.
-const PASE_MIN_V_ = 340;
+const PASE_MIN_V_ = 341;   // la versión del pase: la pone pase/numero.mjs
 // Editores que dejan lo escrito en el celular y lo ofrecen al volver a abrir la app (pruebas/freno-app.test.mjs). En los demás no se promete.
 const PASE_BORRADOR_ = ['crearReunion', 'editarReunion', 'publicar', 'editarCancion', 'aprobarCarga'];
 const pase_ = () => PropertiesService.getScriptProperties().getProperty('pase') || '';

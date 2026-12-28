@@ -42,7 +42,7 @@ El motor (`motor/*.js`) es un solo proyecto de Apps Script: todos los archivos c
 | `PENDIENTES.md` | Estado del proyecto y lo que falta: pruebas en el celular, tareas del Dueño en Drive y Word, errores conocidos, pasos para pasar a estable. Se lee junto con SPEC §0. |
 | `README.md` | Presentación de tres renglones; remite a `referencia/SPEC.md`. |
 | `index.html` | Única página de la app. Carga fuentes, `css/`, define `window.TEMAS` (Escenario, Cuaderno) y aplica tema y modo antes de pintar; arma encabezado, `<main id="app">`, barra de estado, barra de pestañas y toast; carga `js/app.js` como módulo. Tiene el prefijo `prueba:` para la copia de prueba. |
-| `manifest-beta.webmanifest` | El manifest de la beta (v340). |
+| `manifest-beta.webmanifest` | El manifest de la beta. |
 | `manifest.webmanifest` | Manifest de la PWA: nombre, colores, íconos, `start_url`/`scope` relativos y `share_target` (Compartir → Cancionero, parámetros `st`, `sx`, `su`). |
 | `privacidad.html` | Política de privacidad (pedida por Google al publicar el ingreso con Google). Enlazada desde Ajustes. Está en `FILES` de `sw.js`. |
 | `skills-lock.json` | Lista de las skills de IA instaladas en `.agents/skills` y `.claude/skills`, con su repositorio de origen y commit. No lo usa la app. |
@@ -318,7 +318,7 @@ El motor (`motor/*.js`) es un solo proyecto de Apps Script: todos los archivos c
 | Archivo | Qué hace / de qué depende |
 |---|---|
 | `icons/icon-192.png` | Ícono 192×192 (manifest, apple-touch-icon y notificaciones). |
-| `icons/beta-*.png`, `icons/beta.svg` | Los mismos íconos, para la beta (naranja, sello β; v340). |
+| `icons/beta-*.png`, `icons/beta.svg` | Los mismos íconos, para la beta (naranja, sello β). |
 | `icons/icon-512.png` | Ícono 512×512 del manifest. |
 | `icons/icon.svg` | Ícono vectorial (favicon y manifest). |
 | `icons/maskable-512.png` | Ícono "maskable" para Android (el sistema lo recorta en círculo o redondeado). |

@@ -32,7 +32,7 @@ vm.runInContext(`
   function personasFilas_() { return []; }   // v269: sin directores vinculados (Vinculos.js)
 `, ctx);
 for (const f of ['Seguridad', 'Sesiones', 'Perfiles', 'Invitaciones']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
-vm.runInContext("function revisarPase_() {} function pase_() { return ''; }", ctx);   // v340: el freno del pase se prueba en pase.test.cjs
+vm.runInContext("function revisarPase_() {} function pase_() { return ''; }", ctx);   // el freno del pase se prueba en pase.test.cjs
 const run = s => vm.runInContext(s, ctx);
 const A = { rootId: 'A', duenio: 'duenio@x', admins: ['admin@x'] }, B = { rootId: 'B', duenio: 'otro@x' };
 ctx.A = A; ctx.B = B;

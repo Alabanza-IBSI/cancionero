@@ -17,7 +17,7 @@ Una línea por decisión. Lo que está acá ya se decidió: no volver a pregunta
 - 2026-12-28 · **Fecha del pase (el Dueño):** martes 29-12 a las 20:00; si fallan los preparativos, miércoles 30 a las 20:00.
 - 2026-12-28 · **Reuniones borradas (el Dueño):** eran todas de prueba. No pasan a la planilla nueva, y se eliminan definitivamente de la pestaña Reuniones de PRUEBA, con respaldo. También sus 3 anotaciones del Registro (25 y 26-11) y sus 2 PDF, a la papelera. La verificación compara solo las vigentes.
 - 2026-12-28 · **Pase a estable, corrección tras el primer ensayo (el Dueño):**
-  - **"Confianza del dato"** no pasa a la planilla nueva (la v340 no la usa); queda en el respaldo de antes del pase.
+  - **"Confianza del dato"** no pasa a la planilla nueva (la versión del pase no la usa); queda en el respaldo de antes del pase.
   - **La migración revisa todo antes de escribir:** si algo no cierra, lo dice todo junto y no cambia nada en ninguna pestaña.
   - "Tono de <nombre>" y "Última vez de <nombre>" son la misma columna aunque cambie el nombre elegido arriba.
 - 2026-12-28 · **Pase a estable, choques del informe (el Dueño; huella `4c935043`):**
@@ -26,7 +26,7 @@ Una línea por decisión. Lo que está acá ya se decidió: no volver a pregunta
   - **Datos distintos (26: intérprete, tono, BPM):** gana lo de la app (PRUEBA) en todos.
   - **Personas:** sin choques; se suman 9 y se vincula 1.
   - Si antes del pase cambia algo de lo que había para decidir, la huella no coincide, la migración no arranca y el Dueño vuelve a ver el informe.
-- 2026-12-28 · **Pase a estable, paso 3 aprobado (el Dueño; v340, sin publicar):**
+- 2026-12-28 · **Pase a estable, paso 3 aprobado (el Dueño; sin publicar):**
   - **Aprobados:** ícono naranja con "β", "Versión beta" y el mensaje para una app vieja.
   - **Mensaje durante el pase:** "Estamos trabajando en el cancionero: por un rato no se pueden guardar cambios. Lo que estabas editando queda guardado en tu celular."
   - **La segunda frase es cierta** en Nueva reunión (menos la clave, que nunca se guarda), Editar reunión, Corregir canción, Corregir y aprobar, y Cargar canción nueva: comprobado cerrando y abriendo la app (`freno-app`). **No es cierta** en los demás (datos sueltos de una canción, nombre, acordes de una reunión, perfil, directores, pedidos, y un borrador de la cuenta que se vuelve a editar): lo escrito sigue en pantalla y se pierde al cerrarla. Ahí el motor manda solo la primera frase (`PASE_BORRADOR_`, motor/Config.js). El tono personal queda en el celular y se manda después. **Confirmado por el Dueño (28-12): queda así.**
@@ -35,7 +35,7 @@ Una línea por decisión. Lo que está acá ya se decidió: no volver a pregunta
   - **Tokens de notificaciones de PRUEBA:** se borran todos, también los del Dueño, en el momento del pase.
   - **Notificaciones de la beta:** con su propia app web de Firebase, "Cancionero beta" (la alpha sigue con la de siempre). El id del proyecto ESTABLE no se escribe en el repo: el motor compara su huella.
   - Pruebas: `freno-app`, `pase`.
-- 2026-12-28 · **Pase a estable: lo que decidió el Dueño (v340, sin publicar; pasos en el manual, capítulo 12):**
+- 2026-12-28 · **Pase a estable: lo que decidió el Dueño (sin publicar; pasos en el manual, capítulo 12):**
   - **Alpha:** la app instalada (…/cancionero/) pasa a ser la oficial, con el motor ESTABLE en un proyecto aparte y la planilla real. Sale con la v339 más solo lo necesario para el pase. Después, solo arreglos de errores urgentes (v1.0.1…), cada uno con OK del Dueño. **Beta:** …/cancionero-beta/, sobre PRUEBA; la usan el Dueño y unas pocas personas.
   - **La alpha escribe la pestaña Canciones real** al aprobar y al corregir (reemplaza el "solo en prueba" del 05-12-2026).
   - **Datos:** se migra todo lo de PRUEBA. En Canciones gana PRUEBA; en Registro y Personas se suma. Los choques los decide el Dueño con el informe.

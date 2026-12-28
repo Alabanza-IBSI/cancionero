@@ -1,4 +1,4 @@
-// v340: durante el pase el motor rechaza todo guardado y dice "Lo que estabas editando queda guardado en tu celular" (PASE_BORRADOR_,
+// Durante el pase el motor rechaza todo guardado y dice "Lo que estabas editando queda guardado en tu celular" (PASE_BORRADOR_,
 // motor/Config.js). Acá se comprueba en cada editor que lo dice: guardar, rechazo, cerrar la app, abrirla y encontrar lo mismo.
 // Motor simulado, datos inventados. Correr: node pruebas/freno-app.test.mjs
 import { arrancar } from './app-comun.mjs';

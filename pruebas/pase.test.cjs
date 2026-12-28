@@ -1,7 +1,7 @@
-// v340: el pase a estable (pase/*.js y el freno de motor/Config.js), con el código real de los dos motores sobre un Drive y planillas
+// El pase a estable (pase/*.js y el freno de motor/Config.js), con el código real de los dos motores sobre un Drive y planillas
 // falsos que comparten, como en la realidad. Datos inventados. Correr: node pruebas/pase.test.cjs
 const fs = require('fs'), vm = require('vm'), crypto = require('crypto'), path = require('path');
-const R = path.join(__dirname, '..') + '/', J = JSON.stringify;
+const R = path.join(__dirname, leerR = f => fs.readFileSync(R + f, 'utf8'), '..') + '/', J = JSON.stringify;
 let ok = 0, bad = 0; const eq = (n, a, b) => { if (J(a) === J(b)) ok++; else { bad++; console.log('FALLA', n, J(a), '≠', J(b)); } };
 const tira = (n, f, re) => { try { f(); } catch (e) { return eq(n, re.test(e.message) || e.message, true); } eq(n, 'no falló', true); };
 
@@ -48,7 +48,7 @@ function motor(scriptId, extra) {
     Utilities: { formatDate: (d, z, f) => /HH/.test(f) ? 'hoy' : new Date(d).toISOString().slice(0, 10), DigestAlgorithm: {}, Charset: {}, getUuid: () => crypto.randomUUID(), sleep() {}, computeDigest: (a, s) => [...crypto.createHash('sha256').update(String(s)).digest()].map(x => x > 127 ? x - 256 : x), computeHmacSha256Signature: (v, k) => [...crypto.createHmac('sha256', k).update(v).digest()].map(x => x > 127 ? x - 256 : x) } };
   vm.createContext(ctx);
   for (const f of fs.readdirSync(R + 'motor').filter(f => /\.js$/.test(f))) { let s = fs.readFileSync(R + 'motor/' + f, 'utf8'); if (f === 'Config.js') { if (!/const HASH_ESTABLE_ = '[0-9a-f]{64}'/.test(s)) throw new Error('Config cambió'); s = s.replace(/const HASH_ESTABLE_ = '[^']*'/, `const HASH_ESTABLE_ = '${crypto.createHash('sha256').update('ESTABLE').digest('hex')}'`); } vm.runInContext(s, ctx, { filename: f }); }
-  vm.runInContext(fs.readFileSync(R + 'pase/' + extra, 'utf8'), ctx, { filename: extra });
+  vm.runInContext(leerR('pase/' + extra), ctx, { filename: extra });
   ctx.run = s => vm.runInContext('GEN_LEIDA_ = {}; DATOS_ = {}; MEM_ = {}; PLAN_ = {}; JSON_PRE_ = {}; JSON_ID_ = {}; ACCION_ = ""; APP_V_ = "";' + s, ctx);
   ctx.pedir = b => { ctx.__b = J({ iglesia: A, ...b }); return JSON.parse(ctx.run('doPost({ postData: { contents: __b } }).s')); };
   return ctx;
@@ -83,6 +83,10 @@ P.PROP.IGLESIAS = J({ [A]: { nombre: 'PRUEBA', planillaId: PLA, letrasId: letras
 P.PROP['invNuevas:' + A] = J([{ id: 'i2', de: EVA, h: 'bb' }]);
 const fotoP = () => J([Object.values(ARCH).filter(a => a.padre === da.getId() && !a.carpeta && !/^pase/.test(a.nombre)).map(a => [a.nombre, a.s]), SS[PLA].hojas.map(h => [h.nombre, h.V, h.F])]);
 
+// 0. El número del pase, el mismo en los tres lugares (pase/numero.mjs): si no, la app de la banda podría guardar en la beta o la alpha no diría v1.0.0.
+const sw = /VERSION = 'v(\d+)-/.exec(leerR('sw.js'))[1], NUEVA = 'v' + sw, VIEJA = 'v' + (sw - 1);
+eq('número del pase', [P.run('PASE_MIN_V_'), /visibles: ESTABLE \? \{ (v\d+): 'v1\.0\.0'/.exec(leerR('js/config.js'))[1]], [+sw, NUEVA]);
+
 // 1. Cada motor atiende solo lo suyo.
 tira('PRUEBA no atiende IBSI', () => P.run(`iglesia_('${B}')`), /no registrada|solo de prueba/); P.run(`registrarIglesia_('${B}', { prueba: true })`); tira('ni registrada como prueba', () => P.run(`iglesia_('${B}')`), /solo de prueba/); P.run(`{ const m = iglesias_(); delete m['${B}']; guardarIglesias_(m); }`);
 S.run(`registrarIglesia_('${A}', { prueba: true })`); tira('ESTABLE no atiende la de prueba', () => S.run(`iglesia_('${A}')`), /no atiende iglesias de prueba/); S.run(`{ const m = iglesias_(); delete m['${A}']; guardarIglesias_(m); }`);
@@ -114,7 +118,7 @@ tira('lo de estable no corre en otro proyecto', () => { const X = motor('OTRO', 
 const tono = v => P.pedir({ a: 'misTonos', idToken: 's1.' + EVA, v, cambios: { 'r2|uno': [3, Date.now()] } }), crearR = v => P.pedir({ a: 'crearReunion', nombre: 'Nueva', fecha: '2027-02-07', director: 'Eva', clave: '1234', v });
 { const n = SS[PLA].getSheetByName('Reuniones').V.length; P.AL_ESPERAR = () => { P.PROP.pase = 'freno'; }; eq('esperaba el candado: tampoco guarda', [crearR('v339').code, SS[PLA].getSheetByName('Reuniones').V.length], ['pase', n]); delete P.PROP.pase; }
 P.run('frenar()'); eq('frenar', [P.PROP.pase, D(da, 'invitaciones.json').map(x => x.id), !!D(da, 'pase.json').frenado], ['freno', ['i1', 'i2'], true]);
-const antes = fotoP(); eq('crear reunión', crearR('v340').code, 'pase'); eq('tono', tono('v340').code, 'pase'); { const m = b => P.pedir({ v: 'v339', ...b }).error, T = 'Estamos trabajando en el cancionero: por un rato no se pueden guardar cambios.';
+const antes = fotoP(); eq('crear reunión', crearR(NUEVA).code, 'pase'); eq('tono', tono(NUEVA).code, 'pase'); { const m = b => P.pedir({ v: 'v339', ...b }).error, T = 'Estamos trabajando en el cancionero: por un rato no se pueden guardar cambios.';
   eq('mensaje: con y sin borrador', [m({ a: 'crearReunion', nombre: 'N', fecha: '2027-02-07', director: 'Eva', clave: '1234' }), m({ a: 'misTonos', idToken: 's1.' + EVA, cambios: { 'r2|uno': [3, Date.now()] } })], [T + ' Lo que estabas editando queda guardado en tu celular.', T]); } eq('entrar no guarda sesión', P.pedir({ a: 'salir', idToken: 's1.' + EVA }).code, 'pase');
 { const t = JSON.parse(P.run(`doGet({ parameter: { iglesia: '${A}', a: 'todo' } }).s`)); eq('leer anda', [t.ok, t.data.reuniones.length], [true, 2]); } P.run('avisosEnsayo(); calentarCache(); avisosPendientes()'); eq('nada cambió en PRUEBA', fotoP(), antes);
 
@@ -153,7 +157,7 @@ const V1 = J(RB.hojas.map(h => [h.nombre, h.V])); S.run('migrar()'); eq('repetir
 eq('sin Confianza; la fila que se conserva calcula su tono', [hb('Canciones').V[2].includes('Confianza del dato'), J(hb('Canciones').V).includes('sin cifrado'), !!hb('Canciones').F['7:8']], [false, false, true]);
 eq('las borradas no pasan', [hb('Reuniones').V.map(f => f[0]), S.LOG.some(x => /TODO LLEGÓ.* 2 reuniones/.test(x))], [['id', 'r1', 'r2'], true]);
 { const h = hb('Reuniones'), f = SS[PLA].getSheetByName('Reuniones').V[2].slice(); h.V.push(f); eq('si pasara una borrada, se ve', S.run('verificar()'), ['Reuniones: 3 filas contra 4']); h.V.pop(); }
-eq('PRUEBA, igual que al frenar', fotoP(), antes); const sB = b => { S.__b = J({ iglesia: B, v: 'v340', ...b }); return JSON.parse(S.run('doPost({ postData: { contents: __b } }).s')); };
+eq('PRUEBA, igual que al frenar', fotoP(), antes); const sB = b => { S.__b = J({ iglesia: B, v: NUEVA, ...b }); return JSON.parse(S.run('doPost({ postData: { contents: __b } }).s')); };
 eq('estable frenado hasta abrir', sB({ a: 'crearReunion', nombre: 'N', fecha: '2027-02-07', director: 'Eva', clave: '1234' }).code, 'pase'); S.run('abrir()');
 eq('abierta: guarda', sB({ a: 'crearReunion', nombre: 'N', fecha: '2027-02-07', director: 'Eva', clave: '1234' }).ok, true); eq('la sesión de antes sirve', sB({ a: 'miRol', idToken: 's1.' + DUE }).data?.rol, 'duenio');
 eq('la entrega con el secreto, a la papelera', da.getFilesByName('pase.json').hasNext(), false); eq('activadores', S.DISP.sort().filter((x, i, L) => L.indexOf(x) === i).includes('anotarReunionesPasadas') && S.DISP.includes('avisosPendientes'), true);
@@ -165,5 +169,5 @@ eq('usa la copia, sin tocar la real', [cop.padre, Object.values(ARCH).filter(a =
 eq('mismas canciones, otros Word', [nuevos.map(k => e2.archivos[k].id), nuevos.some(k => W.some(w => w.getId() === k)), nuevos.map(k => e2.archivos[k].upd === ARCH[k].upd)], [['uno', 'dos', 'tres'], false, [true, false, true]]);   // "dos" cambió después de importarse: se relee
 eq('cargas y "Abrir" también', [ARCH[D(da, 'cargas.json')[0].word.id].padre, W.some(w => J(SS[PLA].getSheetByName('Canciones').F).includes(w.getId()))], [cop.getId(), false]);
 tira('no abre con tokens', () => P.run('abrirBeta()'), /tokens/); P.run('limpiarPrueba()'); eq('limpia', [D(da, 'sesiones.json').map(s => s.email), D(da, 'push.json'), D(da, 'pushcola.json'), JSON.parse(SS[PLA].getSheetByName('Reuniones').V[3][13]).av], [[DUE], {}, {}, []]);
-P.run('abrirBeta()'); eq('v339 no guarda, sin versión tampoco, la beta sí', [crearR('v339').code, crearR(undefined).code, crearR('v340').ok], ['pase', 'pase', true]); eq('un activador sí', P.run('conLock_(() => 1)'), 1);
+P.run('abrirBeta()'); eq('la anterior no guarda, sin versión tampoco, la beta sí', [crearR(VIEJA).code, crearR(undefined).code, crearR(NUEVA).ok], ['pase', 'pase', true]); eq('un activador sí', P.run('conLock_(() => 1)'), 1);
 console.log(`pase: ${ok} bien, ${bad} mal`); if (bad) process.exit(1);

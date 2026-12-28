@@ -141,7 +141,7 @@ function limpiarPrueba() {
   let n = 0; reunionesTodas_(ig).forEach(r => { if (r.ensayo && (r.ensayo.av || []).length) { r.ensayo.av = []; guardarReunion_(ig, r); n++; } });
   SpreadsheetApp.flush(); olvidar_(ig); Logger.log('Limpio. Reuniones sin avisos de ensayo: ' + n + '.');
 }
-/** La beta empieza a guardar; las apps de antes de la v340, no. */
+/** La beta empieza a guardar; las apps de antes de la versión del pase, no. */
 function abrirBeta() {
   exigirFreno_(); const ig = igPrueba_(), d = datos_(ig);
   if (ig.letrasId !== carpetaCopia_().getId()) throw new Error('PRUEBA todavía usa los Word reales: corré usarCopia.');

@@ -19,7 +19,7 @@ const qs = new URLSearchParams(location.search);
 const IGLESIA = qs.get('c') || CONFIG.iglesia;
 // La copia de prueba (…/cancionero-prueba/) es siempre demo: nunca habla con el motor ni con el Drive.
 const DEMO = location.pathname.startsWith('/cancionero-prueba/') || qs.has('demo') || !IGLESIA || !CONFIG.motor[CONFIG.entorno];
-// v340: la primera vez que abre la alpha, la copia sin conexión que ya había en el celular (de PRUEBA, mismas canciones) pasa a ser la suya:
+// Pase a estable: la primera vez que abre la alpha, la copia sin conexión que ya había en el celular (de PRUEBA, mismas canciones) pasa a ser la suya:
 // si no, quien abre sin señal justo después del pase no ve nada. Al haber red se reemplaza por lo de la planilla real.
 if (CONFIG.heredaDe && !DEMO) try { const de = 'cancionero:api:' + CONFIG.heredaDe + ':', a = 'cancionero:api:' + IGLESIA + ':';
   Object.keys(localStorage).filter(k => k.startsWith(de)).forEach(k => { const v = localStorage.getItem(k), n = a + k.slice(de.length); localStorage.removeItem(k); if (localStorage.getItem(n) == null) localStorage.setItem(n, v); }); } catch (e) {}
@@ -66,7 +66,7 @@ const difTeclado = d => { d = ((d % 12) + 12) % 12; return d > 6 ? d - 12 : d; }
 const savePrefs = () => { try { localStorage.setItem('cancionero:prefs', JSON.stringify(P)); } catch (e) {} };
 if (ADJ_CORREGIDO) savePrefs();
 
-// v340: las claves de localStorage de ESTA app, sin su prefijo (la beta comparte el dominio con la alpha: index.html).
+// Pase a estable: las claves de localStorage de ESTA app, sin su prefijo (la beta comparte el dominio con la alpha: index.html).
 const misClaves = () => { const p = window.PREFIJO || ''; return Object.keys(localStorage).filter(k => k.startsWith(p)).map(k => k.slice(p.length)); };
 const nombreV = v => CONFIG.visibles[v] || v;   // la alpha se muestra "v1.0.0"
 let SONGS = [], REG = [], SES = [], PERS = [], INFO = {}, SWREG = null, ACTUALIZANDO = false;
@@ -5763,7 +5763,7 @@ document.addEventListener('click', () => setTimeout(() => NUEVOS && redibujar(),
 
 // Nombre de la iglesia en el encabezado: el guardado en el teléfono al instante y el del motor en paralelo con la carga
 // (SPEC §0, 30-11-2026: sin nombre fijo en index.html, que mostraba "IBSI MAS" hasta que respondía el motor).
-// v340: la alpha no dice nada arriba del título; la beta, que es la beta.
+// Pase a estable: la alpha no dice nada arriba del título; la beta, que es la beta.
 const ponerIglesia = n => { const c = document.querySelector('.church'); if (c && n && CONFIG.entorno !== 'estable') c.textContent = window.PREFIJO ? 'Versión beta' : 'Alabanza · ' + n; };
 if (ds.info) {
   try { INFO = ds._read('info', {}) || {}; } catch (e) { INFO = {}; }
