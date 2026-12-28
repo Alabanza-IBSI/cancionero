@@ -1,4 +1,4 @@
-// La app alimenta la planilla (05-12-2026, SPEC §0; solo iglesias de prueba): la pestaña Canciones fue la base inicial;
+// La app alimenta la planilla (05-12-2026, SPEC §0; desde la v340 en todas las iglesias): la pestaña Canciones fue la base inicial;
 // de ahora en más, lo que guarda el Dueño o un Administrador (intérprete, tono original, BPM, links) y lo que aprueban
 // se escribe en la fila de la canción, aunque la celda tenga valor. Lo de un Usuario sin aprobar no toca la planilla.
 // Las columnas se buscan por el encabezado. Solo se escribe en la fila que corresponde (filas 1 y 2, fórmulas y demás, igual).
@@ -69,7 +69,7 @@ function escribirEnPlanilla_(ig, s, valores, version) {
 
 /** Igual, pero si falla no corta: aviso al Dueño (el dato ya quedó en la app). */
 function alimentarPlanilla_(ig, s, valores, quien, version) {
-  if (!ig.prueba || !Object.keys(valores).length) return;
+  if (!Object.keys(valores).length) return;
   try { escribirEnPlanilla_(ig, s, valores, version); }
   catch (e) { agregarAviso_(ig, { que: 'planilla', quien, cancion: s.id, titulo: s.titulo, campos: Object.keys(valores), error: String(e && e.message || e).slice(0, 200) }); }
 }

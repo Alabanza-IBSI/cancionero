@@ -83,8 +83,6 @@ const prep = sh => { [4, 5, 6].forEach(r => { sh.F[r + ':5'] = 'IF(MAXIFS(Regist
   const r = run(c, `editarDatos_(ig, 'e', { interprete: 'Claudio Freidzon y otros' }, 'duenio@x', { email: 'duenio@x' })`);
   igual(sh.V[3][1], 'Claudio Freidzon y otros', 'intérprete en la planilla');
   igual(r.interprete, 'Claudio Freidzon y otros', 'la app lo muestra');
-  let e = null; try { run(c, `editarDatos_({ rootId: 'r', prueba: false }, 'e', { interprete: 'Z' }, 'duenio@x', { email: 'duenio@x' })`); } catch (x) { e = x.code; }
-  igual(e, 'planilla', 'fuera de prueba, el intérprete de la planilla sigue cerrado');
 }
 // 5. Versión: escribe en la fila de esa versión (por su intérprete); la app no guarda nada en el Word.
 {
@@ -104,11 +102,11 @@ const prep = sh => { [4, 5, 6].forEach(r => { sh.F[r + ':5'] = 'IF(MAXIFS(Regist
   const c2 = motor(null); run(c2, `editarDatos_(ig, 'e', { bpm: 101 }, 'duenio@x', { email: 'duenio@x' })`);
   igual(run(c2, 'AV.length'), 1, 'falla sin pestaña Canciones: aviso');
 }
-// 7. Fuera de prueba no se escribe.
+// 7. v340 (el Dueño): en IBSI también se escribe, igual que en prueba; el intérprete que vino de la planilla, también.
 {
-  const sh = base(), c = motor(sh, false), antes = JSON.stringify(sh.V);
-  run(c, `editarDatos_({ rootId: 'r', prueba: false }, 's', { bpm: 99 }, 'duenio@x', { email: 'duenio@x' })`);
-  igual(JSON.stringify(sh.V), antes, 'IBSI: la planilla no cambia');
+  const sh = base(), c = motor(sh, false);
+  run(c, `editarDatos_(ig, 's', { bpm: 99, interprete: 'Otro' }, 'duenio@x', { email: 'duenio@x' })`);
+  igual([sh.V[5][3], sh.V[5][1]], [99, 'Otro'], 'IBSI: la fila cambia');
 }
 // 8. Canción aprobada: fila al final con sus datos, fórmulas de la fila de arriba ajustadas y "Abrir" a su Word.
 {

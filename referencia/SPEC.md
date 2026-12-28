@@ -6,6 +6,20 @@ Todo lo definido con el Dueño durante el prototipo. La referencia visual y func
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2026-12-28 · **Pase a estable: lo que decidió el Dueño (v340, sin publicar; pasos en el manual, capítulo 12):**
+  - **Alpha:** la app instalada (…/cancionero/) pasa a ser la oficial, con el motor ESTABLE en un proyecto aparte y la planilla real. Sale con la v339 más solo lo necesario para el pase. Después, solo arreglos de errores urgentes (v1.0.1…), cada uno con OK del Dueño. **Beta:** …/cancionero-beta/, sobre PRUEBA; la usan el Dueño y unas pocas personas.
+  - **La alpha escribe la pestaña Canciones real** al aprobar y al corregir (reemplaza el "solo en prueba" del 05-12-2026).
+  - **Datos:** se migra todo lo de PRUEBA. En Canciones gana PRUEBA; en Registro y Personas se suma. Los choques los decide el Dueño con el informe.
+  - **Misma cuenta de Google** para los dos motores, midiendo el consumo de los dos.
+  - **PRUEBA después del pase:** quedan canciones y reuniones, sin avisos de ensayo pendientes; se borran las sesiones y los tokens de los demás. Usa una copia de los Word (deja sin efecto la excepción del 01-12-2026 una vez hecho el cambio).
+  - **Reuniones duplicadas o de prueba:** el Dueño decide con la lista cuáles se borran antes.
+  - **Autorizado, solo como parte del pase:** escribir `IGLESIAS` en el proyecto ESTABLE nuevo y cambiar la carpeta de Words en PRUEBA. `FCM_SA` la carga el Dueño.
+  - **Numeración:** la alpha se muestra "v1.0.0" donde aparezca la versión; por dentro sigue vNNN (`CONFIG.visibles`, js/config.js).
+  - **Arriba del título:** la alpha no dice nada. La beta, algo corto que la identifique (propuesto: "Versión beta").
+  - **Beta:** color naranja, ícono con sello "β", nombre "Cancionero β".
+  - **Notificaciones en iPhone:** probadas por el Dueño (llegaron las de aprobada). Antes del pase falta probar guardar una canción.
+  - **Fecha:** lo antes posible, esta semana, después del ensayo completo.
+  - Pruebas: `pase`, `alpha-beta`, `planilla`.
 - 2026-12-28 · **Regla de trabajo (el Dueño), arriba de todo en `CLAUDE.md`:** nunca cambiar, sacar ni simplificar algo que no se pidió. Si un cambio pedido obliga a tocar otra cosa, o hay más de una forma razonable, frenar y preguntar antes de programar. Al terminar, listar todo lo que cambió visualmente, aunque sea mínimo.
 - 2026-12-28 · **Cambios de tono con texto en Cantante y arreglos de Pantalla libre (v339, motor @210, el Dueño):**
   - **Cantante, pantalla y PDF:** el cambio de tono va al lado del título, "[Coro] (Sube a F)" o "(Baja a D)", en el tono en que se está viendo y aunque el Word no lo escriba (Hay poder, Awesome God…). **Reemplaza en Cantante la flecha ↑/↓ del 27-11-2026; Músico sigue con la flecha.** Sale una sola vez: "(Sube)" o "(Sube ½ tono - F)" del Word no se repiten al lado. "(Sube +2)", "(Sube de tono)" y "(Sube)" sin cambio de tono en la canción quedan tal cual. La regla de v232 no cambia: es de los renglones de acordes, que Cantante no muestra.

@@ -9,7 +9,7 @@ El motor es un proyecto de **Google Apps Script** (runtime V8) en `motor/`, publ
 | Archivo | Responsabilidad | Usa |
 |---|---|---|
 | `Api.js` | `doGet` / `doPost`, `responder_` (formato y tiempos), `apiError_`, `medir_` | todos |
-| `Config.js` | Registro de iglesias (`iglesias_`, `iglesia_`, `registrarIglesia_`), `SOLO_PRUEBA`, `IBSI`, `GOOGLE_CLIENT_ID_`; funciones manuales `crearIglesiaPrueba`, `registrarIBSI`, `configurarClientId`, `nombrarDuenio`, `verIglesias`; disparador diario `anotarReunionesPasadas`, `activarRegistroDiario` | Store |
+| `Config.js` | Registro de iglesias (`iglesias_`, `iglesia_`, `registrarIglesia_`), `ID_ESTABLE_`, `enEstable_`, `pase_`, `revisarPase_`, `IBSI`, `GOOGLE_CLIENT_ID_`; funciones manuales `crearIglesiaPrueba`, `registrarIBSI`, `configurarClientId`, `nombrarDuenio`, `verIglesias`; disparador diario `anotarReunionesPasadas`, `activarRegistroDiario` | Store |
 | `Seguridad.js` | Clave de 4 números (`hashPin_`, `nuevaClave_`, `verificarPin_`, bloqueo), `autorizar_`, `anotarAdmin_`, roles (`duenioDe_`, `rolDe_`), tokens (`verificarCuenta_`, `cuentaSinPerfil_`, `verificarAdmin_`, `verificarDuenio_`, `emailDeToken_`, `tokenInfo_`, `cuentaGoogle_`, `tokenInfoGoogle_`), `IG_PEDIDO_`, `FIN_TOKEN_GOOGLE_` | Sesiones, Perfiles |
 | `Sesiones.js` | Llave de 60 días: `crearSesion_`, `cuentaDeLlave_`, `cerrarSesion_`, `sesionesLista_`, `cerrarSesionDe_`, `conLockSes_` | Store |
 | `Store.js` | Caché, `Datos/`, cancionero, planilla (Registro, Personas, Reuniones), `conLock_`, respaldo, ítems de reunión, datos de canciones, novedades, planilla de datos, playlist, notas privadas | Tonos, Cargas, Links, Planilla, Banda, Push |
@@ -191,9 +191,11 @@ Editor de Apps Script → **Configuración del proyecto** → **Propiedades del 
 
 `appsscript.json` habilita `{ userSymbol: "Drive", serviceId: "drive", version: "v3" }`. Lo usa `guardarEnWord_` (`motor/Editar.js`) con `Drive.Files.update(…)` para subir **una versión nueva del mismo archivo** (mismo id, mismo "Abrir" de la planilla, historial de versiones de Drive; v204). `DriveApp` no puede reemplazar el contenido de un .docx. Necesita la **Drive API habilitada** en el proyecto de Google Cloud del script: el proyecto **"Predeterminada"** que crea Apps Script (no `cancionero-516004`); se habilitó al declarar el servicio en `appsscript.json` (SPEC §0, v203) (confirmado por el Dueño, 11-12-2026).
 
-## 5.10 Candado `SOLO_PRUEBA`
+## 5.10 Candado de iglesias y freno
 
-`const SOLO_PRUEBA = true;` en `motor/Config.js`. En `iglesia_()`: si está prendido y la iglesia no tiene `prueba: true` **o** es la carpeta de IBSI (`IBSI.rootId`), responde `Este motor es solo de prueba: no atiende esta iglesia.` (código `solo-prueba`). Se apaga **solo en el despliegue estable**, al pasar a IBSI, con aprobación (capítulo 12).
+Desde la v340 el candado es por proyecto. En `iglesia_()`: el proyecto ESTABLE (`ID_ESTABLE_`, `motor/Config.js`) no atiende iglesias con `prueba: true` (`solo-estable`); cualquier otro solo atiende esas y nunca la carpeta de IBSI (`solo-prueba`). Con `ID_ESTABLE_` vacío, todos son de prueba.
+
+`revisarPase_()` es el freno del pase (capítulo 12): se mira dentro de los dos candados de escritura y antes de importar. Código `pase`.
 
 ## 5.11 Otros detalles
 
@@ -215,7 +217,7 @@ Todas las funciones y constantes de primer nivel, por archivo (renglones del com
 | `Banda.js` | `BANDA_MAX_`, `cuentaId_`, `opcionesBanda_`, `cuentasBanda_`, `limpiarBanda_`, `bandaPublica_`, `cuentasEnReunion_`, `instrumentosEn_` |
 | `Borrar.js` | `esCargaPropia_`, `pedidos_`, `borrarCancion_`, `pedirBorrar_`, `descartarPedido_` |
 | `Cargas.js` | `LIM_CARGA_`, `cargas_`, `cancionesCargadas_`, `convertirCarga_`, `publicarCarga_`, `SIN_REVISAR_`, `revisiones_`, `aprobarCarga_`, `rechazarCarga_`, `misCargasDetalle_` |
-| `Config.js` | `GOOGLE_CLIENT_ID_`, `SOLO_PRUEBA`, `IBSI`, `iglesias_`, `guardarIglesias_`, `iglesia_`, `registrarIglesia_`, `buscarSubcarpeta_`, `crearIglesiaPrueba`, `registrarIBSI`, `configurarClientId`, `nombrarDuenio`, `verIglesias`, `anotarReunionesPasadas`, `activarRegistroDiario` |
+| `Config.js` | `GOOGLE_CLIENT_ID_`, `ID_ESTABLE_`, `enEstable_`, `pase_`, `revisarPase_`, `IBSI`, `iglesias_`, `guardarIglesias_`, `iglesia_`, `registrarIglesia_`, `buscarSubcarpeta_`, `crearIglesiaPrueba`, `registrarIBSI`, `configurarClientId`, `nombrarDuenio`, `verIglesias`, `anotarReunionesPasadas`, `activarRegistroDiario` |
 | `Convertir.js` | `W_REG`, `W_BOLD`, `mkW_`, `ancho_`, `CH_RE`, `ALT_RE_`, `despegar_`, `parenSolo_`, `esGrupo_`, `parenLista_`, `parentesis_`, `LAB_RE`, `VOC`, `leerDocx_`, `texto_`, `cortarRuns_`, `xs_`, `chordy_`, `NOTA_RE`, `esNota_`, `sinNotas_`, `chordyNota_`, `FLECHA_RE`, `starts_`, `snap_`, `labels_`, `SEC_RE`, `PARTES_`, `LIBRE_RE`, `VECES_RE`, `acordesSueltos_`, `tituloLibre_`, `titAcordes_`, `ROMANOS_`, `tituloSuelto_`, `ultima_`, `convertirParrafos_`, `convertirDocx_` |
 | `Cuentas.js` | `CUENTAS_HEAD`, `hojaCuentas_`, `anotarCuenta_`, `sumarCargada_`, `filasCuentas_`, `cuentas_`, `nombrarAdmin_` |
 | `Editar.js` | `LIM_SUG_`, `textoWordDeLineas_`, `parrafosDe_`, `lineasValidas_`, `wordDeCancion_`, `guardarEnWord_`, `partesNombreWord_`, `renombrarCancion_`, `sugerencias_`, `editarCancion_`, `sugerenciasPendientes_`, `resolverSugerencia_` |

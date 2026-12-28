@@ -1,6 +1,6 @@
 # Pendientes
 
-Al 28-12-2026: app v339 y motor de PRUEBA @210, rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI.
+Al 28-12-2026: app v339 y motor de PRUEBA @210, rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI. En la rama local `pase-estable`, la v340 (§8), sin publicar.
 
 Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.md` §0; el detalle largo que tenía este archivo, en el historial de git (commit `8297e8c`).
 
@@ -133,13 +133,16 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 
 ## 8. Pase a estable con IBSI
 
-**Solo cuando el Dueño lo pida**, después de la devolución de la banda. La lista completa, en orden, está en `docs/manual/12-pasar-a-estable.md`. Lo que no se puede olvidar:
+En curso, rama local `pase-estable` (v340, sin publicar). Decisiones: SPEC §0, 28-12-2026. Pasos: `docs/manual/12-pasar-a-estable.md`. **No publicar la v340 en …/cancionero/ antes del día del pase:** esa dirección pasa a hablar con el motor estable.
 
-- **Motor y app juntos:** la app v339 va con el motor @210 ("Editar perfil" y "Disponible para reuniones" lo necesitan).
-- **Los dos activadores**, que tienen que correr con el código estable (`SOLO_PRUEBA = false`): **`calentarCache`** (cada 4 h; sin él, el primero que abre después de 6 h espera unos 10 s) y **`avisosEnsayo`** (cada 5 min; sin él no sale ningún aviso de ensayo). También el diario, `anotarReunionesPasadas`.
-- **Si estable y PRUEBA comparten el proyecto de Apps Script, se pisan:** los activadores son del proyecto. No se instala un segundo si ya hay uno, y un despliegue de PRUEBA puede borrar el de estable y poner el suyo, que saltea a IBSI. Hay que resolverlo antes (§5).
-- **La app hoy escribe en la pestaña Canciones solo si la iglesia es de prueba** (`ig.prueba` en `motor/Planilla.js`, `Store.js` y `Cargas.js`). Con IBSI no agregaría filas al aprobar ni guardaría ahí los datos corregidos. Decidir si se habilita.
-- La pestaña Canciones de PRUEBA, ya alimentada por la app, hay que pasarla a la planilla real.
+- [x] Paso 2: separación, numeración, freno y migración, con pruebas.
+- [ ] **Paso 3 (el Dueño): aprobar el ícono y los cambios visibles.**
+- [ ] Crear el repo de la beta, su app web de Firebase (hasta entonces `firebase` es null y la beta no tiene notificaciones) y el proyecto ESTABLE (su id va en `ID_ESTABLE_`, motor/Config.js, y su dirección en `motor.estable`, js/config.js).
+- [ ] El Dueño: cargar `FCM_SA`, autorizar permisos y probar guardar una canción.
+- [ ] El Dueño: decidir los tokens de quienes quedan en la beta. `limpiarPrueba` los borra todos: son de la app que pasa a ser la alpha, y con ellos lo de la beta sonaría ahí.
+- [ ] El Dueño: decidir qué hacer con los restos del Registro (una reunión borrada y otra anotada dos veces) antes de migrar.
+- [ ] Informe, ensayo completo en una copia, fecha y pase.
+- La vista previa al compartir un link de la beta sigue diciendo "Cancionero".
 
 ## 9. Más adelante
 

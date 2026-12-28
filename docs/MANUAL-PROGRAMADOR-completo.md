@@ -64,11 +64,11 @@ Los roles **no** salen de la planilla: viven en la propiedad `IGLESIAS` del moto
 |---|---|---|
 | Rama de GitHub | `desarrollo` | `main` |
 | Link | https://alabanza-ibsi.github.io/cancionero/ (GitHub Pages desde `desarrollo`, SPEC §0 del 30-11) | Mismo repo; ver [capítulo 12](#12-pasar-a-estable-con-ibsi) |
-| Motor | Despliegue "prueba" (`CONFIG.motor.prueba`), versión `@206` al 27-12-2026 (`js/config.js` → `versionMotor`) | Despliegue "estable", versión `@2`, sin tocar (PENDIENTES.md) |
+| Motor | Despliegue "prueba" (`CONFIG.motor.prueba`), versión `@210` al 28-12-2026 (`js/config.js` → `versionMotor`) | Despliegue "estable", versión `@2`, sin tocar (PENDIENTES.md) |
 | Iglesia | "Cancionero PRUEBA": copia de la planilla de IBSI en el Drive del dueño; **lee y escribe la carpeta "Letra y Acordes" real de IBSI** (autorizado el 01-12-2026) | IBSI MAS, datos reales; se registra con `registrarIBSI()` recién al pasar a estable |
-| Candado | `SOLO_PRUEBA = true` en `motor/Config.js`: el motor solo atiende iglesias con `prueba: true` y nunca la carpeta de IBSI | Se pone en `false` en el despliegue estable, con aprobación |
+| Candado | `iglesia_` en `motor/Config.js`: el motor solo atiende iglesias con `prueba: true` y nunca la carpeta de IBSI | El proyecto ESTABLE (`ID_ESTABLE_`) no atiende iglesias de prueba (v340) |
 
-`js/config.js` tiene `entorno: 'prueba'`. La regla de trabajo (SPEC §0.1): **nada a `main`, ni a la planilla o el Drive de IBSI, sin pedido explícito del Dueño.**
+`js/config.js` elige el entorno por la dirección (v340, [capítulo 12](#12-pasar-a-estable-con-ibsi)). La regla de trabajo (SPEC §0.1): **nada a `main`, ni a la planilla o el Drive de IBSI, sin pedido explícito del Dueño.**
 
 Además existe una **copia de prueba aparte**, `Alabanza-IBSI/cancionero-prueba` (https://alabanza-ibsi.github.io/cancionero-prueba/?demo=1), siempre en modo demo, que comparte dominio con la app real; por eso existen `js/prefijo.js` y el prefijo `prueba-` de las cachés en `sw.js` (PENDIENTES.md, "Copia de prueba aparte").
 
@@ -204,6 +204,7 @@ El motor (`motor/*.js`) es un solo proyecto de Apps Script: todos los archivos c
 | `PENDIENTES.md` | Estado del proyecto y lo que falta: pruebas en el celular, tareas del Dueño en Drive y Word, errores conocidos, pasos para pasar a estable. Se lee junto con SPEC §0. |
 | `README.md` | Presentación de tres renglones; remite a `referencia/SPEC.md`. |
 | `index.html` | Única página de la app. Carga fuentes, `css/`, define `window.TEMAS` (Escenario, Cuaderno) y aplica tema y modo antes de pintar; arma encabezado, `<main id="app">`, barra de estado, barra de pestañas y toast; carga `js/app.js` como módulo. Tiene el prefijo `prueba:` para la copia de prueba. |
+| `manifest-beta.webmanifest` | El manifest de la beta (v340). |
 | `manifest.webmanifest` | Manifest de la PWA: nombre, colores, íconos, `start_url`/`scope` relativos y `share_target` (Compartir → Cancionero, parámetros `st`, `sx`, `su`). |
 | `privacidad.html` | Política de privacidad (pedida por Google al publicar el ingreso con Google). Enlazada desde Ajustes. Está en `FILES` de `sw.js`. |
 | `skills-lock.json` | Lista de las skills de IA instaladas en `.agents/skills` y `.claude/skills`, con su repositorio de origen y commit. No lo usa la app. |
@@ -479,6 +480,7 @@ El motor (`motor/*.js`) es un solo proyecto de Apps Script: todos los archivos c
 | Archivo | Qué hace / de qué depende |
 |---|---|
 | `icons/icon-192.png` | Ícono 192×192 (manifest, apple-touch-icon y notificaciones). |
+| `icons/beta-*.png`, `icons/beta.svg` | Los mismos íconos, para la beta (naranja, sello β; v340). |
 | `icons/icon-512.png` | Ícono 512×512 del manifest. |
 | `icons/icon.svg` | Ícono vectorial (favicon y manifest). |
 | `icons/maskable-512.png` | Ícono "maskable" para Android (el sistema lo recorta en círculo o redondeado). |
@@ -512,7 +514,7 @@ El motor (`motor/*.js`) es un solo proyecto de Apps Script: todos los archivos c
 | `motor/Banda.js` | Banda de cada reunión: opciones (cuentas sin email), validación, ids opacos de cuenta. |
 | `motor/Borrar.js` | Borrar canciones (Word a la papelera o carga marcada "borrada") y pedidos de borrar (`Datos/pedidos.json`). |
 | `motor/Cargas.js` | Canciones cargadas desde la app (`Datos/cargas.json`): publicar, revisiones, aprobar, rechazar. |
-| `motor/Config.js` | Registro de iglesias (propiedad `IGLESIAS`), candado `SOLO_PRUEBA`, funciones de puesta en marcha que se corren a mano y el disparador diario. |
+| `motor/Config.js` | Registro de iglesias (propiedad `IGLESIAS`), candado por proyecto (`ID_ESTABLE_`), freno del pase (`revisarPase_`), funciones de puesta en marcha que se corren a mano y el disparador diario. |
 | `motor/Convertir.js` | Conversor de Word: lee el .docx como ZIP y arma `{ tono, lineas }` (capítulo 6). |
 | `motor/Cuentas.js` | Pestaña Cuentas de la planilla y `nombrarAdmin`. |
 | `motor/Editar.js` | Editar letra y acordes desde la app (guardar en el mismo Word), renombrar y sugerencias de Usuarios. |
@@ -868,7 +870,7 @@ El motor es un proyecto de **Google Apps Script** (runtime V8) en `motor/`, publ
 | Archivo | Responsabilidad | Usa |
 |---|---|---|
 | `Api.js` | `doGet` / `doPost`, `responder_` (formato y tiempos), `apiError_`, `medir_` | todos |
-| `Config.js` | Registro de iglesias (`iglesias_`, `iglesia_`, `registrarIglesia_`), `SOLO_PRUEBA`, `IBSI`, `GOOGLE_CLIENT_ID_`; funciones manuales `crearIglesiaPrueba`, `registrarIBSI`, `configurarClientId`, `nombrarDuenio`, `verIglesias`; disparador diario `anotarReunionesPasadas`, `activarRegistroDiario` | Store |
+| `Config.js` | Registro de iglesias (`iglesias_`, `iglesia_`, `registrarIglesia_`), `ID_ESTABLE_`, `enEstable_`, `pase_`, `revisarPase_`, `IBSI`, `GOOGLE_CLIENT_ID_`; funciones manuales `crearIglesiaPrueba`, `registrarIBSI`, `configurarClientId`, `nombrarDuenio`, `verIglesias`; disparador diario `anotarReunionesPasadas`, `activarRegistroDiario` | Store |
 | `Seguridad.js` | Clave de 4 números (`hashPin_`, `nuevaClave_`, `verificarPin_`, bloqueo), `autorizar_`, `anotarAdmin_`, roles (`duenioDe_`, `rolDe_`), tokens (`verificarCuenta_`, `cuentaSinPerfil_`, `verificarAdmin_`, `verificarDuenio_`, `emailDeToken_`, `tokenInfo_`, `cuentaGoogle_`, `tokenInfoGoogle_`), `IG_PEDIDO_`, `FIN_TOKEN_GOOGLE_` | Sesiones, Perfiles |
 | `Sesiones.js` | Llave de 60 días: `crearSesion_`, `cuentaDeLlave_`, `cerrarSesion_`, `sesionesLista_`, `cerrarSesionDe_`, `conLockSes_` | Store |
 | `Store.js` | Caché, `Datos/`, cancionero, planilla (Registro, Personas, Reuniones), `conLock_`, respaldo, ítems de reunión, datos de canciones, novedades, planilla de datos, playlist, notas privadas | Tonos, Cargas, Links, Planilla, Banda, Push |
@@ -1050,9 +1052,11 @@ Editor de Apps Script → **Configuración del proyecto** → **Propiedades del 
 
 `appsscript.json` habilita `{ userSymbol: "Drive", serviceId: "drive", version: "v3" }`. Lo usa `guardarEnWord_` (`motor/Editar.js`) con `Drive.Files.update(…)` para subir **una versión nueva del mismo archivo** (mismo id, mismo "Abrir" de la planilla, historial de versiones de Drive; v204). `DriveApp` no puede reemplazar el contenido de un .docx. Necesita la **Drive API habilitada** en el proyecto de Google Cloud del script: el proyecto **"Predeterminada"** que crea Apps Script (no `cancionero-516004`); se habilitó al declarar el servicio en `appsscript.json` (SPEC §0, v203) (confirmado por el Dueño, 11-12-2026).
 
-## 5.10 Candado `SOLO_PRUEBA`
+## 5.10 Candado de iglesias y freno
 
-`const SOLO_PRUEBA = true;` en `motor/Config.js`. En `iglesia_()`: si está prendido y la iglesia no tiene `prueba: true` **o** es la carpeta de IBSI (`IBSI.rootId`), responde `Este motor es solo de prueba: no atiende esta iglesia.` (código `solo-prueba`). Se apaga **solo en el despliegue estable**, al pasar a IBSI, con aprobación (capítulo 12).
+Desde la v340 el candado es por proyecto. En `iglesia_()`: el proyecto ESTABLE (`ID_ESTABLE_`, `motor/Config.js`) no atiende iglesias con `prueba: true` (`solo-estable`); cualquier otro solo atiende esas y nunca la carpeta de IBSI (`solo-prueba`). Con `ID_ESTABLE_` vacío, todos son de prueba.
+
+`revisarPase_()` es el freno del pase (capítulo 12): se mira dentro de los dos candados de escritura y antes de importar. Código `pase`.
 
 ## 5.11 Otros detalles
 
@@ -1074,7 +1078,7 @@ Todas las funciones y constantes de primer nivel, por archivo (renglones del com
 | `Banda.js` | `BANDA_MAX_`, `cuentaId_`, `opcionesBanda_`, `cuentasBanda_`, `limpiarBanda_`, `bandaPublica_`, `cuentasEnReunion_`, `instrumentosEn_` |
 | `Borrar.js` | `esCargaPropia_`, `pedidos_`, `borrarCancion_`, `pedirBorrar_`, `descartarPedido_` |
 | `Cargas.js` | `LIM_CARGA_`, `cargas_`, `cancionesCargadas_`, `convertirCarga_`, `publicarCarga_`, `SIN_REVISAR_`, `revisiones_`, `aprobarCarga_`, `rechazarCarga_`, `misCargasDetalle_` |
-| `Config.js` | `GOOGLE_CLIENT_ID_`, `SOLO_PRUEBA`, `IBSI`, `iglesias_`, `guardarIglesias_`, `iglesia_`, `registrarIglesia_`, `buscarSubcarpeta_`, `crearIglesiaPrueba`, `registrarIBSI`, `configurarClientId`, `nombrarDuenio`, `verIglesias`, `anotarReunionesPasadas`, `activarRegistroDiario` |
+| `Config.js` | `GOOGLE_CLIENT_ID_`, `ID_ESTABLE_`, `enEstable_`, `pase_`, `revisarPase_`, `IBSI`, `iglesias_`, `guardarIglesias_`, `iglesia_`, `registrarIglesia_`, `buscarSubcarpeta_`, `crearIglesiaPrueba`, `registrarIBSI`, `configurarClientId`, `nombrarDuenio`, `verIglesias`, `anotarReunionesPasadas`, `activarRegistroDiario` |
 | `Convertir.js` | `W_REG`, `W_BOLD`, `mkW_`, `ancho_`, `CH_RE`, `ALT_RE_`, `despegar_`, `parenSolo_`, `esGrupo_`, `parenLista_`, `parentesis_`, `LAB_RE`, `VOC`, `leerDocx_`, `texto_`, `cortarRuns_`, `xs_`, `chordy_`, `NOTA_RE`, `esNota_`, `sinNotas_`, `chordyNota_`, `FLECHA_RE`, `starts_`, `snap_`, `labels_`, `SEC_RE`, `PARTES_`, `LIBRE_RE`, `VECES_RE`, `acordesSueltos_`, `tituloLibre_`, `titAcordes_`, `ROMANOS_`, `tituloSuelto_`, `ultima_`, `convertirParrafos_`, `convertirDocx_` |
 | `Cuentas.js` | `CUENTAS_HEAD`, `hojaCuentas_`, `anotarCuenta_`, `sumarCargada_`, `filasCuentas_`, `cuentas_`, `nombrarAdmin_` |
 | `Editar.js` | `LIM_SUG_`, `textoWordDeLineas_`, `parrafosDe_`, `lineasValidas_`, `wordDeCancion_`, `guardarEnWord_`, `partesNombreWord_`, `renombrarCancion_`, `sugerencias_`, `editarCancion_`, `sugerenciasPendientes_`, `resolverSugerencia_` |
@@ -1196,7 +1200,7 @@ El motor busca las columnas **por el nombre del encabezado** (sin tildes ni may�
 
 ### Registro
 
-Columnas buscadas: Fecha · Canción (título, o id si el encabezado dice "id") · Tono (secuencia "G→Ab→A" si cambió) · Quién/Dirigió · Origen (`reunión <id>#<pid>` para las que salen de una reunión). Una fila por canción de cada reunión pasada, **una sola vez** (`registrarUso_`). La app lo recibe como `[{ f, id, t, q, o }]`.
+Columnas buscadas: Fecha · Canción (título, o id si el encabezado dice "id") · Tono (secuencia "G→Ab→A" si cambió) · Quién/Dirigió · Origen (`reunión <id>#<pid>#<canción>`, v336: la canción es la versión exacta; para las que salen de una reunión). Una fila por canción de cada reunión pasada, **una sola vez** (`registrarUso_`). La app lo recibe como `[{ f, id, t, q, o }]`.
 
 ### Personas
 
@@ -1252,7 +1256,7 @@ La crea el motor en la raíz de la iglesia (`datos_`). **No se edita a mano** sa
 | `import-log.json` | Importar | `{ fecha, conv, reescritas, ok: [{ archivo, id, enPlanilla }], fallidas, dudas }` |
 | `correcciones.json` | `corregir` (admin) | Correcciones de la base por id; se reaplican en cada importación |
 | `datos-canciones.json` | `editarDatos` y otros | `{ <id>: { interprete?, tonoOriginal?, bpm?, link?, spotify?, cambios: [{ campo, antes, despues, quien, fecha }], duenos?: { link: { e, n } } } }` |
-| `novedades.json` | Aprobar, corregir, editar, importar | `[{ id, tipo: 'nueva'|'actualizada', f }]` de los últimos 3 días |
+| `novedades.json` | Aprobar, corregir, editar, importar | `[{ id, tipo: 'nueva'|'actualizada', f, d? }]` (d: cuándo entró al cancionero, v336) de los últimos 3 días |
 | `cargas.json` | `publicar`, revisiones | `[{ id: 'n-…', estado, email, nombre, fecha, datos, original, texto, motivo?, song? }]`; estados `publicada`, `solo-letra`, `guardada`, `aprobada`, `rechazada`, `borrada` |
 | `pedidos.json` | Borrar, Links, Planilla | Pedidos de borrar, de cambio de link (`tipo: 'link'`) y datos de Usuarios (`tipo: 'dato'`) |
 | `sugerencias.json` | `editarCancion` (Usuario) | Cambios de letra y acordes sugeridos |
@@ -1500,7 +1504,7 @@ clasp list-versions
 clasp create-deployment -i <ID del despliegue "estable"> -V <número de versión> -d "estable v1.1"
 ```
 
-Para volver atrás: repetir el último con el número de versión anterior. **Antes de desplegar estable, ver el capítulo 12** (`SOLO_PRUEBA` tiene que estar en `false` en ese despliegue, y nunca en el de prueba).
+Para volver atrás: repetir el último con el número de versión anterior. **Antes de desplegar estable, ver el capítulo 12** (desde la v340 el estable va en su propio proyecto de Apps Script, con el mismo código).
 
 ## 9.5 Qué versión lleva cada cosa
 
@@ -1636,6 +1640,8 @@ Al 25-12-2026 (v312) son 84. Cada archivo de `pruebas/` dice en su comentario de
 | `planilla.test.cjs` | `motor/Planilla.js` con una planilla falsa: escribir en la fila, agregar fila con fórmulas, datos a revisión | 34 ok |
 | `push.test.cjs` | `motor/Push.js`: a quién, texto, agrupado de 3 min, tokens | 18 ok |
 | `sesiones.test.cjs` | `motor/Sesiones.js` y `tokenInfo_`: crear, usar, renovar, vencer (60 días y tope de 1 año), cerrar, el Dueño cerrando otra, transición del token de Google | 61 ok |
+| `pase.test.cjs` | `pase/*.js` y el freno: ensayo, migración, verificación, copia de los Word y apertura de la beta, con los dos motores sobre un Drive falso (v340) | 49 bien |
+| `alpha-beta.test.mjs` | Alpha y beta en el mismo dominio: iglesia, versión visible, nombre, ícono y lo guardado, sin mezclarse (v340) | 22 bien |
 | `tonos.test.mjs` | `tonosDelItem` (`js/music.js`): casos de SPEC §7 y `sugerirTono`. Con un `cancionero.json` como argumento (`node pruebas/tonos.test.mjs cancionero.json`) compara además con `tonosTocados_` del motor en todas las modulantes | 99 ok |
 
 Ojo: `links.test.cjs` imprime las fallas pero no termina con código de error (no llama a `process.exit`); los demás sí, así que sirven en un script que corte al primer error.
@@ -1659,30 +1665,44 @@ Desde la v210 se sumaron pruebas de la interfaz con Chrome sin ventana (a 375 y 
 
 [← Índice](#índice) · [Siguiente: Problemas conocidos →](#13-problemas-conocidos-y-diagnóstico)
 
-**Solo cuando el Dueño lo diga**, después de la devolución de la banda (PENDIENTES.md §8; SPEC §0.1). Todo lo de esta lista toca datos reales de IBSI: cada paso con aprobación. Esta checklist junta lo que dicen PENDIENTES.md, SPEC y el código; no se ensayó nunca de punta a punta.
+Decidido por el Dueño el 28-12-2026 (SPEC §0). Todo lo que toca estable, la planilla real, `main` o Pages va con su OK en cada paso. La mecánica está probada con datos inventados (`pase.test.cjs`); el ensayo con datos reales es el paso 8.
 
-## Antes
+## Cómo queda
 
-- [ ] el Dueño aprobó pasar a estable (por escrito, con fecha en SPEC §0).
-- [ ] En PRUEBA, todos los tests pasan (capítulo 11) y lo de PENDIENTES.md §3 ("Probar en el celular") está confirmado (o el Dueño decide que no frena).
-- [ ] Decidir cómo queda la planilla real: **copiar la pestaña Canciones de PRUEBA** (ya alimentada por la app, con links y datos) a la planilla de IBSI, o apuntar IBSI a esa planilla (PENDIENTES.md §8; SPEC §0, 03-12). No cargar dos veces.
-- [ ] Decidir si la app escribe en la planilla de IBSI. **Hoy no lo haría:** agregar la fila al aprobar una canción y guardar ahí los datos corregidos corre solo si la iglesia es de prueba (`ig.prueba` en `motor/Cargas.js`, `Planilla.js` y `Store.js`), y IBSI se registra con `prueba: false`. Si se quiere, es un cambio de código que hay que probar antes.
-- [ ] Decidir si el motor estable va en **el mismo proyecto de Apps Script o en uno aparte** (ver "Activadores", abajo).
-- [ ] Revisar que la planilla de IBSI tenga las pestañas Canciones, Registro y Personas con encabezados que el motor reconozca (capítulo 7.1). Reuniones y Cuentas las crea el motor.
-- [ ] Hacer una copia manual de la planilla de IBSI (además del respaldo automático del motor).
+| | Alpha (oficial) | Beta |
+|---|---|---|
+| Dirección | …/cancionero/ (repo actual, rama `main`) | …/cancionero-beta/ (repo aparte) |
+| Motor | Proyecto ESTABLE, nuevo | Proyecto de PRUEBA |
+| Datos | Planilla real y Word reales | Planilla de PRUEBA y copia de los Word |
+| Se muestra | "v1.0.0", nada arriba del título | vNNN, "Versión beta", ícono naranja |
 
-## Motor estable
+- **Un solo código.** La app elige por la dirección (`js/config.js`); el motor, por el proyecto en que corre (`ID_ESTABLE_`, `motor/Config.js`). Un merge no los cruza.
+- **Lo guardado en el celular:** las dos comparten dominio. La beta usa el prefijo `beta:` en localStorage y `beta-` en sus cachés.
+- **Notificaciones:** la beta necesita su propia app web de Firebase; con la misma, cada una anula las de la otra.
+- **Versión visible:** `CONFIG.visibles`. Un arreglo de la alpha sube `VERSION` como siempre y agrega su línea (`v341: 'v1.0.1'`).
+- **Freno:** propiedad `pase` del proyecto. `freno`: nadie guarda. `beta`: no guardan las apps de antes de la v340.
 
-- [ ] En el código que va al despliegue estable: `SOLO_PRUEBA = false` en `motor/Config.js`. **Nunca** desplegar ese cambio en el despliegue "prueba".
-- [ ] Registrar IBSI: correr `registrarIBSI()` desde el editor (crea `Datos/` en la carpeta de IBSI y la registra con la cuenta dueña como admin, `prueba: false`; el email del ministerio se suma como Administrador desde la app). Después `nombrarDuenio('<rootId de IBSI>', '<email del Dueño>')`.
-- [ ] Compartir la carpeta raíz de IBSI con la cuenta dueña del motor **como editor** (si no lo está).
-- [ ] Cargar `FCM_SA` (si el estable usa el mismo proyecto de Apps Script, la propiedad ya está). Lo hace el Dueño.
-- [ ] `clasp create-version "v1.x"` y `clasp create-deployment -i <ID estable> -V <versión>` (capítulo 9.4). La app v312 necesita el código del motor **@195** o más nuevo: desplegar en estable el mismo código que PRUEBA, con `SOLO_PRUEBA = false`. Motor y app se pasan **juntos**.
-- [ ] Importar los Word de IBSI desde la app (Ajustes → Importar, con la cuenta Dueño/Admin) hasta que termine. Revisar `Datos/import-log.json` (fallidas y dudas).
+## Pasos
+
+- [x] 1 y 2. Decisiones y código, con pruebas.
+- [ ] 3. **El Dueño aprueba el ícono y lo visible.**
+- [ ] 4. Repo de la beta, app web de Firebase y proyecto ESTABLE.
+- [ ] 5. El Dueño carga `FCM_SA` y autoriza los permisos.
+- [ ] 6. `informe` (solo lee).
+- [ ] 7. **El Dueño decide los choques**; van en `DECIDIDO_` (`pase/Migrar.js`), sin subirlos al repo.
+- [ ] 8. Ensayo completo en una copia, midiendo el tiempo.
+- [ ] 9. **Fecha y hora.** 10. Avisar a la banda.
+- [ ] 11. Frenar, migrar y verificar. Respaldo de la planilla real en `Datos/Respaldos`.
+- [ ] 12. **El Dueño confirma `abrir`.** Desde acá no se vuelve atrás sin perder lo nuevo.
+- [ ] 13. Pages a `main`.
+- [ ] 14. PRUEBA a la copia de los Word, limpieza y beta abierta.
+- [ ] 15. Mirar Activadores y Ejecuciones de los dos proyectos por 48 h.
+
+Funciones, orden exacto y vuelta atrás: [pase/README.md](../pase/README.md).
 
 ## Activadores
 
-Tienen que quedar tres fijos, cada uno **una sola vez** y corriendo el código estable (`SOLO_PRUEBA = false`). Con el código de PRUEBA, `iglesia_` rechaza a IBSI y el activador la saltea sin que nadie se entere.
+En cada proyecto tienen que quedar tres fijos, una sola vez cada uno:
 
 | Activador | Cada cuánto | Cómo se instala | Si falta |
 |---|---|---|---|
@@ -1692,26 +1712,7 @@ Tienen que quedar tres fijos, cada uno **una sola vez** y corriendo el código e
 
 `avisosPendientes` y `pdfsPendientes` son de un solo uso: el motor los pone y los saca.
 
-**Si estable y PRUEBA comparten el proyecto de Apps Script, se pisan.** Los activadores y las propiedades son del proyecto, no del despliegue:
-
-- Si PRUEBA ya instaló los suyos, el estable **no** instala otros: `calentar` ya coincide y `avisosEnsayo` ya existe.
-- Cuando PRUEBA sube `CACHE_V_`, borra el `calentarCache` que haya, también el de estable, y pone el suyo.
-- `avisosPendientes` y `pdfsPendientes` también se borran y se crean entre los dos: un aviso de IBSI puede quedar en manos del código de PRUEBA, que la saltea.
-
-Lo más simple es un **proyecto aparte** para el estable; a cambio, hay que cargar ahí las propiedades del capítulo 5.8 (`IGLESIAS` y `FCM_SA`, solo el Dueño) y volver a dar los permisos. Si se deja uno solo, hay que revisar los activadores después de cada despliegue de PRUEBA.
-
-- [ ] Tocar Actualizar y guardar un ensayo de prueba, para que se instalen los dos primeros.
-- [ ] Correr `activarRegistroDiario`.
-- [ ] En el editor → **Activadores**: están los tres, una vez cada uno, y la columna del despliegue muestra el estable. [SIN VERIFICAR con qué versión corre un activador creado por código: la documentación de Google no lo aclara. Mirarlo ahí y, si no es el estable, crearlo a mano eligiendo el despliegue.]
-- [ ] En **Ejecuciones**, al rato: `calentarCache` y `avisosEnsayo` terminan bien y sin "Este motor es solo de prueba" para IBSI.
-
-## App estable
-
-- [ ] Pasar el código de `desarrollo` a `main` (merge) con aprobación.
-- [ ] En `js/config.js` de `main`: `entorno: 'estable'`, `iglesia` = rootId de IBSI (o usar `?c=`), `versionMotor.estable` = el `@N` desplegado.
-- [ ] Subir `VERSION` en `sw.js`.
-- [ ] Decidir de qué rama publica GitHub Pages el link de IBSI [SIN VERIFICAR: hoy Pages publica `desarrollo`; SPEC §3 preveía otra ruta para la estable y no está armada].
-- [ ] Orígenes OAuth: si el link cambia, agregarlo al ID de cliente (capítulo 10.2).
+Los activadores y las propiedades son del proyecto: con dos proyectos no se pisan. Las cuotas de Google son **de la cuenta**: los dos motores suman (90 min por día de activadores).
 
 ## Datos que la planilla de IBSI va a necesitar
 
@@ -1721,10 +1722,10 @@ Lo más simple es un **proyecto aparte** para el estable; a cambio, hay que carg
 
 ## Después
 
-- [ ] Borrar las reuniones duplicadas de PRUEBA (tarea del Dueño).
 - [ ] Reemplazar el Word de "Cara a cara" (formato viejo) editando el archivo en el lugar (PENDIENTES.md §7).
 - [ ] Arreglos chicos de los Word (`referencia/correcciones-word.md`) y reimportar.
 - [ ] Probar en el celular con cuentas reales: entrar, cerrar la app, reiniciar y seguir adentro; notificaciones en Android e iPhone.
+- [ ] Sacar `pase/` del repo cuando ya no haga falta.
 - [ ] Anotar todo en SPEC §0 con fecha y actualizar PENDIENTES.md y este manual.
 
 ## Cosas que no hay que olvidar
@@ -1786,7 +1787,8 @@ Revisar en orden:
 | Mensaje (código) | Qué pasa |
 |---|---|
 | Iglesia no registrada en el motor. (`iglesia`) | Falta en `IGLESIAS` o el `?c=` está mal |
-| Este motor es solo de prueba… (`solo-prueba`) | `SOLO_PRUEBA` y una iglesia sin `prueba: true` o IBSI |
+| Este motor es solo de prueba… (`solo-prueba`) | Una iglesia sin `prueba: true`, o IBSI, pedida al motor de PRUEBA |
+| Estamos actualizando el cancionero… / No se guardó: hay una versión nueva… (`pase`) | El freno del pase (capítulo 12): propiedad `pase` del proyecto |
 | El motor no tiene acceso a la carpeta… (`acceso`) | La carpeta no está compartida como editor con la cuenta dueña |
 | Todavía no se importaron las canciones… (`sin-canciones`) | Falta `Datos/cancionero.json`: importar |
 | Clave incorrecta. / Demasiados intentos… (`clave`, `bloqueo`) | 5 intentos → 10 min de bloqueo por reunión |
@@ -1986,7 +1988,7 @@ Generado del historial de git: el **primer commit** que menciona cada versión `
 | **CONV_V** | Versión del conversor; subirla obliga a reconvertir los Word. |
 | **VERSION** | Versión de la app en `sw.js`; subirla hace que los celulares actualicen. |
 | **@N** | Número de versión de un despliegue del motor. |
-| **SOLO_PRUEBA** | Candado del motor que solo atiende iglesias de prueba. |
+| **ID_ESTABLE_** | Id del proyecto estable: el motor sabe por él qué iglesias atiende (v340; antes, `SOLO_PRUEBA`). |
 | **conLock_** | El lock general de escrituras del motor (reentrante). |
 | **fresco** | Parámetro `fresco=1`: pedir sin la caché de la planilla ("Actualizar", F5). |
 | **Modo demo** | La app con datos simulados en el teléfono, sin motor (`?demo=1`). |

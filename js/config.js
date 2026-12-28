@@ -1,9 +1,15 @@
 // Configuración pública de la PWA (sin secretos: las URL de Web App son públicas por diseño).
-// - Rama desarrollo → motor "prueba".  Rama estable → motor "estable".
+// - v340: el entorno sale de la dirección, así el mismo código sirve para las dos y un merge no las cruza:
+//   …/cancionero/ → la alpha oficial (motor estable, IBSI). …/cancionero-beta/ y todo lo demás (localhost) → PRUEBA.
+//   OJO: no publicar esto en …/cancionero/ antes del día del pase.
 // - La iglesia se toma de ?c=<id de carpeta raíz>; si no hay, se usa `iglesia` de acá.
 // - Sin iglesia, o con ?demo=1, la app funciona en modo demo (datos simulados en el teléfono).
+const ESTABLE = globalThis.location?.pathname.startsWith('/cancionero/') === true;
+const PRUEBA = '1BjV_7ZrAKoO0IW6F92YGLj8bGyMfjDnc', IBSI = '1-UJSGbhH7vfbSYpiOoygZ-R4e7MECFcD';   // carpetas raíz (no dan acceso)
 export const CONFIG = {
-  entorno: 'prueba',
+  entorno: ESTABLE ? 'estable' : 'prueba',
+  // Nombre visible de cada versión de la alpha. Por dentro sigue el número de sw.js (vNNN): con él se comparan las versiones.
+  visibles: ESTABLE ? { v340: 'v1.0.0' } : {},
   motor: {
     prueba: 'https://script.google.com/macros/s/AKfycbwTr_TJAMkMLbJYjT733HQgMdeia74ChuPxnk8FHCm-fPZe77me3drkaZ6Kv5U0c7hCtw/exec',
     estable: 'https://script.google.com/macros/s/AKfycbxsSFMZtkk1DFfDCW0hXq9hD53FsJ_JRwdIMR4KqmQM_2Rrt-F93HcF63K6KPu5LL4aaw/exec',
@@ -13,8 +19,11 @@ export const CONFIG = {
   // Versión desplegada del motor de cada entorno (se ve al final de Ajustes). Subirla al desplegar con clasp.
   versionMotor: { prueba: '@210', estable: '' },
   // Notificaciones (fase 5): Firebase del proyecto "Cancionero". Todo público (la clave privada está solo en el motor).
-  firebase: { apiKey: 'AIzaSyB_uCY_dZEgIBdsxkCUm2L1kyIKBbp5bHU', authDomain: 'cancionero-516004.firebaseapp.com', projectId: 'cancionero-516004',
+  // La beta necesita su propia app web de Firebase: con la misma, cada una anula las notificaciones de la otra en el celular.
+  // null: la beta no ofrece notificaciones hasta crearla (paso 4 del pase).
+  firebase: globalThis.location?.pathname.startsWith('/cancionero-beta/') ? null : { apiKey: 'AIzaSyB_uCY_dZEgIBdsxkCUm2L1kyIKBbp5bHU', authDomain: 'cancionero-516004.firebaseapp.com', projectId: 'cancionero-516004',
     storageBucket: 'cancionero-516004.firebasestorage.app', messagingSenderId: '926061150112', appId: '1:926061150112:web:ef906ff9eaa98d9161eec5' },
   vapid: 'BAm45nm6PRSFEz3QMx-cgkGtt_5yL3Pc9TVouiB46bazdbjxqRjKDPehkk9rCInp_I2xdZR2IktMyVL5jd47Vmg',
-  iglesia:'1BjV_7ZrAKoO0IW6F92YGLj8bGyMfjDnc', // carpeta "Cancionero PRUEBA" (copia de la planilla de IBSI)
+  iglesia: ESTABLE ? IBSI : PRUEBA,
+  heredaDe: ESTABLE ? PRUEBA : '',   // la copia sin conexión que la banda ya tiene en el celular (js/app.js)
 };

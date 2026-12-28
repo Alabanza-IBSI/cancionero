@@ -4,12 +4,13 @@
 - **App:** v339 (`sw.js` VERSION `v339-2026-12-28`), rama `desarrollo`. Publicada en https://alabanza-ibsi.github.io/cancionero/
 - **Motor de PRUEBA:** @210. El HEAD es igual a `desarrollo` y a la 210 (comprobado el 28-12). Activadores revisados: `calentarCache` y `avisosEnsayo` en la 210, `anotarReunionesPasadas` en HEAD. **Motor estable:** @2, sin tocar. Nada en `main` ni en IBSI.
 - **Conversor:** `CONV_V` 20.
-- **Pruebas:** 102 (`pruebas/`). La suite completa se corrió el 28-12 con v339: 102 de 102. Las que fallaron antes alguna vez sin causa confirmada (`posicion-412-claro`, `ensayo`, `usuarios-app`, `fechas`) siguen anotadas en PENDIENTES.
+- **Pruebas:** 102 (`pruebas/`). La suite completa se corrió el 28-12 con v339: 102 de 102. En `pase-estable` son 104: con v340, 28-12, 103 bien en la completa y `banda-juntar`, que no conocía el freno, arreglada y corrida sola. Las que fallaron antes alguna vez sin causa confirmada (`posicion-412-claro`, `ensayo`, `usuarios-app`, `fechas`) siguen anotadas en PENDIENTES.
 - **Versiones del motor:** hay 25 de 200 (1 a 4 y 190 a 210); en uso 2, 4 y 210. La regla está en `CLAUDE.md`.
+- **Rama local `pase-estable`:** v340, el paso 2 del pase a estable. Sin publicar, sin subir a GitHub y sin desplegar el motor. No se publica en …/cancionero/ hasta el día del pase.
 - **En `desarrollo`, nada a medias en el código.** Lo único sin commit es `.claude/launch.json`: no es de esta tarea, no se sube.
 
 ## Lo próximo
-**El plan del pase a estable** (el Dueño, 28-12). Primero solo el plan: nada de estable, planilla real, IBSI ni `main` sin su pedido explícito en ese mismo mensaje. Base: `docs/manual/12-pasar-a-estable.md` y PENDIENTES §8.
+**El pase a estable, paso 3:** que el Dueño apruebe el ícono y los cambios visibles. Después, el paso 4. Nada de estable, planilla real, IBSI, `main` ni Pages sin su pedido explícito en ese mismo mensaje. Pasos: `docs/manual/12-pasar-a-estable.md`; lo que falta: PENDIENTES §8; herramientas: `pase/README.md`.
 
 ## Cómo arrancar
 1. Leer `CLAUDE.md` (reglas) y `referencia/SPEC.md` §0, las primeras entradas, las de v339, v338, v337, v336, v335, v334, v333 y v332 y "Lo vigente de v326 a v331"; después "Lo vigente de v313 a v325" y, más abajo, "Lo vigente de v281 a v312".

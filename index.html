@@ -36,13 +36,18 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/temas.css">
-<script>/* Copia de prueba (…/cancionero-prueba/): comparte el dominio con la app real, así que todo lo que guarda en el
-   navegador (localStorage) lleva el prefijo "prueba:" y no se mezcla con lo de la app real. */
-if (location.pathname.startsWith('/cancionero-prueba/')) (() => {
+<script>/* Copia de prueba (…/cancionero-prueba/) y beta (…/cancionero-beta/, v340): cada una comparte el dominio con la app real, así que todo lo que guarda en el
+   navegador (localStorage) lleva el prefijo "prueba:" o "beta:" y no se mezcla con lo de la app real. */
+if (/^\/cancionero-(prueba|beta)\//.test(location.pathname)) (() => {
+  const beta = location.pathname.startsWith('/cancionero-beta/'), PF = beta ? 'beta:' : 'prueba:';
+  if (beta) { window.PREFIJO = PF; document.title = 'Cancionero β';
+    const pon = (q, a, v) => document.querySelector(q).setAttribute(a, v);
+    pon('link[rel="manifest"]', 'href', 'manifest-beta.webmanifest'); pon('link[rel="icon"]', 'href', 'icons/beta.svg'); pon('link[rel="apple-touch-icon"]', 'href', 'icons/beta-apple.png');
+    pon('meta[name="apple-mobile-web-app-title"]', 'content', 'Cancionero β'); pon('meta[name="application-name"]', 'content', 'Cancionero β'); }
   const S = Storage.prototype, g = S.getItem, s = S.setItem, r = S.removeItem;
-  S.getItem = function (x) { return g.call(this, this === localStorage ? 'prueba:' + x : x); };
-  S.setItem = function (x, v) { return s.call(this, this === localStorage ? 'prueba:' + x : x, v); };
-  S.removeItem = function (x) { return r.call(this, this === localStorage ? 'prueba:' + x : x); };
+  S.getItem = function (x) { return g.call(this, this === localStorage ? PF + x : x); };
+  S.setItem = function (x, v) { return s.call(this, this === localStorage ? PF + x : x, v); };
+  S.removeItem = function (x) { return r.call(this, this === localStorage ? PF + x : x); };
 })();</script>
 <script>/* Temas además de Zafiro (Ajustes → "Tema"; css/temas.css): nombre, sus fuentes (se cargan solo si se elige o se
    ve en la vista previa) y el color de la barra del sistema en claro y oscuro. Para sacar uno, borrarlo de acá y su bloque en ese archivo. */

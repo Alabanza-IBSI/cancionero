@@ -240,7 +240,7 @@ export class ApiDataSource {
   /** Admin: convierte los Word de Drive (por tandas de ~4,5 min; repetir hasta completo). */
   async importar(idToken) {
     this.escrituras++;
-    const r = await fetch(this.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ iglesia: this.c, a: 'importar', idToken }), redirect: 'follow' });
+    const r = await fetch(this.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ iglesia: this.c, a: 'importar', idToken, ...(this.v ? { v: this.v } : {}) }), redirect: 'follow' });
     const j = await r.json(); if (!j.ok) throw Object.assign(new Error(j.error), { code: j.code }); return j.data;
   }
 

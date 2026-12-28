@@ -169,7 +169,7 @@ function aprobarYa_(ig, c, email) {
   const cancion = wordDeCarga_(ig, c);
   // La app alimenta la planilla (05-12-2026, Planilla.js): fila nueva al final. Si falla, la canción queda aprobada igual y avisa al Dueño.
   // v335: recién con la canción ya guardada; si no, un guardado que falla dejaba una fila sin canción.
-  if (ig.prueba) trasGuardar_(() => { try { medir_('planilla', () => { agregarFilaPlanilla_(ig, cancion, c.word); SpreadsheetApp.flush(); }); }
+  trasGuardar_(() => { try { medir_('planilla', () => { agregarFilaPlanilla_(ig, cancion, c.word); SpreadsheetApp.flush(); }); }
     catch (e) { agregarAviso_(ig, { que: 'planilla', quien: email, cancion: c.id, titulo: cancion.titulo, campos: ['fila nueva'], error: String(e && e.message || e).slice(0, 200) }); } });
   c.estado = 'aprobada'; c.revision = { quien: email, fecha: new Date().toISOString() };
   return cancion;

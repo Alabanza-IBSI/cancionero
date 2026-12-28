@@ -1,13 +1,15 @@
 // Service worker: la app abre con los archivos guardados en el teléfono, sin esperar a la red (29-11-2026); los .json,
 // red primero y caché si no hay conexión. Una versión nueva llega con un sw.js nuevo (VERSION): se instala con los
 // archivos frescos del servidor y espera: toma el control en la próxima apertura o al tocar "Actualizar" en el aviso (js/app.js).
-const VERSION = 'v339-2026-12-28';
+const VERSION = 'v340-2026-12-28';
 // La copia de prueba (alabanza-ibsi.github.io/cancionero-prueba/) comparte el dominio con la app real: sus cachés llevan
 // otro nombre, así ninguna de las dos borra ni lee las de la otra.
-const PFX = self.registration.scope.includes('/cancionero-prueba/') ? 'prueba-' : '';
+// v340: la beta (…/cancionero-beta/), igual.
+const BETA = self.registration.scope.includes('/cancionero-beta/'), PFX = BETA ? 'beta-' : self.registration.scope.includes('/cancionero-prueba/') ? 'prueba-' : '';
 const SHELL = `${PFX}shell-${VERSION}`, DATA = PFX + 'data-v1', FONTS = PFX + 'fonts-v1';
 const FILES = ['./', 'index.html', 'privacidad.html', 'css/app.css', 'css/temas.css', 'js/app.js', 'js/music.js', 'js/songs.js', 'js/texto.js', 'js/grupos.js', 'js/datasource.js', 'js/demo.js', 'js/apidatasource.js', 'js/config.js', 'js/vista-tema.js', 'js/pegar.js', 'js/limpiar.js', 'js/prefijo.js', 'js/acordes.js', 'js/medidor.js', 'js/acordes-guitarra.js',
-  'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'data/songs.json'];
+  'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'data/songs.json'].concat(BETA ? ['manifest-beta.webmanifest', 'icons/beta.svg', 'icons/beta-192.png', 'icons/beta-512.png', 'icons/beta-apple.png'] : []);
+const ICONO = BETA ? 'icons/beta-192.png' : 'icons/icon-192.png';
 
 // Ajustes pregunta qué versión está cargada (se muestra chica al final).
 self.addEventListener('message', e => { if (e.data === 'version') e.ports[0]?.postMessage(VERSION); if (e.data === 'activar') self.skipWaiting(); });
@@ -81,7 +83,7 @@ function juntarAdm(prev, d) {
 async function mostrarJunta(tag, junta) {   // tag: 'rev' o 'adm'
   const [n] = await self.registration.getNotifications({ tag });
   const { title, body, ...data } = junta(n && n.data);
-  await self.registration.showNotification(title, { body, tag, renotify: true, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { ...data, junta: tag } });
+  await self.registration.showNotification(title, { body, tag, renotify: true, icon: ICONO, badge: ICONO, data: { ...data, junta: tag } });
 }
 self.addEventListener('push', e => {
   let j = {}; try { j = e.data ? e.data.json() : {}; } catch (x) {}
@@ -91,7 +93,7 @@ self.addEventListener('push', e => {
   // v281: "X se unió" (tipo union): una notificación por persona, no se pisan entre sí.
   const entera = t => String(t || '').replace(/(\d)-(?=\d)/g, '$1\u2011');   // v301: guion que no corta, así la fecha no se parte
   const sale = self.registration.showNotification(entera(d.title) || 'Cancionero', { body: entera(d.body), tag: d.tag || (d.tipo === 'union' ? 'u-' + (d.body || '') : 'r-' + (d.rid || '')), renotify: true,
-    icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { rid: d.rid || '', banda: d.tipo === 'union' && !!d.rid } });   // v282: "se unió y quedó en la banda" abre la banda
+    icon: ICONO, badge: ICONO, data: { rid: d.rid || '', banda: d.tipo === 'union' && !!d.rid } });   // v282: "se unió y quedó en la banda" abre la banda
   // v336: "X fue aprobada…": con la app abierta, también adentro.
   const dentro = d.tipo === 'aprob' && clients.matchAll({ type: 'window', includeUncontrolled: true }).then(L => L.forEach(c => c.postMessage({ aviso: d.body })));
   e.waitUntil(Promise.all([sale, dentro]));

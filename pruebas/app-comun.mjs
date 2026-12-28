@@ -21,7 +21,7 @@ export const FALSOS = `(() => {
 export const SITIO = { cambia: (p, b) => b };   // para servir un archivo cambiado (por ejemplo, un sw.js nuevo)
 export async function arrancar(motor, nombre) {
   const srv = createServer(async (q, r) => {
-    const p = join(RAIZ, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
+    const p = join(RAIZ, decodeURIComponent(q.url.split('?')[0]).replace(/^\/cancionero(-beta)?\//, '/').replace(/\/$/, '/index.html'));
     try { const b = SITIO.cambia(p, await leerSitio(p)); r.writeHead(200, { 'content-type': TIPOS[extname(p)] || 'application/octet-stream' }); r.end(b); }
     catch { r.writeHead(404); r.end(); }
   }).listen(0);

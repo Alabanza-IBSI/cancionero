@@ -36,7 +36,7 @@ function conLockSes_(fn) {
   if (l.hasLock()) return fn();
   if (!medir_('candado-espera', () => l.tryLock(10000))) throw apiError_('El motor está ocupado. Probá de nuevo.', 'ocupado');
   MEM_ = {};
-  return medir_('candado', () => { try { return fn(); } finally { l.releaseLock(); } });
+  return medir_('candado', () => { try { revisarPase_(); return fn(); } finally { l.releaseLock(); } });
 }
 
 /** Crea una sesión para la cuenta (ya verificada con Google). Devuelve la llave (solo esta vez). */

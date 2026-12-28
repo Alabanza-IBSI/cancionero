@@ -19,10 +19,14 @@ const qs = new URLSearchParams(location.search);
 const IGLESIA = qs.get('c') || CONFIG.iglesia;
 // La copia de prueba (…/cancionero-prueba/) es siempre demo: nunca habla con el motor ni con el Drive.
 const DEMO = location.pathname.startsWith('/cancionero-prueba/') || qs.has('demo') || !IGLESIA || !CONFIG.motor[CONFIG.entorno];
+// v340: la primera vez que abre la alpha, la copia sin conexión que ya había en el celular (de PRUEBA, mismas canciones) pasa a ser la suya:
+// si no, quien abre sin señal justo después del pase no ve nada. Al haber red se reemplaza por lo de la planilla real.
+if (CONFIG.heredaDe && !DEMO) try { const de = 'cancionero:api:' + CONFIG.heredaDe + ':', a = 'cancionero:api:' + IGLESIA + ':';
+  Object.keys(localStorage).filter(k => k.startsWith(de)).forEach(k => { const v = localStorage.getItem(k), n = a + k.slice(de.length); localStorage.removeItem(k); if (localStorage.getItem(n) == null) localStorage.setItem(n, v); }); } catch (e) {}
 const ds = DEMO ? new LocalDataSource({ seedFn: demoSeed, novFn: demoNovedades }) : new ApiDataSource({ url: CONFIG.motor[CONFIG.entorno], iglesia: IGLESIA });
 // v247: cada pedido lleva la versión de la app ("v247"); el motor la anota en la sesión y Sesiones la muestra.
 if (!DEMO) ds.vP = versionApp().then(v => { ds.v = v; }, () => {});
-if (!DEMO) medidorIniciar({ version: () => ds.v || '', vuelo: () => ds.vuelo || 0, motor: () => ds.mediciones(ADMIN.token) });   // medidor TEMPORAL (v253)
+if (!DEMO) medidorIniciar({ version: () => nombreV(ds.v || ''), vuelo: () => ds.vuelo || 0, motor: () => ds.mediciones(ADMIN.token) });   // medidor TEMPORAL (v253)
 // v248: escrituras al motor en vuelo (ds.vuelo, apidatasource.js): la recarga por versión nueva las espera, y cerrar o
 // recargar la pestaña mientras tanto pide confirmación (v305: también con cambios sin guardar en Editar reunión).
 const sinVuelo = () => ds.vuelo ? new Promise(ok => addEventListener('sin-vuelo', ok, { once: true })) : Promise.resolve();
@@ -62,6 +66,9 @@ const difTeclado = d => { d = ((d % 12) + 12) % 12; return d > 6 ? d - 12 : d; }
 const savePrefs = () => { try { localStorage.setItem('cancionero:prefs', JSON.stringify(P)); } catch (e) {} };
 if (ADJ_CORREGIDO) savePrefs();
 
+// v340: las claves de localStorage de ESTA app, sin su prefijo (la beta comparte el dominio con la alpha: index.html).
+const misClaves = () => { const p = window.PREFIJO || ''; return Object.keys(localStorage).filter(k => k.startsWith(p)).map(k => k.slice(p.length)); };
+const nombreV = v => CONFIG.visibles[v] || v;   // la alpha se muestra "v1.0.0"
 let SONGS = [], REG = [], SES = [], PERS = [], INFO = {}, SWREG = null, ACTUALIZANDO = false;
 let NOTAS_M = null, NOTAS_T = 0;   // notas "Solo para mí" (v209, ver ponerNotasMias)
 const unlocked = {};             // id de reunión → clave verificada (solo en memoria)
@@ -2634,7 +2641,7 @@ function edSucio(E = ED) { return !!E && (secSucia(E) || Object.keys(ED_SEC).som
 const REU_K = 'cancionero.reunion.';
 const sinClave = x => JSON.parse(JSON.stringify(x, (k, v) => k === 'clave' || k === 'claveN' ? undefined : v));
 // Los borradores que dejó la v316 pueden tener la clave escrita: se les saca.
-try { Object.keys(localStorage).filter(k => k.startsWith(REU_K)).forEach(k => localStorage.setItem(k, JSON.stringify(sinClave(JSON.parse(localStorage.getItem(k)))))); } catch (e) {}
+try { misClaves().filter(k => k.startsWith(REU_K)).forEach(k => localStorage.setItem(k, JSON.stringify(sinClave(JSON.parse(localStorage.getItem(k)))))); } catch (e) {}
 const leerReu = id => { try { return DEMO ? null : JSON.parse(localStorage.getItem(REU_K + id)); } catch (e) { return null; } };
 const borrarReuB = id => { try { localStorage.removeItem(REU_K + id); } catch (e) {} };
 /** estado(): lo que hay que guardar, o null si no hay cambios. vivo(): si la pantalla sigue (al salir se escribe una última vez). */
@@ -3266,7 +3273,7 @@ const guardarAdmin = () => { try { localStorage.setItem(ADM_KEY, JSON.stringify(
 // es admin"); la llave solo se pierde con 'sesion-cerrada' o "Cerrar sesión" (forzar = true).
 const setAdmin = (tok, forzar) => {
   if (!tok) { if (ADMIN && ADMIN.llave && !forzar) return;
-    ADMIN = null; try { localStorage.removeItem(ADM_KEY); localStorage.removeItem('cancionero.cuentas'); localStorage.removeItem('cancionero.cuentasVincular'); localStorage.removeItem('cancionero.mias'); localStorage.removeItem(CTA_K); Object.keys(localStorage).filter(k => k.startsWith('cancionero.v:')).forEach(k => localStorage.removeItem(k)); } catch (e) {} CTA = {}; CTA_P = null;
+    ADMIN = null; try { localStorage.removeItem(ADM_KEY); localStorage.removeItem('cancionero.cuentas'); localStorage.removeItem('cancionero.cuentasVincular'); localStorage.removeItem('cancionero.mias'); localStorage.removeItem(CTA_K); misClaves().filter(k => k.startsWith('cancionero.v:')).forEach(k => localStorage.removeItem(k)); } catch (e) {} CTA = {}; CTA_P = null;
     tonosPoner({}); NOTAS_M = null; NOTAS_T = 0; if (!DEMO) SES.forEach(r => { r.canciones = (r.canciones || []).filter(x => !x.priv); });
     try { MIAS = []; MIAS_PEDIDAS = false; } catch (e) {} MI_H = ''; return; }   // las cargas propias se vuelven a pedir al ingresar
   const j = jwtDe(tok); ADMIN = { token: tok, email: j.email || '', exp: j.exp || 0 };
@@ -3629,7 +3636,7 @@ function settings() {
     <p class="privl"><a href="privacidad.html">Política de privacidad</a></p>`;
   $('#ajinv') && ($('#ajinv').onclick = e => invitarAjustes(e.currentTarget));   // v281
   if (sinCuenta) perfilGoogle();
-  if (!VER) versionApp().then(v => { VER = [v, CONFIG.versionMotor?.[CONFIG.entorno] && 'motor ' + CONFIG.versionMotor[CONFIG.entorno]].filter(Boolean).join(' · '); paintStatus(); });
+  if (!VER) versionApp().then(v => { VER = [nombreV(v), CONFIG.versionMotor?.[CONFIG.entorno] && 'motor ' + CONFIG.versionMotor[CONFIG.entorno]].filter(Boolean).join(' · '); paintStatus(); });
 }
 /** v305: sin sesión, tocar "Mi perfil" abre directo el ingreso de Google: su botón, invisible, cubre toda la fila (es la única
  *  forma de que el toque lo reciba Google y pueda abrir su ventana). Si se cierra sin entrar no pasa nada: se sigue en Ajustes. */
@@ -4622,7 +4629,7 @@ function sesionesDuenio(mias) {
       : String(ult[b.email]).localeCompare(ult[a.email]) || a.email.localeCompare(b.email));
     const cab = (x, i) => !mias && (i === 0 || L[i - 1].email !== x.email) ? `<li class="sesp"><b>${esc(x.nombre || x.email)}</b>${x.nombre ? `<span>${esc(x.email)}</span>` : ''}</li>` : '';
     box.innerHTML = L.length ? `<ul class="ctas">${L.map((x, i) => cab(x, i) + `<li${esta(x) ? ' class="sesyo"' : ''}><div class="ctan"><b>${esc(x.disp || 'Dispositivo sin nombre')}${esta(x) ? ' <span class="sesyo-t">Este dispositivo</span>' : ''}</b>
-      <span>Usada ${esc(fechaHora(x.uso))}${x.v ? ` · <span class="sesv${numV(x.v) < numV(ds.v) ? ' vieja' : ''}">${esc(x.v)}${numV(x.v) < numV(ds.v) ? ' (vieja)' : ''}</span>` : ''}</span></div>
+      <span>Usada ${esc(fechaHora(x.uso))}${x.v ? ` · <span class="sesv${numV(x.v) < numV(ds.v) ? ' vieja' : ''}">${esc(nombreV(x.v))}${numV(x.v) < numV(ds.v) ? ' (vieja)' : ''}</span>` : ''}</span></div>
       <button type="button" class="neutro" data-ses="${esc(x.sid)}" aria-label="Cerrar la sesión de ${esc(x.nombre || x.email)} en ${esc(esta(x) ? 'este dispositivo' : x.disp || 'ese dispositivo')}">Cerrar</button></li>`).join('')}</ul><p class="err" id="sese" role="alert"></p>`
       : '<p class="hint">No hay sesiones abiertas.</p>';
     $$('[data-ses]').forEach(b => b.onclick = () => {
@@ -4681,13 +4688,13 @@ let SEG_ABRE = '', SEG_CERRADO = 0;
 function corrigePendientes() {
   if (DEMO || !ADMIN) return [];
   let rev = null; const cargas = () => { if (!rev) try { rev = (JSON.parse(localStorage.getItem('cancionero.v:revisiones:' + ADMIN.email)) || {}).cargas || []; } catch (e) { rev = []; } return rev; };
-  return Object.keys(localStorage).filter(k => k.startsWith('cancionero.corrige.')).map(k => { try {
+  return misClaves().filter(k => k.startsWith('cancionero.corrige.')).map(k => { try {
     const id = k.slice('cancionero.corrige.'.length), s = songBy(id), c = !s && id.startsWith('r-') && esAdmin() && cargas().find(x => x.id === id.slice(2));
     return s && puedeEditarWord(s) ? corrigeCancion(s) : c ? corrigeCarga(c) : null; } catch (e) { return null; } })
     .filter(C => C && C.pendiente).sort((a, b) => b.pendiente.f - a.pendiente.f);
 }
 /** Lo mismo, de reuniones (v316). */
-const reuPendientes = () => Object.keys(localStorage).filter(k => k.startsWith(REU_K)).map(k => { try {
+const reuPendientes = () => misClaves().filter(k => k.startsWith(REU_K)).map(k => { try {
   const id = k.slice(REU_K.length), b = reuPendiente(id), h = id === 'nueva' ? '#/reuniones/nueva' : '#/reunion/' + id;
   return b && { id, h, f: b.f, n: id === 'nueva' ? 'Nueva reunión' : nombreSes(sesBy(id)), abrir: () => { REU_IR = id; if (location.hash === h) pantalla(); else go(h); } }; } catch (e) { return null; } }).filter(Boolean);
 function avisoSeguir() {
@@ -5755,7 +5762,8 @@ document.addEventListener('click', () => setTimeout(() => NUEVOS && redibujar(),
 
 // Nombre de la iglesia en el encabezado: el guardado en el teléfono al instante y el del motor en paralelo con la carga
 // (SPEC §0, 30-11-2026: sin nombre fijo en index.html, que mostraba "IBSI MAS" hasta que respondía el motor).
-const ponerIglesia = n => { const c = document.querySelector('.church'); if (c && n) c.textContent = 'Alabanza · ' + n; };
+// v340: la alpha no dice nada arriba del título; la beta, que es la beta.
+const ponerIglesia = n => { const c = document.querySelector('.church'); if (c && n && CONFIG.entorno !== 'estable') c.textContent = window.PREFIJO ? 'Versión beta' : 'Alabanza · ' + n; };
 if (ds.info) {
   try { INFO = ds._read('info', {}) || {}; } catch (e) { INFO = {}; }
   ponerIglesia(INFO.nombre);

@@ -50,7 +50,8 @@ Revisar en orden:
 | Mensaje (código) | Qué pasa |
 |---|---|
 | Iglesia no registrada en el motor. (`iglesia`) | Falta en `IGLESIAS` o el `?c=` está mal |
-| Este motor es solo de prueba… (`solo-prueba`) | `SOLO_PRUEBA` y una iglesia sin `prueba: true` o IBSI |
+| Este motor es solo de prueba… (`solo-prueba`) | Una iglesia sin `prueba: true`, o IBSI, pedida al motor de PRUEBA |
+| Estamos actualizando el cancionero… / No se guardó: hay una versión nueva… (`pase`) | El freno del pase (capítulo 12): propiedad `pase` del proyecto |
 | El motor no tiene acceso a la carpeta… (`acceso`) | La carpeta no está compartida como editor con la cuenta dueña |
 | Todavía no se importaron las canciones… (`sin-canciones`) | Falta `Datos/cancionero.json`: importar |
 | Clave incorrecta. / Demasiados intentos… (`clave`, `bloqueo`) | 5 intentos → 10 min de bloqueo por reunión |

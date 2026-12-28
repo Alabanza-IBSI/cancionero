@@ -2,30 +2,44 @@
 
 [← Índice](README.md) · [Siguiente: Problemas conocidos →](13-problemas-y-diagnostico.md)
 
-**Solo cuando el Dueño lo diga**, después de la devolución de la banda (PENDIENTES.md §8; SPEC §0.1). Todo lo de esta lista toca datos reales de IBSI: cada paso con aprobación. Esta checklist junta lo que dicen PENDIENTES.md, SPEC y el código; no se ensayó nunca de punta a punta.
+Decidido por el Dueño el 28-12-2026 (SPEC §0). Todo lo que toca estable, la planilla real, `main` o Pages va con su OK en cada paso. La mecánica está probada con datos inventados (`pase.test.cjs`); el ensayo con datos reales es el paso 8.
 
-## Antes
+## Cómo queda
 
-- [ ] el Dueño aprobó pasar a estable (por escrito, con fecha en SPEC §0).
-- [ ] En PRUEBA, todos los tests pasan (capítulo 11) y lo de PENDIENTES.md §3 ("Probar en el celular") está confirmado (o el Dueño decide que no frena).
-- [ ] Decidir cómo queda la planilla real: **copiar la pestaña Canciones de PRUEBA** (ya alimentada por la app, con links y datos) a la planilla de IBSI, o apuntar IBSI a esa planilla (PENDIENTES.md §8; SPEC §0, 03-12). No cargar dos veces.
-- [ ] Decidir si la app escribe en la planilla de IBSI. **Hoy no lo haría:** agregar la fila al aprobar una canción y guardar ahí los datos corregidos corre solo si la iglesia es de prueba (`ig.prueba` en `motor/Cargas.js`, `Planilla.js` y `Store.js`), y IBSI se registra con `prueba: false`. Si se quiere, es un cambio de código que hay que probar antes.
-- [ ] Decidir si el motor estable va en **el mismo proyecto de Apps Script o en uno aparte** (ver "Activadores", abajo).
-- [ ] Revisar que la planilla de IBSI tenga las pestañas Canciones, Registro y Personas con encabezados que el motor reconozca (capítulo 7.1). Reuniones y Cuentas las crea el motor.
-- [ ] Hacer una copia manual de la planilla de IBSI (además del respaldo automático del motor).
+| | Alpha (oficial) | Beta |
+|---|---|---|
+| Dirección | …/cancionero/ (repo actual, rama `main`) | …/cancionero-beta/ (repo aparte) |
+| Motor | Proyecto ESTABLE, nuevo | Proyecto de PRUEBA |
+| Datos | Planilla real y Word reales | Planilla de PRUEBA y copia de los Word |
+| Se muestra | "v1.0.0", nada arriba del título | vNNN, "Versión beta", ícono naranja |
 
-## Motor estable
+- **Un solo código.** La app elige por la dirección (`js/config.js`); el motor, por el proyecto en que corre (`ID_ESTABLE_`, `motor/Config.js`). Un merge no los cruza.
+- **Lo guardado en el celular:** las dos comparten dominio. La beta usa el prefijo `beta:` en localStorage y `beta-` en sus cachés.
+- **Notificaciones:** la beta necesita su propia app web de Firebase; con la misma, cada una anula las de la otra.
+- **Versión visible:** `CONFIG.visibles`. Un arreglo de la alpha sube `VERSION` como siempre y agrega su línea (`v341: 'v1.0.1'`).
+- **Freno:** propiedad `pase` del proyecto. `freno`: nadie guarda. `beta`: no guardan las apps de antes de la v340.
 
-- [ ] En el código que va al despliegue estable: `SOLO_PRUEBA = false` en `motor/Config.js`. **Nunca** desplegar ese cambio en el despliegue "prueba".
-- [ ] Registrar IBSI: correr `registrarIBSI()` desde el editor (crea `Datos/` en la carpeta de IBSI y la registra con la cuenta dueña como admin, `prueba: false`; el email del ministerio se suma como Administrador desde la app). Después `nombrarDuenio('<rootId de IBSI>', '<email del Dueño>')`.
-- [ ] Compartir la carpeta raíz de IBSI con la cuenta dueña del motor **como editor** (si no lo está).
-- [ ] Cargar `FCM_SA` (si el estable usa el mismo proyecto de Apps Script, la propiedad ya está). Lo hace el Dueño.
-- [ ] `clasp create-version "v1.x"` y `clasp create-deployment -i <ID estable> -V <versión>` (capítulo 9.4). La app v312 necesita el código del motor **@195** o más nuevo: desplegar en estable el mismo código que PRUEBA, con `SOLO_PRUEBA = false`. Motor y app se pasan **juntos**.
-- [ ] Importar los Word de IBSI desde la app (Ajustes → Importar, con la cuenta Dueño/Admin) hasta que termine. Revisar `Datos/import-log.json` (fallidas y dudas).
+## Pasos
+
+- [x] 1 y 2. Decisiones y código, con pruebas.
+- [ ] 3. **El Dueño aprueba el ícono y lo visible.**
+- [ ] 4. Repo de la beta, app web de Firebase y proyecto ESTABLE.
+- [ ] 5. El Dueño carga `FCM_SA` y autoriza los permisos.
+- [ ] 6. `informe` (solo lee).
+- [ ] 7. **El Dueño decide los choques**; van en `DECIDIDO_` (`pase/Migrar.js`), sin subirlos al repo.
+- [ ] 8. Ensayo completo en una copia, midiendo el tiempo.
+- [ ] 9. **Fecha y hora.** 10. Avisar a la banda.
+- [ ] 11. Frenar, migrar y verificar. Respaldo de la planilla real en `Datos/Respaldos`.
+- [ ] 12. **El Dueño confirma `abrir`.** Desde acá no se vuelve atrás sin perder lo nuevo.
+- [ ] 13. Pages a `main`.
+- [ ] 14. PRUEBA a la copia de los Word, limpieza y beta abierta.
+- [ ] 15. Mirar Activadores y Ejecuciones de los dos proyectos por 48 h.
+
+Funciones, orden exacto y vuelta atrás: [pase/README.md](../../pase/README.md).
 
 ## Activadores
 
-Tienen que quedar tres fijos, cada uno **una sola vez** y corriendo el código estable (`SOLO_PRUEBA = false`). Con el código de PRUEBA, `iglesia_` rechaza a IBSI y el activador la saltea sin que nadie se entere.
+En cada proyecto tienen que quedar tres fijos, una sola vez cada uno:
 
 | Activador | Cada cuánto | Cómo se instala | Si falta |
 |---|---|---|---|
@@ -35,26 +49,7 @@ Tienen que quedar tres fijos, cada uno **una sola vez** y corriendo el código e
 
 `avisosPendientes` y `pdfsPendientes` son de un solo uso: el motor los pone y los saca.
 
-**Si estable y PRUEBA comparten el proyecto de Apps Script, se pisan.** Los activadores y las propiedades son del proyecto, no del despliegue:
-
-- Si PRUEBA ya instaló los suyos, el estable **no** instala otros: `calentar` ya coincide y `avisosEnsayo` ya existe.
-- Cuando PRUEBA sube `CACHE_V_`, borra el `calentarCache` que haya, también el de estable, y pone el suyo.
-- `avisosPendientes` y `pdfsPendientes` también se borran y se crean entre los dos: un aviso de IBSI puede quedar en manos del código de PRUEBA, que la saltea.
-
-Lo más simple es un **proyecto aparte** para el estable; a cambio, hay que cargar ahí las propiedades del capítulo 5.8 (`IGLESIAS` y `FCM_SA`, solo el Dueño) y volver a dar los permisos. Si se deja uno solo, hay que revisar los activadores después de cada despliegue de PRUEBA.
-
-- [ ] Tocar Actualizar y guardar un ensayo de prueba, para que se instalen los dos primeros.
-- [ ] Correr `activarRegistroDiario`.
-- [ ] En el editor → **Activadores**: están los tres, una vez cada uno, y la columna del despliegue muestra el estable. [SIN VERIFICAR con qué versión corre un activador creado por código: la documentación de Google no lo aclara. Mirarlo ahí y, si no es el estable, crearlo a mano eligiendo el despliegue.]
-- [ ] En **Ejecuciones**, al rato: `calentarCache` y `avisosEnsayo` terminan bien y sin "Este motor es solo de prueba" para IBSI.
-
-## App estable
-
-- [ ] Pasar el código de `desarrollo` a `main` (merge) con aprobación.
-- [ ] En `js/config.js` de `main`: `entorno: 'estable'`, `iglesia` = rootId de IBSI (o usar `?c=`), `versionMotor.estable` = el `@N` desplegado.
-- [ ] Subir `VERSION` en `sw.js`.
-- [ ] Decidir de qué rama publica GitHub Pages el link de IBSI [SIN VERIFICAR: hoy Pages publica `desarrollo`; SPEC §3 preveía otra ruta para la estable y no está armada].
-- [ ] Orígenes OAuth: si el link cambia, agregarlo al ID de cliente (capítulo 10.2).
+Los activadores y las propiedades son del proyecto: con dos proyectos no se pisan. Las cuotas de Google son **de la cuenta**: los dos motores suman (90 min por día de activadores).
 
 ## Datos que la planilla de IBSI va a necesitar
 
@@ -64,10 +59,10 @@ Lo más simple es un **proyecto aparte** para el estable; a cambio, hay que carg
 
 ## Después
 
-- [ ] Borrar las reuniones duplicadas de PRUEBA (tarea del Dueño).
 - [ ] Reemplazar el Word de "Cara a cara" (formato viejo) editando el archivo en el lugar (PENDIENTES.md §7).
 - [ ] Arreglos chicos de los Word (`referencia/correcciones-word.md`) y reimportar.
 - [ ] Probar en el celular con cuentas reales: entrar, cerrar la app, reiniciar y seguir adentro; notificaciones en Android e iPhone.
+- [ ] Sacar `pase/` del repo cuando ya no haga falta.
 - [ ] Anotar todo en SPEC §0 con fecha y actualizar PENDIENTES.md y este manual.
 
 ## Cosas que no hay que olvidar

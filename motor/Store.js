@@ -409,7 +409,7 @@ function conLock_(fn) {
   if (!medir_('candado-espera', () => lock.tryLock(20000))) throw apiError_('El servidor está ocupado. Probá de nuevo en unos segundos.', 'ocupado');
   MEM_ = {}; const cola = AVISOS_ = [];
   // v291: lo escrito en la planilla baja ANTES de soltar el lock; si no, el guardado siguiente podía leer la fila vieja y pisarla.
-  const x = medir_('candado', () => { try { const y = fn(); medir_('planilla', () => SpreadsheetApp.flush()); return y; } finally { AVISOS_ = null; lock.releaseLock(); } });
+  const x = medir_('candado', () => { try { revisarPase_(); const y = fn(); medir_('planilla', () => SpreadsheetApp.flush()); return y; } finally { AVISOS_ = null; lock.releaseLock(); } });
   // v335: los avisos salen con lo de arriba ya guardado y el candado suelto. Si fn falló, no sale ninguno.
   cola.forEach(a => { try { enviarPush_(a[0], a[1], a[2]); } catch (e) { console.error('avisos: ' + (e && e.message)); } });
   return x;
@@ -508,12 +508,12 @@ function anotarPasadas0_(ig) {
     const hoy = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
     const pend = l => l.filter(r => !r.borrada && !r.registrada && (r.canciones || []).length && r.fecha < hoy);
     if (!PropertiesService.getScriptProperties().getProperty('fotosBanda:' + ig.rootId)) {   // v286: una sola vez
-      const l = LockService.getScriptLock(); if (medir_('candado-espera', () => l.tryLock(5000))) try { MEM_ = {}; completarFotosBanda_(ig); } finally { l.releaseLock(); } }
+      const l = LockService.getScriptLock(); if (medir_('candado-espera', () => l.tryLock(5000))) try { MEM_ = {}; if (pase_() !== 'freno') completarFotosBanda_(ig); } finally { l.releaseLock(); } }
     if (!pend(reuniones_(ig)).length) return;          // chequeo barato contra la caché
     const lock = LockService.getScriptLock();
     if (!medir_('candado-espera', () => lock.tryLock(5000))) return;                    // otro pedido ya lo está haciendo
     MEM_ = {};
-    medir_('candado', () => { try {
+    medir_('candado', () => { try { if (pase_() === 'freno') return;
       pend(reunionesTodas_(ig)).forEach(r => { registrarUso_(ig, r); marcarRegistrada_(ig, r); encolarPdf_(ig, r); });
     } finally { lock.releaseLock(); } });
   } catch (e) { console.error(e && e.stack || e); }
@@ -965,7 +965,7 @@ function editarDatos_(ig, id, campos, admin, cuenta, opt) {
   let P = datosPlanilla_(ig); const vista = () => conPlanilla_(cancionero_(ig).map(s => conDatos_(s, d)), P).find(s => s.id === id);
   // Una versión de la planilla (otra fila del mismo nombre, mismo Word): sus datos están solo en su fila (Planilla.js).
   if (opt.version) {
-    if (!admin || !ig.prueba) throw apiError_('Los datos de esta versión se cambian en la planilla (pestaña Canciones).', 'planilla');
+    if (!admin) throw apiError_('Los datos de esta versión se cambian en la planilla (pestaña Canciones).', 'planilla');
     const val = {}; CAMPOS_DATOS_.forEach(c => { if (!campos || !(c in campos)) return; let v = campos[c];
       if (c === 'bpm') { v = v === '' || v == null ? null : Math.round(+v); if (v != null && !(v >= 20 && v <= 400)) throw apiError_('BPM inválido (20 a 400).', 'formato'); }
       else if (esCampoLink_(c)) v = linkValido_(c, v); else v = String(v == null ? '' : v).trim().slice(0, 80);
@@ -974,9 +974,6 @@ function editarDatos_(ig, id, campos, admin, cuenta, opt) {
     catch (e) { throw apiError_('No se pudo guardar en la planilla: ' + (e && e.message || e), 'planilla'); }
     P = datosPlanilla_(ig, true); return vista();
   }
-  // Con la planilla alimentada por la app (prueba), el Dueño o un Administrador cambia también el intérprete que vino de ahí.
-  if (campos && 'interprete' in campos && !ig.prueba && vista().interpreteDePlanilla)   // v251: en prueba sigue las reglas de los demás datos
-    throw apiError_('El intérprete de esta canción se cambia en la planilla (pestaña Canciones).', 'planilla');
   const x = d[id] || { cambios: [] }, actual = conDatos_(base, d), fecha = new Date().toISOString(), avisos = [], aPlanilla = {};
   let n = 0; const revisar = [];
   CAMPOS_DATOS_.forEach(c => {
@@ -1015,7 +1012,7 @@ function editarDatos_(ig, id, campos, admin, cuenta, opt) {
   cache.put(k1, String(n1 + 1), 120);
   // Lo que carga un Usuario se ve al instante, pero queda en Revisiones pendientes (05-12-2026, Planilla.js).
   if (revisar.length) datoARevisar_(ig, base, revisar, cuenta, opt.autor);
-  if (Object.keys(aPlanilla).length && ig.prueba) { alimentarPlanilla_(ig, base, aPlanilla, admin); P = datosPlanilla_(ig, true); }
+  if (Object.keys(aPlanilla).length) { alimentarPlanilla_(ig, base, aPlanilla, admin); P = datosPlanilla_(ig, true); }
   return vista();
 }
 

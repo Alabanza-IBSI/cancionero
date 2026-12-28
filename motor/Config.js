@@ -8,9 +8,10 @@
 
 const GOOGLE_CLIENT_ID_ = '926061150112-trehviof2ot7cs8bfbn2blnbck934cl5.apps.googleusercontent.com';
 
-// Candado (30-11-2026): mientras sea true, el motor solo atiende iglesias con `prueba: true`
-// y nunca la carpeta de IBSI. Se pasa a false recién al pasar a estable con IBSI, con aprobación.
-const SOLO_PRUEBA = true;
+// Candado (30-11-2026; por proyecto desde la v340): el mismo código va a los dos motores y cada uno atiende solo lo suyo. El proyecto
+// ESTABLE, nunca una iglesia de prueba; cualquier otro, solo las de prueba y nunca la carpeta de IBSI.
+const ID_ESTABLE_ = '';   // scriptId del proyecto estable; vacío hasta crearlo (paso 4 del pase): todos son de prueba
+const enEstable_ = () => !!ID_ESTABLE_ && ScriptApp.getScriptId() === ID_ESTABLE_;
 
 const IBSI = {
   rootId: '1-UJSGbhH7vfbSYpiOoygZ-R4e7MECFcD',
@@ -27,7 +28,8 @@ function guardarIglesias_(m) { PropertiesService.getScriptProperties().setProper
 function iglesia_(rootId) {
   const ig = medir_('iglesias', () => iglesias_()[rootId]);
   if (!rootId || !ig) throw apiError_('Iglesia no registrada en el motor.', 'iglesia');
-  if (SOLO_PRUEBA && (ig.prueba !== true || rootId === IBSI.rootId)) throw apiError_('Este motor es solo de prueba: no atiende esta iglesia.', 'solo-prueba');
+  if (enEstable_()) { if (ig.prueba) throw apiError_('El motor estable no atiende iglesias de prueba.', 'solo-estable'); }
+  else if (ig.prueba !== true || rootId === IBSI.rootId) throw apiError_('Este motor es solo de prueba: no atiende esta iglesia.', 'solo-prueba');
   // El acceso a la carpeta se revisa una vez cada 10 minutos, no en cada pedido (29-11-2026).
   medir_('acceso', () => {
     const c = CacheService.getScriptCache(), k = 'acceso:' + rootId;
@@ -38,6 +40,18 @@ function iglesia_(rootId) {
   });
   ig.rootId = rootId;
   return ig;
+}
+
+// ---------- Pase a estable (v340) ----------
+// Propiedad 'pase' del proyecto. 'freno': nadie guarda (leer sigue andando). 'beta' (PRUEBA, después del pase): no guardan las apps de
+// antes de la v340, que son de la banda y ya tienen que estar en la alpha. Sin la propiedad, todo como siempre.
+// Se mira con el candado YA tomado: un pedido que lo estaba esperando cuando se puso el freno tampoco guarda.
+const PASE_MIN_V_ = 340;
+const pase_ = () => PropertiesService.getScriptProperties().getProperty('pase') || '';
+function revisarPase_() {
+  const p = pase_(); if (!p) return;
+  if (p === 'freno') throw apiError_('Estamos actualizando el cancionero: por un rato no se puede guardar. Probá más tarde.', 'pase');
+  if (p === 'beta' && ACCION_ && !(+String(APP_V_ || '').slice(1) >= PASE_MIN_V_)) throw apiError_('No se guardó: hay una versión nueva del cancionero. Cerrá la app y volvé a abrirla.', 'pase');   // ACCION_ vacía: un activador
 }
 
 function registrarIglesia_(rootId, datos) {
