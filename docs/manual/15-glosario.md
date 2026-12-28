@@ -42,7 +42,7 @@
 | **CONV_V** | Versión del conversor; subirla obliga a reconvertir los Word. |
 | **VERSION** | Versión de la app en `sw.js`; subirla hace que los celulares actualicen. |
 | **@N** | Número de versión de un despliegue del motor. |
-| **ID_ESTABLE_** | Id del proyecto estable: el motor sabe por él qué iglesias atiende (v340; antes, `SOLO_PRUEBA`). |
+| **HASH_ESTABLE_** | Huella del id del proyecto estable: el motor sabe por él qué iglesias atiende (v340; antes, `SOLO_PRUEBA`). |
 | **conLock_** | El lock general de escrituras del motor (reentrante). |
 | **fresco** | Parámetro `fresco=1`: pedir sin la caché de la planilla ("Actualizar", F5). |
 | **Modo demo** | La app con datos simulados en el teléfono, sin motor (`?demo=1`). |

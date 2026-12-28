@@ -47,7 +47,7 @@ function motor(scriptId, extra) {
     ContentService: { createTextOutput: s => ({ s, setMimeType() { return this; } }), MimeType: { JSON: 1 } },
     Utilities: { formatDate: (d, z, f) => /HH/.test(f) ? 'hoy' : new Date(d).toISOString().slice(0, 10), DigestAlgorithm: {}, Charset: {}, getUuid: () => crypto.randomUUID(), sleep() {}, computeDigest: (a, s) => [...crypto.createHash('sha256').update(String(s)).digest()].map(x => x > 127 ? x - 256 : x), computeHmacSha256Signature: (v, k) => [...crypto.createHmac('sha256', k).update(v).digest()].map(x => x > 127 ? x - 256 : x) } };
   vm.createContext(ctx);
-  for (const f of fs.readdirSync(R + 'motor').filter(f => /\.js$/.test(f))) { let s = fs.readFileSync(R + 'motor/' + f, 'utf8'); if (f === 'Config.js') { if (!/const ID_ESTABLE_ = '[^']*'/.test(s)) throw new Error('Config cambió'); s = s.replace(/const ID_ESTABLE_ = '[^']*'/, "const ID_ESTABLE_ = 'ESTABLE'"); } vm.runInContext(s, ctx, { filename: f }); }
+  for (const f of fs.readdirSync(R + 'motor').filter(f => /\.js$/.test(f))) { let s = fs.readFileSync(R + 'motor/' + f, 'utf8'); if (f === 'Config.js') { if (!/const HASH_ESTABLE_ = '[0-9a-f]{64}'/.test(s)) throw new Error('Config cambió'); s = s.replace(/const HASH_ESTABLE_ = '[^']*'/, `const HASH_ESTABLE_ = '${crypto.createHash('sha256').update('ESTABLE').digest('hex')}'`); } vm.runInContext(s, ctx, { filename: f }); }
   vm.runInContext(fs.readFileSync(R + 'pase/' + extra, 'utf8'), ctx, { filename: extra });
   ctx.run = s => vm.runInContext('GEN_LEIDA_ = {}; DATOS_ = {}; MEM_ = {}; PLAN_ = {}; JSON_PRE_ = {}; JSON_ID_ = {}; ACCION_ = ""; APP_V_ = "";' + s, ctx);
   ctx.pedir = b => { ctx.__b = J({ iglesia: A, ...b }); return JSON.parse(ctx.run('doPost({ postData: { contents: __b } }).s')); };

@@ -20,6 +20,7 @@ const ses = JSON.stringify({ token: 's1.x', llave: true, sid: 'a', email: 'due@x
 const deAlpha = async () => { await cdp('Page.navigate', { url: URL0 + 'privacidad.html' }, S); await pausa(400); await hasta(`location.pathname === '/privacidad.html' && document.readyState === 'complete'`);
   return ev(`JSON.stringify(Object.keys(localStorage).filter(k => !k.startsWith('beta:')).sort().map(k => [k, localStorage.getItem(k)]))`); };
 const nueva = () => ev(`document.body.innerText.includes('Hay una versión nueva')`);
+const appId = () => ev(`import('./js/config.js').then(m => m.CONFIG.firebase.appId.slice(-22))`);
 try {
   // La raíz del sitio de verdad no tiene service worker; el que dejó el armado de la prueba se saca.
   await ev(`navigator.serviceWorker.getRegistrations().then(L => Promise.all(L.map(x => x.unregister()))).then(() => caches.keys()).then(L => Promise.all(L.map(x => caches.delete(x)))).then(() => true)`);
@@ -48,8 +49,9 @@ try {
   const man = async () => { const m = (await cdp('Page.getAppManifest', {}, S)).result; return [JSON.parse(m.data).name, new URL(m.url).pathname]; };
   igual(await man(), ['Cancionero β', '/cancionero-beta/manifest-beta.webmanifest'], 'beta: manifest'); igual(await ev(`[document.querySelector('link[rel="apple-touch-icon"]').getAttribute('href'), document.querySelector('meta[name="apple-mobile-web-app-title"]').content]`), ['icons/beta-apple.png', 'Cancionero β'], 'beta: iPhone');
   igual(await ev(`Promise.all(['icons/beta-192.png', 'icons/beta-512.png', 'icons/beta-maskable-512.png', 'icons/beta-apple.png'].map(u => fetch(u).then(r => r.blob()).then(createImageBitmap).then(b => b.width)))`), [192, 512, 512, 180], 'beta: íconos');
+  igual(await appId(), 'fcd0bb2daf5fdde061eec5', 'beta: su app de notificaciones');
   // 5. Cachés: cada service worker borra solo las suyas.
   await hasta(`caches.keys().then(k => k.some(x => x.startsWith('beta-shell-')) && k.some(x => x.startsWith('shell-')))`, 20000); ok(true, '');
-  await ir('cancionero/'); igual(await man(), ['Cancionero', '/cancionero/manifest.webmanifest'], 'alpha: manifest'); ok(await ev(`!!localStorage.getItem('cancionero.admin')`), 'la alpha sigue con su sesión');
+  await ir('cancionero/'); igual(await man(), ['Cancionero', '/cancionero/manifest.webmanifest'], 'alpha: manifest'); igual(await appId(), 'ef906ff9eaa98d9161eec5', 'alpha: la app de notificaciones de siempre'); ok(await ev(`!!localStorage.getItem('cancionero.admin')`), 'la alpha sigue con su sesión');
 } catch (e) { fallas.push(String(e.stack || e)); }
 await fin(); console.log(`alpha-beta: ${bien} bien, ${fallas.length} mal`); fallas.forEach(f => console.log('FALLA ' + f)); if (fallas.length) process.exit(1);

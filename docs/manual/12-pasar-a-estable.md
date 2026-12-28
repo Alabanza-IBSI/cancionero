@@ -13,7 +13,7 @@ Decidido por el Dueño el 28-12-2026 (SPEC §0). Todo lo que toca estable, la pl
 | Datos | Planilla real y Word reales | Planilla de PRUEBA y copia de los Word |
 | Se muestra | "v1.0.0", nada arriba del título | vNNN, "Versión beta", ícono naranja |
 
-- **Un solo código.** La app elige por la dirección (`js/config.js`); el motor, por el proyecto en que corre (`ID_ESTABLE_`, `motor/Config.js`). Un merge no los cruza.
+- **Un solo código.** La app elige por la dirección (`js/config.js`); el motor, por el proyecto en que corre (`HASH_ESTABLE_`, `motor/Config.js`). Un merge no los cruza.
 - **Lo guardado en el celular:** las dos comparten dominio. La beta usa el prefijo `beta:` en localStorage y `beta-` en sus cachés.
 - **Notificaciones:** la beta necesita su propia app web de Firebase; con la misma, cada una anula las de la otra.
 - **Versión visible:** `CONFIG.visibles`. Un arreglo de la alpha sube `VERSION` como siempre y agrega su línea (`v341: 'v1.0.1'`).

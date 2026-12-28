@@ -30,7 +30,7 @@ Los roles **no** salen de la planilla: viven en la propiedad `IGLESIAS` del moto
 | Link | https://alabanza-ibsi.github.io/cancionero/ (GitHub Pages desde `desarrollo`, SPEC §0 del 30-11) | Mismo repo; ver [capítulo 12](12-pasar-a-estable.md) |
 | Motor | Despliegue "prueba" (`CONFIG.motor.prueba`), versión `@210` al 28-12-2026 (`js/config.js` → `versionMotor`) | Despliegue "estable", versión `@2`, sin tocar (PENDIENTES.md) |
 | Iglesia | "Cancionero PRUEBA": copia de la planilla de IBSI en el Drive del dueño; **lee y escribe la carpeta "Letra y Acordes" real de IBSI** (autorizado el 01-12-2026) | IBSI MAS, datos reales; se registra con `registrarIBSI()` recién al pasar a estable |
-| Candado | `iglesia_` en `motor/Config.js`: el motor solo atiende iglesias con `prueba: true` y nunca la carpeta de IBSI | El proyecto ESTABLE (`ID_ESTABLE_`) no atiende iglesias de prueba (v340) |
+| Candado | `iglesia_` en `motor/Config.js`: el motor solo atiende iglesias con `prueba: true` y nunca la carpeta de IBSI | El proyecto ESTABLE (`HASH_ESTABLE_`) no atiende iglesias de prueba (v340) |
 
 `js/config.js` elige el entorno por la dirección (v340, [capítulo 12](12-pasar-a-estable.md)). La regla de trabajo (SPEC §0.1): **nada a `main`, ni a la planilla o el Drive de IBSI, sin pedido explícito del Dueño.**
 

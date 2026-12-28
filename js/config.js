@@ -19,10 +19,10 @@ export const CONFIG = {
   // Versión desplegada del motor de cada entorno (se ve al final de Ajustes). Subirla al desplegar con clasp.
   versionMotor: { prueba: '@210', estable: '' },
   // Notificaciones (fase 5): Firebase del proyecto "Cancionero". Todo público (la clave privada está solo en el motor).
-  // La beta necesita su propia app web de Firebase: con la misma, cada una anula las notificaciones de la otra en el celular.
-  // null: la beta no ofrece notificaciones hasta crearla (paso 4 del pase).
-  firebase: globalThis.location?.pathname.startsWith('/cancionero-beta/') ? null : { apiKey: 'AIzaSyB_uCY_dZEgIBdsxkCUm2L1kyIKBbp5bHU', authDomain: 'cancionero-516004.firebaseapp.com', projectId: 'cancionero-516004',
-    storageBucket: 'cancionero-516004.firebasestorage.app', messagingSenderId: '926061150112', appId: '1:926061150112:web:ef906ff9eaa98d9161eec5' },
+  // La alpha y la beta, cada una con su app web (appId): con la misma, cada una anula las notificaciones de la otra en el celular.
+  firebase: { apiKey: 'AIzaSyB_uCY_dZEgIBdsxkCUm2L1kyIKBbp5bHU', authDomain: 'cancionero-516004.firebaseapp.com', projectId: 'cancionero-516004',
+    storageBucket: 'cancionero-516004.firebasestorage.app', messagingSenderId: '926061150112',
+    appId: globalThis.location?.pathname.startsWith('/cancionero-beta/') ? '1:926061150112:web:fcd0bb2daf5fdde061eec5' : '1:926061150112:web:ef906ff9eaa98d9161eec5' },
   vapid: 'BAm45nm6PRSFEz3QMx-cgkGtt_5yL3Pc9TVouiB46bazdbjxqRjKDPehkk9rCInp_I2xdZR2IktMyVL5jd47Vmg',
   iglesia: ESTABLE ? IBSI : PRUEBA,
   heredaDe: ESTABLE ? PRUEBA : '',   // la copia sin conexión que la banda ya tiene en el celular (js/app.js)

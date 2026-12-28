@@ -66,7 +66,7 @@ Los roles **no** salen de la planilla: viven en la propiedad `IGLESIAS` del moto
 | Link | https://alabanza-ibsi.github.io/cancionero/ (GitHub Pages desde `desarrollo`, SPEC §0 del 30-11) | Mismo repo; ver [capítulo 12](#12-pasar-a-estable-con-ibsi) |
 | Motor | Despliegue "prueba" (`CONFIG.motor.prueba`), versión `@210` al 28-12-2026 (`js/config.js` → `versionMotor`) | Despliegue "estable", versión `@2`, sin tocar (PENDIENTES.md) |
 | Iglesia | "Cancionero PRUEBA": copia de la planilla de IBSI en el Drive del dueño; **lee y escribe la carpeta "Letra y Acordes" real de IBSI** (autorizado el 01-12-2026) | IBSI MAS, datos reales; se registra con `registrarIBSI()` recién al pasar a estable |
-| Candado | `iglesia_` en `motor/Config.js`: el motor solo atiende iglesias con `prueba: true` y nunca la carpeta de IBSI | El proyecto ESTABLE (`ID_ESTABLE_`) no atiende iglesias de prueba (v340) |
+| Candado | `iglesia_` en `motor/Config.js`: el motor solo atiende iglesias con `prueba: true` y nunca la carpeta de IBSI | El proyecto ESTABLE (`HASH_ESTABLE_`) no atiende iglesias de prueba (v340) |
 
 `js/config.js` elige el entorno por la dirección (v340, [capítulo 12](#12-pasar-a-estable-con-ibsi)). La regla de trabajo (SPEC §0.1): **nada a `main`, ni a la planilla o el Drive de IBSI, sin pedido explícito del Dueño.**
 
@@ -514,7 +514,7 @@ El motor (`motor/*.js`) es un solo proyecto de Apps Script: todos los archivos c
 | `motor/Banda.js` | Banda de cada reunión: opciones (cuentas sin email), validación, ids opacos de cuenta. |
 | `motor/Borrar.js` | Borrar canciones (Word a la papelera o carga marcada "borrada") y pedidos de borrar (`Datos/pedidos.json`). |
 | `motor/Cargas.js` | Canciones cargadas desde la app (`Datos/cargas.json`): publicar, revisiones, aprobar, rechazar. |
-| `motor/Config.js` | Registro de iglesias (propiedad `IGLESIAS`), candado por proyecto (`ID_ESTABLE_`), freno del pase (`revisarPase_`), funciones de puesta en marcha que se corren a mano y el disparador diario. |
+| `motor/Config.js` | Registro de iglesias (propiedad `IGLESIAS`), candado por proyecto (`HASH_ESTABLE_`), freno del pase (`revisarPase_`), funciones de puesta en marcha que se corren a mano y el disparador diario. |
 | `motor/Convertir.js` | Conversor de Word: lee el .docx como ZIP y arma `{ tono, lineas }` (capítulo 6). |
 | `motor/Cuentas.js` | Pestaña Cuentas de la planilla y `nombrarAdmin`. |
 | `motor/Editar.js` | Editar letra y acordes desde la app (guardar en el mismo Word), renombrar y sugerencias de Usuarios. |
@@ -870,7 +870,7 @@ El motor es un proyecto de **Google Apps Script** (runtime V8) en `motor/`, publ
 | Archivo | Responsabilidad | Usa |
 |---|---|---|
 | `Api.js` | `doGet` / `doPost`, `responder_` (formato y tiempos), `apiError_`, `medir_` | todos |
-| `Config.js` | Registro de iglesias (`iglesias_`, `iglesia_`, `registrarIglesia_`), `ID_ESTABLE_`, `enEstable_`, `pase_`, `revisarPase_`, `IBSI`, `GOOGLE_CLIENT_ID_`; funciones manuales `crearIglesiaPrueba`, `registrarIBSI`, `configurarClientId`, `nombrarDuenio`, `verIglesias`; disparador diario `anotarReunionesPasadas`, `activarRegistroDiario` | Store |
+| `Config.js` | Registro de iglesias (`iglesias_`, `iglesia_`, `registrarIglesia_`), `HASH_ESTABLE_`, `enEstable_`, `pase_`, `revisarPase_`, `IBSI`, `GOOGLE_CLIENT_ID_`; funciones manuales `crearIglesiaPrueba`, `registrarIBSI`, `configurarClientId`, `nombrarDuenio`, `verIglesias`; disparador diario `anotarReunionesPasadas`, `activarRegistroDiario` | Store |
 | `Seguridad.js` | Clave de 4 números (`hashPin_`, `nuevaClave_`, `verificarPin_`, bloqueo), `autorizar_`, `anotarAdmin_`, roles (`duenioDe_`, `rolDe_`), tokens (`verificarCuenta_`, `cuentaSinPerfil_`, `verificarAdmin_`, `verificarDuenio_`, `emailDeToken_`, `tokenInfo_`, `cuentaGoogle_`, `tokenInfoGoogle_`), `IG_PEDIDO_`, `FIN_TOKEN_GOOGLE_` | Sesiones, Perfiles |
 | `Sesiones.js` | Llave de 60 días: `crearSesion_`, `cuentaDeLlave_`, `cerrarSesion_`, `sesionesLista_`, `cerrarSesionDe_`, `conLockSes_` | Store |
 | `Store.js` | Caché, `Datos/`, cancionero, planilla (Registro, Personas, Reuniones), `conLock_`, respaldo, ítems de reunión, datos de canciones, novedades, planilla de datos, playlist, notas privadas | Tonos, Cargas, Links, Planilla, Banda, Push |
@@ -1054,7 +1054,7 @@ Editor de Apps Script → **Configuración del proyecto** → **Propiedades del 
 
 ## 5.10 Candado de iglesias y freno
 
-Desde la v340 el candado es por proyecto. En `iglesia_()`: el proyecto ESTABLE (`ID_ESTABLE_`, `motor/Config.js`) no atiende iglesias con `prueba: true` (`solo-estable`); cualquier otro solo atiende esas y nunca la carpeta de IBSI (`solo-prueba`). Con `ID_ESTABLE_` vacío, todos son de prueba.
+Desde la v340 el candado es por proyecto. En `iglesia_()`: el proyecto ESTABLE (`HASH_ESTABLE_`, `motor/Config.js`) no atiende iglesias con `prueba: true` (`solo-estable`); cualquier otro solo atiende esas y nunca la carpeta de IBSI (`solo-prueba`). Es la huella SHA-256 del id: el id no se escribe en el repo, que es público (está en `estable/.clasp.json`, solo en la PC del Dueño).
 
 `revisarPase_()` es el freno del pase (capítulo 12): se mira dentro de los dos candados de escritura y antes de importar. Código `pase`.
 
@@ -1078,7 +1078,7 @@ Todas las funciones y constantes de primer nivel, por archivo (renglones del com
 | `Banda.js` | `BANDA_MAX_`, `cuentaId_`, `opcionesBanda_`, `cuentasBanda_`, `limpiarBanda_`, `bandaPublica_`, `cuentasEnReunion_`, `instrumentosEn_` |
 | `Borrar.js` | `esCargaPropia_`, `pedidos_`, `borrarCancion_`, `pedirBorrar_`, `descartarPedido_` |
 | `Cargas.js` | `LIM_CARGA_`, `cargas_`, `cancionesCargadas_`, `convertirCarga_`, `publicarCarga_`, `SIN_REVISAR_`, `revisiones_`, `aprobarCarga_`, `rechazarCarga_`, `misCargasDetalle_` |
-| `Config.js` | `GOOGLE_CLIENT_ID_`, `ID_ESTABLE_`, `enEstable_`, `pase_`, `revisarPase_`, `IBSI`, `iglesias_`, `guardarIglesias_`, `iglesia_`, `registrarIglesia_`, `buscarSubcarpeta_`, `crearIglesiaPrueba`, `registrarIBSI`, `configurarClientId`, `nombrarDuenio`, `verIglesias`, `anotarReunionesPasadas`, `activarRegistroDiario` |
+| `Config.js` | `GOOGLE_CLIENT_ID_`, `HASH_ESTABLE_`, `enEstable_`, `pase_`, `revisarPase_`, `IBSI`, `iglesias_`, `guardarIglesias_`, `iglesia_`, `registrarIglesia_`, `buscarSubcarpeta_`, `crearIglesiaPrueba`, `registrarIBSI`, `configurarClientId`, `nombrarDuenio`, `verIglesias`, `anotarReunionesPasadas`, `activarRegistroDiario` |
 | `Convertir.js` | `W_REG`, `W_BOLD`, `mkW_`, `ancho_`, `CH_RE`, `ALT_RE_`, `despegar_`, `parenSolo_`, `esGrupo_`, `parenLista_`, `parentesis_`, `LAB_RE`, `VOC`, `leerDocx_`, `texto_`, `cortarRuns_`, `xs_`, `chordy_`, `NOTA_RE`, `esNota_`, `sinNotas_`, `chordyNota_`, `FLECHA_RE`, `starts_`, `snap_`, `labels_`, `SEC_RE`, `PARTES_`, `LIBRE_RE`, `VECES_RE`, `acordesSueltos_`, `tituloLibre_`, `titAcordes_`, `ROMANOS_`, `tituloSuelto_`, `ultima_`, `convertirParrafos_`, `convertirDocx_` |
 | `Cuentas.js` | `CUENTAS_HEAD`, `hojaCuentas_`, `anotarCuenta_`, `sumarCargada_`, `filasCuentas_`, `cuentas_`, `nombrarAdmin_` |
 | `Editar.js` | `LIM_SUG_`, `textoWordDeLineas_`, `parrafosDe_`, `lineasValidas_`, `wordDeCancion_`, `guardarEnWord_`, `partesNombreWord_`, `renombrarCancion_`, `sugerencias_`, `editarCancion_`, `sugerenciasPendientes_`, `resolverSugerencia_` |
@@ -1677,7 +1677,7 @@ Decidido por el Dueño el 28-12-2026 (SPEC §0). Todo lo que toca estable, la pl
 | Datos | Planilla real y Word reales | Planilla de PRUEBA y copia de los Word |
 | Se muestra | "v1.0.0", nada arriba del título | vNNN, "Versión beta", ícono naranja |
 
-- **Un solo código.** La app elige por la dirección (`js/config.js`); el motor, por el proyecto en que corre (`ID_ESTABLE_`, `motor/Config.js`). Un merge no los cruza.
+- **Un solo código.** La app elige por la dirección (`js/config.js`); el motor, por el proyecto en que corre (`HASH_ESTABLE_`, `motor/Config.js`). Un merge no los cruza.
 - **Lo guardado en el celular:** las dos comparten dominio. La beta usa el prefijo `beta:` en localStorage y `beta-` en sus cachés.
 - **Notificaciones:** la beta necesita su propia app web de Firebase; con la misma, cada una anula las de la otra.
 - **Versión visible:** `CONFIG.visibles`. Un arreglo de la alpha sube `VERSION` como siempre y agrega su línea (`v341: 'v1.0.1'`).
@@ -1989,7 +1989,7 @@ Generado del historial de git: el **primer commit** que menciona cada versión `
 | **CONV_V** | Versión del conversor; subirla obliga a reconvertir los Word. |
 | **VERSION** | Versión de la app en `sw.js`; subirla hace que los celulares actualicen. |
 | **@N** | Número de versión de un despliegue del motor. |
-| **ID_ESTABLE_** | Id del proyecto estable: el motor sabe por él qué iglesias atiende (v340; antes, `SOLO_PRUEBA`). |
+| **HASH_ESTABLE_** | Huella del id del proyecto estable: el motor sabe por él qué iglesias atiende (v340; antes, `SOLO_PRUEBA`). |
 | **conLock_** | El lock general de escrituras del motor (reentrante). |
 | **fresco** | Parámetro `fresco=1`: pedir sin la caché de la planilla ("Actualizar", F5). |
 | **Modo demo** | La app con datos simulados en el teléfono, sin motor (`?demo=1`). |

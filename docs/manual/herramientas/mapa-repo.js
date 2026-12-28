@@ -57,7 +57,7 @@ const D = {
   'motor/Banda.js': 'Banda de cada reunión: opciones (cuentas sin email), validación, ids opacos de cuenta.',
   'motor/Borrar.js': 'Borrar canciones (Word a la papelera o carga marcada "borrada") y pedidos de borrar (`Datos/pedidos.json`).',
   'motor/Cargas.js': 'Canciones cargadas desde la app (`Datos/cargas.json`): publicar, revisiones, aprobar, rechazar.',
-  'motor/Config.js': 'Registro de iglesias (propiedad `IGLESIAS`), candado por proyecto (`ID_ESTABLE_`), freno del pase (`revisarPase_`), funciones de puesta en marcha que se corren a mano y el disparador diario.',
+  'motor/Config.js': 'Registro de iglesias (propiedad `IGLESIAS`), candado por proyecto (`HASH_ESTABLE_`), freno del pase (`revisarPase_`), funciones de puesta en marcha que se corren a mano y el disparador diario.',
   'motor/Convertir.js': 'Conversor de Word: lee el .docx como ZIP y arma `{ tono, lineas }` (capítulo 6).',
   'motor/Cuentas.js': 'Pestaña Cuentas de la planilla y `nombrarAdmin`.',
   'motor/Editar.js': 'Editar letra y acordes desde la app (guardar en el mismo Word), renombrar y sugerencias de Usuarios.',

@@ -13,6 +13,7 @@ Una línea por decisión. Lo que está acá ya se decidió: no volver a pregunta
   - **Registro de PRUEBA, antes de migrar:** se borran las 5 anotaciones repetidas del Bautismo (29-11) y las 4 de la reunión del 20-11, que no existió. Con respaldo y mostrándole al Dueño el antes y el después (`verLimpieza` y `limpiarRegistro`, pase/Prueba.js).
   - **Reuniones:** las 6 de PRUEBA son reales, no se borra ninguna.
   - **Tokens de notificaciones de PRUEBA:** se borran todos, también los del Dueño, en el momento del pase.
+  - **Notificaciones de la beta:** con su propia app web de Firebase, "Cancionero beta" (la alpha sigue con la de siempre). El id del proyecto ESTABLE no se escribe en el repo: el motor compara su huella.
   - Pruebas: `freno-app`, `pase`.
 - 2026-12-28 · **Pase a estable: lo que decidió el Dueño (v340, sin publicar; pasos en el manual, capítulo 12):**
   - **Alpha:** la app instalada (…/cancionero/) pasa a ser la oficial, con el motor ESTABLE en un proyecto aparte y la planilla real. Sale con la v339 más solo lo necesario para el pase. Después, solo arreglos de errores urgentes (v1.0.1…), cada uno con OK del Dueño. **Beta:** …/cancionero-beta/, sobre PRUEBA; la usan el Dueño y unas pocas personas.

@@ -10,8 +10,9 @@ const GOOGLE_CLIENT_ID_ = '926061150112-trehviof2ot7cs8bfbn2blnbck934cl5.apps.go
 
 // Candado (30-11-2026; por proyecto desde la v340): el mismo código va a los dos motores y cada uno atiende solo lo suyo. El proyecto
 // ESTABLE, nunca una iglesia de prueba; cualquier otro, solo las de prueba y nunca la carpeta de IBSI.
-const ID_ESTABLE_ = '';   // scriptId del proyecto estable; vacío hasta crearlo (paso 4 del pase): todos son de prueba
-const enEstable_ = () => !!ID_ESTABLE_ && ScriptApp.getScriptId() === ID_ESTABLE_;
+// SHA-256 del id del proyecto "Cancionero ESTABLE": el repo es público y el id no va escrito.
+const HASH_ESTABLE_ = '7635eaba95a81606405040cace3e5a8631202de70392c4fca276ef4bd7589500';
+const enEstable_ = () => hashLlave_(ScriptApp.getScriptId()) === HASH_ESTABLE_;
 
 const IBSI = {
   rootId: '1-UJSGbhH7vfbSYpiOoygZ-R4e7MECFcD',
