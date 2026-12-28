@@ -6,6 +6,12 @@ Todo lo definido con el Dueño durante el prototipo. La referencia visual y func
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2026-12-28 · **Pantalla libre: título arriba de todo y partes más juntas (v339.1, solo app, el Dueño):**
+  - **Arriba (Android):** sin espacio sobre el título, tampoco el que se reserva para la cámara. Si en el celular la cámara lo tapa, se vuelve atrás. En iPhone queda el lugar de la hora.
+  - **Entre partes:** un tercio de la vista normal (0,35 em), en todas las canciones y en los dos teléfonos. La letra, los acordes y el espacio entre ellos no cambian.
+  - **Cartel de Chrome:** queda como está (se repasó; misma decisión de la v339).
+  - **Número:** v339.1 porque la v340 es la del pase, que PRUEBA va a exigir después (las v339 no van a poder guardar). En Ajustes se ve "v339".
+  - Prueba: `pantalla-libre`.
 - 2026-12-28 · **Regla de trabajo (el Dueño), arriba de todo en `CLAUDE.md`:** nunca cambiar, sacar ni simplificar algo que no se pidió. Si un cambio pedido obliga a tocar otra cosa, o hay más de una forma razonable, frenar y preguntar antes de programar. Al terminar, listar todo lo que cambió visualmente, aunque sea mínimo.
 - 2026-12-28 · **Cambios de tono con texto en Cantante y arreglos de Pantalla libre (v339, motor @210, el Dueño):**
   - **Cantante, pantalla y PDF:** el cambio de tono va al lado del título, "[Coro] (Sube a F)" o "(Baja a D)", en el tono en que se está viendo y aunque el Word no lo escriba (Hay poder, Awesome God…). **Reemplaza en Cantante la flecha ↑/↓ del 27-11-2026; Músico sigue con la flecha.** Sale una sola vez: "(Sube)" o "(Sube ½ tono - F)" del Word no se repiten al lado. "(Sube +2)", "(Sube de tono)" y "(Sube)" sin cambio de tono en la canción quedan tal cual. La regla de v232 no cambia: es de los renglones de acordes, que Cantante no muestra.

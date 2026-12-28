@@ -5530,13 +5530,14 @@ function libreCambiar(f) {
   if (AUTO.on) AUTO.y = scrollY;
 }
 function libreEntrar() {
-  libreCambiar(() => document.body.classList.add('libre'));
+  // completa: junto con el modo y no al llegar la pantalla completa (un instante después), así el renglón que se lee no se corre.
+  libreCambiar(() => { document.body.classList.add('libre'); document.body.classList.toggle('completa', !!document.documentElement.requestFullscreen); });
   document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => { if (!enLibre()) document.exitFullscreen(); }).catch(() => {});
   mantenerEncendida();
 }
 function libreSalir() {
   if (!enLibre()) return;
-  libreCambiar(() => document.body.classList.remove('libre'));
+  libreCambiar(() => document.body.classList.remove('libre', 'completa'));
   LIBRE.sigue = false; LIBRE.dedo = 0; clearTimeout(LIBRE.t); document.getElementById('librec')?.remove();
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   mantenerEncendida(); verVolver(); $('#libre')?.focus({ preventScroll: true, focusVisible: false });

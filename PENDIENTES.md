@@ -16,6 +16,7 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 
 **Primero, lo de v313 a v339**
 - [ ] Pantalla libre (v337) en un Android y en un iPhone: entrar, tocar, deslizar entre canciones, el desplazamiento, y salir con el atrás o el gesto. En iPhone la barra de la hora queda.
+- [ ] Pantalla libre (v339.1), Android: que la cámara no tape el título; si lo tapa, volver atrás el espacio de arriba.
 - [ ] Pantalla libre (v339): el pie abajo de todo con una canción corta, y sin "▶ Escuchar".
 - [ ] Cantante, en pantalla y en PDF: Intro, Inter y las demás partes sin letra, solo con su título (v337); los cambios de tono, "(Sube a F)", en el tono en que se ve (v339); "A ti me rindo", con el Coro completo en el PDF (v338).
 - [ ] Aviso de aprobada (v336): que alguien cargue una canción, aprobarla, y que le llegue solo a esa persona "X fue aprobada y ya está en el cancionero"; con la app abierta, también adentro.

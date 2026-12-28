@@ -64,7 +64,7 @@ Los roles **no** salen de la planilla: viven en la propiedad `IGLESIAS` del moto
 |---|---|---|
 | Rama de GitHub | `desarrollo` | `main` |
 | Link | https://alabanza-ibsi.github.io/cancionero/ (GitHub Pages desde `desarrollo`, SPEC §0 del 30-11) | Mismo repo; ver [capítulo 12](#12-pasar-a-estable-con-ibsi) |
-| Motor | Despliegue "prueba" (`CONFIG.motor.prueba`), versión `@206` al 27-12-2026 (`js/config.js` → `versionMotor`) | Despliegue "estable", versión `@2`, sin tocar (PENDIENTES.md) |
+| Motor | Despliegue "prueba" (`CONFIG.motor.prueba`), versión `@210` al 28-12-2026 (`js/config.js` → `versionMotor`) | Despliegue "estable", versión `@2`, sin tocar (PENDIENTES.md) |
 | Iglesia | "Cancionero PRUEBA": copia de la planilla de IBSI en el Drive del dueño; **lee y escribe la carpeta "Letra y Acordes" real de IBSI** (autorizado el 01-12-2026) | IBSI MAS, datos reales; se registra con `registrarIBSI()` recién al pasar a estable |
 | Candado | `SOLO_PRUEBA = true` en `motor/Config.js`: el motor solo atiende iglesias con `prueba: true` y nunca la carpeta de IBSI | Se pone en `false` en el despliegue estable, con aprobación |
 
@@ -1196,7 +1196,7 @@ El motor busca las columnas **por el nombre del encabezado** (sin tildes ni may�
 
 ### Registro
 
-Columnas buscadas: Fecha · Canción (título, o id si el encabezado dice "id") · Tono (secuencia "G→Ab→A" si cambió) · Quién/Dirigió · Origen (`reunión <id>#<pid>` para las que salen de una reunión). Una fila por canción de cada reunión pasada, **una sola vez** (`registrarUso_`). La app lo recibe como `[{ f, id, t, q, o }]`.
+Columnas buscadas: Fecha · Canción (título, o id si el encabezado dice "id") · Tono (secuencia "G→Ab→A" si cambió) · Quién/Dirigió · Origen (`reunión <id>#<pid>#<canción>`, v336: la canción es la versión exacta; para las que salen de una reunión). Una fila por canción de cada reunión pasada, **una sola vez** (`registrarUso_`). La app lo recibe como `[{ f, id, t, q, o }]`.
 
 ### Personas
 
@@ -1252,7 +1252,7 @@ La crea el motor en la raíz de la iglesia (`datos_`). **No se edita a mano** sa
 | `import-log.json` | Importar | `{ fecha, conv, reescritas, ok: [{ archivo, id, enPlanilla }], fallidas, dudas }` |
 | `correcciones.json` | `corregir` (admin) | Correcciones de la base por id; se reaplican en cada importación |
 | `datos-canciones.json` | `editarDatos` y otros | `{ <id>: { interprete?, tonoOriginal?, bpm?, link?, spotify?, cambios: [{ campo, antes, despues, quien, fecha }], duenos?: { link: { e, n } } } }` |
-| `novedades.json` | Aprobar, corregir, editar, importar | `[{ id, tipo: 'nueva'|'actualizada', f }]` de los últimos 3 días |
+| `novedades.json` | Aprobar, corregir, editar, importar | `[{ id, tipo: 'nueva'|'actualizada', f, d? }]` (d: cuándo entró al cancionero, v336) de los últimos 3 días |
 | `cargas.json` | `publicar`, revisiones | `[{ id: 'n-…', estado, email, nombre, fecha, datos, original, texto, motivo?, song? }]`; estados `publicada`, `solo-letra`, `guardada`, `aprobada`, `rechazada`, `borrada` |
 | `pedidos.json` | Borrar, Links, Planilla | Pedidos de borrar, de cambio de link (`tipo: 'link'`) y datos de Usuarios (`tipo: 'dato'`) |
 | `sugerencias.json` | `editarCancion` (Usuario) | Cambios de letra y acordes sugeridos |
