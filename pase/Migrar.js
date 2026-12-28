@@ -28,6 +28,7 @@ function ponerFreno() { exigirEstable_(); PropertiesService.getScriptProperties(
 function abrir() { const x = lados_(); const V = verificar(); if (V.length) throw new Error('Hay diferencias: no se abre.'); if (x.ig.ensayo) throw new Error('Sigue registrado el ensayo: corré borrarEnsayo.');
   PropertiesService.getScriptProperties().deleteProperty('pase');
   const e = x.da.getFilesByName('pase.json'); while (e.hasNext()) e.next().setTrashed(true);   // tenía el secreto de las invitaciones
+  activarEnsayos_();   // si no, los ensayos ya cargados no avisan hasta que se guarde otro
   activarRegistroDiario(); if (Object.keys(leerJson_(x.db, 'pushcola.json', {})).length) programarAvisos_(1); Logger.log('ALPHA ABIERTA.'); }
 
 // ---------- Comparar (puro) ----------

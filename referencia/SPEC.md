@@ -6,6 +6,12 @@ Todo lo definido con el Dueño durante el prototipo. La referencia visual y func
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2026-12-28 · **Revisión antes del pase (el Dueño; sin publicar):**
+  - **Notificaciones en la alpha:** quien las tenía activadas las sigue viendo activadas: el celular pasa esa marca de PRUEBA a la alpha. Prueba: `alpha-beta`.
+  - **Avisos de ensayo:** `abrir` deja puesto `avisosEnsayo`; si no, un ensayo cargado antes del pase no avisaba. Prueba: `pase`.
+  - **Beta:** quedan abiertas las sesiones de tres cuentas que elige el Dueño; se suman más pasándoles el link. Los emails, nunca en el repo.
+  - **Contacto:** el del Dueño donde Google lo permita; el de soporte sigue siendo la cuenta del motor si Google exige una propia.
+  - Los acordes de Autoridad, confirmados. El código viejo del ingreso con Google, las pruebas en iPhone, el aviso de ensayo real y lo demás de la revisión, después del pase (PENDIENTES).
 - 2026-12-28 · **Sugerencia aceptada y aviso de la planilla al borrar (v344, el Dueño):**
   - **Sugerencia aceptada:** a quien sugirió un cambio de letra o acordes, y solo a esa persona, "Tu sugerencia para X fue aceptada y ya está en el cancionero", igual que el aviso de aprobada (v336): notificación y, con la app abierta, también adentro. Si la acepta quien la hizo, nada. Rechazar no avisa. Los datos y links sugeridos, tampoco.
   - **Planilla que falla al borrar:** el aviso dice "Se borró X, pero falló su fila de la planilla", y sale solo si la canción se borró de verdad.

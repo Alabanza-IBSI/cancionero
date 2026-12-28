@@ -24,14 +24,18 @@ P: proyecto de PRUEBA, archivo `Prueba`. E: "Cancionero ESTABLE", archivo `Migra
 2. E `registrarIBSI` (crea `Datos` en la carpeta real; pide el OK del Dueño).
 3. E `adelantarCanciones` y P `copiarWords`, hasta "faltan 0".
 4. **Número de la versión.** (Hecho el 28-12: v345, PRUEBA @213, ESTABLE @3; se repite solo si se publica algo más.) `git fetch`, sumar `desarrollo` si hubo publicaciones, `node pase/numero.mjs` y la prueba `pase`. Subir el motor a PRUEBA **sin `Prueba.js`**, desplegarlo, anotarlo en `versionMotor.prueba` y volver a subir `Prueba.js`. Sin esto la beta dejaría guardar a la app de la banda: el motor @211 aceptaba desde la v340, que ya es la de la banda. Si después se publica algo más antes del pase, se repite.
+5. **`Migrar.js` cambió el 28-12** (`abrir` deja puesto `avisosEnsayo`): subirlo al HEAD de ESTABLE, con el OK del Dueño. No hace falta desplegar.
+6. **Permiso de Pages.** Revisado el 28-12: el entorno `github-pages` acepta solo `desarrollo` y `gh-pages`; con `main` GitHub puede rechazar la publicación. Volver a mirarlo: `gh api repos/Alabanza-IBSI/cancionero/environments/github-pages/deployment-branch-policies --jq '.branch_policies[].name'`. Si falta `main`, con el OK del Dueño: `gh api -X POST repos/Alabanza-IBSI/cancionero/environments/github-pages/deployment-branch-policies -f name=main`. No cambia lo publicado. `desarrollo` se queda en la lista, por si hay que volver atrás.
 
 **20:00**
 1. P `frenar` → E `ponerFreno`, `informe`, `migrar`, `verificar`. Si el informe dice "OJO", borrar esas filas de Canciones de PRUEBA y repetirlo antes de `migrar`.
 2. El Dueño confirma → E `abrir`.
-3. `pase-estable` a `main` (avance directo) → Pages a `main` → comprobar v1.0.0 en …/cancionero/ → `desarrollo`.
+3. `pase-estable` a `main` (avance directo) → comprobar que `main` está permitida ("Antes", punto 6) → Pages a `main` → comprobar v1.0.0 en …/cancionero/ → `desarrollo`.
 4. El Dueño entra a la alpha, mira y guarda algo.
 
 **Después**
 1. P: propiedad `pase-quedan`, `copiarWords`, `usarCopia`, `limpiarPrueba`, `abrirBeta`. Comprobar que un pedido de guardado con la versión anterior a la del pase contesta `pase`.
 2. Subir a `cancionero-beta`, encender su Pages y probar las notificaciones.
-3. Sacar `Prueba` y `Migrar` de los HEAD. Activadores y ejecuciones, 48 h.
+3. Sacar `Prueba` y `Migrar` de los HEAD. Activadores (los tres de ESTABLE) y ejecuciones, 48 h.
+
+**Cuentas de la beta.** `pase-quedan` solo dice qué sesiones de PRUEBA no se cierran al limpiar; no es una lista de permitidos. Los emails van en esa propiedad del proyecto, nunca en el repo. **Sumar a alguien después:** pasarle el link de la beta; entra con Google y activa las notificaciones en Ajustes. Para que sea Administrador, el Dueño lo nombra en la beta (Ajustes → Usuarios). No se repite nada del pase. Lo mismo al revés: cualquiera con el link puede entrar.

@@ -158,7 +158,7 @@ eq('sin Confianza; la fila que se conserva calcula su tono', [hb('Canciones').V[
 eq('las borradas no pasan', [hb('Reuniones').V.map(f => f[0]), S.LOG.some(x => /TODO LLEGÓ.* 2 reuniones/.test(x))], [['id', 'r1', 'r2'], true]);
 { const h = hb('Reuniones'), f = SS[PLA].getSheetByName('Reuniones').V[2].slice(); h.V.push(f); eq('si pasara una borrada, se ve', S.run('verificar()'), ['Reuniones: 3 filas contra 4']); h.V.pop(); }
 eq('PRUEBA, igual que al frenar', fotoP(), antes); const sB = b => { S.__b = J({ iglesia: B, v: NUEVA, ...b }); return JSON.parse(S.run('doPost({ postData: { contents: __b } }).s')); };
-eq('estable frenado hasta abrir', sB({ a: 'crearReunion', nombre: 'N', fecha: '2027-02-07', director: 'Eva', clave: '1234' }).code, 'pase'); S.run('abrir()');
+eq('estable frenado hasta abrir', sB({ a: 'crearReunion', nombre: 'N', fecha: '2027-02-07', director: 'Eva', clave: '1234' }).code, 'pase'); { const n = () => S.DISP.filter(x => x === 'avisosEnsayo').length, a = n(); S.run('abrir()'); eq('abrir deja puesto el activador de los avisos de ensayo', [a, n()], [0, 1]); }
 eq('abierta: guarda', sB({ a: 'crearReunion', nombre: 'N', fecha: '2027-02-07', director: 'Eva', clave: '1234' }).ok, true); eq('la sesión de antes sirve', sB({ a: 'miRol', idToken: 's1.' + DUE }).data?.rol, 'duenio');
 eq('la entrega con el secreto, a la papelera', da.getFilesByName('pase.json').hasNext(), false); eq('activadores', S.DISP.sort().filter((x, i, L) => L.indexOf(x) === i).includes('anotarReunionesPasadas') && S.DISP.includes('avisosPendientes'), true);
 

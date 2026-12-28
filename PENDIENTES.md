@@ -4,11 +4,7 @@ Al 28-12-2026: app v344 y motor de PRUEBA @213 (el del pase), rama `desarrollo`.
 
 Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.md` §0; el detalle largo que tenía este archivo, en el historial de git (commit `8297e8c`).
 
-**Orden para retomar (el Dueño, 26-12):** §2, §3 y §4, y después el resto.
-
-## 2. Autoridad (el Dueño)
-
-- [ ] Confirmar si sus acordes corridos se arreglaron: el Dueño la editó y guardó el 26-12.
+**Orden para retomar (el Dueño, 28-12):** primero el pase, §8. Todo lo demás queda para después del pase, incluidos el código viejo del ingreso con Google (§6), las pruebas en iPhone y el aviso de ensayo real (§3).
 
 ## 3. Probar en el celular (el Dueño)
 
@@ -81,16 +77,15 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 
 ## 5. Para decidir (el Dueño)
 
-- **Email de contacto, que no sea uno personal:** `privacidad.html` no lo escribe: remite al email de soporte que muestra Google al entrar. Falta confirmar en la consola de Google que sea el correcto y que alguien lo lea (ahí llegan los pedidos de "Borrar mis datos").
+- **Marca sin verificar en Google (28-12):** puede que quien entra no vea el nombre ni el email de soporte, y `privacidad.html` remite a ese email para pedir "Borrar mis datos". Decidir si se pide la verificación (subir un logo obliga a pedirla).
 - **Medidor temporal** (`js/medidor.js`, v253): se saca, con sus llamadas `medidorMarca`, cuando confirmes que la navegación anda bien en el celular. "Tiempos del motor" queda (v335).
 - **Canciones de una reunión que no se juntan:** si dos personas las editan a la vez, queda la última lista guardada y se pierde el cambio de la otra. La banda sí se junta (v291). Decidir si se hace lo mismo con las canciones.
 - **15 canciones con renglones que no entran a 375 px** ni con la letra mínima (lista en `referencia/pulido-visual-v230/INFORME.md`). Propuesta: que bajen de renglón solo esos.
-- **`stash@{0}`** (18-12, canciones con acordes corridos): borrarlo o no. No tocarlo sin aviso.
 - **Motor estable, ¿mismo proyecto de Apps Script o uno aparte?** Los activadores son del proyecto: ver §8. También ahí: IBSI no escribe la pestaña Canciones porque tiene `prueba: false`.
 
 ## 6. Código
 
-- **Sacar la transición del token de Google:** el corte fue el 25-12-2026; desde entonces solo vale la llave. Borrar `migrarSesion` (app) y el camino de Google en `tokenInfo_` (motor).
+- **Sacar la transición del token de Google (después del pase, el Dueño, 28-12):** el corte fue el 25-12-2026; desde entonces solo vale la llave. Borrar `migrarSesion` (app) y el camino de Google en `tokenInfo_` (motor).
 - **Velocidad al guardar (después del pase):** en el celular, publicar y borrar tardan bastante (el Dueño, 28-12, v343; antes midió subir 8 s, aprobar 12 s, borrar 11 s). Después de la v335, lo que más pesa es subir el Word (~1 s) y escribir los archivos (~1,8 s). Bajarlo obliga a cambiar el todo o nada o a partir los archivos.
 - **Pruebas sensibles a la carga de la PC (26-12, v317 contra v318, 5 corridas de cada una; límites sin tocar):**
   - `usuarios-app` fallaba 5 de 5 en v317 y v318 (59 a 64 ms contra un límite de 50). El 26-12, con el código de la v324, dio 22 ms y no se pudo repetir: por qué daba 60 queda sin confirmar. Lo que sí era lento, una cuenta con mucho historial, se corrigió en la v325 y ahora la prueba lo mide.
@@ -113,7 +108,7 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 ## 7. Canciones, Word y Drive (el Dueño)
 
 - **Reimportar PRUEBA** (Ajustes → Importar), una vez hechos los arreglos de abajo. Trae además los acordes anclados (v250) y entre barras (v166). Después mirar El victorioso, Santo, Dios de promesas y No me soltarás.
-- **Acordes corridos, a mano desde la app:** Glorioso Día, Los de nuestro lado, Quiero quemar. Autoridad: ver §2.
+- **Acordes corridos, a mano desde la app:** Glorioso Día, Los de nuestro lado, Quiero quemar.
 - **Arreglos en los Word:**
   - los 7 chicos de `referencia/correcciones-word.md` ("Después de reimportar");
   - Ya no soy esclavo [Bb], renglón 31 (paréntesis sin cerrar);
@@ -121,7 +116,7 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
   - Agnus Dei [G], igualarlo a [A] llevado a G;
   - Cara a cara, reemplazar el formato viejo ("[Eb]") por el nuevo, editando el mismo archivo;
   - carpeta Revisar: 7 Word sin subir (Al que está sentado en el trono [B] y [C], Solo hay uno [C], No me soltarás [B], Ven ante Su trono [Eb], Roca firme [Bb], Tal como soy [D]).
-- **Planilla:** 9 Word sin fila; "Lo unico que quiero [G]" sin tilde y duplicado en "Planilla para revisar"; intérpretes de `referencia/planilla-pendientes.md` §B.
+- **Planilla:** 8 Word sin fila (28-12); "Lo unico que quiero [G]" sin tilde y duplicado en "Planilla para revisar"; intérpretes de `referencia/planilla-pendientes.md` §B.
 - **Drive:** lo de `referencia/tareas-drive.md` (§2a repetidos y §6), las reuniones duplicadas de PRUEBA, 2 PDF de prueba en Reuniones/Sábados y `Datos/tmp-lectura.json`.
 
 ### Reglas de los Word
@@ -160,7 +155,11 @@ En curso, rama local `pase-estable` (sin publicar; toma el número siguiente cua
 - [x] Fila 262, "Cancion de prueba", borrada por el Dueño (28-12). Comprobado con datos frescos: no queda ninguna de una canción que ya no esté.
 - [x] Preparativos (28-12): huella `4c935043` igual, IBSI registrada en ESTABLE (frenado), 316 canciones copiadas a su `Datos` y 296 Word para la beta.
 - [x] **Antes de abrir la beta:** ponerle el número a la versión del pase y volver a desplegar el motor de PRUEBA. Hecho el 28-12: v345 y PRUEBA @213; se repite solo si se publica algo más antes del pase.
-- [ ] **Lo próximo:** el guion del martes, en `pase/README.md`.
+- [x] Dos fallas de notificaciones encontradas en la revisión (28-12), arregladas en esta rama sin publicar: al pasar a la alpha se veían apagadas, y `abrir` no ponía el activador de los avisos de ensayo.
+- [ ] Subir `pase/Migrar.js` al proyecto ESTABLE otra vez (cambió `abrir`): guion, "Antes", punto 5. Con el OK del Dueño.
+- [ ] Permiso de GitHub Pages para `main`: guion, "Antes", punto 6. Con el OK del Dueño.
+- [ ] Beta: el Dueño confirma las tres cuentas (por mensaje; nunca en el repo).
+- [ ] **Lo próximo:** el guion del día del pase, en `pase/README.md`. La fecha la confirma el Dueño.
 - **No subir la versión del pase a `desarrollo` antes del pase:** hoy …/cancionero/ se publica desde esa rama.
 - La vista previa al compartir un link de la beta sigue diciendo "Cancionero".
 

@@ -6,15 +6,15 @@
 - **Conversor:** `CONV_V` 20.
 - **Pruebas:** 104 (`pruebas/`). La suite completa se corrió el 28-12 con v344: 104 de 104. En `pase-estable` son 107 (`freno-app` es posterior a la completa): con la del pase, 28-12, 103 bien en la completa y `banda-juntar`, que no conocía el freno, arreglada y corrida sola. Las que fallaron antes alguna vez sin causa confirmada (`posicion-412-claro`, `ensayo`, `usuarios-app`, `fechas`) siguen anotadas en PENDIENTES.
 - **Versiones del motor:** hay 28 de 200; en uso 2, 4 y 213. La regla está en `CLAUDE.md`.
-- **Rama local `pase-estable`:** la versión del pase, el paso 2 del pase a estable. Sin publicar, sin subir a GitHub y sin desplegar el motor. No se publica en …/cancionero/ hasta el día del pase.
+- **Rama local `pase-estable`:** la versión del pase (v345), con el motor ya desplegado. Sin publicar y sin subir a GitHub. No se publica en …/cancionero/ hasta el día del pase.
 - **En `desarrollo`, nada a medias en el código.** Lo único sin commit es `.claude/launch.json`: no es de esta tarea, no se sube.
 
 ## Lo próximo
-**El pase a estable, paso 9:** el ensayo completo salió bien (28-12); el pase es el martes 29-12 a las 20:00. La copia es "Cancionero ENSAYO DEL PASE" (Drive de la cuenta del motor). ESTABLE tiene el código, los permisos y `FCM_SA`; está frenado y sin desplegar. Nada de estable, planilla real, IBSI, `main` ni Pages sin su pedido explícito en ese mismo mensaje. Pasos: `docs/manual/12-pasar-a-estable.md`; lo que falta: PENDIENTES §8; herramientas: `pase/README.md`.
+**El pase a estable:** revisado el 28-12; falta que el Dueño confirme la fecha (previsto: martes 29-12, 20:00). ESTABLE tiene el código, los permisos y `FCM_SA`; está frenado. Nada de estable, planilla real, IBSI, `main` ni Pages sin su pedido explícito en ese mismo mensaje. Pasos: `docs/manual/12-pasar-a-estable.md`; lo que falta: PENDIENTES §8; herramientas: `pase/README.md`.
 
 ## Cómo arrancar
 1. Leer `CLAUDE.md` (reglas) y `referencia/SPEC.md` §0, las primeras entradas, las de v339, v338, v337, v336, v335, v334, v333 y v332 y "Lo vigente de v326 a v331"; después "Lo vigente de v313 a v325" y, más abajo, "Lo vigente de v281 a v312".
-2. Lo que falta, en el orden que puso el Dueño: `PENDIENTES.md`, §2 a §4 primero. Cómo está hecho cada cosa: `docs/manual/` (capítulo 4, la app; 5, el motor; 9, despliegue; 12, pase a estable).
+2. Lo que falta, en el orden que puso el Dueño: `PENDIENTES.md`, primero §8. Cómo está hecho cada cosa: `docs/manual/` (capítulo 4, la app; 5, el motor; 9, despliegue; 12, pase a estable).
 3. `git status` y `git log -3`: confirmar que se sigue desde lo de arriba.
 4. Ver la app en local: `npx --yes serve -l 5173 .` y abrir `http://localhost:5173/?demo=1` (datos simulados). Sin `?demo=1` usa los datos de PRUEBA.
 5. Esperar el pedido del Dueño: no empezar nada de PENDIENTES por cuenta propia.
@@ -34,4 +34,4 @@ Están en `CLAUDE.md` y mandan sobre cualquier otro documento. Las que más se o
 - Una prueba que falla a veces no se da por buena.
 - Diagnosticar con datos frescos del motor (`a=todo&fresco=1`), nunca con copias viejas.
 - Subir `VERSION` en cada publicación; `CONV_V` si cambia el conversor; `versionMotor.prueba` al desplegar el motor.
-- Nada de datos reales en el repo. IGLESIAS y FCM_SA, nunca. `stash@{0}` no se aplica ni se borra sin aviso.
+- Nada de datos reales en el repo. IGLESIAS y FCM_SA, nunca.

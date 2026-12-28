@@ -21,8 +21,9 @@ const IGLESIA = qs.get('c') || CONFIG.iglesia;
 const DEMO = location.pathname.startsWith('/cancionero-prueba/') || qs.has('demo') || !IGLESIA || !CONFIG.motor[CONFIG.entorno];
 // Pase a estable: la primera vez que abre la alpha, la copia sin conexión que ya había en el celular (de PRUEBA, mismas canciones) pasa a ser la suya:
 // si no, quien abre sin señal justo después del pase no ve nada. Al haber red se reemplaza por lo de la planilla real.
-if (CONFIG.heredaDe && !DEMO) try { const de = 'cancionero:api:' + CONFIG.heredaDe + ':', a = 'cancionero:api:' + IGLESIA + ':';
-  Object.keys(localStorage).filter(k => k.startsWith(de)).forEach(k => { const v = localStorage.getItem(k), n = a + k.slice(de.length); localStorage.removeItem(k); if (localStorage.getItem(n) == null) localStorage.setItem(n, v); }); } catch (e) {}
+// También lo de las notificaciones: es el mismo token, y sin esto Ajustes las mostraría apagadas y no se renovaría.
+if (CONFIG.heredaDe && !DEMO) try { for (const p of ['cancionero:api:', 'cancionero.push:', 'cancionero.avisosPreg:']) { const de = p + CONFIG.heredaDe + ':', a = p + IGLESIA + ':';
+  Object.keys(localStorage).filter(k => k.startsWith(de)).forEach(k => { const v = localStorage.getItem(k), n = a + k.slice(de.length); localStorage.removeItem(k); if (localStorage.getItem(n) == null) localStorage.setItem(n, v); }); } } catch (e) {}
 const ds = DEMO ? new LocalDataSource({ seedFn: demoSeed, novFn: demoNovedades }) : new ApiDataSource({ url: CONFIG.motor[CONFIG.entorno], iglesia: IGLESIA });
 // v247: cada pedido lleva la versión de la app ("v247"); el motor la anota en la sesión y Sesiones la muestra.
 if (!DEMO) ds.vP = versionApp().then(v => { ds.v = v; }, () => {});

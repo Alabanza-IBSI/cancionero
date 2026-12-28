@@ -30,9 +30,10 @@ try {
   await ev(`navigator.serviceWorker.getRegistrations().then(L => Promise.all(L.map(x => x.unregister()))).then(() => caches.keys()).then(L => Promise.all(L.map(x => caches.delete(x)))).then(() => true)`);
   igual(await ev(`navigator.serviceWorker.getRegistrations().then(L => L.length)`), 0, 'raíz sin service worker');
   // 1. El celular de la banda: sesión y copia de PRUEBA de antes. Abre la alpha SIN red y ve lo guardado.
-  await limpio(); await ev(`(() => { const P = 'cancionero:api:${PRUEBA}:', G = { info: { nombre: 'PRUEBA' }, canciones: [], historial: [], personas: [], reuniones: ${JSON.stringify(REU)}, at: 1 }; for (const k in G) localStorage.setItem(P + k, JSON.stringify(G[k])); localStorage.setItem('cancionero.admin', ${JSON.stringify(ses)}); return true; })()`);
+  await limpio(); await ev(`(() => { const P = 'cancionero:api:${PRUEBA}:', G = { info: { nombre: 'PRUEBA' }, canciones: [], historial: [], personas: [], reuniones: ${JSON.stringify(REU)}, at: 1 }; for (const k in G) localStorage.setItem(P + k, JSON.stringify(G[k])); localStorage.setItem('cancionero.admin', ${JSON.stringify(ses)}); localStorage.setItem('cancionero.push:${PRUEBA}:due@x.com', 'tokDeAntes'); localStorage.setItem('cancionero.avisosPreg:${PRUEBA}:due@x.com', '1'); return true; })()`);
   RED = false; await ir('cancionero/'); await hasta(`document.body.innerText.includes('Domingo especial')`); ok(true, '');
   igual([await claves('cancionero:api:' + PRUEBA), await claves('cancionero:api:' + IBSI) >= 6], [0, true], 'la copia pasó a ser la de la alpha');
+  igual(await ev(`['push', 'avisosPreg'].map(k => ['${IBSI}', '${PRUEBA}'].map(i => localStorage.getItem('cancionero.' + k + ':' + i + ':due@x.com')))`), [['tokDeAntes', null], ['1', null]], 'las notificaciones activadas siguen activadas en la alpha');
   igual(await arriba(), '', 'alpha: nada arriba'); igual(await ev('document.title'), 'Cancionero', 'alpha: nombre'); await foto('alpha-inicio');
   RED = true; IGL.length = 0; await ir('cancionero/'); await hasta(`!!localStorage.getItem('cancionero.admin')`); await pausa(600); ok(IGL.length && IGL.every(x => x === IBSI), 'alpha: su iglesia ' + IGL);
   // 2. Su versión, en Ajustes y en Sesiones abiertas.
@@ -40,7 +41,7 @@ try {
   await ev(`location.hash = '#/ajustes/sesiones'; true`); await hasta(`document.querySelectorAll('.sesv').length === 2`).catch(() => {}); igual(await txt('.sesv'), ['v1.0.0', 'v339 (vieja)'], 'alpha: sesiones');
   // 3. La beta: otra iglesia, sin la sesión de la alpha, y lo que guarda no toca lo de la alpha.
   ok(!await nueva(), 'alpha recién instalada: no avisa versión nueva'); const antes = await deAlpha(); IGL.length = 0; await ir('cancionero-beta/'); await hasta(`document.body.innerText.includes('Domingo especial')`); await pausa(600);
-  ok(IGL.length === 0 || IGL.every(x => x === PRUEBA), 'beta: su iglesia ' + IGL); igual(await ev(`localStorage.getItem('cancionero.admin')`), null, 'beta: no hereda la sesión'); ok(await claves('beta:cancionero:api:' + PRUEBA) >= 5, 'beta: guarda con su prefijo');
+  ok(IGL.length === 0 || IGL.every(x => x === PRUEBA), 'beta: su iglesia ' + IGL); igual(await ev(`localStorage.getItem('cancionero.admin')`), null, 'beta: no hereda la sesión'); igual(await claves('beta:cancionero.push:'), 0, 'beta: no hereda las notificaciones'); ok(await claves('beta:cancionero:api:' + PRUEBA) >= 5, 'beta: guarda con su prefijo');
   igual([await arriba(), await ev('document.title')], ['Versión beta', 'Cancionero β'], 'beta: se ve que es la beta'); await foto('beta-inicio');
   await ev(`location.hash = '#/ajustes'; true`); await hasta(`!!document.querySelector('.vapp')`); ok((await txt('.vapp'))[0].startsWith(NUM + ' '), 'beta: versión ' + await txt('.vapp')); await foto('beta-ajustes');
   ok(!await nueva(), 'beta recién instalada: no avisa versión nueva');
