@@ -2,7 +2,7 @@
 
 ## Estado
 - **App:** v335 (`sw.js` VERSION `v335-2026-12-27`), rama `desarrollo`. Publicada en https://alabanza-ibsi.github.io/cancionero/
-- **Motor de PRUEBA:** @206. El HEAD es igual a `desarrollo` y a la 206. **Motor estable:** @2, sin tocar. Nada en `main` ni en IBSI.
+- **Motor de PRUEBA:** @206. El HEAD es igual a `desarrollo` y a la 206 (comprobado el 27-12). Activadores revisados: `calentarCache` y `avisosEnsayo` en la 206, `anotarReunionesPasadas` en HEAD. **Motor estable:** @2, sin tocar. Nada en `main` ni en IBSI.
 - **Conversor:** `CONV_V` 20.
 - **Pruebas:** 98 (`pruebas/`). La suite completa se corrió el 27-12 con v335: pasaron 97, y `pegado` pasó sola después de arreglar su motor simulado. Las que fallaron antes alguna vez sin causa confirmada (`posicion-412-claro`, `ensayo`, `usuarios-app`, `fechas`) siguen anotadas en PENDIENTES.
 - **Versiones del motor:** hay 21 de 200 (1 a 4 y 190 a 206); en uso 2, 4 y 206. La regla está en `CLAUDE.md`.

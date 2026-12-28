@@ -147,6 +147,7 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 
 ## 10. Ramas y copias que no se borran
 
+- `tiempos-v334` (solo local): ya está entera en `desarrollo` (v335).
 - `tono-cuenta` (también en GitHub): ya está entera en `desarrollo` (v326).
 - `D:\Proyectos\cancionero-rescate`: copia de una edición de Autoridad (26-12). Fuera del repo; no se sube.
 - `prototipos-diseno` (también en GitHub): Atril, Vitral, Cuaderno y otros; el Dueño los quiere retomar.
