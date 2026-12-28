@@ -104,7 +104,9 @@ try {
       ok(!(await hoja()) && await ev(`document.activeElement === document.querySelector('#fp + .elegir')`), `${tag}: Escape no cerró la hoja de Dirige o el foco no volvió`); }
     // Fecha: calendario de la app (hoy marcado), elegir un día cambia el campo (dd-mm-aaaa) y el nombre de la reunión.
     await tocar('#fd + .elegir');
-    const cal = await hoja(); ok(cal && cal.t === 'Fecha' && cal.n >= 28 && cal.hoy && cal.elegido, `${tag}: la fecha no abrió el calendario de la app: ${JSON.stringify(cal)}`);
+    // Abre en el mes del día elegido (el próximo domingo): a fin de mes puede ser el que viene, y ahí hoy no está.
+    const mesDeHoy = await ev(`(() => { const d = new Date(), m = d.getMonth(); d.setDate(d.getDate() + (7 - d.getDay()) % 7); return d.getMonth() === m; })()`);
+    const cal = await hoja(); ok(cal && cal.t === 'Fecha' && cal.n >= 28 && cal.hoy === mesDeHoy && cal.elegido, `${tag}: la fecha no abrió el calendario de la app: ${JSON.stringify(cal)}`);
     await foto(`fecha-${tag}`);
     if (cal) { const v0 = (await campo('fd')).valor, [y, m] = v0.split('-');
       await tocar(`.tsheetw:not(.cierra) [data-dia="${y}-${m}-15"]`); await pausa(300);

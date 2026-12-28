@@ -562,12 +562,14 @@ addEventListener('popstate', e => {
 // El atrás del celular o de la compu saca la guarda y cierra lo de más arriba como Cancelar, sin guardar nada. Si se
 // cierra con sus botones (Cancelar, Aplicar, Guardar…), la guarda se saca sola: el atrás siguiente sube de nivel.
 // Se detecta mirando la página (MutationObserver), así cada ventana no tiene que avisar.
+const enLibre = () => document.body.classList.contains('libre');   // Pantalla libre (v337)
 let GUARD = false, GUARD_HASH = null, TRAS_GUARD = null, VISTOS = new Set();
 const tecleaEscape = el => el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 const abierta = el => !!el && el.isConnected && !el.closest('.cierra, [hidden]');
 /** Lo que está abierto encima, de abajo hacia arriba: { k (para reconocerla), cerrar (como Cancelar) }. */
 function capas() {
   const c = [], pone = (k, cerrar) => c.push({ k, cerrar });
+  if (enLibre()) pone('libre', libreSalir);
   if (view.editAc && $('#edok')) pone('ed:' + view.editAc, () => ($('#edx') || $('#edok'))?.click());   // editar la canción: el atrás es Cancelar
   const mbx = $('#mbx'); if (abierta(mbx)) pone(mbx, () => $('#mbc')?.click());
   const sg = $('#sg'); if (abierta(sg) && sg.firstElementChild) pone(sg, () => { sg.innerHTML = ''; $('#ad')?.blur(); });   // la lista del medley va con su recuadro
@@ -1041,6 +1043,7 @@ function render() {
 }
 function pantalla() { pantalla0(); avisoSeguir(); }
 function pantalla0() {
+  if (enLibre() && !/^#\/(reunion\/[^/]+\/\d+|cancion\/[^/]+\/[mc])$/.test(location.hash)) libreSalir();
   if (!edDe(location.hash)) ED = null;
   if (location.hash !== '#/reuniones/nueva') NUEVA = null;
   const h = decodeURIComponent(location.hash.slice(1) || '/');
@@ -1626,8 +1629,9 @@ function hojaHTML(v, atras = back()) {
       <button type="button" id="orig" title="Volver al tono original"${(c ? difTeclado(shift - shOrig(s)) : shift !== shOrig(s)) ? '' : ' disabled'}>Orig.</button>
       <button type="button" id="not" title="Cambiar cifrado: C / Do / grados">${['C', 'Do', 'I'][P.not]}</button><span class="sp"></span>` : '<span class="sp"></span>')
     + `<span class="grp"><button type="button" id="sm" aria-label="Achicar letra">A−</button><button type="button" id="bg" aria-label="Agrandar letra">A+</button></span>
-       <button type="button" id="sw">${mus ? 'Cantante' : 'Músico'}</button>
-       <button type="button" id="auto" class="autob${AUTO.id ? ' on' : ''}" aria-pressed="${!!AUTO.id}" aria-label="Desplazamiento automático">▶</button>`;
+       <button type="button" id="sw" title="Ver en ${mus ? 'Cantante' : 'Músico'}">${mus ? ICON.mic : ICON.piano}<span class="sr">Ver en ${mus ? 'Cantante' : 'Músico'}</span></button>
+       <button type="button" id="auto" class="autob${AUTO.id ? ' on' : ''}" aria-pressed="${!!AUTO.id}" aria-label="Desplazamiento automático">▶</button>
+       <button type="button" id="libre" title="Pantalla libre" aria-label="Pantalla libre"${ed ? ' disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>`;
 
   const r = ctx && ctx.ses, i = ctx && ctx.i;
   let nav = '';
@@ -1696,6 +1700,9 @@ function drawSheet(anim) {
   $('#bg').onclick = tam(1);
   $('#auto').onclick = () => AUTO.id ? autoParar(true) : autoPrender(s.id);   // v196: prende o cierra (pausa: en la barra / pastilla)
   if (AUTO.id) autoPintar();
+  $('#libre').onclick = libreEntrar;
+  { const L = $('.lines'); L.classList.toggle('ancha', L.scrollWidth > L.clientWidth + 2); }   // v337: un renglón que no entra se corre de costado también en Pantalla libre
+  if (LIBRE.sigue) { LIBRE.sigue = false; autoPrender(s.id); }
   $('#sw').onclick = () => {
     view.mode = mus ? 'c' : 'm';
     if (r) { P.modos[r.id] = view.mode; savePrefs(); } else replaceHash(`#/cancion/${s.id}/${view.mode}`);
@@ -1738,8 +1745,11 @@ function drawSheet(anim) {
     }
   }
   if (r) {
-    $('#pv') && ($('#pv').onclick = () => go(`#/reunion/${r.id}/${vecino(r, i, -1)}`, 'back'));
-    $('#nx') && ($('#nx').onclick = () => go(`#/reunion/${r.id}/${vecino(r, i, 1)}`));
+    const ir = d => { const h = `#/reunion/${r.id}/${vecino(r, i, d)}`, dir = d < 0 ? 'back' : 'fwd';
+      if (!enLibre()) return go(h, dir);
+      LIBRE.sigue = AUTO.on; NAVDIR = dir; replaceHash(h); render(); };   // v337: sin salir de Pantalla libre; el desplazamiento sigue en la nueva
+    $('#pv') && ($('#pv').onclick = () => ir(-1));
+    $('#nx') && ($('#nx').onclick = () => ir(1));
     $('#fin') && ($('#fin').onclick = () => go(`#/reunion/${r.id}`, 'back'));
   }
 }
@@ -2212,9 +2222,8 @@ function newSes() {
 const bandaPlegada = (r, n, html) => `<details class="bandad" data-r="${esc(r.id)}"><summary>Banda · ${n} ${n === 1 ? 'integrante' : 'integrantes'}</summary>${html}</details>`;
 /** Lo desplegado: Voces (nombres) e Instrumentos (nombre · instrumento). Sin banda, nada. */
 function bandaVista(r) {
-  // v286: registrada con foto → la banda tal como fue (no cambia aunque después cambien nombres o la banda).
-  if (r.bandaFoto) return r.bandaFoto.length ? bandaPlegada(r, r.bandaFoto.length, `<div class="bandaf"><ul>${r.bandaFoto.map(p => `<li><b>${esc(p.n)}</b><span>${esc(p.i.join(', ') || '—')}</span></li>`).join('')}</ul></div>`) : '';
-  const B = r.banda || []; if (!B.length) return '';
+  // v286: registrada con foto → la banda tal como fue (no cambia aunque después cambien nombres o la banda). v337: se ve igual que las otras.
+  const B = r.bandaFoto || r.banda || []; if (!B.length) return '';
   const sinVoz = p => p.i.filter(x => x !== 'Voz');
   const voces = B.filter(p => p.i.includes('Voz')), inst = B.filter(p => sinVoz(p).length || !p.i.length);
   return bandaPlegada(r, B.length, `<div class="bandav">${voces.length ? `<p><b>Voces</b><span>${voces.map(p => `<span class="bvi">${esc(p.n)}</span>`).join('')}</span></p>` : ''}
@@ -5454,6 +5463,9 @@ function autoPrender(id) {
   if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) scrollTo(0, 0);   // ya al final: arranca de arriba
   AUTO.on = true; AUTO.t = AUTO.debe = 0; AUTO.y = scrollY; autoPintar(); mantenerEncendida();
   const paso = t => { if (!AUTO.on) return;
+    // v337, Pantalla libre: con el dedo moviendo la letra (y hasta que se frena) espera; después sigue desde ahí.
+    if (LIBRE.dedo) { if (LIBRE.dedo < 2 || Math.abs(scrollY - LIBRE.y) >= 1) LIBRE.quieta = 0; else if (++LIBRE.quieta > 6) LIBRE.dedo = 0;
+      LIBRE.y = AUTO.y = scrollY; AUTO.t = t; AUTO.raf = requestAnimationFrame(paso); return; }
     const max = document.documentElement.scrollHeight - innerHeight;
     if (Math.abs(scrollY - AUTO.y) > 2) AUTO.y = scrollY;   // la movieron (pedal AvPág, teclado): sigue desde ahí (v194)
     if (AUTO.t) { AUTO.debe = Math.min(AUTO.debe + t - AUTO.t, 1000); const ms = Math.min(AUTO.debe, 100); AUTO.debe -= ms; AUTO.y += VELS[AUTO.vel] * ms / 1000; scrollTo(0, AUTO.y); }
@@ -5474,6 +5486,7 @@ function autoVel(d) {
 }
 // Pastilla de abajo (fuera de #app: no se borra al redibujar la canción): – velocidad + y ▶ / ❚❚.
 function autoPintar(quitar) {
+  librePintar();
   const b = $('#auto'); if (b) { const on = !quitar && !!AUTO.id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
   let p = document.getElementById('autop');
   // v195: en una canción de reunión los controles van dentro de la barra de "Siguiente" (en lugar de "2 de 3"), sin tapar
@@ -5495,17 +5508,58 @@ function autoPintar(quitar) {
   const a = p.querySelector('[data-ap]'); a.textContent = AUTO.on ? '❚❚' : '▶'; a.setAttribute('aria-label', AUTO.on ? 'Pausar' : 'Seguir');
 }
 // Tocar la pantalla (fuera de los botones del desplazamiento) pausa. Cambiar de pantalla lo apaga del todo.
-document.addEventListener('pointerdown', e => { if (AUTO.on && !e.target.closest('#autop, #auto')) autoParar(); }, true);
+document.addEventListener('pointerdown', e => { if (AUTO.on && !enLibre() && !e.target.closest('#autop, #auto')) autoParar(); }, true);
 document.addEventListener('visibilitychange', () => { AUTO.t = AUTO.debe = 0; });   // al volver, sigue desde donde estaba
 // (go() cambia la dirección sin hashchange: lo revisa render().)
 const autoSalir = () => { if (AUTO.id && location.hash !== AUTO.h) autoParar(true); };
 
+// ---------- Pantalla libre (v337) ----------
+// Solo el título chico, la letra y el pie. Es una clase en <body> (tapa lo demás en css/app.css) y una "capa": el atrás la cierra.
+// Donde el navegador deja (Android, PC), además pantalla completa: ahí el atrás sale de la pantalla completa sin tocar el historial, y se
+// escucha con fullscreenchange. El iPhone solo la da a los videos: queda la barra de la hora.
+const LIBRE = { sigue: false, dedo: 0, y: 0, quieta: 0, t: 0 };
+/** Cambia lo de arriba sin que se mueva el renglón que se está leyendo. */
+function libreCambiar(f) {
+  const arriba = scrollY < 5, el = !arriba && $$('.lines .parte > *').find(x => x.getBoundingClientRect().bottom > 0), y = el && el.getBoundingClientRect().top;
+  f(); if (el) scrollBy(0, el.getBoundingClientRect().top - y); else scrollTo(0, 0);
+  if (AUTO.on) AUTO.y = scrollY;
+}
+function libreEntrar() {
+  libreCambiar(() => document.body.classList.add('libre'));
+  document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => { if (!enLibre()) document.exitFullscreen(); }).catch(() => {});
+  mantenerEncendida();
+}
+function libreSalir() {
+  if (!enLibre()) return;
+  libreCambiar(() => document.body.classList.remove('libre'));
+  LIBRE.sigue = false; LIBRE.dedo = 0; clearTimeout(LIBRE.t); document.getElementById('librec')?.remove();
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  mantenerEncendida(); verVolver(); $('#libre')?.focus({ preventScroll: true, focusVisible: false });
+}
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) libreSalir(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && enLibre()) libreSalir(); });
+// Un toque muestra 3 s A−, A+ y ▶/❚❚. En este modo el toque no hace otra cosa (ni diagrama del acorde ni variantes ni pie).
+function librePintar() { const b = document.querySelector('#librec [data-lp]'); if (b) { b.textContent = AUTO.on ? '❚❚' : '▶'; b.setAttribute('aria-label', AUTO.on ? 'Pausar' : 'Desplazamiento automático'); }
+  document.querySelectorAll('#librec [data-l]').forEach(x => { x.disabled = !!$('#' + x.dataset.l)?.disabled; }); }
+function libreControles() {
+  let c = document.getElementById('librec');
+  if (!c) { c = document.createElement('div'); c.id = 'librec'; c.className = 'autop librec'; c.setAttribute('role', 'group'); c.setAttribute('aria-label', 'Controles');
+    c.innerHTML = '<button type="button" data-l="sm" aria-label="Achicar letra">A−</button><button type="button" data-l="bg" aria-label="Agrandar letra">A+</button><button type="button" data-lp class="ap"></button>';
+    c.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.l) $('#' + b.dataset.l)?.click(); else if (AUTO.on) autoParar(); else autoPrender(view.song.id); librePintar(); };
+    document.body.append(c); }
+  librePintar(); clearTimeout(LIBRE.t); LIBRE.t = setTimeout(() => c.remove(), 3000);
+}
+document.addEventListener('click', e => { if (!enLibre() || !e.isTrusted || e.target.closest('.tsheetw, #toast')) return;
+  libreControles(); if (!e.target.closest('#librec')) { e.preventDefault(); e.stopPropagation(); } }, true);
+document.addEventListener('touchmove', () => { if (enLibre()) LIBRE.dedo = 1; }, { passive: true });
+['touchend', 'touchcancel'].forEach(t => document.addEventListener(t, () => { if (LIBRE.dedo) { LIBRE.dedo = 2; LIBRE.quieta = 0; } }, { passive: true }));
+
 // Pantalla siempre encendida (v157, Ajustes): pide al navegador que no apague la pantalla mientras la app esté a la vista.
-// v193: también mientras corre el desplazamiento automático.
+// v193: también mientras corre el desplazamiento automático. v337: y en Pantalla libre.
 let LOCK = null;
 async function mantenerEncendida() {
   if (!('wakeLock' in navigator)) return;
-  if (!(P.encendida || AUTO.on) || document.visibilityState !== 'visible') { if (LOCK) { LOCK.release().catch(() => {}); LOCK = null; } return; }
+  if (!(P.encendida || AUTO.on || enLibre()) || document.visibilityState !== 'visible') { if (LOCK) { LOCK.release().catch(() => {}); LOCK = null; } return; }
   if (!LOCK) try { LOCK = await navigator.wakeLock.request('screen'); LOCK.addEventListener('release', () => { LOCK = null; }); } catch (e) {}
 }
 document.addEventListener('visibilitychange', mantenerEncendida);   // al volver a la app el navegador lo soltó: se pide de nuevo
@@ -5527,7 +5581,7 @@ document.addEventListener('keydown', e => {
 let TOQUE = null;
 document.addEventListener('touchstart', e => { TOQUE = enCancionReu() && e.touches.length === 1 && !e.target.closest('#toast') ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.target } : null; }, { passive: true });
 document.addEventListener('touchend', e => {
-  const t0 = TOQUE; TOQUE = null; if (!t0) return;
+  const t0 = TOQUE; TOQUE = null; if (!t0 || enLibre() && (t0.x < BORDE_GESTO || t0.x > innerWidth - BORDE_GESTO)) return;   // v337: el borde es del "atrás"
   const dx = e.changedTouches[0].clientX - t0.x, dy = e.changedTouches[0].clientY - t0.y;
   if (Math.abs(dx) < 80 || Math.abs(dy) > Math.abs(dx) / 2) return;
   for (let n = t0.t; n && n !== document.body; n = n.parentElement) if (n.scrollWidth > n.clientWidth + 2 && getComputedStyle(n).overflowX !== 'visible') return;

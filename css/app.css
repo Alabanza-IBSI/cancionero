@@ -327,22 +327,22 @@ fe-cha { white-space: nowrap; }
 .sheetend button { font-weight: 600; font-size: 14px; min-height: 44px; padding: 0 var(--pad-btn); border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--card); color: var(--ink); }
 /* Pie de la canción en una reunión (v169): queda abajo mientras se lee. */
 .snav { position: sticky; bottom: 0; z-index: 4; display: flex; align-items: center; gap: var(--s-3); margin: var(--s-6) calc(-1 * var(--gut)) 0;
-  padding: var(--s-3) var(--gut) calc(var(--s-3) + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); }
+  padding: var(--s-1) var(--gut) calc(var(--s-1) + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); }   /* v337: 49 px (eran 71) */
 /* v217: tapa lo que quede debajo de la barra (la "luz" hasta el borde de la pantalla o los botones del sistema). */
 /* v219: canción corta: la barra va igual al fondo de la pantalla (main ocupa todo el alto y la barra se empuja abajo). */
 main:has(> .snav) { display: flex; flex-direction: column; }
 main:has(> .snav) > .snav { margin-top: auto; }
 main:has(> .snav) > .sheet { margin-bottom: var(--s-6); }
 main:has(> .snav) > :not(.sheet, .snav) { align-self: flex-start; }
-.snav button { display: flex; align-items: center; gap: var(--s-2); min-height: 46px; padding: 0 var(--pad-btn-c); border: 0; border-radius: var(--r-btn);
-  background: var(--acc-soft); color: var(--ink); font-weight: 600; font-size: var(--fs-md); transition: transform .12s var(--ease-out); }
+.snav button { display: flex; align-items: center; gap: var(--s-2); min-height: 40px; padding: 0 var(--pad-btn-c); border: 0; border-radius: var(--r-btn);
+  background: var(--acc-soft); color: var(--ink); font-weight: 600; font-size: 14px; transition: transform .12s var(--ease-out); }
 .snav button:active { transform: scale(.97); }
 .snav button:disabled { opacity: .35; }
-.snav .pv { width: 46px; justify-content: center; padding: 0; flex: none; }
-.snav .pos { flex: none; font-size: var(--fs-sm); color: var(--mute); font-variant-numeric: tabular-nums; }
+.snav .pv { width: 44px; justify-content: center; padding: 0; flex: none; }
+.snav .pos { flex: none; font-size: 12.5px; color: var(--mute); font-variant-numeric: tabular-nums; }
 .snav .nx { margin-left: auto; min-width: 0; }
 .snav .nx b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.snav .snk { flex: none; font: 700 var(--fs-key) var(--f-key); color: var(--ch); background: var(--bg); padding: var(--s-05) var(--s-2); border-radius: var(--r-in); }
+.snav .snk { flex: none; font: 700 13px var(--f-key); color: var(--ch); background: var(--bg); padding: 1px 6px; border-radius: var(--r-in); }
 .snav svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---------- Botones y formularios ---------- */
@@ -1069,7 +1069,7 @@ body[data-screen="ajustes"] .status { box-shadow: 0 50svh 0 50svh var(--bg); cli
 body[data-screen="usuarios"] #ctas { margin-top: var(--s-4); }
 
 /* Banda de la reunión (fase 4, v182). En la reunión: compacta, arriba de la lista. */
-.bandad { margin: var(--s-1) 0 var(--s-2); border-radius: var(--r-btn); background: color-mix(in srgb, var(--ink) 4%, var(--card)); }
+.bandad { margin: var(--s-1) 0 var(--s-4); border-radius: var(--r-card); background: color-mix(in srgb, var(--ink) 4%, var(--card)); }
 .bandad summary { display: flex; align-items: center; gap: var(--s-2); min-height: 44px; padding: 0 var(--s-3); cursor: pointer; list-style: none; font-size: 14px; font-weight: 600; }
 .bandad summary::-webkit-details-marker { display: none; }
 .bandad summary::after { content: '▾'; flex: none; color: var(--mute); transition: rotate .18s; }
@@ -1112,6 +1112,25 @@ a.escuchar { text-decoration: none; }
 
 /* Desplazamiento automático (v193): ▶ en los controles; pastilla flotante abajo con – velocidad + y pausa. */
 .ctl-c > .autob { flex: 0 0 auto; min-width: 34px; }
+/* v337: el modo y Pantalla libre, con ícono: así la fila entra entera. */
+.ctl-c > :is(#sw, #libre) { display: grid; place-items: center; }
+.ctl-c > :is(#sw, #libre) svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+/* Pantalla libre (v337): el título chico, la letra y un renglón abajo. */
+body.libre :is(.back, .ctl, .stamp, .songhead .meta, .edm, .sheetend, .snav .pv, .snav svg, .snav #fin, #autop) { display: none; }
+/* El dedo solo desplaza en vertical: si no, Chrome suma su propio atrás/adelante al deslizar entre canciones. Un renglón que no entra
+   (.ancha, drawSheet) sí se corre de costado. */
+body.libre, body.libre .lines:not(.ancha) { touch-action: pan-y pinch-zoom; }
+body.libre .lines { overscroll-behavior-x: contain; }
+body.libre main { padding-top: calc(var(--s-1) + env(safe-area-inset-top)); }
+body.libre .songhead { margin: 0 0 var(--s-1); }
+body.libre .title { font-size: 15px; margin: 0; color: var(--mute); }
+body.libre.autoon .sheet { padding-bottom: 0; }
+body.libre .snav { min-height: 24px; margin-top: var(--s-2); padding-block: 0 env(safe-area-inset-bottom); background: var(--bg); background-image: none; border: 0; box-shadow: none; }
+body.libre .snav .pos { display: block; font-size: 11.5px; }
+body.libre .snav .nx { min-height: 24px; padding: 0; background: none; color: var(--mute); font-size: 11.5px; font-weight: 500; }
+body.libre .snav .snk { font-size: 11.5px; padding: 0; background: none; }
+.librec { bottom: calc(env(safe-area-inset-bottom, 0px) + 36px); }
+.librec button { min-width: 48px; height: 44px; }
 .autop { position: fixed; z-index: 30; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 76px);
   display: flex; align-items: center; gap: var(--s-1); padding: var(--s-1); border-radius: 999px; background: var(--card, #fff); color: var(--ink, inherit);
   box-shadow: var(--sh-chica), var(--brillo); border: 1px solid var(--line, rgba(0,0,0,.08)); }
@@ -1457,12 +1476,7 @@ button.ajrow:disabled { opacity: .6; }
 .tsheet.bpkh .bpx button small { font: 500 12.5px var(--f-ui); color: var(--mute); }
 .bpkh .askwrap:not(:empty) { margin-top: var(--s-3); }
 
-/* v286: banda de una reunión registrada (la foto de ese día) y las marcas de Mi registro → Reuniones. */
-.bandaf { padding: var(--s-1) var(--s-3) var(--s-3); }
-.bandaf ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-1); font-size: 14px; }
-.bandaf li { display: flex; flex-wrap: wrap; gap: 0 var(--s-2); align-items: baseline; }
-.bandaf li b { font-weight: 600; }
-.bandaf li span { color: var(--mute); min-width: 0; overflow-wrap: anywhere; }
+/* v286: marcas de Mi registro → Reuniones. */
 .mrl .ajrow small.mrmk { color: var(--ink); font-weight: 500; white-space: normal; }
 
 /* v287: aviso con "OK" chico a la derecha; se desliza para cerrarlo (la altura la pone ubicarToast en js/app.js). */

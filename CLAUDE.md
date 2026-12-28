@@ -1,5 +1,7 @@
 # Cancionero
 
+**Nunca cambiar, sacar ni simplificar algo que no se pidió. Si un cambio pedido obliga a tocar otra cosa, o hay más de una forma razonable, FRENÁ Y PREGUNTÁ antes de programar. Al terminar, listá todo lo que cambió visualmente aunque sea mínimo.**
+
 - Respondé siempre en español y corto: mensajes, resúmenes, preguntas y textos de cierre.
 - Al empezar: leer `referencia/RETOMAR.md` y SPEC §0 (arriba de todo, "Lo vigente"). Toda decisión nueva va a SPEC §0 con fecha; lo que falta, a `PENDIENTES.md`.
 - Si un cambio contradice una decisión anterior del Dueño (SPEC §0) o hay más de una forma razonable de hacerlo, NO decidir solo: frenar y preguntar, diciendo qué decisión se toca (versión y fecha) y qué opciones hay.

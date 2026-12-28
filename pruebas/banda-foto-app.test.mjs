@@ -29,18 +29,18 @@ try {
     const n = `${w}-${osc ? 'oscuro' : 'claro'}`; await pantalla(w, osc);
     await limpio(); await sesion('usuario', { perfilOk: true }); await ev(`localStorage.setItem('cancionero:prefs', JSON.stringify({ modos: { r1: 'm', r2: 'm' } })); true`);
     // 1. Historial: la banda de la foto.
-    await abrir('#/reunion/r1'); await hasta(`!!document.querySelector('.bandaf')`, 10000).catch(() => fallas.push(`${n}: sin sección Banda`));
+    await abrir('#/reunion/r1'); await hasta(`!!document.querySelector('.bandav')`, 10000).catch(() => fallas.push(`${n}: sin sección Banda`));
     ok(await ev('innerWidth') === w, `${n}: ancho`);
     ok(await ev(`document.querySelector('.bandad summary').textContent`) === 'Banda · 3 integrantes' && !(await ev(`document.querySelector('.bandad').open`)), `${n}: renglón cerrado`);   // v336
     await ev(`document.querySelector('.bandad summary').click(); true`);
-    const L = await ev(`[...document.querySelectorAll('.bandaf li')].map(li => [li.querySelector('b').textContent, li.querySelector('span').textContent])`);
-    ok(JSON.stringify(L) === JSON.stringify([['Feli', 'Voz'], ['Benito Pérez de la Fuente', 'Piano, Voz, Guitarra acústica'], ['Magui', 'Bajo']]), `${n}: integrantes ${JSON.stringify(L)}`);
+    const L = await ev(`[...document.querySelectorAll('.bandav > p')].map(p => [p.querySelector('b').textContent, ...[...p.querySelectorAll('.bvi')].map(x => x.textContent)])`);   // v337: igual que sin registrar
+    ok(JSON.stringify(L) === JSON.stringify([['Voces', 'Feli', 'Benito Pérez de la Fuente'], ['Instrumentos', 'Benito Pérez de la Fuente · Piano, Guitarra acústica', 'Magui · Bajo']]), `${n}: integrantes ${JSON.stringify(L)}`);
     ok(!(await ev(`document.body.textContent.includes('Batería')`)), `${n}: muestra la banda de hoy en vez de la foto`);
     ok(await ev(`document.documentElement.scrollWidth <= innerWidth`), `${n}: se ensancha`);
-    ok(await ev(`(() => { const b = document.querySelector('.bandaf').getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth; })()`), `${n}: la banda se sale`);
-    await ev(`document.querySelector('.bandaf').scrollIntoView({ block: 'center' }); true`); await pausa(200); await foto('historial-banda-' + n);
+    ok(await ev(`(() => { const b = document.querySelector('.bandav').getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth; })()`), `${n}: la banda se sale`);
+    await ev(`document.querySelector('.bandav').scrollIntoView({ block: 'center' }); true`); await pausa(200); await foto('historial-banda-' + n);
     await abrir('#/reunion/r2'); await hasta(`!!document.querySelector('.setlist')`, 10000); await pausa(300);
-    ok(!(await ev(`!!document.querySelector('.bandaf, .bandav')`)), `${n}: foto vacía muestra banda`);
+    ok(!(await ev(`!!document.querySelector('.bandav')`)), `${n}: foto vacía muestra banda`);
     // 2. Mi registro → Reuniones: las dos marcas, mismo orden y leyenda.
     await abrir('#/ajustes/registro/reuniones'); await hasta(`document.querySelectorAll('#mrl .ajrow').length === 3`, 10000).catch(() => fallas.push(`${n}: Mi registro sin las 3 reuniones`));
     const R = await ev(`[...document.querySelectorAll('#mrl .ajrow')].map(a => [a.querySelector('b').textContent, a.querySelector('.mrmk').textContent])`);

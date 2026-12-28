@@ -102,7 +102,7 @@ function pdfLineasParte_(o, L) {
 /**
  * La canción (o el medley) armada con las partes de la reunión: { texto, negrita: Set, extras }, contando el título como renglón 0.
  * Músico: una parte repetida igual va solo con su título. Cantante: solo letra, las repetidas completas; una parte de solo acordes
- * no va, salvo que tenga una dinámica. extras: { renglón: { t, din, propio } }, lo que se agrega sin ser del Word (pdfExtras_).
+ * va con su título y su (xN), sin acordes (v337). extras: { renglón: { t, din, propio } }, lo que se agrega sin ser del Word (pdfExtras_).
  */
 function pdfArmar_(titulo, it, songs, mus) {
   const R = [titulo], negrita = new Set(), extras = {}, vistas = {}, acInter = {}; let ant = null;
@@ -116,7 +116,7 @@ function pdfArmar_(titulo, it, songs, mus) {
     let b = o.b; const solo = x => { const L = x.lines.filter(l => !blanco(l)); return L.length > 0 && L.every(l => l.t === 'ly' && PDF_SUBA_.test(l.v.trim())); };
     if (b && solo(b)) { b = o.B.slice(0, b.id).reverse().find(x => x.base === o.b.base && x.has && !solo(x)) || b; if (b !== o.b && b.sec && b.sec.tono) o = Object.assign({}, o, { escrito: b.sec.tono, sh: intervalo_(b.sec.tono, o.tono) }); }
     const base = e.lineas || (b && b.lines), rep = e.rep || repLabel_(e.label), nom = e.label == null ? '' : baseLabel_(e.label) + (rep > 1 ? ' x' + rep : ''), instr = PDF_INSTR_.test(nom);
-    const clave = o.id + '#' + (b ? b.id : e.src) + (e.lineas ? JSON.stringify(e.lineas) : '') + '@' + (tonoPc_(o.tono) || {}).pc, ya = mus && vistas[clave];
+    const clave = o.id + '#' + (b ? b.id : e.src) + (e.lineas ? JSON.stringify(e.lineas) : '') + '@' + (tonoPc_(o.tono) || {}).pc, vista = !!vistas[clave], ya = mus && vista;
     let L = !base ? [] : !ya ? base : instr ? base.filter(esAc) : [];
     if (base) vistas[clave] = 1;
     if (mus && instr) { const k = o.id + '|' + nom.toLowerCase(); if (L.some(esAc)) acInter[k] = acInter[k] || L.filter(esAc); else if (acInter[k] && L.every(blanco)) L = acInter[k]; }
@@ -125,8 +125,7 @@ function pdfArmar_(titulo, it, songs, mus) {
     else {
       L = L.filter(l => l.t !== 'ch' && l.t !== 'mix').map(l => blanco(l) ? l : { t: 'ly', v: (l.t === 'pair' ? l.segs.map(x => x[1]).join('') : String(l.v)).replace(/\s{2,}/g, ' ').trim() }).filter(l => blanco(l) || (l.v && !pdfConAcordes_(l.v)));
       const letra = L.some(l => !blanco(l) && /[a-zà-ÿ]/i.test(l.v) && !/^\(.*\)$/.test(l.v) && !chordy_(l.v));
-      if (!letra && !e.din && (instr || (base || []).some(l => l.t !== 'blank' && l.t !== 'ly'))) return;
-      if (!letra) L = [];
+      if (!letra) L = L.filter(l => /^\(.*\)$/.test(l.v || '') && !(vista && /^\(\s*(?:[x×]\s*\d+|\d+\s*[x×])\s*\)$/i.test(l.v))).slice(0, 1);   // su "(xN)" o aclaración, al lado del título; al repetirse, sin las veces, como en la pantalla
     }
     while (L.length && blanco(L[0])) L = L.slice(1);
     while (L.length && blanco(L[L.length - 1])) L = L.slice(0, -1);

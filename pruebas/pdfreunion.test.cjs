@@ -59,11 +59,14 @@ const SG = { x: { id: 'x', titulo: 'Canción', tono: 'C', lineas: [se('Intro'), 
   y: { id: 'y', titulo: 'Otra', tono: 'G', lineas: [se('Coro', 'G'), pr(['G', 'Otra letra'])] } };
 SG.x.lineas[9].modula = true;
 const arm = (it, mus) => { const a = ctx.armar('T [C]', Object.assign({ id: 'x', tono: 'C' }, it), SG, mus); const L = a.texto.split('\n').map((l, i) => l + (a.extras[i] ? '{' + a.extras[i].t + '}' : '')); return L.filter(l => l.trim()).map(l => l.replace(/\s+/g, ' ').trim()); };
-eq(arm({}, false), ['T [C]', '[Estrofa]', 'Letra uno', 'Letra dos', '[Coro] (más fuerte)', 'Coro uno', '[Coro] (más fuerte)', 'Coro uno', '[Final]', 'Amén'], 'Cantante: solo letra, el coro repetido completo');
+eq(arm({}, false), ['T [C]', '[Intro]', '[Estrofa]', 'Letra uno', 'Letra dos', '[Coro] (más fuerte)', 'Coro uno', '[Instrumental]', '[Coro] (más fuerte)', 'Coro uno', '[Final]', 'Amén'], 'Cantante: solo letra, el coro repetido completo; las partes sin letra, solo su título (v337)');
 const A0 = [{ src: 0, label: 'Intro', rep: 1 }, { src: 1, label: 'Estrofa', rep: 1 }, { src: 2, label: 'Coro', rep: 1 }, { src: 3, label: 'Instrumental', rep: 1 }, { src: 2, label: 'Coro', rep: 1 }, { src: 5, label: 'Final', rep: 1 }];
 const con = (...c) => { const A = A0.map(p => Object.assign({}, p)); c.forEach(([k, o]) => Object.assign(A[k], o)); return A; };
 eq(arm({ arr: con([3, { din: 'Solo piano' }], [1, { din: 'Suave' }], [2, { dinAntes: ['Entra', 'Todos'] }]), dinFin: ['Cortar'] }, false),
-  ['T [C]', '[Estrofa]{ ▸ Suave}', 'Letra uno', 'Letra dos', '{▸ Entra}', '{▸ Todos}', '[Coro] (más fuerte)', 'Coro uno', '[Instrumental]{ ▸ Solo piano}', '[Coro] (más fuerte)', 'Coro uno', '[Final]', 'Amén', '{▸ Cortar}'], 'Cantante con dinámicas');
+  ['T [C]', '[Intro]', '[Estrofa]{ ▸ Suave}', 'Letra uno', 'Letra dos', '{▸ Entra}', '{▸ Todos}', '[Coro] (más fuerte)', 'Coro uno', '[Instrumental]{ ▸ Solo piano}', '[Coro] (más fuerte)', 'Coro uno', '[Final]', 'Amén', '{▸ Cortar}'], 'Cantante con dinámicas');
+// v337: partes sin letra en Cantante: el título en su lugar, con su (xN) (del título o en su renglón), también repetidas; nunca los acordes.
+SG.z = { id: 'z', titulo: 'Zeta', tono: 'C', lineas: [se('Intro x2'), { t: 'ch', v: 'C F' }, { t: 'ch', v: 'G' }, bl, se('Verso'), pr(['C', 'Una letra']), bl, se('Inter'), { t: 'ch', v: 'Am F' }, { t: 'ly', v: '(x4)' }, bl, se('Solo'), { t: 'ch', v: 'C' }, { t: 'ly', v: '(Solo D)' }, bl, se('Inter'), bl, se('Final'), { t: 'mix', v: 'C G' }] };
+eq(arm({ id: 'z' }, false).filter(l => l !== 'T [C]'), ['[Intro x2]', '[Verso]', 'Una letra', '[Inter] (x4)', '[Solo]', '[Inter]', '[Final]'], 'Cantante: partes sin letra');
 eq(arm({ ordenPropio: true, arr: [A0[2], A0[0], A0[1], Object.assign({}, A0[2], { rep: 2 }), Object.assign({}, A0[0], { din: 'Bajo' })] }, true),
   ['T [C]', '[Coro] (más fuerte)', 'F C', 'Coro uno', '[Intro] C - F', '[Estrofa]', 'C F', 'Letra uno', 'G', 'Letra dos', '[Coro x2]', '[Intro] C - F{ ▸ Bajo}'], 'Músico: orden de la reunión, repetidas con su título');
 eq(arm({ modulante: true, arr: con([3, { tono: 'D' }]).slice(2) }, true), ['T [C]', '[Coro] (más fuerte)', 'F C [E7]', 'Coro uno', '[Instrumental] (Sube a D)', 'A G', 'D A', '[Coro] (más fuerte)', 'G D', 'Coro uno', '[Final]', 'Amén'], 'cambio de tono: la parte repetida completa en su tono, y los acordes [ ] solo antes de cambiar');
