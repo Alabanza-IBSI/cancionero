@@ -158,7 +158,7 @@ En curso, rama local `pase-estable` (sin publicar; toma el número siguiente cua
 - [x] Activadores de PRUEBA, revisados por el Dueño (28-12): `calentarCache` y `avisosEnsayo` en la 211, `anotarReunionesPasadas` en HEAD, 0 % de error.
 - [x] Fila 262, "Cancion de prueba", borrada por el Dueño (28-12). Comprobado con datos frescos: no queda ninguna de una canción que ya no esté.
 - [x] Preparativos (28-12): huella `4c935043` igual, IBSI registrada en ESTABLE (frenado), 316 canciones copiadas a su `Datos` y 296 Word para la beta.
-- [ ] **Antes de abrir la beta:** ponerle el número a la versión del pase y volver a desplegar el motor de PRUEBA. El @211 deja guardar desde la v340, que ya es la app de la banda (guion, "Antes", punto 4).
+- [x] **Antes de abrir la beta:** ponerle el número a la versión del pase y volver a desplegar el motor de PRUEBA. Hecho el 28-12: v344 y PRUEBA @212; se repite solo si se publica algo más antes del pase.
 - [ ] **Lo próximo:** el guion del martes, en `pase/README.md`.
 - **No subir la versión del pase a `desarrollo` antes del pase:** hoy …/cancionero/ se publica desde esa rama.
 - La vista previa al compartir un link de la beta sigue diciendo "Cancionero".
