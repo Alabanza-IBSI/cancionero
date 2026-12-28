@@ -27,7 +27,7 @@ Decidido por el Dueño el 28-12-2026 (SPEC §0). Todo lo que toca estable, la pl
 - [x] 5. El Dueño carga `FCM_SA` y autoriza los permisos.
 - [x] 6. Limpiar el Registro de PRUEBA (`verLimpieza`, `limpiarRegistro`) e `informe` (solo lee).
 - [x] 7. **El Dueño decidió los choques** (28-12): `DECIDIDO_`, en `pase/Migrar.js`, sin nombres de personas.
-- [ ] 8. Ensayo completo en una copia, midiendo el tiempo.
+- [x] 8. Ensayo completo en una copia (28-12): llegó todo. `migrar` 1 min 12 s, `verificar` 54 s.
 - [ ] 9. **Fecha y hora.** 10. Avisar a la banda.
 - [ ] 11. Frenar, migrar y verificar. Respaldo de la planilla real en `Datos/Respaldos`.
 - [ ] 12. **El Dueño confirma `abrir`.** Desde acá no se vuelve atrás sin perder lo nuevo.
