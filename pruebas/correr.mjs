@@ -15,6 +15,8 @@ const leer = (f, d) => { try { return JSON.parse(readFileSync(f, 'utf8')); } cat
 const L = readdirSync(AQUI).filter(f => /\.test\.(mjs|cjs)$/.test(f) && (!quiero.length || quiero.some(q => f === q || f.startsWith(q)))).sort(), id = L.join();
 if (!L.length) { console.log('No hay pruebas con ese nombre.'); process.exit(1); }
 let E = leer(ESTADO, null); if (!E || E.id !== id || E.fin || args.includes('--nueva')) E = { id, ms: 0, hechas: {} };
+// Mide tiempo de procesador: con otros Chrome al lado el mismo código da el doble o más (18-26 ms sola, 60 acompañada). Corre sola.
+const SOLA = /^usuarios-app\./; let ocupada = false;
 const dura = f => tiempos[f] || (f.endsWith('.cjs') ? 5000 : 120000);
 const faltan = L.filter(f => !E.hechas[f]).sort((a, b) => dura(b) - dura(a)); let corren = 0, minimo = freemem();
 const una = f => new Promise(ok => { const t = Date.now(), tmp = join(base, f); mkdirSync(tmp, { recursive: true }); let s = '', cortada = false;
@@ -24,9 +26,9 @@ const una = f => new Promise(ok => { const t = Date.now(), tmp = join(base, f); 
   p.on('exit', c => { clearTimeout(tope); minimo = Math.min(minimo, freemem()); ok({ f, ms: Date.now() - t, c: cortada ? 124 : c, s, sola: t - T0 < 5000 }); }); });
 await new Promise(fin => { const seguir = () => {
   // Una que no entra en lo que queda del comando espera al siguiente (salvo que recién empiece).
-  for (let k = 0; k < faltan.length && corren < A;) { const f = faltan[k]; if (corren && freemem() < MEM) break;   // sin memoria, Chrome se cae: espera a que termine otra
+  for (let k = 0; k < faltan.length && corren < A && !ocupada;) { const f = faltan[k]; if (corren && SOLA.test(f)) { k++; continue; } if (corren && freemem() < MEM) break;   // sin memoria, Chrome se cae: espera a que termine otra
     if (Date.now() - T0 > 5000 && Date.now() - T0 + dura(f) * 1.2 > CORTE) { k++; continue; }
-    faltan.splice(k, 1); corren++; una(f).then(r => { corren--; if (r.c === 124 && !r.sola) { tiempos[f] = Math.max(dura(f) * 1.5, r.ms); }   // no le alcanzó lo que quedaba: va primera en el próximo
+    faltan.splice(k, 1); corren++; ocupada = SOLA.test(f); una(f).then(r => { corren--; ocupada = false; if (r.c === 124 && !r.sola) { tiempos[f] = Math.max(dura(f) * 1.5, r.ms); }   // no le alcanzó lo que quedaba: va primera en el próximo
       else { E.hechas[f] = { c: r.c, ms: r.ms }; if (r.c !== 124) tiempos[f] = r.ms; if (r.c) console.log(`FALLA ${f} (${r.c})\n${r.s.slice(-1500)}`); }
       writeFileSync(TIEMPOS, JSON.stringify(tiempos)); writeFileSync(ESTADO, JSON.stringify(E)); seguir(); }); }
   if (!corren) fin(); }; seguir(); });

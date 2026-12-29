@@ -36,7 +36,8 @@ try {
   igual(await ev(`['push', 'avisosPreg'].map(k => ['${IBSI}', '${PRUEBA}'].map(i => localStorage.getItem('cancionero.' + k + ':' + i + ':due@x.com')))`), [['tokDeAntes', null], ['1', null]], 'las notificaciones activadas siguen activadas en la alpha');
   igual(await arriba(), '', 'alpha: nada arriba'); igual(await ev('document.title'), 'Cancionero', 'alpha: nombre'); await foto('alpha-inicio');
   RED = true; IGL.length = 0; await ir('cancionero/'); await hasta(`!!localStorage.getItem('cancionero.admin')`); await pausa(600); ok(IGL.length && IGL.every(x => x === IBSI), 'alpha: su iglesia ' + IGL);
-  // 2. Su versión, en Ajustes y en Sesiones abiertas.
+  // 2. Su versión, en Ajustes y en Sesiones abiertas. Antes se cierra la bienvenida, que sale una vez (bienvenida.test.mjs).
+  await hasta(`!!document.querySelector('#bvok')`); await ev(`document.querySelector('#bvok').click(); true`); await hasta(`!document.querySelector('.tsheetw')`); await pausa(800); await ev(`document.querySelector('#avno')?.click(); true`); await hasta(`!document.querySelector('.tsheetw')`);
   await ev(`location.hash = '#/ajustes'; true`); await hasta(`!!document.querySelector('.vapp')`); ok((await txt('.vapp'))[0].startsWith('v1.0.0'), 'alpha: versión ' + await txt('.vapp')); await foto('alpha-ajustes');
   await ev(`location.hash = '#/ajustes/sesiones'; true`); await hasta(`document.querySelectorAll('.sesv').length === 2`).catch(() => {}); igual(await txt('.sesv'), ['v1.0.0', 'v339 (vieja)'], 'alpha: sesiones');
   // 3. La beta: otra iglesia, sin la sesión de la alpha, y lo que guarda no toca lo de la alpha.

@@ -3346,7 +3346,7 @@ function datosCuenta(fuerza) {
     // v237: las revisiones de la cuenta quedan guardadas para que Revisiones pendientes abra al instante (misma clave que alInstante).
     if (x.revisiones) try { localStorage.setItem('cancionero.v:revisiones:' + ADMIN.email, JSON.stringify(x.revisiones)); } catch (e) {}
     if (x.borradores) ponerBorradores(x.borradores);
-    if (x.perfil && x.perfil.elegir && location.hash !== '#/completar') hojaTocar(x.perfil.elegir);   // v282
+    if (x.perfil && x.perfil.elegir && location.hash !== '#/completar' && !document.querySelector('#bv-t')) hojaTocar(x.perfil.elegir);   // v282; con la bienvenida abierta, espera
     preguntarAvisos();   // v293
     if (x.revisiones) { const r = x.revisiones; REV_N = r.cargas.length + r.pedidos.length + (r.sugerencias || []).length; REV_AT = Date.now(); pintarNumerito();
       const b = $('#rvb'); if (b) b.innerHTML = `Revisiones pendientes${REV_N ? ` <span class="rvn">${REV_N}</span>` : ''}`; }
@@ -3506,11 +3506,36 @@ async function activarAvisos(preguntado) {
 }
 /** La pregunta de una sola vez: al terminar de crear la cuenta o, si ya existía sin celulares registrados, al abrir la app. */
 async function preguntarAvisos() {
+  if (BIENV) return bienvenida();   // primero la bienvenida, que después pregunta
   if (DEMO || !ADMIN || PREG_AVISOS || !ds.avisosPreguntado || !CONFIG.firebase || !ctaMia().perfil?.preguntarAvisos) return;
   if (localStorage.getItem(pregK())) return avisosPreguntado();
   if (!pushSoporta() || Notification.permission === 'denied' || pushTok()) return;
   if (/^#\/(completar|invitacion)/.test(location.hash) || document.querySelector('.tsheetw')) return;   // con otra hoja abierta espera
   if (await dialogoAvisos()) await activarAvisos(true);
+}
+// Pase a estable: bienvenida a la alpha, una sola vez por aparato y solo mientras sea la v1.0.0 (el Dueño, 28-12-2026). No es "Novedades".
+// Al tocar "Entendido" se ofrecen las notificaciones a quien entró y no las tiene acá, aunque antes haya dicho "Ahora no".
+// El email es del Dueño: única excepción autorizada a "sin emails en el repo".
+const BIENV_K = 'cancionero.bienvenida';
+let BIENV = CONFIG.entorno === 'estable' && !DEMO && !localStorage.getItem(BIENV_K) ? 'espera' : '';   // 'espera' la versión → 'falta' mostrarla → ''
+if (BIENV) versionApp().then(v => { BIENV = nombreV(v) === 'v1.0.0' ? 'falta' : ''; preguntarAvisos(); addEventListener('hashchange', bienvenida); });
+function bienvenida() {
+  if (BIENV !== 'falta' || /^#\/(completar|invitacion)/.test(location.hash) || document.querySelector('.tsheetw')) return;   // con otra hoja abierta espera
+  const w = document.createElement('div'), foco = document.activeElement; w.className = 'tsheetw';
+  w.innerHTML = `<div class="veil"></div><div class="tsheet bienv" role="dialog" aria-modal="true" aria-labelledby="bv-t" aria-describedby="bv-d"><div class="bar"></div>
+    <h3 id="bv-t">Cancionero v1.0.0</h3><div id="bv-d"><p>Les damos la bienvenida a la versión oficial del Cancionero. Gracias a todos los que formaron parte de la beta y ayudaron a llegar hasta acá.</p>
+    <p>Cualquier comentario, error o idea suma. Comunicarse a: lautaro.arias14@outlook.com o por WhatsApp.</p></div>
+    <button type="button" class="primary ok" id="bvok">Entendido</button></div>`;
+  document.body.append(w); abrirHoja(w); w.querySelector('#bvok').focus({ preventScroll: true });
+  // Se cierra solo con "Entendido": el atrás del celular gasta su entrada del historial y se vuelve a poner, así no mueve la pantalla de abajo.
+  const tecla = ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); VISTOS = new Set(); revisarCapas(); } };
+  document.addEventListener('keydown', tecla, true);
+  w.querySelector('#bvok').onclick = () => { document.removeEventListener('keydown', tecla, true); BIENV = ''; try { localStorage.setItem(BIENV_K, '1'); } catch (e) {}
+    cerrarHoja(w); if (foco && foco.isConnected) foco.focus({ preventScroll: true });
+    setTimeout(async () => {
+      if (ADMIN && ds.push && CONFIG.firebase && pushSoporta() && Notification.permission !== 'denied' && !(pushTok() && Notification.permission === 'granted') && !document.querySelector('.tsheetw') && await dialogoAvisos()) await activarAvisos(true);
+      const el = ctaMia().perfil?.elegir; if (el && location.hash !== '#/completar') hojaTocar(el);
+    }, 400); };
 }
 async function pushPrender(preguntado) {
   if (Notification.permission === 'default' && !preguntado && !(await dialogoAvisos())) throw Object.assign(new Error('Ahora no'), { code: 'ahora-no' });

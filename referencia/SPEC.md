@@ -6,6 +6,7 @@ Todo lo definido con el Dueño durante el prototipo. La referencia visual y func
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2026-12-28 · **Bienvenida a la alpha (el Dueño: "1B, el resto A"; sin publicar):** solo en la alpha y solo mientras sea la v1.0.0, una tarjeta "Cancionero v1.0.0", una vez por aparato (`cancionero.bienvenida`). Se cierra solo con "Entendido"; el atrás del celular no la cierra ni mueve lo de abajo. Después, a quien entró y no tiene las notificaciones en ese aparato se las ofrece con el diálogo propio, aunque antes haya dicho "Ahora no"; no a quien las bloqueó ni en iPhone sin instalar. No es "Novedades de la versión": esas empiezan desde la versión siguiente. **El email del Dueño en esa tarjeta es la única excepción a "sin emails en el repo".** Prueba `bienvenida`. `correr.mjs` corre `usuarios-app` sola: mide procesador y acompañada daba más del doble.
 - 2026-12-28 · **Revisión antes del pase (el Dueño; sin publicar):**
   - **Notificaciones en la alpha:** quien las tenía activadas las sigue viendo activadas: el celular pasa esa marca de PRUEBA a la alpha. Prueba: `alpha-beta`.
   - **Avisos de ensayo:** `abrir` deja puesto `avisosEnsayo`; si no, un ensayo cargado antes del pase no avisaba. Prueba: `pase`.

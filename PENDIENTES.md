@@ -159,7 +159,8 @@ En curso, rama local `pase-estable` (sin publicar; toma el número siguiente cua
 - [x] `pase/Migrar.js` corregido, subido al HEAD de ESTABLE sin desplegar (28-12), comprobado con `clasp pull`.
 - [x] `main` permitida en GitHub Pages (28-12). Se sigue publicando desde `desarrollo`.
 - [x] Beta: el Dueño confirmó cuatro cuentas (28-12). Se cargan en `pase-quedan` el día del pase; nunca en el repo.
-- [x] Suite completa en la rama del pase: 107 de 107 (28-12).
+- [x] Suite completa en la rama del pase, con la bienvenida: 108 (28-12).
+- [ ] "Novedades de la versión": desde la versión siguiente a la v1.0.0.
 - [ ] **Lo próximo:** el guion del día del pase, en `pase/README.md`. La fecha la confirma el Dueño.
 - **No subir la versión del pase a `desarrollo` antes del pase:** hoy …/cancionero/ se publica desde esa rama.
 - La vista previa al compartir un link de la beta sigue diciendo "Cancionero".
