@@ -1,16 +1,16 @@
 # Retomar (28-12-2026)
 
 ## Estado
-- **App:** v344 (`sw.js` VERSION `v344-2026-12-28`), rama `desarrollo`. Publicada en https://alabanza-ibsi.github.io/cancionero/
-- **Motor de PRUEBA:** @213 (el del pase). El HEAD es el motor de `pase-estable` más `pase/Prueba.js`, temporal. Activadores revisados: `calentarCache` y `avisosEnsayo` en la 213, `anotarReunionesPasadas` en HEAD. **Proyecto ESTABLE nuevo:** @3 (el del pase), frenado y sin publicar; el despliegue "estable" @2 de PRUEBA es el viejo, sin tocar. Nada en `main` ni en IBSI.
+- **App:** v345, en dos direcciones desde el 28-12. **Alpha** (la de la banda, se ve "v1.0.0"): https://alabanza-ibsi.github.io/cancionero/, rama `main`, motor ESTABLE @3, planilla real. **Beta** ("Versión beta", v345): https://alabanza-ibsi.github.io/cancionero-beta/, repo `Alabanza-IBSI/cancionero-beta`, motor de PRUEBA @213, planilla de PRUEBA y su propia copia de los Word.
+- **Motores:** el HEAD de los dos proyectos es igual a `motor/` (herramientas del pase sacadas, comprobado con `clasp pull`). Tres activadores en cada uno, sin errores. PRUEBA no deja guardar a las apps anteriores a la v345.
 - **Conversor:** `CONV_V` 20.
 - **Pruebas:** 104 (`pruebas/`). La suite completa se corrió el 28-12 con v344: 104 de 104. En `pase-estable` son 108: la completa, el 28-12 con la bienvenida; fallaron 2 (`alpha-beta`, que no cerraba la tarjeta, y `usuarios-app`, que medía con otras al lado), arregladas y corridas de nuevo con las relacionadas, todas bien. Las que fallaron antes alguna vez sin causa confirmada (`posicion-412-claro`, `ensayo`, `usuarios-app`, `fechas`) siguen anotadas en PENDIENTES.
 - **Versiones del motor:** hay 28 de 200; en uso 2, 4 y 213. La regla está en `CLAUDE.md`.
-- **Rama local `pase-estable`:** la versión del pase (v345), con el motor ya desplegado. Sin publicar y sin subir a GitHub. No se publica en …/cancionero/ hasta el día del pase.
+- **Rama local `pase-estable`:** ya está entera en `main` y `desarrollo`.
 - **En `desarrollo`, nada a medias en el código.** Lo único sin commit es `.claude/launch.json`: no es de esta tarea, no se sube.
 
 ## Lo próximo
-**El pase a estable:** revisado el 28-12; falta que el Dueño confirme la fecha (previsto: martes 29-12, 20:00). ESTABLE tiene el código, los permisos y `FCM_SA`; está frenado. Nada de estable, planilla real, IBSI, `main` ni Pages sin su pedido explícito en ese mismo mensaje. Pasos: `docs/manual/12-pasar-a-estable.md`; lo que falta: PENDIENTES §8; herramientas: `pase/README.md`.
+**El pase a estable se hizo el 28-12-2026 a la noche.** Falta mirar Activadores y Ejecuciones de los dos proyectos hasta el 30-12 a la noche y probar las notificaciones en celulares. `main`, ESTABLE, la planilla real e IBSI son lo que usa la banda: no se tocan sin pedido explícito del Dueño en ese mismo mensaje. Lo que falta: PENDIENTES.
 
 ## Cómo arrancar
 1. Leer `CLAUDE.md` (reglas) y `referencia/SPEC.md` §0, las primeras entradas, las de v339, v338, v337, v336, v335, v334, v333 y v332 y "Lo vigente de v326 a v331"; después "Lo vigente de v313 a v325" y, más abajo, "Lo vigente de v281 a v312".

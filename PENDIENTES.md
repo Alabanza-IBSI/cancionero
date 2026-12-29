@@ -1,10 +1,10 @@
 # Pendientes
 
-Al 28-12-2026: app v344 y motor de PRUEBA @213 (el del pase), rama `desarrollo`. Motor estable @2, sin tocar; nada en `main` ni en IBSI. En la rama local `pase-estable`, la versión del pase (§8), sin publicar.
+Al 28-12-2026, a la noche: pase a estable hecho. Alpha v1.0.0 (v345, rama `main`, ESTABLE @3, planilla real) y beta v345 (repo `cancionero-beta`, PRUEBA @213).
 
 Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.md` §0; el detalle largo que tenía este archivo, en el historial de git (commit `8297e8c`).
 
-**Orden para retomar (el Dueño, 28-12):** primero el pase, §8. Todo lo demás queda para después del pase, incluidos el código viejo del ingreso con Google (§6), las pruebas en iPhone y el aviso de ensayo real (§3).
+**Orden para retomar (el Dueño, 28-12):** el pase ya está; quedan sus últimos controles (§8). Después, todo lo demás, incluidos el código viejo del ingreso con Google (§6), las pruebas en iPhone y el aviso de ensayo real (§3).
 
 ## 3. Probar en el celular (el Dueño)
 
@@ -149,7 +149,7 @@ En curso, rama local `pase-estable` (sin publicar; toma el número siguiente cua
 - [x] Fecha: martes 29-12, 20:00 (SPEC §0). Suite completa: 105 de 105 (28-12).
 - [x] La v339 guarda con el motor del pase: prueba local y guardado real en PRUEBA (`probarV339`, 28-12).
 - [x] Motor del pase desplegado (28-12): PRUEBA @211 y ESTABLE @1, frenado y sin iglesias que atender. Dirección de ESTABLE en `js/config.js`, sin publicar.
-- [ ] **TEMPORAL en HEAD desde el 28-12:** PRUEBA, el motor del pase más `pase/Prueba.js`; ESTABLE, el mismo más `pase/Migrar.js`. Sacarlos después del pase.
+- [x] Herramientas del pase sacadas de los HEAD de PRUEBA y ESTABLE (28-12), comprobado con `clasp pull`.
 - [x] Borradas de PRUEBA las 41 reuniones, 3 filas del Registro y 2 PDF (28-12): 6 reuniones y 337 filas, comprobado con datos frescos.
 - [x] Activadores de PRUEBA, revisados por el Dueño (28-12): `calentarCache` y `avisosEnsayo` en la 211, `anotarReunionesPasadas` en HEAD, 0 % de error.
 - [x] Fila 262, "Cancion de prueba", borrada por el Dueño (28-12). Comprobado con datos frescos: no queda ninguna de una canción que ya no esté.
@@ -157,12 +157,15 @@ En curso, rama local `pase-estable` (sin publicar; toma el número siguiente cua
 - [x] **Antes de abrir la beta:** ponerle el número a la versión del pase y volver a desplegar el motor de PRUEBA. Hecho el 28-12: v345 y PRUEBA @213; se repite solo si se publica algo más antes del pase.
 - [x] Dos fallas de notificaciones encontradas en la revisión (28-12), arregladas en esta rama sin publicar: al pasar a la alpha se veían apagadas, y `abrir` no ponía el activador de los avisos de ensayo.
 - [x] `pase/Migrar.js` corregido, subido al HEAD de ESTABLE sin desplegar (28-12), comprobado con `clasp pull`.
-- [x] `main` permitida en GitHub Pages (28-12). Se sigue publicando desde `desarrollo`.
+- [x] `main` permitida en GitHub Pages (28-12). La alpha se publica desde `main`.
 - [x] Beta: el Dueño confirmó cuatro cuentas (28-12). Se cargan en `pase-quedan` el día del pase; nunca en el repo.
 - [x] Suite completa en la rama del pase, con la bienvenida: 108 (28-12).
 - [ ] "Novedades de la versión": desde la versión siguiente a la v1.0.0.
-- [ ] **Lo próximo:** el guion del día del pase, en `pase/README.md`. La fecha la confirma el Dueño.
-- **No subir la versión del pase a `desarrollo` antes del pase:** hoy …/cancionero/ se publica desde esa rama.
+- [x] **Pase hecho el 28-12-2026.** Freno 22:06, alpha abierta 22:21, beta abierta 23:00. `verificar`: 21 archivos, 317 canciones, 6 reuniones, sin diferencias. Respaldo de la planilla real en `Datos/Respaldos` ("antes del pase"). El Dueño entró y guardó en la alpha.
+- [ ] Mirar Activadores y Ejecuciones de los dos proyectos hasta el 30-12 a la noche. El 29-12, que `anotarReunionesPasadas` haya corrido en ESTABLE entre las 3 y las 4.
+- [ ] Notificaciones en celulares: que lleguen en la alpha y en la beta (la beta tiene su propia app de Firebase; se activan de nuevo ahí).
+- [ ] Guardar algo en la beta y ver que no aparezca en la alpha.
+- **Publicar desde ahora:** la beta, con `git push https://github.com/Alabanza-IBSI/cancionero-beta.git desarrollo:main`; la alpha, solo con pedido del Dueño, llevando el cambio a `main`. Un push a `desarrollo` solo ya no publica nada.
 - La vista previa al compartir un link de la beta sigue diciendo "Cancionero".
 
 ## 9. Más adelante

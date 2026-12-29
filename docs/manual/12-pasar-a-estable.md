@@ -29,12 +29,12 @@ Decidido por el Dueño el 28-12-2026 (SPEC §0). Todo lo que toca estable, la pl
 - [x] 6. Limpiar el Registro de PRUEBA (`verLimpieza`, `limpiarRegistro`) e `informe` (solo lee).
 - [x] 7. **El Dueño decidió los choques** (28-12): `DECIDIDO_`, en `pase/Migrar.js`, sin nombres de personas.
 - [x] 8. Ensayo completo en una copia (28-12): llegó todo. `migrar` 1 min 12 s, `verificar` 54 s.
-- [x] 9. **Fecha y hora:** martes 29-12, 20:00.
-- [ ] 10. Avisar a la banda.
-- [ ] 11. Frenar, migrar y verificar. Respaldo de la planilla real en `Datos/Respaldos`.
-- [ ] 12. **El Dueño confirma `abrir`.** Desde acá no se vuelve atrás sin perder lo nuevo.
-- [ ] 13. Pages a `main`.
-- [ ] 14. PRUEBA a la copia de los Word, limpieza y beta abierta.
+- [x] 9. **Fecha:** adelantado por el Dueño al 28-12, a la noche.
+- [x] 10. Avisar a la banda.
+- [x] 11. Frenar, migrar y verificar. Respaldo de la planilla real en `Datos/Respaldos`.
+- [x] 12. **El Dueño confirma `abrir`.** Desde acá no se vuelve atrás sin perder lo nuevo.
+- [x] 13. Pages a `main`.
+- [x] 14. PRUEBA a la copia de los Word, limpieza y beta abierta.
 - [ ] 15. Mirar Activadores y Ejecuciones de los dos proyectos por 48 h.
 
 Funciones, orden exacto y vuelta atrás: [pase/README.md](../../pase/README.md).
