@@ -9,7 +9,7 @@ const PRUEBA = '1BjV_7ZrAKoO0IW6F92YGLj8bGyMfjDnc', IBSI = '1-UJSGbhH7vfbSYpiOoy
 export const CONFIG = {
   entorno: ESTABLE ? 'estable' : 'prueba',
   // Nombre visible de cada versión de la alpha. Por dentro sigue el número de sw.js (vNNN): con él se comparan las versiones.
-  visibles: ESTABLE ? { v345: 'v1.0.0' } : {},
+  visibles: ESTABLE ? { v345: 'v1.0.0', v348: 'v1.0.0' } : {},
   motor: {
     prueba: 'https://script.google.com/macros/s/AKfycbwTr_TJAMkMLbJYjT733HQgMdeia74ChuPxnk8FHCm-fPZe77me3drkaZ6Kv5U0c7hCtw/exec',
     estable: 'https://script.google.com/macros/s/AKfycbxNqwiZRhyBIV6LekiRzvq2fh6y660tZaqRntNl3-WsDr77cOYKqFUT0XjBR2ZJJPsxwA/exec',

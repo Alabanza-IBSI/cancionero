@@ -1,7 +1,7 @@
 # Retomar (28-12-2026)
 
 ## Estado
-- **App:** alpha v345 y beta v347, en dos direcciones desde el 28-12. **Alpha** (la de la banda, se ve "v1.0.0"): https://alabanza-ibsi.github.io/cancionero/, rama `main`, motor ESTABLE @3, planilla real. **Beta** ("Versión beta", v347): https://alabanza-ibsi.github.io/cancionero-beta/, repo `Alabanza-IBSI/cancionero-beta`, motor de PRUEBA @213, planilla de PRUEBA y su propia copia de los Word.
+- **App:** alpha v348 y beta v347, en dos direcciones desde el 28-12. **Alpha** (la de la banda, se ve "v1.0.0"): https://alabanza-ibsi.github.io/cancionero/, rama `main`, motor ESTABLE @3, planilla real. **Beta** ("Versión beta", v347): https://alabanza-ibsi.github.io/cancionero-beta/, repo `Alabanza-IBSI/cancionero-beta`, motor de PRUEBA @213, planilla de PRUEBA y su propia copia de los Word.
 - **Motores:** el HEAD de los dos proyectos es igual a `motor/` (herramientas del pase sacadas, comprobado con `clasp pull`). Tres activadores en cada uno, sin errores. PRUEBA no deja guardar a las apps anteriores a la v345.
 - **Conversor:** `CONV_V` 20.
 - **Pruebas:** 104 (`pruebas/`). La suite completa se corrió el 28-12 con v344: 104 de 104. En `pase-estable` son 108: la completa, el 28-12 con la bienvenida; fallaron 2 (`alpha-beta`, que no cerraba la tarjeta, y `usuarios-app`, que medía con otras al lado), arregladas y corridas de nuevo con las relacionadas, todas bien. Las que fallaron antes alguna vez sin causa confirmada (`posicion-412-claro`, `ensayo`, `usuarios-app`, `fechas`) siguen anotadas en PENDIENTES.
@@ -10,7 +10,7 @@
 - **En `desarrollo`, nada a medias en el código.** Lo único sin commit es `.claude/launch.json`: no es de esta tarea, no se sube.
 
 ## Lo próximo
-**El pase a estable se hizo el 28-12-2026 a la noche.** Falta mirar Activadores y Ejecuciones de los dos proyectos hasta el 30-12 a la noche y probar las notificaciones en celulares. `main`, ESTABLE, la planilla real e IBSI son lo que usa la banda: no se tocan sin pedido explícito del Dueño en ese mismo mensaje. Lo que falta: PENDIENTES.
+**El pase a estable se hizo el 28-12-2026 a la noche.** Falta mirar Activadores y Ejecuciones de los dos proyectos hasta el 30-12 a la noche. `main`, ESTABLE, la planilla real e IBSI son lo que usa la banda: no se tocan sin pedido explícito del Dueño en ese mismo mensaje. Lo que falta: PENDIENTES.
 
 ## Cómo arrancar
 1. Leer `CLAUDE.md` (reglas) y `referencia/SPEC.md` §0, las primeras entradas, las de v339, v338, v337, v336, v335, v334, v333 y v332 y "Lo vigente de v326 a v331"; después "Lo vigente de v313 a v325" y, más abajo, "Lo vigente de v281 a v312".

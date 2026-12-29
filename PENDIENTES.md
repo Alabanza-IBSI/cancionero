@@ -163,10 +163,10 @@ En curso, rama local `pase-estable` (sin publicar; toma el número siguiente cua
 - [ ] "Novedades de la versión": desde la versión siguiente a la v1.0.0.
 - [x] **Pase hecho el 28-12-2026.** Freno 22:06, alpha abierta 22:21, beta abierta 23:00. `verificar`: 21 archivos, 317 canciones, 6 reuniones, sin diferencias. Respaldo de la planilla real en `Datos/Respaldos` ("antes del pase"). El Dueño entró y guardó en la alpha.
 - [ ] Mirar Activadores y Ejecuciones de los dos proyectos hasta el 30-12 a la noche. El 29-12, que `anotarReunionesPasadas` haya corrido en ESTABLE entre las 3 y las 4.
-- [ ] **Alpha v1.0.1**, cuando el Dueño pruebe la v347 de la beta en su celular y lo confirme: fecha de importación (v346), aviso que no se cruza y tope al activar notificaciones (v347). Ahí se agrega su línea en `CONFIG.visibles`.
+- [x] **Arreglos en la alpha** (v348, 29-12; se sigue viendo v1.0.0): fecha de importación, aviso que no se cruza y tope al activar notificaciones.
 - **Alpha y beta en el mismo celular** (probado el 29-12 con los dos sitios publicados). Separado: todo `localStorage`, cachés, service workers y tokens de Firebase. Compartido, y queda así: el permiso de notificaciones del navegador, el tope de espacio (unos 5,2 millones de caracteres; cada copia de canciones ocupa 0,8) y "borrar los datos del sitio".
-- [ ] Notificaciones de la alpha en el celular del Dueño: falta saber por qué no encontró el token al pasar, y si "Enviar prueba" llega (el 29-12 a la madrugada no llegó a ningún motor).
-- [ ] Notificaciones en celulares: que lleguen en la alpha y en la beta (la beta tiene su propia app de Firebase; se activan de nuevo ahí).
+- [ ] Notificaciones de la alpha en el celular del Dueño: "Enviar prueba" ya llega (29-12). Falta saber por qué no encontró el token al pasar.
+- [x] Notificaciones en celulares: "Enviar prueba" llega en la alpha y en la beta (el Dueño, 29-12).
 - [ ] Guardar algo en la beta y ver que no aparezca en la alpha.
 - **Publicar desde ahora:** la beta, con `git push https://github.com/Alabanza-IBSI/cancionero-beta.git desarrollo:main`; la alpha, solo con pedido del Dueño, llevando el cambio a `main`. Un push a `desarrollo` solo ya no publica nada.
 - La vista previa al compartir un link de la beta sigue diciendo "Cancionero".
