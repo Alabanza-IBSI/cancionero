@@ -2,6 +2,10 @@
 // notificaciones a quien entró y no las tiene acá, aunque antes haya dicho "Ahora no". Motor, Firebase y permiso falsos; datos inventados.
 // CAPTURAS=<carpeta>. Correr: node pruebas/bienvenida.test.mjs
 import { arrancar, SITIO } from './app-comun.mjs';
+import { readFile } from 'node:fs/promises';
+// La alpha de esta prueba es la v1.0.0, aunque el código ya vaya por otra versión.
+const NUM = /VERSION = '(v\d+)-/.exec(await readFile(new URL('../sw.js', import.meta.url), 'utf8'))[1], alfa = (p, b, v = 'v1.0.0') => /config\.js$/.test(p) ? String(b).replace(/v\d+: 'v1\.0\.0'/, `${NUM}: '${v}'`) : b;
+SITIO.cambia = alfa;
 const IBSI = '1-UJSGbhH7vfbSYpiOoygZ-R4e7MECFcD', REU = { id: 'r1', nombre: 'Domingo', fecha: '2027-01-03', director: 'Eva', canciones: [] };
 let TOKEN = '', PERFIL = {};
 const { limpio, cdp, S, ev, hasta, pausa, foto, pantalla, sesion, txt, PEDIDOS, URL0, fin } = await arrancar((a, b) => {
@@ -42,6 +46,6 @@ try {
   if (await ev(BV)) { await click('#bvok'); await hasta(`!!document.querySelector('#tc-t')`); } else { await click('#tcc'); await hasta(BV); } ok(true, ''); PERFIL = {};
   await nuevo(true, DIJO_NO); await ir('cancionero-beta/', false); igual(await ev(HOJAS), 0, 'beta: nada');
   // Con la versión siguiente ya no sale, y el pedido de siempre sigue andando.
-  await sinSW(); SITIO.cambia = (p, b) => /config\.js$/.test(p) ? String(b).replace("'v1.0.0'", "'v1.0.1'") : b; await nuevo(true); PERFIL = { preguntarAvisos: true }; await ir(); await hasta(AV); igual([await ev(BV), await ev(HOJAS)], [false, 1], 'v1.0.1: sin bienvenida, con el pedido de siempre');
+  await sinSW(); SITIO.cambia = (p, b) => alfa(p, b, 'v1.0.1'); await nuevo(true); PERFIL = { preguntarAvisos: true }; await ir(); await hasta(AV); igual([await ev(BV), await ev(HOJAS)], [false, 1], 'v1.0.1: sin bienvenida, con el pedido de siempre');
 } catch (e) { fallas.push(String(e.stack || e)); }
 await fin(); console.log(`bienvenida: ${bien} bien, ${fallas.length} mal`); fallas.forEach(f => console.log('FALLA ' + f)); if (fallas.length) process.exit(1);

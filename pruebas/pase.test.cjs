@@ -84,8 +84,8 @@ P.PROP['invNuevas:' + A] = J([{ id: 'i2', de: EVA, h: 'bb' }]);
 const fotoP = () => J([Object.values(ARCH).filter(a => a.padre === da.getId() && !a.carpeta && !/^pase/.test(a.nombre)).map(a => [a.nombre, a.s]), SS[PLA].hojas.map(h => [h.nombre, h.V, h.F])]);
 
 // 0. El número del pase, el mismo en los tres lugares (pase/numero.mjs): si no, la app de la banda podría guardar en la beta o la alpha no diría v1.0.0.
-const sw = /VERSION = 'v(\d+)-/.exec(leerR('sw.js'))[1], NUEVA = 'v' + sw, VIEJA = 'v' + (sw - 1);
-eq('número del pase', [P.run('PASE_MIN_V_'), /visibles: ESTABLE \? \{ (v\d+): 'v1\.0\.0'/.exec(leerR('js/config.js'))[1]], [+sw, NUEVA]);
+const sw = /visibles: ESTABLE \? \{ v(\d+): 'v1\.0\.0'/.exec(leerR('js/config.js'))[1], NUEVA = 'v' + sw, VIEJA = 'v' + (sw - 1);
+eq('número del pase', [P.run('PASE_MIN_V_'), +/VERSION = 'v(\d+)-/.exec(leerR('sw.js'))[1] >= +sw], [+sw, true]);   // después del pase, la versión sigue subiendo
 
 // 1. Cada motor atiende solo lo suyo.
 tira('PRUEBA no atiende IBSI', () => P.run(`iglesia_('${B}')`), /no registrada|solo de prueba/); P.run(`registrarIglesia_('${B}', { prueba: true })`); tira('ni registrada como prueba', () => P.run(`iglesia_('${B}')`), /solo de prueba/); P.run(`{ const m = iglesias_(); delete m['${B}']; guardarIglesias_(m); }`);

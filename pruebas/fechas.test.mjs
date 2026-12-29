@@ -24,7 +24,7 @@ const SESI = ['a', 'b', 'c'].map(sid => ({ sid, email: 'd@x.com', nombre: 'Leand
 const PERFIL = { nombre: 'Leandro', opciones: ['Voz', 'Piano'], instrumentos: ['Voz'], google: 'Leandro', disponible: true, ok: true, noSoy: [], pidio: [] };
 const INV = (id, estado, x) => ({ id, de: 'Celia', reunion: LARGO, creada: F, vence: estado === 'activa' ? '2027-12-30T10:00:00Z' : F, estado, usos: [{ nombre: 'Nicolás Inventado del Ejemplo', cuando: F }], ...x });
 const AVISOS = ['a1', 'a2'].map(id => ({ id, quien: 'Ada', que: 'dato', campo: 'interprete', antes: 'Vivo del 12-11-2026', despues: 'Conjunto Inventado, grabado el 20-11-2026', titulo: SONGS[0].titulo, fecha: new Date(Date.now() - 3 * 864e5).toISOString(), leido: false }));
-const motor = a => a === 'todo' ? { info: { nombre: 'Iglesia de prueba', actualizado: '2026-12-20' }, canciones: SONGS, historial: SONGS.map(s => ({ fecha: '2026-11-01', titulo: s.titulo, tono: 'C', quien: 'Benito', id: s.id })), reuniones: REUS, personas: ['Benito', 'Leandro'] }
+const motor = a => a === 'todo' ? { info: { nombre: 'Iglesia de prueba', actualizado: '2026-12-29T02:27:33.352Z' }, canciones: SONGS, historial: SONGS.map(s => ({ fecha: '2026-11-01', titulo: s.titulo, tono: 'C', quien: 'Benito', id: s.id })), reuniones: REUS, personas: ['Benito', 'Leandro'] }
   : a === 'cuenta' ? { email: 'd@x.com', rol: 'duenio', sid: 'a', celulares: 1, perfil: PERFIL, revisiones: REV, avisos: AVISOS, sesiones: SESI, borradores: [{ id: 'b1', titulo: 'A medias', interprete: 'Conjunto Inventado de la Ciudad', fecha: F }] }
   : a === 'perfil' ? PERFIL : a === 'revisiones' ? REV : a === 'miRol' ? { email: 'd@x.com', rol: 'duenio' } : a === 'cuentas' ? [CTA] : a === 'cuentaDetalle' ? CTA
   : a === 'miRegistro' ? { persona: 'Leandro', canciones: CANC, reuniones: BANDAS } : a === 'sesiones' ? SESI : a === 'avisos' ? AVISOS : a === 'misPedidosLink' ? [LINK]
@@ -32,7 +32,7 @@ const motor = a => a === 'todo' ? { info: { nombre: 'Iglesia de prueba', actuali
   : /^misCargas/.test(a) ? [{ id: 'k1', titulo: 'Canción nueva', estado: 'rechazada', rechazo: MOT, fecha: F }] : a === 'misBorradores' ? [{ id: 'b1', titulo: 'A medias', interprete: 'Conjunto Inventado de la Ciudad', fecha: F }]
   : /^(directores|pedidos|bandaOpciones)$/.test(a) ? [] : {};
 
-const { limpio, ev, hasta, abrir, foto, pantalla, sesion, fin } = await arrancar(motor, 'fechas');
+const { limpio, cdp, S, ev, hasta, abrir, foto, pantalla, sesion, fin } = await arrancar(motor, 'fechas');
 let mal = 0, vistas = 0;
 const ok = (n, v) => { if (!v) mal++; console.log(`${v ? 'ok ' : 'MAL'} ${n}`); };
 // Fechas a la vista: cuántas hay y cuáles están partidas (más de un renglón) o cortadas por un borde que esconde.
@@ -73,5 +73,8 @@ try {
   ok(`${vistas} fechas miradas`, vistas > 450);
   await ev(`(() => { const s = document.createElement('style'); s.textContent = 'fe-cha { white-space: normal !important; }'; document.head.append(s); return true; })()`);
   ok('sin la regla, el control las encuentra partidas', (await mirar()).M.some(x => x.startsWith('partida')));
+  // v346: lo importado a la noche decía el día siguiente (la hora del motor está en UTC).
+  await cdp('Emulation.setTimezoneOverride', { timezoneId: 'America/Argentina/Buenos_Aires' }, S); await abrir('#/ajustes'); await hasta(`document.body.innerText.includes('importadas el')`);
+  ok('importado a las 23:27 del 28: dice 28', await ev(`document.body.innerText.includes('Canciones importadas el 28-12-2026')`));
 } catch (e) { ok(e.stack, false); }
 await fin(); console.log(mal ? `${mal} MAL` : 'TODO OK'); process.exit(mal ? 1 : 0);

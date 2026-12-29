@@ -163,6 +163,9 @@ En curso, rama local `pase-estable` (sin publicar; toma el número siguiente cua
 - [ ] "Novedades de la versión": desde la versión siguiente a la v1.0.0.
 - [x] **Pase hecho el 28-12-2026.** Freno 22:06, alpha abierta 22:21, beta abierta 23:00. `verificar`: 21 archivos, 317 canciones, 6 reuniones, sin diferencias. Respaldo de la planilla real en `Datos/Respaldos` ("antes del pase"). El Dueño entró y guardó en la alpha.
 - [ ] Mirar Activadores y Ejecuciones de los dos proyectos hasta el 30-12 a la noche. El 29-12, que `anotarReunionesPasadas` haya corrido en ESTABLE entre las 3 y las 4.
+- [ ] **Llevar a la alpha**, con OK del Dueño y junto con lo de notificaciones: la fecha de importación (v346). Ahí se agrega su línea en `CONFIG.visibles`.
+- [ ] **Alpha y beta en el mismo celular** (diagnóstico del 29-12, probado con los dos sitios publicados; falta que el Dueño elija). Separado: todo `localStorage`, cachés, service workers y tokens de Firebase. Compartido: el permiso de notificaciones del navegador, el tope de espacio (unos 5,2 millones de caracteres; cada copia de canciones ocupa 0,8) y "borrar los datos del sitio". Además, el aviso "aprobada" de una aparece adentro de la otra si está abierta (`clients.matchAll` sin filtrar en `sw.js`).
+- [ ] Activar notificaciones no tiene tope de espera: en un Chrome recién creado, la primera vez a veces quedó colgada sin decir nada.
 - [ ] Notificaciones en celulares: que lleguen en la alpha y en la beta (la beta tiene su propia app de Firebase; se activan de nuevo ahí).
 - [ ] Guardar algo en la beta y ver que no aparezca en la alpha.
 - **Publicar desde ahora:** la beta, con `git push https://github.com/Alabanza-IBSI/cancionero-beta.git desarrollo:main`; la alpha, solo con pedido del Dueño, llevando el cambio a `main`. Un push a `desarrollo` solo ya no publica nada.

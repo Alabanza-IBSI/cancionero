@@ -2,8 +2,9 @@
 // guarda lo suyo sin tocar lo de la otra, se llama distinto y muestra su versión; la alpha se queda con la copia sin conexión de PRUEBA.
 // Motor simulado, datos inventados. Correr: node pruebas/alpha-beta.test.mjs   (CAPTURAS=carpeta guarda capturas)
 import { readFile } from 'node:fs/promises';
-import { arrancar } from './app-comun.mjs';
+import { arrancar, SITIO } from './app-comun.mjs';
 const NUM = /VERSION = '(v\d+)-/.exec(await readFile(new URL('../sw.js', import.meta.url), 'utf8'))[1];   // la versión de sw.js, sea cual sea
+SITIO.cambia = (p, b) => /config\.js$/.test(p) ? String(b).replace(/v\d+: 'v1\.0\.0'/, NUM + ": 'v1.0.0'") : b;   // la alpha de esta prueba es la v1.0.0, aunque el código ya vaya por otra
 const PRUEBA = '1BjV_7ZrAKoO0IW6F92YGLj8bGyMfjDnc', IBSI = '1-UJSGbhH7vfbSYpiOoygZ-R4e7MECFcD';
 let RED = true; const IGL = [];
 const REU = [{ id: 'r1', nombre: 'Domingo especial', fecha: '2027-01-03', director: 'Eva', canciones: [] }];
