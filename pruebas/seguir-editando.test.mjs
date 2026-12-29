@@ -20,7 +20,7 @@ const motor = (a, b) => {
 };
 const A = await arrancar(motor, 'seguir'), { limpio, cdp, S, ev, hasta, pausa, abrir, foto, pantalla, sesion, txt, PEDIDOS, URL0 } = A;
 const fallas = [], ok = (c, m) => { if (!c) fallas.push(m); };
-let VER = 900; SITIO.cambia = (p, b) => /sw\.js$/.test(p) ? Buffer.from(String(b).replace(/const VERSION = '[^']+'/, `const VERSION = 'v${VER}-prueba'`)) : b;
+let VER = 900; SITIO.cambia = (p, b) => /sw\.js$/.test(p) ? Buffer.from(String(b).replace(/const VERSION = '[^']+'/, `const VERSION = 'v${VER}-prueba'`).replace(/GRANDES = \{[^}]*\}/, `GRANDES = { beta: ${VER}, alpha: ${VER} }`)) : b;   // cada una, grande: con cartel
 const quieto = () => hasta(`!document.getAnimations().some(a => a.playState === 'running')`);
 const tocar = async sel => { await hasta(`!!document.querySelector(${JSON.stringify(sel)})`); await quieto(); await ev(`document.querySelector(${JSON.stringify(sel)}).click(); true`); };
 const K = id => 'cancionero.corrige.' + id, borr = id => ev(`localStorage.getItem('${K(id)}')`), cont = async id => JSON.stringify(JSON.parse(await borr(id)).C);

@@ -102,8 +102,9 @@ La copia `…/cancionero-prueba/` comparte dominio (y `localStorage`) con la app
 
 `sw.js`:
 - `VERSION` (al 25-12-2026, `v312-2026-12-25`): **cada publicación la sube** (SPEC §0, 05-12). Un `sw.js` distinto hace que el navegador instale la versión nueva.
-- `install`: guarda `FILES` en la caché `shell-<VERSION>` pidiendo al servidor (`cache: 'reload'`), y `skipWaiting`.
-- `activate`: borra los `shell-` viejos y `clients.claim()`. La app escucha `controllerchange` y se recarga sola en la misma pantalla (después de terminar los guardados y nunca encima de una copia para imprimir).
+- `install`: guarda `FILES` en la caché `shell-<VERSION>` pidiendo al servidor (`cache: 'reload'`) y espera. Solo se adelanta (`skipWaiting`) sobre una instalación anterior a la v224 o al tocar Actualizar.
+- `GRANDES`: número de la última versión grande de la beta y de la alpha. La app muestra el cartel solo si la versión abierta es anterior; una chica espera callada y entra al abrir la app después de cerrarla.
+- `activate`: borra los `shell-` viejos y `clients.claim()`. La página se recarga, en la misma pantalla, solo si se tocó Actualizar (y después de terminar los guardados).
 - `fetch`: fuentes de Google → *stale-while-revalidate* (caché `fonts-v1`); `.json` del mismo origen → red primero (`data-v1`, con `cache: 'no-cache'` para saltar los 10 min de caché de GitHub Pages); el resto → caché primero (para navegar, ignora el `?…`). Los pedidos al motor (otro origen) no pasan por el SW.
 - `message 'version'`: Ajustes muestra "v210 · motor @104" (`versionApp`).
 - **Si agregás un archivo a la app, sumalo a `FILES`**; si no, no anda sin conexión.

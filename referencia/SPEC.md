@@ -6,6 +6,12 @@ Todo lo definido con el Dueño durante el prototipo. La referencia visual y func
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2026-12-29 · **Versiones chicas y grandes (v349, publicada en la beta; el Dueño; reemplaza la numeración del 28-12 y el cartel en todas las versiones de la v224):** la regla completa está en `CLAUDE.md`, "Versiones".
+  - **Beta:** el número interno sube de a uno siempre. Chica: se descarga sola y se aplica al volver a abrir, sin cartel ni nota. Grande (pantalla o apartado nuevo): cartel. En cada publicación se dice cuál fue.
+  - **Alpha:** el Dueño decide cuándo se sube, el número visible y si es chica o grande. Grande: cartel, Actualizar y, ya abierta la nueva, la nota una sola vez (misma tarjeta que la bienvenida, se cierra solo con "Entendido"). La nota no sale en un aparato nuevo.
+  - Volver a abrir = después de cerrarla del todo; nunca se recarga con alguien usándola. "Actualizar" de Ajustes instala también una chica que espera.
+  - Quien se saltea una grande la sigue viendo anunciada aunque después salga una chica. Si cierra la app sin tocar Actualizar, al abrirla ya está la nueva (así funciona el navegador) y, en la alpha, sale la nota.
+  - El cartel dice "Hay una nueva versión disponible" (antes "Hay una versión nueva"). Prueba `chicas-grandes`.
 - 2026-12-29 · **Arreglos en la alpha sin cambiar la versión visible (v348; el Dueño: "No hagas una v1.0.1"):** la alpha sigue mostrando "v1.0.0" en todos lados; por dentro es la v348, solo para que los celulares se actualicen. Lleva la fecha de "Canciones importadas el" (v346), el aviso de canción aprobada solo en su app y el tope de 20 segundos al activar notificaciones (v347). La bienvenida sigue igual: una vez por aparato, a quien todavía no la vio. La beta queda en v347.
 - 2026-12-29 · **Alpha y beta en el mismo celular (v347, solo en la beta; el Dueño eligió "arreglos chicos"):** (1) "X fue aprobada…" sale adentro solo de su app, no de la otra que esté abierta. (2) Activar notificaciones se corta a los 20 segundos si el navegador no contesta: "Tardó demasiado: reabrí la app y probá". Siguen compartidos, a sabiendas, el permiso, el espacio y "borrar los datos del sitio". Cuando el Dueño la pruebe en su celular decide si sale en la alpha como v1.0.1, junto con la fecha de la v346.
 - 2026-12-29 · **"Canciones importadas el …" (v346, solo en la beta; el Dueño):** el día se muestra en la hora del aparato. El motor guarda la hora en UTC y la app cortaba el día de ahí: lo importado entre las 21:00 y las 24:00 decía el día siguiente. La alpha sigue en v1.0.0 y lo recibe junto con el arreglo de notificaciones.
@@ -840,7 +846,7 @@ Es multi-iglesia: cada iglesia conecta su propio Google Drive. Es gratis y sin f
 ## 8. Sin conexión y actualización
 - **Al abrir la app:** siempre arranca en el Inicio (29-11-2026; antes, Canciones). Solo al recargar dentro de la app (recargar o deslizar para actualizar) se queda en la pantalla donde estaba. La última pantalla se guarda en sessionStorage, que dura en una recarga pero no al cerrar la app.
 
-- La PWA (service worker) guarda la app en el teléfono y abre con esos archivos, sin esperar a la red (29-11-2026). Una versión nueva se instala sola al abrir o al volver a la app y la página se recarga en la misma pantalla.
+- La PWA (service worker) guarda la app en el teléfono y abre con esos archivos, sin esperar a la red (29-11-2026). Una versión nueva se descarga sola y se aplica al abrir la app después de cerrarla (§0, 29-12-2026).
 - Datos: al abrir, la app muestra lo guardado en el teléfono y pide lo nuevo al motor por detrás; si cambió algo, la pantalla abierta se actualiza sola en el mismo lugar (misma canción y tono, misma reunión, mismo scroll). Con algo a medio hacer (escribiendo, una hoja abierta, editando, en Ajustes) espera a que termine. La primera vez, sin nada guardado, espera al motor.
 - Línea de estado: "Actualizado hoy 10:32" / "Sin conexión · datos del 22-11", más un botón "Actualizar". Aparece **solo en Ajustes**. "Actualizar" vuelve a pedir los datos al motor (la planilla también se vuelve a leer en ese momento) y, si hay una versión nueva de la app, la trae ya. Los cambios de la carpeta entran con la importación (Ajustes, admin).
 - Ajustes se abre desde el engranaje del encabezado, que está solo en el Inicio (29-11-2026).
@@ -860,7 +866,7 @@ Es multi-iglesia: cada iglesia conecta su propio Google Drive. Es gratis y sin f
 - **Reconversión:** los Word nuevos o modificados se bajan y se convierten. Cuando cambia el conversor (sube `CONV_V`), los Word sin cambios se reconvierten desde la copia de sus párrafos (`Datos/import-parrafos.json`, sin volver a bajarlos) y solo se reescriben las canciones cuyo resultado cambió; `import-log.json` lista las reescritas. Si cambia la lectura del Word (sube `LECTOR_V`), se descarta la copia y se vuelve a bajar todo.
 - **Editar reunión (v305):** nada se guarda solo. El Guardar de cada apartado lo pasa a la reunión en edición, y el del índice manda todo en un solo pedido; si falla, no se pierde nada de lo escrito. El editor de partes de cada canción se abre tocando su nombre.
 - Sin conexión se puede ver todo. Editar reuniones requiere conexión.
-- **Versión nueva:** cada cambio de la app sube `VERSION` en `sw.js`; la versión nueva se activa sola al abrir la app o al volver a ella (sin botón).
+- **Versión nueva:** cada cambio de la app sube `VERSION` en `sw.js`. Se descarga sola y se aplica al abrir la app después de cerrarla; las grandes, además, muestran el cartel con Actualizar (§0, 29-12-2026).
 
 ## 9. Carga de canciones nuevas
 

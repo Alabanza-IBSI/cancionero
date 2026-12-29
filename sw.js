@@ -1,7 +1,11 @@
 // Service worker: la app abre con los archivos guardados en el teléfono, sin esperar a la red (29-11-2026); los .json,
 // red primero y caché si no hay conexión. Una versión nueva llega con un sw.js nuevo (VERSION): se instala con los
 // archivos frescos del servidor y espera: toma el control en la próxima apertura o al tocar "Actualizar" en el aviso (js/app.js).
-const VERSION = 'v348-2026-12-29';
+const VERSION = 'v349-2026-12-29';
+// v349: número de la última versión GRANDE de cada app (0: ninguna todavía). Quien usa una anterior ve "Hay una nueva versión disponible";
+// las demás son chicas: esperan calladas y se aplican al abrir la app después de cerrarla del todo. Reglas: CLAUDE.md, "Versiones".
+// La de la alpha la decide el Dueño.
+const GRANDES = { beta: 0, alpha: 0 };
 // La copia de prueba (alabanza-ibsi.github.io/cancionero-prueba/) comparte el dominio con la app real: sus cachés llevan
 // otro nombre, así ninguna de las dos borra ni lee las de la otra.
 // Pase a estable: la beta (…/cancionero-beta/), igual.
@@ -12,7 +16,7 @@ const FILES = ['./', 'index.html', 'privacidad.html', 'css/app.css', 'css/temas.
 const ICONO = BETA ? 'icons/beta-192.png' : 'icons/icon-192.png';
 
 // Ajustes pregunta qué versión está cargada (se muestra chica al final).
-self.addEventListener('message', e => { if (e.data === 'version') e.ports[0]?.postMessage(VERSION); if (e.data === 'activar') self.skipWaiting(); });
+self.addEventListener('message', e => { if (e.data === 'version') e.ports[0]?.postMessage(VERSION); if (e.data === 'grande') e.ports[0]?.postMessage(BETA ? GRANDES.beta : GRANDES.alpha); if (e.data === 'activar') self.skipWaiting(); });
 
 self.addEventListener('install', e => {
   // cache: 'reload': los archivos de la versión nueva vienen del servidor, no de la caché HTTP del navegador.

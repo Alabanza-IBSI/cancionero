@@ -16,7 +16,7 @@ Decidido por el Dueño el 28-12-2026 (SPEC §0). Todo lo que toca estable, la pl
 - **Un solo código.** La app elige por la dirección (`js/config.js`); el motor, por el proyecto en que corre (`HASH_ESTABLE_`, `motor/Config.js`). Un merge no los cruza.
 - **Lo guardado en el celular:** las dos comparten dominio. La beta usa el prefijo `beta:` en localStorage y `beta-` en sus cachés.
 - **Notificaciones:** la beta necesita su propia app web de Firebase; con la misma, cada una anula las de la otra.
-- **Versión visible:** `CONFIG.visibles`. Un arreglo de la alpha sube `VERSION` como siempre y agrega su línea (`vNNN: 'v1.0.1'`, con el número de esa publicación).
+- **Versión visible:** `CONFIG.visibles`. Lo que se sube a la alpha sube `VERSION` como siempre y agrega su línea (`vNNN: '…'`, con el número visible que diga el Dueño). Si es grande, además `GRANDES.alpha` (`sw.js`) y la nota en `CONFIG.notas`.
 - **Número de la versión del pase:** no se reserva. `pase/numero.mjs` toma el siguiente al último publicado y lo pone en `sw.js`, `js/config.js` y `motor/Config.js`; después hay que desplegar el motor de PRUEBA.
 - **Freno:** propiedad `pase` del proyecto. `freno`: nadie guarda. `beta`: no guardan las apps de antes de la versión del pase (`PASE_MIN_V_`).
 

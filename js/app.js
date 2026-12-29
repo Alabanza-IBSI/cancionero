@@ -3521,21 +3521,43 @@ let BIENV = CONFIG.entorno === 'estable' && !DEMO && !localStorage.getItem(BIENV
 if (BIENV) versionApp().then(v => { BIENV = nombreV(v) === 'v1.0.0' ? 'falta' : ''; preguntarAvisos(); addEventListener('hashchange', bienvenida); });
 function bienvenida() {
   if (BIENV !== 'falta' || /^#\/(completar|invitacion)/.test(location.hash) || document.querySelector('.tsheetw')) return;   // con otra hoja abierta espera
+  tarjeta('Cancionero v1.0.0', `<p>Les damos la bienvenida a la versión oficial del Cancionero. Gracias a todos los que formaron parte de la beta y ayudaron a llegar hasta acá.</p>
+    <p>Cualquier comentario, error o idea suma. Comunicarse a: lautaro.arias14@outlook.com o por WhatsApp.</p>`, () => {
+    BIENV = ''; try { localStorage.setItem(BIENV_K, '1'); } catch (e) {}
+    setTimeout(async () => {
+      if (ADMIN && ds.push && CONFIG.firebase && pushSoporta() && Notification.permission !== 'denied' && !(pushTok() && Notification.permission === 'granted') && !document.querySelector('.tsheetw') && await dialogoAvisos()) await activarAvisos(true);
+      const el = ctaMia().perfil?.elegir; if (el && location.hash !== '#/completar') hojaTocar(el);
+    }, 400); });
+}
+// v349: nota de una versión grande de la alpha (CONFIG.notas). Sale una sola vez, con la versión nueva ya abierta, a quien usaba una anterior.
+const NOTA_K = 'cancionero.nota';
+let NOTA = 0;
+async function prepararNota(habia) {   // habia: este aparato ya usaba la app
+  if (CONFIG.entorno !== 'estable' || DEMO) return;
+  const v = numV(await versionApp()), n = Math.max(0, ...Object.keys(CONFIG.notas).map(numV).filter(x => x <= v));
+  if (!n || +localStorage.getItem(NOTA_K) >= n) return;
+  if (!habia) { try { localStorage.setItem(NOTA_K, n); } catch (e) {} return; }
+  NOTA = n; addEventListener('hashchange', notaVersion); notaVersion();
+}
+function notaVersion() {
+  if (!NOTA || /^#\/(completar|invitacion)/.test(location.hash) || document.querySelector('.tsheetw')) return;   // con otra hoja abierta espera
+  const k = 'v' + NOTA;
+  tarjeta('Cancionero ' + nombreV(k), CONFIG.notas[k].map(p => `<p>${esc(p)}</p>`).join(''), () => {
+    try { localStorage.setItem(NOTA_K, NOTA); } catch (e) {} NOTA = 0;
+    setTimeout(() => { const el = ctaMia().perfil?.elegir; if (el && location.hash !== '#/completar') hojaTocar(el); preguntarAvisos(); }, 400); });
+}
+/** Tarjeta de la bienvenida y de la nota de versión. */
+function tarjeta(titulo, cuerpo, alCerrar) {
   const w = document.createElement('div'), foco = document.activeElement; w.className = 'tsheetw';
   w.innerHTML = `<div class="veil"></div><div class="tsheet bienv" role="dialog" aria-modal="true" aria-labelledby="bv-t" aria-describedby="bv-d"><div class="bar"></div>
-    <h3 id="bv-t">Cancionero v1.0.0</h3><div id="bv-d"><p>Les damos la bienvenida a la versión oficial del Cancionero. Gracias a todos los que formaron parte de la beta y ayudaron a llegar hasta acá.</p>
-    <p>Cualquier comentario, error o idea suma. Comunicarse a: lautaro.arias14@outlook.com o por WhatsApp.</p></div>
+    <h3 id="bv-t">${esc(titulo)}</h3><div id="bv-d">${cuerpo}</div>
     <button type="button" class="primary ok" id="bvok">Entendido</button></div>`;
   document.body.append(w); abrirHoja(w); w.querySelector('#bvok').focus({ preventScroll: true });
   // Se cierra solo con "Entendido": el atrás del celular gasta su entrada del historial y se vuelve a poner, así no mueve la pantalla de abajo.
   const tecla = ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); VISTOS = new Set(); revisarCapas(); } };
   document.addEventListener('keydown', tecla, true);
-  w.querySelector('#bvok').onclick = () => { document.removeEventListener('keydown', tecla, true); BIENV = ''; try { localStorage.setItem(BIENV_K, '1'); } catch (e) {}
-    cerrarHoja(w); if (foco && foco.isConnected) foco.focus({ preventScroll: true });
-    setTimeout(async () => {
-      if (ADMIN && ds.push && CONFIG.firebase && pushSoporta() && Notification.permission !== 'denied' && !(pushTok() && Notification.permission === 'granted') && !document.querySelector('.tsheetw') && await dialogoAvisos()) await activarAvisos(true);
-      const el = ctaMia().perfil?.elegir; if (el && location.hash !== '#/completar') hojaTocar(el);
-    }, 400); };
+  w.querySelector('#bvok').onclick = () => { document.removeEventListener('keydown', tecla, true);
+    cerrarHoja(w); if (foco && foco.isConnected) foco.focus({ preventScroll: true }); alCerrar(); };
 }
 async function pushPrender(preguntado) {
   if (Notification.permission === 'default' && !preguntado && !(await dialogoAvisos())) throw Object.assign(new Error('Ahora no'), { code: 'ahora-no' });
@@ -3631,8 +3653,12 @@ function versionApp() {
   const corta = v => (String(v).match(/^v\d+/) || [''])[0];
   const leer = () => fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(t => corta((t.match(/VERSION = '([^']+)'/) || [])[1] || '')).catch(() => '');
   const c = navigator.serviceWorker?.controller; if (!c) return leer();
-  return new Promise(ok => { const m = new MessageChannel(), t = setTimeout(() => leer().then(ok), 800);
-    m.port1.onmessage = e => { clearTimeout(t); ok(corta(e.data)); }; c.postMessage('version', [m.port2]); });
+  return pedirSW(c, 'version', 800).then(v => v === null ? leer() : corta(v));
+}
+/** Le pregunta algo a un service worker; null si no contesta en ms. */
+function pedirSW(w, que, ms) {
+  return new Promise(ok => { const m = new MessageChannel(), t = setTimeout(() => ok(null), ms);
+    m.port1.onmessage = e => { clearTimeout(t); ok(e.data); }; w.postMessage(que, [m.port2]); });
 }
 
 // ---------- Ajustes en apartados (v277, SPEC §0) ----------
@@ -5815,9 +5841,10 @@ if (ds.info) {
   let guardado;
   try { guardado = await load(); }
   catch (e) { app.innerHTML = `<p class="err">${/^Sin conexión/.test(e.message) ? /*1r E*/'Sin conexión: revisala y recargá' : esc(e.message) + ' Revisá la conexión y recargá la página.'}</p>`; return; }
+  const habia = guardado;
   // Desde una notificación, a una reunión que no está en lo guardado (recién creada o cambiada): se esperan los datos nuevos.
   if (guardado && ABRIR_R && !sesBy(ABRIR_R)) { try { aplicar(...await traer()); guardado = false; } catch (e) {} }
-  navInit(); SEG_ABRE = location.hash.replace(/^(#\/reunion\/[^/]+)\/editar.*/, '$1'); paintStatus(); render();
+  navInit(); SEG_ABRE = location.hash.replace(/^(#\/reunion\/[^/]+)\/editar.*/, '$1'); paintStatus(); render(); prepararNota(habia);
   // F5 (v188): primero lo normal (rápido) y después lo último del motor sin su caché (fresco, tarda más).
   // F5 (v192): un solo pedido fresco, que ya es rápido (el motor relee la planilla solo si cambió); mientras, "Actualizando…".
   if (guardado) actualizando(porDetras(esRecarga()));
@@ -5834,29 +5861,34 @@ if (ds.info) {
       if (!sesBy(rid)) { try { aplicar(...await traer()); } catch (x) {} }
       desdeInicio(''); go(destinoAviso(rid));
     });
-    // Versión nueva (v224): nunca se recarga sola. El sw.js nuevo queda esperando y se aplica en la próxima apertura,
-    // o al tocar "Actualizar" en el aviso: recién ahí toma el control y la página se recarga en la misma pantalla.
+    // Versión nueva (v224): nunca se recarga sola. El sw.js nuevo queda esperando y se aplica en la próxima apertura (con la app
+    // cerrada del todo) o al tocar "Actualizar": recién ahí toma el control y la página se recarga en la misma pantalla.
+    // v349: el aviso sale solo si la versión abierta es anterior a la última grande (GRANDE, sw.js); una chica espera callada.
     let pedida = false;
     navigator.serviceWorker.addEventListener('controllerchange', async () => {
       if (!pedida) return; pedida = false;
       await sinVuelo();   // v248: lo que se está mandando (Guardando…, publicar, borradores, datos)
       location.reload();
     });
-    const avisarNueva = w => { VER_NUEVA = () => avisarNueva(w);
+    const llego = async w => {
+      const [g, v] = await Promise.all([pedirSW(w, 'grande', 2000), versionApp()]); if (w.state === 'redundant') return;   // la reemplazó otra más nueva
+      avisarNueva(w, g !== null && numV(v) >= g);
+    };
+    const avisarNueva = (w, chica) => { VER_NUEVA = chica ? null : () => avisarNueva(w);
       const t = document.getElementById('toast');
-      verToast(t, 'Hay una versión nueva · <button type="button" class="tac">Actualizar</button>', 0); t.dataset.ver = '1';
+      if (!chica) { verToast(t, 'Hay una nueva versión disponible<br><button type="button" class="tac">Actualizar</button>', 0); t.dataset.ver = '1'; }
       const activar = () => { VER_NUEVA = INSTALAR = null; t.hidden = true; pedida = true; w.postMessage('activar'); };
       INSTALAR = () => { const reu = edSucio() ? ED.guarda : NUEVA && NUEVA.sucio() ? NUEVA : null;
         if (!reu && !corrigeSucio()) return activar();
         if (document.querySelector('#cs-t')) return;
         t.hidden = true;   // el cartel taparía los botones; vuelve si sigue editando
         preguntarHoja('Tenés cambios sin guardar', 'Seguir editando', 'Actualizar igual', () => (reu ? reu.paso() : asegurarCorrige()) ? activar() : toastError(`No se pudo guardar el borrador: guardá la ${reu ? 'reunión' : 'canción'} antes de actualizar.`), () => VER_NUEVA?.()); };
-      t.querySelector('.tac').onclick = INSTALAR;
+      if (!chica) t.querySelector('.tac').onclick = INSTALAR;
     };
     const vigilar = reg => {
-      if (reg.waiting && navigator.serviceWorker.controller) avisarNueva(reg.waiting);
+      if (reg.waiting && navigator.serviceWorker.controller) llego(reg.waiting);
       reg.addEventListener('updatefound', () => { const w = reg.installing;
-        w && w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) avisarNueva(w); }); });
+        w && w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) llego(w); }); });
     };
     navigator.serviceWorker.register('sw.js').then(reg => {
       SWREG = reg; vigilar(reg);

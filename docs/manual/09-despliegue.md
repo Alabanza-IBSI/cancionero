@@ -131,6 +131,6 @@ npx --yes serve -l 5173 .
 
 ## 9.7 Probar en el celular
 
-- Abrir https://alabanza-ibsi.github.io/cancionero/ después del push (esperá a que GitHub Pages publique). La app instalada se actualiza sola al abrirla o al volver a ella: aparece la versión nueva en Ajustes.
+- Abrir https://alabanza-ibsi.github.io/cancionero/ después del push (esperá a que GitHub Pages publique). La app instalada baja la versión nueva sola y la aplica al abrirla después de cerrarla del todo: se ve en Ajustes.
 - Para probar algo local en el celular en la misma red Wi-Fi: `serve` muestra la dirección de red (`http://192.168.x.x:5173`). En `http` que no es `localhost` no hay service worker ni notificaciones, y el demo usa un hash simple para la clave (`datasource.js`, "contexto no seguro").
 - Medidas habituales de revisión: 375 y 412 px de ancho, claro y oscuro, en los tres temas (PENDIENTES.md).

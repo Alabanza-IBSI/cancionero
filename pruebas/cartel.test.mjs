@@ -1,4 +1,4 @@
-// El cartel "Hay una versión nueva" se ve entero y se puede tocar en cada pantalla (bug v230: quedaba detrás de la
+// El cartel "Hay una nueva versión disponible" se ve entero y se puede tocar en cada pantalla (bug v230: quedaba detrás de la
 // barra de estado de Ajustes). Abre Chrome sin ventana en modo demo, pone el cartel como lo pone la app y mira con
 // elementFromPoint que en el centro del cartel esté el cartel. Sin dependencias: CDP por WebSocket (Node 22+).
 // Correr: node pruebas/cartel.test.mjs   (CHROME=ruta si Chrome no está en el lugar de siempre)
@@ -36,7 +36,7 @@ const hasta = async (expr, ms = 8000) => { for (const t0 = Date.now(); Date.now(
 
 // Pone el cartel igual que avisarNueva (app.js) y devuelve qué hay en su centro.
 const CARTEL = `(() => { const t = document.getElementById('toast');
-  t.innerHTML = '<span>Hay una versión nueva</span> · <button type="button">Actualizar</button>'; t.classList.remove('va'); t.hidden = false; dispatchEvent(new Event('resize'));
+  t.innerHTML = '<span>Hay una nueva versión disponible</span><br><button type="button">Actualizar</button>'; t.classList.remove('va'); t.hidden = false; dispatchEvent(new Event('resize'));
   const r = t.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
   const e = document.elementFromPoint(x, y), b = t.querySelector('button').getBoundingClientRect();
   const eb = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);

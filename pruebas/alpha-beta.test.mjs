@@ -22,7 +22,7 @@ const ses = JSON.stringify({ token: 's1.x', llave: true, sid: 'a', email: 'due@x
 // Lo guardado sin prefijo, leído desde una página que no lo cambia; y la app cerrada, para que no guarde nada más.
 const deAlpha = async () => { await cdp('Page.navigate', { url: URL0 + 'privacidad.html' }, S); await pausa(400); await hasta(`location.pathname === '/privacidad.html' && document.readyState === 'complete'`);
   return ev(`JSON.stringify(Object.keys(localStorage).filter(k => !k.startsWith('beta:')).sort().map(k => [k, localStorage.getItem(k)]))`); };
-const nueva = () => ev(`document.body.innerText.includes('Hay una versión nueva')`);
+const nueva = () => ev(`document.body.innerText.includes('Hay una nueva versión disponible')`);
 const appId = () => ev(`import('./js/config.js').then(m => m.CONFIG.firebase.appId.slice(-22))`);
 try {
   // La raíz del sitio de verdad no tiene service worker; el que dejó el armado de la prueba se saca.

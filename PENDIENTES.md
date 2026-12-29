@@ -160,7 +160,9 @@ En curso, rama local `pase-estable` (sin publicar; toma el número siguiente cua
 - [x] `main` permitida en GitHub Pages (28-12). La alpha se publica desde `main`.
 - [x] Beta: el Dueño confirmó cuatro cuentas (28-12). Se cargan en `pase-quedan` el día del pase; nunca en el repo.
 - [x] Suite completa en la rama del pase, con la bienvenida: 108 (28-12).
-- [ ] "Novedades de la versión": desde la versión siguiente a la v1.0.0.
+- [x] Nota de la versión: hecha en la v349 (`CONFIG.notas`); sale en la primera grande de la alpha, con el texto que apruebe el Dueño.
+- [ ] Llevar a la alpha las versiones chicas y grandes (v349), cuando el Dueño lo autorice. Esa actualización todavía muestra el cartel viejo: lo decide la versión ya instalada.
+- [ ] Guardar con la versión anterior mientras se publica otra: diagnóstico hecho el 29-12; falta que el Dueño elija.
 - [x] **Pase hecho el 28-12-2026.** Freno 22:06, alpha abierta 22:21, beta abierta 23:00. `verificar`: 21 archivos, 317 canciones, 6 reuniones, sin diferencias. Respaldo de la planilla real en `Datos/Respaldos` ("antes del pase"). El Dueño entró y guardó en la alpha.
 - [ ] Mirar Activadores y Ejecuciones de los dos proyectos hasta el 30-12 a la noche. El 29-12, que `anotarReunionesPasadas` haya corrido en ESTABLE entre las 3 y las 4.
 - [x] **Arreglos en la alpha** (v348, 29-12; se sigue viendo v1.0.0): fecha de importación, aviso que no se cruza y tope al activar notificaciones.

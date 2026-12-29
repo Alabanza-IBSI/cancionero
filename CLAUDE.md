@@ -5,8 +5,15 @@
 - Respondé siempre en español y corto: mensajes, resúmenes, preguntas y textos de cierre.
 - Al empezar: leer `referencia/RETOMAR.md` y SPEC §0 (arriba de todo, "Lo vigente"). Toda decisión nueva va a SPEC §0 con fecha; lo que falta, a `PENDIENTES.md`.
 - Si un cambio contradice una decisión anterior del Dueño (SPEC §0) o hay más de una forma razonable de hacerlo, NO decidir solo: frenar y preguntar, diciendo qué decisión se toca (versión y fecha) y qué opciones hay.
-- Todo cambio publicado de la app sube `VERSION` en `sw.js`. Se publica en `desarrollo`, con commit y push.
-- Numeración: la versión interna (`VERSION`) es un número entero que sube en cada publicación (v340, v341…), sin reservar números de antemano. El formato x.y.z es solo lo que muestra la alpha (v1.0.0). Nunca inventar otro formato sin preguntar.
+- Todo cambio publicado de la app sube `VERSION` en `sw.js`. Se publica en la beta, con commit y push a `desarrollo` y a `cancionero-beta` (`git push https://github.com/Alabanza-IBSI/cancionero-beta.git desarrollo:main`).
+- Versiones (el Dueño, 29-12-2026):
+  - **Beta:** el número interno (`VERSION`, vNNN) sube de a uno en cada publicación, chica o grande, sin reservar números. La clasifico yo y digo en cada publicación si fue chica o grande.
+    - Chica (ajustar espacios, corregir un detalle): se descarga sola y se aplica al volver a abrir la app, sin cartel ni nota.
+    - Grande (una pantalla nueva, un apartado que antes no estaba): muestra el cartel. Se marca poniendo su número en `GRANDES.beta` (`sw.js`).
+  - **Alpha:** recibe lo de la beta solo cuando el Dueño lo dice. Él decide cuándo, qué número visible lleva (x.y.z) y si es chica o grande: nunca decidirlo yo; si falta algo de eso, preguntar.
+    - Chica (v1.0.1…): igual que en la beta, sin cartel ni nota. Se agrega su línea en `CONFIG.visibles`.
+    - Grande (v1.1.0…): cartel "Hay una nueva versión disponible" con Actualizar y, ya abierta la nueva, la nota una sola vez. Se marca en `GRANDES.alpha` (`sw.js`), con su línea en `CONFIG.visibles` y la nota en `CONFIG.notas` (qué cambió y cómo funciona; el texto lo aprueba el Dueño).
+  - Volver a abrir = abrirla después de cerrarla del todo. Nunca recargar con alguien usándola.
 - Cada cambio en el conversor de Word (motor/Convertir.js) sube `CONV_V` en motor/Importar.js; si no, al reimportar no se releen los Word.
 - Para diagnosticar datos de PRUEBA: pedirlos siempre frescos al motor, sin caché (`a=todo&fresco=1`, Drive). Nunca concluir de copias locales bajadas antes; si se usa una copia, decir de qué hora es.
 - TODO comando lleva tope de 5 min (`timeout -k 10 300 …`), también python, node y los que no son pruebas. Sin excepciones. Si se corta, avisar al Dueño en vez de esperar (la suite completa no cuenta: corta sola y se repite, ver abajo). Nunca esperas sin tope (bucles until/sleep), tampoco en segundo plano.
