@@ -38,13 +38,13 @@ try {
   RED = true; IGL.length = 0; await ir('cancionero/'); await hasta(`!!localStorage.getItem('cancionero.admin')`); await pausa(600); ok(IGL.length && IGL.every(x => x === IBSI), 'alpha: su iglesia ' + IGL);
   // 2. Su versión, en Ajustes y en Sesiones abiertas. Antes se cierra la bienvenida, que sale una vez (bienvenida.test.mjs).
   await hasta(`!!document.querySelector('#bvok')`); await ev(`document.querySelector('#bvok').click(); true`); await hasta(`!document.querySelector('.tsheetw')`); await pausa(800); await ev(`document.querySelector('#avno')?.click(); true`); await hasta(`!document.querySelector('.tsheetw')`);
-  await ev(`location.hash = '#/ajustes'; true`); await hasta(`!!document.querySelector('.vapp')`); ok((await txt('.vapp'))[0].startsWith('v1.0.0'), 'alpha: versión ' + await txt('.vapp')); await foto('alpha-ajustes');
+  await ev(`location.hash = '#/ajustes'; true`); await hasta(`!!document.querySelector('.vapp')`); igual(await txt('.vapp'), ['v1.0.0'], 'alpha: versión, sin el motor'); await foto('alpha-ajustes');
   await ev(`location.hash = '#/ajustes/sesiones'; true`); await hasta(`document.querySelectorAll('.sesv').length === 2`).catch(() => {}); igual(await txt('.sesv'), ['v1.0.0', 'v339 (vieja)'], 'alpha: sesiones');
   // 3. La beta: otra iglesia, sin la sesión de la alpha, y lo que guarda no toca lo de la alpha.
   ok(!await nueva(), 'alpha recién instalada: no avisa versión nueva'); const antes = await deAlpha(); IGL.length = 0; await ir('cancionero-beta/'); await hasta(`document.body.innerText.includes('Domingo especial')`); await pausa(600);
   ok(IGL.length === 0 || IGL.every(x => x === PRUEBA), 'beta: su iglesia ' + IGL); igual(await ev(`localStorage.getItem('cancionero.admin')`), null, 'beta: no hereda la sesión'); igual(await claves('beta:cancionero.push:'), 0, 'beta: no hereda las notificaciones'); ok(await claves('beta:cancionero:api:' + PRUEBA) >= 5, 'beta: guarda con su prefijo');
   igual([await arriba(), await ev('document.title')], ['Versión beta', 'Cancionero β'], 'beta: se ve que es la beta'); await foto('beta-inicio');
-  await ev(`location.hash = '#/ajustes'; true`); await hasta(`!!document.querySelector('.vapp')`); ok((await txt('.vapp'))[0].startsWith(NUM + ' '), 'beta: versión ' + await txt('.vapp')); await foto('beta-ajustes');
+  await ev(`location.hash = '#/ajustes'; true`); await hasta(`!!document.querySelector('.vapp')`); ok((await txt('.vapp'))[0].startsWith(NUM + ' · motor @'), 'beta: versión y motor ' + await txt('.vapp')); await foto('beta-ajustes');
   ok(!await nueva(), 'beta recién instalada: no avisa versión nueva');
   // Cerrar sesión en la beta borra lo de la beta, y nada de la alpha (busca sus claves con Object.keys).
   await ev(`localStorage.setItem('cancionero.admin', ${JSON.stringify(ses)}); localStorage.setItem('cancionero.v:avisos:due@x.com', '[]'); true`); await cdp('Page.reload', {}, S); await pausa(400);

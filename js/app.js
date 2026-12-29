@@ -1089,7 +1089,7 @@ function setTabs(w) { document.body.dataset.screen = w || 'detail'; }
 
 // ---------- Estado de conexión ----------
 const statusEl = document.getElementById('status');
-let VER = '';   // versión cargada ("v87 · motor @51"), junto a "Actualizado…" en Ajustes (v87)
+let VER = '';   // versión cargada ("v87 · motor @51"; en la alpha, solo "v1.0.0"), junto a "Actualizado…" en Ajustes (v87)
 function paintStatus() {
   const s = ds.status(), d = s.updatedAt ? new Date(s.updatedAt) : null;
   const hm = d ? String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : '';
@@ -3665,7 +3665,7 @@ function settings() {
     <p class="privl"><a href="privacidad.html">Política de privacidad</a></p>`;
   $('#ajinv') && ($('#ajinv').onclick = e => invitarAjustes(e.currentTarget));   // v281
   if (sinCuenta) perfilGoogle();
-  if (!VER) versionApp().then(v => { VER = [nombreV(v), CONFIG.versionMotor?.[CONFIG.entorno] && 'motor ' + CONFIG.versionMotor[CONFIG.entorno]].filter(Boolean).join(' · '); paintStatus(); });
+  if (!VER) versionApp().then(v => { VER = [nombreV(v), CONFIG.entorno !== 'estable' && CONFIG.versionMotor?.[CONFIG.entorno] && 'motor ' + CONFIG.versionMotor[CONFIG.entorno]].filter(Boolean).join(' · '); paintStatus(); });
 }
 /** v305: sin sesión, tocar "Mi perfil" abre directo el ingreso de Google: su botón, invisible, cubre toda la fila (es la única
  *  forma de que el toque lo reciba Google y pueda abrir su ventana). Si se cierra sin entrar no pasa nada: se sigue en Ajustes. */
