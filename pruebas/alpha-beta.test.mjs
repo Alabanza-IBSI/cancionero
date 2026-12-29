@@ -61,5 +61,10 @@ try {
   // 5. Cachés: cada service worker borra solo las suyas.
   await hasta(`caches.keys().then(k => k.some(x => x.startsWith('beta-shell-')) && k.some(x => x.startsWith('shell-')))`, 20000); ok(true, '');
   await ir('cancionero/'); igual(await man(), ['Cancionero', '/cancionero/manifest.webmanifest'], 'alpha: manifest'); igual(await appId(), 'ef906ff9eaa98d9161eec5', 'alpha: la app de notificaciones de siempre'); ok(await ev(`!!localStorage.getItem('cancionero.admin')`), 'la alpha sigue con su sesión');
+  // 6. v347: "X fue aprobada…" sale adentro solo de su app: con la alpha abierta, el de la beta no aparece y el de la alpha sí.
+  await ir('cancionero-beta/'); await ir('cancionero/'); await ev(`window.__av = []; navigator.serviceWorker.addEventListener('message', e => { if (e.data?.aviso) __av.push(e.data.aviso); }); navigator.serviceWorker.startMessages(); true`);
+  const manda = async app => { const t = (await cdp('Target.getTargets')).result.targetInfos.find(x => x.type === 'service_worker' && new URL(x.url).pathname === `/${app}/sw.js`); if (!t) throw new Error('sin service worker: ' + app);
+    const W = (await cdp('Target.attachToTarget', { targetId: t.targetId, flatten: true })).result.sessionId; await cdp('Runtime.evaluate', { expression: `self.dispatchEvent(new PushEvent('push', { data: ${JSON.stringify(JSON.stringify({ data: { tipo: 'aprob', tag: 'x', title: 'Cancionero', body: 'de ' + app } }))} })); true` }, W); };
+  await manda('cancionero-beta'); await pausa(800); await manda('cancionero'); await hasta(`__av.includes('de cancionero')`); igual(await ev('__av'), ['de cancionero'], 'el aviso de la beta no aparece en la alpha');
 } catch (e) { fallas.push(String(e.stack || e)); }
 await fin(); console.log(`alpha-beta: ${bien} bien, ${fallas.length} mal`); fallas.forEach(f => console.log('FALLA ' + f)); if (fallas.length) process.exit(1);

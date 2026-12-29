@@ -1,7 +1,7 @@
 // Service worker: la app abre con los archivos guardados en el teléfono, sin esperar a la red (29-11-2026); los .json,
 // red primero y caché si no hay conexión. Una versión nueva llega con un sw.js nuevo (VERSION): se instala con los
 // archivos frescos del servidor y espera: toma el control en la próxima apertura o al tocar "Actualizar" en el aviso (js/app.js).
-const VERSION = 'v346-2026-12-29';
+const VERSION = 'v347-2026-12-29';
 // La copia de prueba (alabanza-ibsi.github.io/cancionero-prueba/) comparte el dominio con la app real: sus cachés llevan
 // otro nombre, así ninguna de las dos borra ni lee las de la otra.
 // Pase a estable: la beta (…/cancionero-beta/), igual.
@@ -94,8 +94,8 @@ self.addEventListener('push', e => {
   const entera = t => String(t || '').replace(/(\d)-(?=\d)/g, '$1\u2011');   // v301: guion que no corta, así la fecha no se parte
   const sale = self.registration.showNotification(entera(d.title) || 'Cancionero', { body: entera(d.body), tag: d.tag || (d.tipo === 'union' ? 'u-' + (d.body || '') : 'r-' + (d.rid || '')), renotify: true,
     icon: ICONO, badge: ICONO, data: { rid: d.rid || '', banda: d.tipo === 'union' && !!d.rid } });   // v282: "se unió y quedó en la banda" abre la banda
-  // v336: "X fue aprobada…": con la app abierta, también adentro.
-  const dentro = d.tipo === 'aprob' && clients.matchAll({ type: 'window', includeUncontrolled: true }).then(L => L.forEach(c => c.postMessage({ aviso: d.body })));
+  // v336: "X fue aprobada…": con la app abierta, también adentro. Solo en las ventanas de esta app: la alpha y la beta comparten dominio (v347).
+  const dentro = d.tipo === 'aprob' && clients.matchAll({ type: 'window', includeUncontrolled: true }).then(L => L.filter(c => c.url.startsWith(self.registration.scope)).forEach(c => c.postMessage({ aviso: d.body })));
   e.waitUntil(Promise.all([sale, dentro]));
 });
 // Al tocarla (v187): con la app abierta o en segundo plano, se la trae al frente y se le pide que vaya a la reunión

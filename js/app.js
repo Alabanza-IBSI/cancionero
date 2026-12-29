@@ -3540,8 +3540,11 @@ function bienvenida() {
 async function pushPrender(preguntado) {
   if (Notification.permission === 'default' && !preguntado && !(await dialogoAvisos())) throw Object.assign(new Error('Ahora no'), { code: 'ahora-no' });
   if (await Notification.requestPermission() !== 'granted') throw new Error(Notification.permission === 'denied' ? 'Las bloqueaste en este celular: habilitalas en los ajustes del navegador.' : 'No diste permiso.');
-  const { m, msg } = await fbMessaging();
-  const token = await m.getToken(msg, { vapidKey: CONFIG.vapid, serviceWorkerRegistration: await navigator.serviceWorker.ready });
+  // v347: con tope. La primera vez, el navegador a veces no contesta nunca y quedaba esperando sin decir nada.
+  let t; const token = await Promise.race([
+    fbMessaging().then(async ({ m, msg }) => m.getToken(msg, { vapidKey: CONFIG.vapid, serviceWorkerRegistration: await navigator.serviceWorker.ready })),
+    new Promise((_, no) => { t = setTimeout(() => no(new Error(/*1r A*/'Tardó demasiado: reabrí la app y probá')), 20000); }),
+  ]).finally(() => clearTimeout(t));
   if (!token) throw new Error('No se pudo activar en este celular.');
   const x = await ds.push(ADMIN.token, token);
   localStorage.setItem(pushK(), token);

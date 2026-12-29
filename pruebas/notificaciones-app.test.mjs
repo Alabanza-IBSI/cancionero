@@ -7,10 +7,10 @@
 // CAPTURAS=<carpeta>. Correr: node pruebas/notificaciones-app.test.mjs
 import { arrancar } from './app-comun.mjs';
 
-let FALLA = false, OTRA = false, ACTIVO = true, PRUEBA = { registrado: true, res: 'ok', cod: 200, motivo: '', borrado: false };
+let PREG = false, FALLA = false, OTRA = false, ACTIVO = true, PRUEBA = { registrado: true, res: 'ok', cod: 200, motivo: '', borrado: false };
 const motor = async (a, b) => {
   if (a === 'todo') return { info: { nombre: 'Iglesia' }, canciones: [], historial: [], reuniones: [], personas: [] };
-  if (a === 'cuenta') return { email: OTRA ? 'otra@x.com' : 'yo@x.com', rol: 'usuario', sid: 'a', perfil: { nombre: 'Yo', instrumentos: ['Voz'], opciones: ['Voz'], google: 'Yo', ok: true }, revisiones: { cargas: [], pedidos: [], sugerencias: [] }, avisos: [], sesiones: [], borradores: [] };
+  if (a === 'cuenta') return { email: OTRA ? 'otra@x.com' : 'yo@x.com', rol: 'usuario', sid: 'a', perfil: { nombre: 'Yo', instrumentos: ['Voz'], opciones: ['Voz'], google: 'Yo', ok: true, ...(PREG ? { preguntarAvisos: true } : {}) }, revisiones: { cargas: [], pedidos: [], sugerencias: [] }, avisos: [], sesiones: [], borradores: [] };
   if (a === 'push') return b.quitar ? { activo: false } : { activo: ACTIVO };
   if (a === 'pushPrueba') return PRUEBA;
   if (a === 'guardarPerfil') { if (FALLA) return { __err: { code: 'x', error: 'Sin conexión.' } }; return { nombre: 'Yo', instrumentos: ['Voz'], opciones: ['Voz'], google: 'Yo', ok: true, disponible: b.disponible }; }
@@ -82,6 +82,16 @@ try {
     await abrir('#/ajustes/avisos'); await hasta(`!!document.querySelector('#ntsw')`); await pausa(500);
     ok(!(await ev(`document.querySelector('#ntsw').checked`)), `${n}: otra cuenta ve "activadas"`);
   }
+  // 6) v347: si el navegador no contesta nunca, se corta a los 20 s (acá, 400 ms), se dice y se puede volver a probar.
+  const MSJ = 'Tardó demasiado: reabrí la app y probá'; OTRA = false; await pantalla(375, false);
+  await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `{ const s = window.setTimeout; window.__topes = 0; window.setTimeout = (f, ms, ...r) => { if (ms === 20000) window.__topes++; return s(f, ms === 20000 ? 400 : ms, ...r); }; window.__fcmTok = new Promise(() => {}); }` }, S);
+  await limpio(); await sesion('usuario', { perfilOk: true }); await abrir('#/ajustes/avisos'); await hasta(`!!document.querySelector('#ntsw')`, 15000); await pausa(1800);
+  let p1 = pushes(); await tocar('#ntsw'); await hasta(`document.querySelector('#nth').textContent === ${JSON.stringify(MSJ)}`);
+  ok(await ev(`window.__topes === 1 && !document.querySelector('#ntsw').checked && !document.querySelector('#ntsw').disabled`), 'sin respuesta: el interruptor no vuelve a apagado'); ok(pushes() === p1 && !(await ev(`localStorage.getItem(${JSON.stringify(K)})`)), 'sin respuesta: quedó un token'); await foto('notif-tope-ajustes');
+  await ev(`window.__fcmTok = ''; true`); await tocar('#ntsw'); await hasta(`document.querySelector('#ntsw-d').textContent === 'Notificaciones activadas'`); await pausa(700); ok((await txt('#nth'))[0] === '' && pushes() === p1 + 1, 'después del corte, volver a probar anda');
+  // Lo mismo desde la pregunta "¿Activar notificaciones?": lo dice el aviso de abajo.
+  PREG = true; await limpio(); await sesion('usuario', { perfilOk: true }); await abrir('#/inicio'); await hasta(`!!document.querySelector('#avsi')`, 15000); await pausa(500); await tocar('#avsi');
+  await hasta(`!document.querySelector('#toast').hidden && document.querySelector('#toast').textContent.includes(${JSON.stringify(MSJ)})`); await pausa(400); await foto('notif-tope-pregunta');
 } catch (e) { fallas.push('error: ' + e.message + ' nth=' + JSON.stringify(await txt('#nth').catch(() => '')) + ' ' + JSON.stringify(PEDIDOS.slice(-4).map(p => p.a))); }
 await A.fin();
 if (fallas.length) { console.log('FALLAS:\n' + fallas.join('\n')); process.exit(1); }
