@@ -156,9 +156,10 @@ En curso, rama local `pase-estable` (sin publicar; toma el número siguiente cua
 - [x] Preparativos (28-12): huella `4c935043` igual, IBSI registrada en ESTABLE (frenado), 316 canciones copiadas a su `Datos` y 296 Word para la beta.
 - [x] **Antes de abrir la beta:** ponerle el número a la versión del pase y volver a desplegar el motor de PRUEBA. Hecho el 28-12: v345 y PRUEBA @213; se repite solo si se publica algo más antes del pase.
 - [x] Dos fallas de notificaciones encontradas en la revisión (28-12), arregladas en esta rama sin publicar: al pasar a la alpha se veían apagadas, y `abrir` no ponía el activador de los avisos de ensayo.
-- [ ] Subir `pase/Migrar.js` al proyecto ESTABLE otra vez (cambió `abrir`): guion, "Antes", punto 5. Con el OK del Dueño.
-- [ ] Permiso de GitHub Pages para `main`: guion, "Antes", punto 6. Con el OK del Dueño.
-- [ ] Beta: el Dueño confirma las tres cuentas (por mensaje; nunca en el repo).
+- [x] `pase/Migrar.js` corregido, subido al HEAD de ESTABLE sin desplegar (28-12), comprobado con `clasp pull`.
+- [x] `main` permitida en GitHub Pages (28-12). Se sigue publicando desde `desarrollo`.
+- [x] Beta: el Dueño confirmó cuatro cuentas (28-12). Se cargan en `pase-quedan` el día del pase; nunca en el repo.
+- [x] Suite completa en la rama del pase: 107 de 107 (28-12).
 - [ ] **Lo próximo:** el guion del día del pase, en `pase/README.md`. La fecha la confirma el Dueño.
 - **No subir la versión del pase a `desarrollo` antes del pase:** hoy …/cancionero/ se publica desde esa rama.
 - La vista previa al compartir un link de la beta sigue diciendo "Cancionero".

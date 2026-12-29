@@ -4,7 +4,7 @@
 - **App:** v344 (`sw.js` VERSION `v344-2026-12-28`), rama `desarrollo`. Publicada en https://alabanza-ibsi.github.io/cancionero/
 - **Motor de PRUEBA:** @213 (el del pase). El HEAD es el motor de `pase-estable` más `pase/Prueba.js`, temporal. Activadores revisados: `calentarCache` y `avisosEnsayo` en la 213, `anotarReunionesPasadas` en HEAD. **Proyecto ESTABLE nuevo:** @3 (el del pase), frenado y sin publicar; el despliegue "estable" @2 de PRUEBA es el viejo, sin tocar. Nada en `main` ni en IBSI.
 - **Conversor:** `CONV_V` 20.
-- **Pruebas:** 104 (`pruebas/`). La suite completa se corrió el 28-12 con v344: 104 de 104. En `pase-estable` son 107 (`freno-app` es posterior a la completa): con la del pase, 28-12, 103 bien en la completa y `banda-juntar`, que no conocía el freno, arreglada y corrida sola. Las que fallaron antes alguna vez sin causa confirmada (`posicion-412-claro`, `ensayo`, `usuarios-app`, `fechas`) siguen anotadas en PENDIENTES.
+- **Pruebas:** 104 (`pruebas/`). La suite completa se corrió el 28-12 con v344: 104 de 104. En `pase-estable` son 107: la completa, el 28-12 con los arreglos de notificaciones, 107 de 107. Las que fallaron antes alguna vez sin causa confirmada (`posicion-412-claro`, `ensayo`, `usuarios-app`, `fechas`) siguen anotadas en PENDIENTES.
 - **Versiones del motor:** hay 28 de 200; en uso 2, 4 y 213. La regla está en `CLAUDE.md`.
 - **Rama local `pase-estable`:** la versión del pase (v345), con el motor ya desplegado. Sin publicar y sin subir a GitHub. No se publica en …/cancionero/ hasta el día del pase.
 - **En `desarrollo`, nada a medias en el código.** Lo único sin commit es `.claude/launch.json`: no es de esta tarea, no se sube.
