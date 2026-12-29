@@ -7,10 +7,11 @@
 - Si un cambio contradice una decisión anterior del Dueño (SPEC §0) o hay más de una forma razonable de hacerlo, NO decidir solo: frenar y preguntar, diciendo qué decisión se toca (versión y fecha) y qué opciones hay.
 - Todo cambio publicado de la app sube `VERSION` en `sw.js`. Se publica en la beta, con commit y push a `desarrollo` y a `cancionero-beta` (`git push https://github.com/Alabanza-IBSI/cancionero-beta.git desarrollo:main`).
 - Versiones (el Dueño, 29-12-2026):
-  - **Beta:** el número interno (`VERSION`, vNNN) sube de a uno en cada publicación, chica o grande, sin reservar números. La clasifico yo y digo en cada publicación si fue chica o grande.
+  - **Dos contadores:** la alpha y la beta son dos apps distintas, cada una con su número interno (vNNN), que sube de a uno en cada publicación de ESA app, sin saltos. Publicar en una no mueve el número de la otra, y el mismo número en las dos no quiere decir que tengan lo mismo. Última publicada: beta v350, alpha v351 (actualizarlo acá en cada publicación).
+  - **Beta:** su número sube de a uno en cada publicación, chica o grande, sin reservar números. La clasifico yo y digo en cada publicación si fue chica o grande.
     - Chica (ajustar espacios, corregir un detalle): se descarga sola y se aplica al volver a abrir la app, sin cartel ni nota.
     - Grande (una pantalla nueva, un apartado que antes no estaba): muestra el cartel. Se marca poniendo su número en `GRANDES.beta` (`sw.js`).
-  - **Alpha:** recibe lo de la beta solo cuando el Dueño lo dice. Él decide cuándo, qué número visible lleva (x.y.z) y si es chica o grande: nunca decidirlo yo; si falta algo de eso, preguntar.
+  - **Alpha:** recibe lo de la beta solo cuando el Dueño lo dice. Él decide cuándo, qué número visible lleva (x.y.z) y si es chica o grande: nunca decidirlo yo; si falta algo de eso, preguntar. Por fuera muestra solo ese número visible; el interno no se ve.
     - Chica (v1.0.1…): igual que en la beta, sin cartel ni nota. Se agrega su línea en `CONFIG.visibles`.
     - Grande (v1.1.0…): cartel "Hay una nueva versión disponible" con Actualizar y, ya abierta la nueva, la nota una sola vez. Se marca en `GRANDES.alpha` (`sw.js`), con su línea en `CONFIG.visibles` y la nota en `CONFIG.notas` (qué cambió y cómo funciona; el texto lo aprueba el Dueño).
   - Quien tiene abierta una versión anterior guarda sin error hasta que vuelve a abrir la app. La versión mínima del motor (`PASE_MIN_V_`) no sube sin el OK del Dueño; si cambia la forma de guardar un dato, el motor rechaza solo ese dato.
