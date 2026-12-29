@@ -7,9 +7,10 @@ Todo lo definido con el Dueño durante el prototipo. La referencia visual y func
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
 - 2026-12-29 · **Un contador por app (el Dueño; reemplaza el contador único y el "sigue el número de la beta" para la alpha):** la alpha y la beta son dos apps distintas, cada una con su número interno.
-  - **Beta:** sigue de a uno desde la v350, sin saltos: la próxima es la v351.
+  - **Beta:** sigue de a uno desde la v350, sin saltos (la que le siguió es la v351).
   - **Alpha:** contador propio, independiente. Por fuera muestra solo la versión que elige el Dueño (hoy v1.0.0). Lo publicado no se toca: por dentro está en v351 y sigue de a uno desde ahí.
   - El mismo número en las dos no quiere decir que tengan lo mismo. En las entradas de acá, desde ahora se dice de cuál es: "beta v351", "alpha v352".
+  - **En el código (beta v351, chica; el Dueño, opción A):** `sw.js` lleva los dos números, primero el de la beta y después el de la alpha, y cada app usa el suyo. Se sube solo el de la que se publica. El motor no cambió: la versión mínima (345) solo la mira el de PRUEBA. A la alpha llega cuando el Dueño la suba. Lo cuida `alpha-beta`.
 - 2026-12-29 · **La alpha recibe lo de la v349 y la v350, como chica (v351; el Dueño, después de probar la beta en su celular):** versiones chicas y grandes, cartel nuevo y guardar con la versión anterior. Se sigue viendo "v1.0.0", sin nota, y la bienvenida queda igual. Quien viene de la v348 ve una última vez el cartel viejo. La beta queda en v350.
 - 2026-12-29 · **Guardar con la versión anterior (v350, publicada en la beta; el Dueño, opción A):** quien tiene la app abierta termina y guarda sin error aunque ya se haya publicado otra versión, hasta que vuelva a abrirla.
   - La versión mínima del motor (`PASE_MIN_V_`, hoy 345) no sube sin el OK del Dueño.

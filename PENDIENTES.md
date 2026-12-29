@@ -162,7 +162,8 @@ En curso, rama local `pase-estable` (sin publicar; toma el número siguiente cua
 - [x] Suite completa en la rama del pase, con la bienvenida: 108 (28-12).
 - [x] Nota de la versión: hecha en la v349 (`CONFIG.notas`); sale en la primera grande de la alpha, con el texto que apruebe el Dueño.
 - [x] Llevar a la alpha todo lo del 29-12 (versiones chicas y grandes, cartel nuevo y guardar con la versión anterior): hecho en la v351, chica; se sigue viendo v1.0.0 y la bienvenida queda igual. El Dueño probó antes la v350 en su celular. Esa actualización todavía muestra el cartel viejo: lo decide la versión ya instalada.
-- [ ] **Separar los dos contadores en el código** (SPEC §0, 29-12), antes de publicar la beta v351: hoy `sw.js` tiene un solo `VERSION`, que quedó en el número de la alpha. Falta que el Dueño elija cómo. El motor no cambia.
+- [x] Separar los dos contadores en el código: hecho en la beta v351 (opción A del Dueño, SPEC §0).
+- [ ] Llevar a la alpha la separación de contadores (beta v351), cuando el Dueño lo diga: ahí sube el número de la alpha (v352) y se agrega su línea en `CONFIG.visibles`.
 - [x] Guardar con la versión anterior mientras se publica otra: hecho en la v350 (opción A del Dueño, SPEC §0).
 - [x] **Pase hecho el 28-12-2026.** Freno 22:06, alpha abierta 22:21, beta abierta 23:00. `verificar`: 21 archivos, 317 canciones, 6 reuniones, sin diferencias. Respaldo de la planilla real en `Datos/Respaldos` ("antes del pase"). El Dueño entró y guardó en la alpha.
 - [ ] Mirar Activadores y Ejecuciones de los dos proyectos hasta el 30-12 a la noche. El 29-12, que `anotarReunionesPasadas` haya corrido en ESTABLE entre las 3 y las 4.

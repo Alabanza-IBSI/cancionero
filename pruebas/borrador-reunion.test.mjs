@@ -22,7 +22,7 @@ const motor = async (a, b) => {
 };
 const A = await arrancar(motor, 'borr-reu'), { limpio, cdp, S, ev, hasta, pausa, abrir, foto, pantalla, sesion, txt, PEDIDOS, URL0 } = A;
 const fallas = [], ok = (c, m) => { if (!c) fallas.push(m); };
-let VER = 900; SITIO.cambia = (p, b) => /sw\.js$/.test(p) ? Buffer.from(String(b).replace(/const VERSION = '[^']+'/, `const VERSION = 'v${VER}-prueba'`).replace(/GRANDES = \{[^}]*\}/, `GRANDES = { beta: ${VER}, alpha: ${VER} }`)) : b;   // cada una, grande: con cartel
+let VER = 900; SITIO.cambia = (p, b) => /sw\.js$/.test(p) ? Buffer.from(String(b).replace(/let VERSION = '[^']+'/, `let VERSION = 'v${VER}-prueba'`).replace(/GRANDES = \{[^}]*\}/, `GRANDES = { beta: ${VER}, alpha: ${VER} }`)) : b;   // cada una, grande: con cartel
 const quieto = () => hasta(`!document.getAnimations().some(a => a.playState === 'running')`), J = JSON.stringify, LARGO = REAL ? 60000 : 20000;
 const hay = sel => ev(`!!document.querySelector(${J(sel)})`), AV = '.seguir', PEND = '.cgpend:not([hidden])';
 const tocar = async sel => { await hasta(`!!document.querySelector(${J(sel)})`); await quieto(); await ev(`document.querySelector(${J(sel)}).click(); true`); };

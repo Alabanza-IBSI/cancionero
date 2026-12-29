@@ -5,9 +5,9 @@
 - Respondé siempre en español y corto: mensajes, resúmenes, preguntas y textos de cierre.
 - Al empezar: leer `referencia/RETOMAR.md` y SPEC §0 (arriba de todo, "Lo vigente"). Toda decisión nueva va a SPEC §0 con fecha; lo que falta, a `PENDIENTES.md`.
 - Si un cambio contradice una decisión anterior del Dueño (SPEC §0) o hay más de una forma razonable de hacerlo, NO decidir solo: frenar y preguntar, diciendo qué decisión se toca (versión y fecha) y qué opciones hay.
-- Todo cambio publicado de la app sube `VERSION` en `sw.js`. Se publica en la beta, con commit y push a `desarrollo` y a `cancionero-beta` (`git push https://github.com/Alabanza-IBSI/cancionero-beta.git desarrollo:main`).
+- Todo cambio publicado de la app sube su `VERSION` en `sw.js` (hay dos: la primera es la de la beta, la segunda la de la alpha; se sube solo la de la app que se publica). Se publica en la beta, con commit y push a `desarrollo` y a `cancionero-beta` (`git push https://github.com/Alabanza-IBSI/cancionero-beta.git desarrollo:main`).
 - Versiones (el Dueño, 29-12-2026):
-  - **Dos contadores:** la alpha y la beta son dos apps distintas, cada una con su número interno (vNNN), que sube de a uno en cada publicación de ESA app, sin saltos. Publicar en una no mueve el número de la otra, y el mismo número en las dos no quiere decir que tengan lo mismo. Última publicada: beta v350, alpha v351 (actualizarlo acá en cada publicación).
+  - **Dos contadores:** la alpha y la beta son dos apps distintas, cada una con su número interno (vNNN), que sube de a uno en cada publicación de ESA app, sin saltos. Publicar en una no mueve el número de la otra, y el mismo número en las dos no quiere decir que tengan lo mismo. Última publicada: beta v351, alpha v351 (actualizarlo acá en cada publicación).
   - **Beta:** su número sube de a uno en cada publicación, chica o grande, sin reservar números. La clasifico yo y digo en cada publicación si fue chica o grande.
     - Chica (ajustar espacios, corregir un detalle): se descarga sola y se aplica al volver a abrir la app, sin cartel ni nota.
     - Grande (una pantalla nueva, un apartado que antes no estaba): muestra el cartel. Se marca poniendo su número en `GRANDES.beta` (`sw.js`).

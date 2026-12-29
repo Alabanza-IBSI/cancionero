@@ -32,7 +32,7 @@ git checkout desarrollo
 
 **Desde el 28-12-2026 Pages sirve `main` (la alpha); la beta se publica con `git push https://github.com/Alabanza-IBSI/cancionero-beta.git desarrollo:main`.** Lo que sigue es de antes: GitHub Pages servía **la rama `desarrollo`** del repo `Alabanza-IBSI/cancionero` (SPEC §0, 30-11-2026) [SIN VERIFICAR la pantalla de Settings → Pages: no se ve desde el repo]. Cada `git push` a `desarrollo` publica en uno o dos minutos. El archivo `.nojekyll` evita el procesado con Jekyll. GitHub Pages cachea unos 10 minutos; por eso `sw.js` pide los `.json` con `cache: 'no-cache'` y los archivos de la versión nueva con `cache: 'reload'`.
 
-**Antes de cada push que cambie la app, subí `VERSION` en `sw.js`** (formato `vNNN-AAAA-MM-DD`). Sin eso, los celulares no se enteran de la versión nueva. Regla de SPEC §0 (05-12-2026) y de la memoria del proyecto.
+**Antes de cada push que cambie la app, subí `VERSION` en `sw.js`** (formato `vNNN-AAAA-MM-DD`; la primera es la de la beta, la segunda la de la alpha: solo la de la app que se publica). Sin eso, los celulares no se enteran de la versión nueva. Regla de SPEC §0 (05-12-2026) y de la memoria del proyecto.
 
 ## 9.4 clasp (el motor)
 
@@ -108,7 +108,7 @@ Para volver atrás: repetir el último con el número de versión anterior. **An
 
 | Qué | Dónde | Cuándo se sube | Al 25-12-2026 |
 |---|---|---|---|
-| Versión de la app | `VERSION` en `sw.js` | **Cada** publicación que cambia la app (aunque sea CSS o texto) | `v312-2026-12-25` |
+| Versión de la app | `VERSION` en `sw.js`, una por app | **Cada** publicación que cambia la app (aunque sea CSS o texto) | `v312-2026-12-25` |
 | Versión del motor | Número de versión del despliegue de Apps Script (`@N`) | Cada `clasp create-deployment`; anotarlo en `versionMotor` de `js/config.js` | prueba `@199`, estable `@2` |
 | Versión del conversor | `CONV_V` en `motor/Importar.js` | Cada cambio en `Convertir.js` o `Tonos.js`; después, reimportar | `20` |
 | Lector de Word | `LECTOR_V` en `motor/Importar.js` | Si cambia `leerDocx_` | `1` |

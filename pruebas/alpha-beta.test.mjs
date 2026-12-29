@@ -3,18 +3,19 @@
 // Motor simulado, datos inventados. Correr: node pruebas/alpha-beta.test.mjs   (CAPTURAS=carpeta guarda capturas)
 import { readFile } from 'node:fs/promises';
 import { arrancar, SITIO } from './app-comun.mjs';
-const NUM = /VERSION = '(v\d+)-/.exec(await readFile(new URL('../sw.js', import.meta.url), 'utf8'))[1];   // la versión de sw.js, sea cual sea
-SITIO.cambia = (p, b) => /config\.js$/.test(p) ? String(b).replace(/(visibles: ESTABLE \? )\{[^}]*\}/, `$1{ ${NUM}: 'v1.0.0' }`) : b;   // la alpha de esta prueba es la v1.0.0, aunque el código ya vaya por otra
+const NUM = /VERSION = '(v\d+)-/.exec(await readFile(new URL('../sw.js', import.meta.url), 'utf8'))[1];   // la de la beta en sw.js, sea cual sea
+const NUMA = 'v777', PIDEN = {};   // la alpha lleva su propio contador: acá, un número que la beta no tiene · PIDEN: con qué versión pide cada app
+SITIO.cambia = (p, b) => /sw\.js$/.test(p) ? String(b).replace(/(\) VERSION = ')v\d+/, '$1' + NUMA) : /config\.js$/.test(p) ? String(b).replace(/(visibles: ESTABLE \? )\{[^}]*\}/, `$1{ ${NUMA}: 'v1.0.0' }`) : b;   // la alpha de esta prueba es la v1.0.0, aunque el código ya vaya por otra
 const PRUEBA = '1BjV_7ZrAKoO0IW6F92YGLj8bGyMfjDnc', IBSI = '1-UJSGbhH7vfbSYpiOoygZ-R4e7MECFcD';
 let RED = true; const IGL = [];
 const REU = [{ id: 'r1', nombre: 'Domingo especial', fecha: '2027-01-03', director: 'Eva', canciones: [] }];
 const { limpio, cdp, S, ev, hasta, pausa, foto, pantalla, txt, URL0, fin } = await arrancar((a, b) => {
-  if (b.iglesia) IGL.push(b.iglesia); if (!RED) return { __corta: 1 };
+  if (b.iglesia) IGL.push(b.iglesia); if (b.iglesia && b.v) (PIDEN[b.iglesia] ||= new Set()).add(b.v); if (!RED) return { __corta: 1 };
   if (a === 'todo') return { info: { nombre: 'Iglesia' }, canciones: [], historial: [], reuniones: REU, personas: ['Eva'] };
   if (a === 'cuenta') return { email: 'due@x.com', rol: 'duenio', sid: 'a', celulares: 1, perfil: { nombre: 'Yo', ok: true, opciones: ['Voz'], instrumentos: ['Voz'], google: 'Yo', disponible: true }, revisiones: { cargas: [], pedidos: [], sugerencias: [] }, avisos: [], sesiones: SES, borradores: [] };
   return a === 'sesiones' ? SES : [];
 }, 'alphabeta');
-const SES = [{ sid: 'a', email: 'due@x.com', nombre: 'Yo', creada: '2026-12-01T10:00:00Z', uso: '2026-12-28T10:00:00Z', disp: 'Este', v: NUM }, { sid: 'b', email: 'due@x.com', nombre: 'Yo', creada: '2026-12-01T10:00:00Z', uso: '2026-12-20T10:00:00Z', disp: 'Otro', v: 'v339' }];
+const SES = [{ sid: 'a', email: 'due@x.com', nombre: 'Yo', creada: '2026-12-01T10:00:00Z', uso: '2026-12-28T10:00:00Z', disp: 'Este', v: NUMA }, { sid: 'b', email: 'due@x.com', nombre: 'Yo', creada: '2026-12-01T10:00:00Z', uso: '2026-12-20T10:00:00Z', disp: 'Otro', v: 'v339' }];
 let bien = 0; const fallas = [], ok = (c, n) => { if (c) bien++; else fallas.push(n); }, igual = (a, b, n) => ok(JSON.stringify(a) === JSON.stringify(b), n + ': ' + JSON.stringify(a));
 const ir = async r => { await cdp('Page.navigate', { url: 'about:blank' }, S); await pausa(200); await cdp('Page.navigate', { url: URL0 + r }, S); await hasta(`document.readyState === 'complete' && !!document.querySelector('#app') && !document.querySelector('.esq')`, 20000); };
 const claves = p => ev(`Object.keys(localStorage).filter(k => k.startsWith(${JSON.stringify(p)})).length`), arriba = async () => (await txt('.church'))[0];
@@ -66,5 +67,7 @@ try {
   const manda = async app => { const t = (await cdp('Target.getTargets')).result.targetInfos.find(x => x.type === 'service_worker' && new URL(x.url).pathname === `/${app}/sw.js`); if (!t) throw new Error('sin service worker: ' + app);
     const W = (await cdp('Target.attachToTarget', { targetId: t.targetId, flatten: true })).result.sessionId; await cdp('Runtime.evaluate', { expression: `self.dispatchEvent(new PushEvent('push', { data: ${JSON.stringify(JSON.stringify({ data: { tipo: 'aprob', tag: 'x', title: 'Cancionero', body: 'de ' + app } }))} })); true` }, W); };
   await manda('cancionero-beta'); await pausa(800); await manda('cancionero'); await hasta(`__av.includes('de cancionero')`); igual(await ev('__av'), ['de cancionero'], 'el aviso de la beta no aparece en la alpha');
+  // 7. Cada una pide siempre con su número, también en la primera carga, cuando todavía no hay service worker y lo lee de sw.js.
+  igual([IBSI, PRUEBA].map(i => [...PIDEN[i] || []]), [[NUMA], [NUM]], 'cada app con su contador');
 } catch (e) { fallas.push(String(e.stack || e)); }
 await fin(); console.log(`alpha-beta: ${bien} bien, ${fallas.length} mal`); fallas.forEach(f => console.log('FALLA ' + f)); if (fallas.length) process.exit(1);

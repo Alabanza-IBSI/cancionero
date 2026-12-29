@@ -101,7 +101,7 @@ La copia `…/cancionero-prueba/` comparte dominio (y `localStorage`) con la app
 ## 4.9 Service worker y caché
 
 `sw.js`:
-- `VERSION` (al 25-12-2026, `v312-2026-12-25`): **cada publicación la sube** (SPEC §0, 05-12). Un `sw.js` distinto hace que el navegador instale la versión nueva.
+- `VERSION`: hay dos números, primero el de la beta y después el de la alpha; el service worker usa el de su dirección. **Cada publicación sube el de la app que se publica** (SPEC §0, 05-12 y 29-12). Un `sw.js` distinto hace que el navegador instale la versión nueva.
 - `install`: guarda `FILES` en la caché `shell-<VERSION>` pidiendo al servidor (`cache: 'reload'`) y espera. Solo se adelanta (`skipWaiting`) sobre una instalación anterior a la v224 o al tocar Actualizar.
 - `GRANDES`: número de la última versión grande de la beta y de la alpha. La app muestra el cartel solo si la versión abierta es anterior; una chica espera callada y entra al abrir la app después de cerrarla.
 - Actualizar (`INSTALAR`, `js/app.js`) pregunta antes si hay algo sin guardar: reuniones, corregir, cargar (`cargaSucia`) o cualquier campo escrito (`campoSucio`).

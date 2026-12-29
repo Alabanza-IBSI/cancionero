@@ -3651,7 +3651,7 @@ function activarInstalar() {
 
 function versionApp() {
   const corta = v => (String(v).match(/^v\d+/) || [''])[0];
-  const leer = () => fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(t => corta((t.match(/VERSION = '([^']+)'/) || [])[1] || '')).catch(() => '');
+  const leer = () => fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(t => corta((t.match(/VERSION = 'v\d+/g) || [])[CONFIG.entorno === 'estable' ? 1 : 0]?.slice(11) || '')).catch(() => '');
   const c = navigator.serviceWorker?.controller; if (!c) return leer();
   return pedirSW(c, 'version', 800).then(v => v === null ? leer() : corta(v));
 }

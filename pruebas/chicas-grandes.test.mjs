@@ -3,7 +3,7 @@
 // Service workers de verdad, motor simulado, datos inventados. CAPTURAS=<carpeta>. Correr: node pruebas/chicas-grandes.test.mjs
 import { arrancar, SITIO } from './app-comun.mjs';
 let V = 900, G = 0, VIS = {}, NOTAS = {};
-SITIO.cambia = (p, b) => /sw\.js$/.test(p) ? String(b).replace(/VERSION = 'v\d+-/, `VERSION = 'v${V}-`).replace(/GRANDES = \{[^}]*\}/, `GRANDES = { beta: ${G}, alpha: ${G} }`)
+SITIO.cambia = (p, b) => /sw\.js$/.test(p) ? String(b).replace(/VERSION = 'v\d+-/g, `VERSION = 'v${V}-`).replace(/GRANDES = \{[^}]*\}/, `GRANDES = { beta: ${G}, alpha: ${G} }`)
   : /config\.js$/.test(p) ? String(b).replace(/(visibles: ESTABLE \? )\{[^}]*\}/, (_, a) => a + JSON.stringify(VIS)).replace(/^  notas: \{[^}]*\}/m, () => '  notas: ' + JSON.stringify(NOTAS)) : b;
 const { limpio, cdp, S, ev, hasta, pausa, foto, pantalla, txt, URL0, fin } = await arrancar(a => a === 'todo' ? { info: { nombre: 'Iglesia' }, canciones: [], historial: [], reuniones: [{ id: 'r1', nombre: 'Domingo', fecha: '2031-01-05', director: 'Eva', canciones: [] }], personas: ['Eva'] } : [], 'chicas');
 let bien = 0; const fallas = [], ok = (c, n) => { if (c) bien++; else fallas.push(n); }, igual = (a, b, n) => ok(JSON.stringify(a) === JSON.stringify(b), n + ': ' + JSON.stringify(a));

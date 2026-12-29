@@ -3,8 +3,8 @@
 // CAPTURAS=<carpeta>. Correr: node pruebas/bienvenida.test.mjs
 import { arrancar, SITIO } from './app-comun.mjs';
 import { readFile } from 'node:fs/promises';
-// La alpha de esta prueba es la v1.0.0, aunque el código ya vaya por otra versión.
-const NUM = /VERSION = '(v\d+)-/.exec(await readFile(new URL('../sw.js', import.meta.url), 'utf8'))[1], alfa = (p, b, v = 'v1.0.0') => /config\.js$/.test(p) ? String(b).replace(/(visibles: ESTABLE \? )\{[^}]*\}/, `$1{ ${NUM}: '${v}' }`) : b;
+// La alpha de esta prueba es la v1.0.0, aunque el código ya vaya por otra versión. NUM: el número de la alpha en sw.js.
+const NUM = /\) VERSION = '(v\d+)-/.exec(await readFile(new URL('../sw.js', import.meta.url), 'utf8'))[1], alfa = (p, b, v = 'v1.0.0') => /config\.js$/.test(p) ? String(b).replace(/(visibles: ESTABLE \? )\{[^}]*\}/, `$1{ ${NUM}: '${v}' }`) : b;
 SITIO.cambia = alfa;
 const IBSI = '1-UJSGbhH7vfbSYpiOoygZ-R4e7MECFcD', REU = { id: 'r1', nombre: 'Domingo', fecha: '2027-01-03', director: 'Eva', canciones: [] };
 let TOKEN = '', PERFIL = {};
