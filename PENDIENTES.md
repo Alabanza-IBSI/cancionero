@@ -161,7 +161,7 @@ En curso, rama local `pase-estable` (sin publicar; toma el número siguiente cua
 - [x] Beta: el Dueño confirmó cuatro cuentas (28-12). Se cargan en `pase-quedan` el día del pase; nunca en el repo.
 - [x] Suite completa en la rama del pase, con la bienvenida: 108 (28-12).
 - [x] Nota de la versión: hecha en la v349 (`CONFIG.notas`); sale en la primera grande de la alpha, con el texto que apruebe el Dueño.
-- [ ] Llevar a la alpha todo lo del 29-12 (versiones chicas y grandes, cartel nuevo y guardar con la versión anterior), cuando el Dueño avise que lo probó en su celular: se sigue viendo v1.0.0 y la bienvenida queda igual. Esa actualización todavía muestra el cartel viejo: lo decide la versión ya instalada.
+- [x] Llevar a la alpha todo lo del 29-12 (versiones chicas y grandes, cartel nuevo y guardar con la versión anterior): hecho en la v351, chica; se sigue viendo v1.0.0 y la bienvenida queda igual. El Dueño probó antes la v350 en su celular. Esa actualización todavía muestra el cartel viejo: lo decide la versión ya instalada.
 - [x] Guardar con la versión anterior mientras se publica otra: hecho en la v350 (opción A del Dueño, SPEC §0).
 - [x] **Pase hecho el 28-12-2026.** Freno 22:06, alpha abierta 22:21, beta abierta 23:00. `verificar`: 21 archivos, 317 canciones, 6 reuniones, sin diferencias. Respaldo de la planilla real en `Datos/Respaldos` ("antes del pase"). El Dueño entró y guardó en la alpha.
 - [ ] Mirar Activadores y Ejecuciones de los dos proyectos hasta el 30-12 a la noche. El 29-12, que `anotarReunionesPasadas` haya corrido en ESTABLE entre las 3 y las 4.

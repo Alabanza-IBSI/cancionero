@@ -6,6 +6,7 @@ Todo lo definido con el Dueño durante el prototipo. La referencia visual y func
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2026-12-29 · **La alpha recibe lo de la v349 y la v350, como chica (v351; el Dueño, después de probar la beta en su celular):** versiones chicas y grandes, cartel nuevo y guardar con la versión anterior. Se sigue viendo "v1.0.0", sin nota, y la bienvenida queda igual. Quien viene de la v348 ve una última vez el cartel viejo. La beta queda en v350.
 - 2026-12-29 · **Guardar con la versión anterior (v350, publicada en la beta; el Dueño, opción A):** quien tiene la app abierta termina y guarda sin error aunque ya se haya publicado otra versión, hasta que vuelva a abrirla.
   - La versión mínima del motor (`PASE_MIN_V_`, hoy 345) no sube sin el OK del Dueño.
   - Si cambia la forma de guardar un dato, el motor rechaza solo ese dato, no todo lo de esa versión.

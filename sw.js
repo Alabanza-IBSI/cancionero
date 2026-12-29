@@ -1,7 +1,7 @@
 // Service worker: la app abre con los archivos guardados en el teléfono, sin esperar a la red (29-11-2026); los .json,
 // red primero y caché si no hay conexión. Una versión nueva llega con un sw.js nuevo (VERSION): se instala con los
 // archivos frescos del servidor y espera: toma el control en la próxima apertura o al tocar "Actualizar" en el aviso (js/app.js).
-const VERSION = 'v350-2026-12-29';
+const VERSION = 'v351-2026-12-29';
 // v349: número de la última versión GRANDE de cada app (0: ninguna todavía). Quien usa una anterior ve "Hay una nueva versión disponible";
 // las demás son chicas: esperan calladas y se aplican al abrir la app después de cerrarla del todo. Reglas: CLAUDE.md, "Versiones".
 // La de la alpha la decide el Dueño.
