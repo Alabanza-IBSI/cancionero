@@ -3889,8 +3889,8 @@ function disponibleUI() {
 const INST_HTML = '<div class="inst"><p class="instt" id="insth">Instrumentos</p><div class="instl" id="instl" aria-labelledby="insth"></div><div class="iopc" id="iopc" hidden></div></div>';
 /** Activa INST_HTML dentro de box. alCambiar recibe los elegidos, también al empezar. */
 function elegirInst(box, opciones, sel, alCambiar) {
-  let abierta = false; const L = box.querySelector('#instl'), O = box.querySelector('#iopc');
-  const dibujar = foco => {
+  let abierta = false; const L = box.querySelector('#instl'), O = box.querySelector('#iopc'); L.dataset.ini = sel.join('|');
+  const dibujar = foco => { L.dataset.sel = sel.join('|');
     const faltan = opciones.filter(o => !sel.includes(o));
     L.innerHTML = sel.map(o => `<span class="ichip">${esc(o)}<button type="button" class="ix" data-q="${esc(o)}" aria-label="Quitar ${esc(o)}">×</button></span>`).join('')
       + (faltan.length ? `<button type="button" class="iadd" id="iadd" aria-expanded="${abierta}" aria-controls="iopc">${sel.length ? '<span aria-hidden="true">+</span><span class="sr">Agregar instrumento</span>' : '<span aria-hidden="true">+</span> Agregar instrumento'}</button>` : '');
@@ -4771,6 +4771,14 @@ function avisoSeguir() {
   a.querySelector('.faltanx').onclick = () => { SEG_CERRADO = C.f; a.remove(); if (p) p.hidden = false; };
   app.prepend(a);
 }
+// v350: "Actualizar" pregunta siempre que haya algo sin guardar, no solo en reuniones y al corregir.
+/** Cargar canción con algo escrito; en un borrador ya guardado en la cuenta, solo si se cambió algo. */
+const cargaSucia = () => !!$('#cgf') && !CORRIGE && (leerCarga().borrador ? !$('#cg-und').disabled : cargaEscrita(leerCarga()));
+function asegurarCarga() { guardarCarga(); try { return localStorage.getItem(CARGA_KEY) === JSON.stringify(CARGA_LOCAL); } catch (e) { return false; } }
+/** Un campo escrito, instrumentos cambiados o un medley a medio armar en cualquier otra pantalla u hoja. Las búsquedas y las claves no cuentan. */
+const campoSucio = () => { const n = t => t.replace(/\r\n?/g, '\n');
+  return !!document.querySelector('#mbl li') || [...document.querySelectorAll('#instl')].some(l => l.dataset.sel !== l.dataset.ini)
+    || !document.querySelector('#cgf, #fd') && [...document.querySelectorAll('textarea, input:not([type="search"], [type="checkbox"], .pin, #ensd, #ensh)')].some(e => n(e.value) !== n(e.defaultValue)); };
 const corrigeSucio = () => !!CORRIGE && /corregir/.test(location.hash) && cambiada(CORRIGE);
 const recuperada = ({ pendiente, firma0, firma1, original, leido }) => Object.assign(pendiente.C, { firma0, firma1, original, leido });
 /** Escribe el borrador y comprueba que quedó (el teléfono puede estar lleno). */
@@ -4839,13 +4847,13 @@ async function abrirBorrador(id, b) {
   } catch (x) { b.disabled = false; if (e) e.textContent = x.message;
     if (x.code === 'no-existe') ponerBorradores(misBorradoresGuardados().filter(y => y.id !== id)); }
 }
+const cargaEscrita = L => !!(L.partes.length || String(L.pegado || '').trim() || Object.values(L.datos || {}).some(v => String(v || '').trim()));
 /** v252: "+ Cargar canción" abre siempre una carga nueva: un borrador se abre solo desde Borradores. Si en el teléfono
  *  quedó algo a medio escribir (que no es un borrador), se pregunta si seguir con eso o empezar una nueva. */
 function cargarNueva() {
   CORRIGE = null; const L = leerCarga();
   if (L.borrador || L.edita) { CARGA_LOCAL = cargaNueva(); guardarCarga(); return go('#/canciones/cargar'); }
-  const escrito = L.partes.length || String(L.pegado || '').trim() || Object.values(L.datos || {}).some(v => String(v || '').trim());
-  if (!escrito || $('#cg-seg')) return go('#/canciones/cargar');
+  if (!cargaEscrita(L) || $('#cg-seg')) return go('#/canciones/cargar');
   const a = document.createElement('div'); a.className = 'cgask'; a.id = 'cg-seg'; $('#cg').after(a);
   a.innerHTML = confirmHTML(/*1r Q*/'Tenés una carga sin terminar', 'Seguir con lo que estabas escribiendo'); abrirAviso(a);
   a.querySelector('#n').textContent = 'Empezar una nueva';
@@ -5876,13 +5884,14 @@ if (ds.info) {
     };
     const avisarNueva = (w, chica) => { VER_NUEVA = chica ? null : () => avisarNueva(w);
       const t = document.getElementById('toast');
-      if (!chica) { verToast(t, 'Hay una nueva versión disponible<br><button type="button" class="tac">Actualizar</button>', 0); t.dataset.ver = '1'; }
+      if (!chica) { verToast(t, '', 0); t.innerHTML = '<p>Hay una nueva versión disponible</p><div class="cbtn"><button type="button" class="tok neutro">Ahora no</button><button type="button" class="tac primary">Actualizar</button></div>';   // v350
+        t.querySelector('.tok').onclick = cerrarToast; t.dataset.ver = '1'; ubicarToast(); }
       const activar = () => { VER_NUEVA = INSTALAR = null; t.hidden = true; pedida = true; w.postMessage('activar'); };
-      INSTALAR = () => { const reu = edSucio() ? ED.guarda : NUEVA && NUEVA.sucio() ? NUEVA : null;
-        if (!reu && !corrigeSucio()) return activar();
+      INSTALAR = () => { const reu = edSucio() ? ED.guarda : NUEVA && NUEVA.cambios() ? NUEVA : null, corr = corrigeSucio(), carga = !corr && cargaSucia();
+        if (!reu && !corr && !carga && !campoSucio()) return activar();
         if (document.querySelector('#cs-t')) return;
         t.hidden = true;   // el cartel taparía los botones; vuelve si sigue editando
-        preguntarHoja('Tenés cambios sin guardar', 'Seguir editando', 'Actualizar igual', () => (reu ? reu.paso() : asegurarCorrige()) ? activar() : toastError(`No se pudo guardar el borrador: guardá la ${reu ? 'reunión' : 'canción'} antes de actualizar.`), () => VER_NUEVA?.()); };
+        preguntarHoja('Tenés cambios sin guardar', 'Seguir editando', 'Actualizar igual', () => (reu ? reu.paso() : corr ? asegurarCorrige() : !carga || asegurarCarga()) ? activar() : toastError(`No se pudo guardar el borrador: guardá la ${reu ? 'reunión' : 'canción'} antes de actualizar.`), () => VER_NUEVA?.()); };
       if (!chica) t.querySelector('.tac').onclick = INSTALAR;
     };
     const vigilar = reg => {

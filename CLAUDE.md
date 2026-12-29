@@ -13,6 +13,7 @@
   - **Alpha:** recibe lo de la beta solo cuando el Dueño lo dice. Él decide cuándo, qué número visible lleva (x.y.z) y si es chica o grande: nunca decidirlo yo; si falta algo de eso, preguntar.
     - Chica (v1.0.1…): igual que en la beta, sin cartel ni nota. Se agrega su línea en `CONFIG.visibles`.
     - Grande (v1.1.0…): cartel "Hay una nueva versión disponible" con Actualizar y, ya abierta la nueva, la nota una sola vez. Se marca en `GRANDES.alpha` (`sw.js`), con su línea en `CONFIG.visibles` y la nota en `CONFIG.notas` (qué cambió y cómo funciona; el texto lo aprueba el Dueño).
+  - Quien tiene abierta una versión anterior guarda sin error hasta que vuelve a abrir la app. La versión mínima del motor (`PASE_MIN_V_`) no sube sin el OK del Dueño; si cambia la forma de guardar un dato, el motor rechaza solo ese dato.
   - Volver a abrir = abrirla después de cerrarla del todo. Nunca recargar con alguien usándola.
 - Cada cambio en el conversor de Word (motor/Convertir.js) sube `CONV_V` en motor/Importar.js; si no, al reimportar no se releen los Word.
 - Para diagnosticar datos de PRUEBA: pedirlos siempre frescos al motor, sin caché (`a=todo&fresco=1`, Drive). Nunca concluir de copias locales bajadas antes; si se usa una copia, decir de qué hora es.

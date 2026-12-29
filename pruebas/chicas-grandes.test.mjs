@@ -26,8 +26,8 @@ try {
   await publicar(901); await nada('chica: con la app abierta no pasa nada', 'v900');
   await abrir(B); await nada('chica: al volver a abrir ya está', 'v901');
   await publicar(902, 902); igual([await activa(), await ev(CARTEL), await ev('window.__marca')], ['v901', true, 1], 'grande: cartel, sin recargar');
-  for (const [w, osc] of [[360, false], [375, true], [412, false]]) { await pantalla(w, osc); await pausa(300);
-    ok(await ev(`(() => { const t = document.querySelector('#toast').getBoundingClientRect(), b = document.querySelector('#toast .tac').getBoundingClientRect(); return innerWidth === ${w} && t.left >= 0 && t.right <= innerWidth && b.right <= t.right && document.documentElement.scrollWidth <= innerWidth; })()`), w + ': el cartel entra'); await foto('cartel-' + w); }
+  for (const [w, osc] of [[360, false], [375, false], [375, true], [412, false], [412, true]]) { await pantalla(w, osc); await pausa(300);
+    ok(await ev(`(() => { const t = document.querySelector('#toast').getBoundingClientRect(), b = document.querySelector('#toast .tac').getBoundingClientRect(); return innerWidth === ${w} && t.left >= 0 && t.right <= innerWidth && b.right <= t.right && document.documentElement.scrollWidth <= innerWidth; })()`), w + ': el cartel entra'); await foto('cartel-' + w + (osc ? '-oscuro' : '-claro')); }
   await pantalla(375, false); await publicar(903); igual(await ev(CARTEL), true, 'chica encima de una grande sin instalar: sigue el cartel');
   await actualizar(); await nada('beta: Actualizar instala, sin nota', 'v903');
   await publicar(904); await ev(`location.hash = '#/ajustes'; true`); await hasta(`!!document.querySelector('#refresh')`); await ev(`document.querySelector('#refresh').click(); true`);

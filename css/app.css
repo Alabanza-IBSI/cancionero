@@ -1489,6 +1489,13 @@ button.ajrow:disabled { opacity: .6; }
 .toast[hidden] { display: none; }
 .toast .tm { flex: 1 1 auto; min-width: 0; }
 .toast button.tok { flex: none; text-decoration: none; font-size: 13px; color: var(--acc); min-width: 44px; min-height: 36px; padding: 0 var(--s-2); }
+/* v350: "Hay una nueva versión disponible": el texto arriba y dos botones iguales. */
+.toast:not([hidden]):has(.cbtn) { display: grid; gap: var(--s-3); width: min(420px, calc(100% - 32px)); padding: var(--s-4); }
+.toast p { margin: 0; font-weight: 600; font-size: 15px; }
+.toast .cbtn { display: grid; grid-template-columns: 1fr 1fr; }
+.toast .cbtn > button.tac, .toast .cbtn > button.tok { min-height: 44px; padding: 0 var(--pad-btn-c); font-weight: 600; font-size: 14px; text-decoration: none; }
+.toast .cbtn > button.tac { background: var(--acc); color: var(--on-acc); }
+.toast .cbtn > button.tok { border: 1px solid var(--line); background: var(--card); color: var(--ink); }
 
 /* v288: confirmación en la fila que se tocó, debajo del nombre (Sesiones, Borradores). */
 .ctas li:has(> .rowc) { flex-wrap: wrap; }

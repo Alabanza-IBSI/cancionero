@@ -6,6 +6,12 @@ Todo lo definido con el Dueño durante el prototipo. La referencia visual y func
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2026-12-29 · **Guardar con la versión anterior (v350, publicada en la beta; el Dueño, opción A):** quien tiene la app abierta termina y guarda sin error aunque ya se haya publicado otra versión, hasta que vuelva a abrirla.
+  - La versión mínima del motor (`PASE_MIN_V_`, hoy 345) no sube sin el OK del Dueño.
+  - Si cambia la forma de guardar un dato, el motor rechaza solo ese dato, no todo lo de esa versión.
+  - "Actualizar" (en el cartel y en Ajustes) pregunta "Tenés cambios sin guardar" siempre que haya algo sin guardar, no solo en reuniones y al corregir. Las búsquedas no cuentan.
+  - Lo cuidan las pruebas `version-anterior` (la app anterior de verdad contra el motor nuevo) y `actualizar-pregunta`.
+- 2026-12-29 · **Cartel de versión nueva (v350, publicada en la beta; el Dueño, opción A; reemplaza el dibujo de la v349):** el texto arriba y, debajo, dos botones iguales: "Ahora no" (antes "OK") y "Actualizar".
 - 2026-12-29 · **Versiones chicas y grandes (v349, publicada en la beta; el Dueño; reemplaza la numeración del 28-12 y el cartel en todas las versiones de la v224):** la regla completa está en `CLAUDE.md`, "Versiones".
   - **Beta:** el número interno sube de a uno siempre. Chica: se descarga sola y se aplica al volver a abrir, sin cartel ni nota. Grande (pantalla o apartado nuevo): cartel. En cada publicación se dice cuál fue.
   - **Alpha:** el Dueño decide cuándo se sube, el número visible y si es chica o grande. Grande: cartel, Actualizar y, ya abierta la nueva, la nota una sola vez (misma tarjeta que la bienvenida, se cierra solo con "Entendido"). La nota no sale en un aparato nuevo.

@@ -36,9 +36,9 @@ const hasta = async (expr, ms = 8000) => { for (const t0 = Date.now(); Date.now(
 
 // Pone el cartel igual que avisarNueva (app.js) y devuelve qué hay en su centro.
 const CARTEL = `(() => { const t = document.getElementById('toast');
-  t.innerHTML = '<span>Hay una nueva versión disponible</span><br><button type="button">Actualizar</button>'; t.classList.remove('va'); t.hidden = false; dispatchEvent(new Event('resize'));
+  t.innerHTML = '<p>Hay una nueva versión disponible</p><div class="cbtn"><button type="button" class="tok neutro">Ahora no</button><button type="button" class="tac primary">Actualizar</button></div>'; t.classList.remove('va'); t.hidden = false; dispatchEvent(new Event('resize'));
   const r = t.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-  const e = document.elementFromPoint(x, y), b = t.querySelector('button').getBoundingClientRect();
+  const e = document.elementFromPoint(x, y), b = t.querySelector('.tac').getBoundingClientRect();
   const eb = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
   return { ok: !!e && t.contains(e), boton: !!eb && t.contains(eb), arriba: e ? e.tagName + '.' + e.className : null,
     dentro: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth,
