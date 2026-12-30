@@ -6,6 +6,7 @@ Todo lo definido con el Dueño durante el prototipo. La referencia visual y func
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2026-12-30 · **La alpha recibe la beta v351 y la beta v352, como chica (alpha v352; el Dueño):** los contadores separados y el título con acordes en el mismo renglón. Se sigue viendo "v1.0.0", sin nota, y la bienvenida queda igual.
 - 2026-12-30 · **Título y acordes en el mismo renglón, sin corchetes (beta v352, chica; el Dueño):** al pegar en Cargar o en Corregir, "Intro C F G Am" queda como "[Intro] C F G Am". Vale para cualquier título de parte y sus equivalencias (también "Pre-Chorus"), con ":" o "-" o sin nada, y con las veces antes o después de los acordes. Solo si lo que sigue son todos acordes: "Final de la historia" sigue siendo letra. Con letra abajo, los acordes conservan su columna. El título lo borraba el limpiador de páginas (tomaba "Intro", "Inter", "Solo"… por una marca de Cifra Club); la marca suelta al lado de los acordes se sigue sacando. El conversor de Word no cambió (`tituloPegado` es solo de `js/pegar.js`).
 - 2026-12-29 · **Un contador por app (el Dueño; reemplaza el contador único y el "sigue el número de la beta" para la alpha):** la alpha y la beta son dos apps distintas, cada una con su número interno.
   - **Beta:** sigue de a uno desde la v350, sin saltos (la que le siguió es la v351).

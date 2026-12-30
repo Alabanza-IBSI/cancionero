@@ -95,6 +95,7 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
   - `ensayo` falló una vez en la suite con v318 (la rueda de la hora quedó entre dos números) y no se repitió: 0 fallas de 5 en cada versión. Causa sin confirmar.
 - **Manual (`docs/manual/`):** sigue escrito sobre la v210, con partes al día (pase a estable, v312). Falta ponerlo al día antes de pasar a estable.
 - **Borrador de Corregir:** probado solo con el guardado simulado. No se prueba con guardado real mientras PRUEBA use la carpeta "Letra y Acordes" de IBSI (el Dueño, 26-12); haría falta una carpeta de Word solo de PRUEBA.
+- **La pregunta de notificaciones a veces no sale después de la bienvenida (encontrado el 30-12; está en la alpha desde el pase):** sale 400 ms después de "Entendido" solo si la tarjeta ya se cerró, y a veces tarda 440 a 460 ms (1 de cada 7 en Chrome emulado). Quien no la ve puede activarlas en Ajustes. Arreglo: no contar la tarjeta que se está cerrando (`.cierra`). Por esto la prueba `bienvenida` falla a veces.
 - **Errores conocidos (del diagnóstico del 28-12; el Dueño: después del pase):**
   - A un Usuario cuyo dato ya se aprobó le sigue apareciendo el ✎ en ese celular; al guardar, el motor lo rechaza.
   - Quien sugiere un cambio de letra no se entera si se lo rechazan (aceptada, avisa desde la v344). Datos y links sugeridos no avisan en ningún caso.
@@ -163,8 +164,9 @@ En curso, rama local `pase-estable` (sin publicar; toma el número siguiente cua
 - [x] Nota de la versión: hecha en la v349 (`CONFIG.notas`); sale en la primera grande de la alpha, con el texto que apruebe el Dueño.
 - [x] Llevar a la alpha todo lo del 29-12 (versiones chicas y grandes, cartel nuevo y guardar con la versión anterior): hecho en la v351, chica; se sigue viendo v1.0.0 y la bienvenida queda igual. El Dueño probó antes la v350 en su celular. Esa actualización todavía muestra el cartel viejo: lo decide la versión ya instalada.
 - [x] Separar los dos contadores en el código: hecho en la beta v351 (opción A del Dueño, SPEC §0).
-- [ ] Llevar a la alpha el título con acordes en el mismo renglón (beta v352), cuando el Dueño lo diga.
-- [ ] Llevar a la alpha la separación de contadores (beta v351), cuando el Dueño lo diga: ahí sube el número de la alpha (v352) y se agrega su línea en `CONFIG.visibles`.
+- [x] Llevar a la alpha el título con acordes en el mismo renglón (beta v352): hecho en la alpha v352, chica (30-12).
+- [x] Publicar y borrar una canción en la alpha, con guardado real (el Dueño, 30-12, en su celular): crea y borra el Word y la fila de la planilla real, bien.
+- [x] Llevar a la alpha la separación de contadores (beta v351): hecho en la alpha v352, chica (30-12).
 - [x] Guardar con la versión anterior mientras se publica otra: hecho en la v350 (opción A del Dueño, SPEC §0).
 - [x] **Pase hecho el 28-12-2026.** Freno 22:06, alpha abierta 22:21, beta abierta 23:00. `verificar`: 21 archivos, 317 canciones, 6 reuniones, sin diferencias. Respaldo de la planilla real en `Datos/Respaldos` ("antes del pase"). El Dueño entró y guardó en la alpha.
 - [ ] Mirar Activadores y Ejecuciones de los dos proyectos hasta el 30-12 a la noche. El 29-12, que `anotarReunionesPasadas` haya corrido en ESTABLE entre las 3 y las 4.
