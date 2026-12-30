@@ -4,7 +4,8 @@
 // Correr: node pruebas/pantalla-libre.test.mjs
 import { arrancar } from './app-comun.mjs';
 const es = n => [{ t: 'sec', v: n }, ...['Un renglón de letra inventada', 'para probar cómo se lee', 'otro renglón de la canción', 'y el último de la parte'].map(x => ({ t: 'pair', segs: [['D', x.slice(0, 10)], ['G', x.slice(10)]] })), { t: 'blank' }];
-const L = [{ t: 'sec', v: 'Intro x2' }, { t: 'ch', v: 'D  G  Bm  A' }, { t: 'blank' }, ...['Estrofa 1', 'Coro', 'Estrofa 2', 'Puente', 'Estrofa 3', 'Estrofa 4', 'Estrofa 5'].flatMap(es), { t: 'sec', v: 'Final' }, { t: 'ch', v: 'D  A' }];
+const L = [{ t: 'sec', v: 'Intro x2' }, { t: 'ch', v: 'D  G  Bm  A' }, { t: 'blank' }, ...['Estrofa 1', 'Coro', 'Estrofa 2', 'Puente', 'Estrofa 3', 'Estrofa 4', 'Estrofa 5', ...Array.from({ length: 21 }, (_, i) => 'Estrofa ' + (i + 6))].flatMap(es), { t: 'sec', v: 'Final' }, { t: 'ch', v: 'D  A' }];
+// Larga a propósito: con la máquina cargada, el impulso del dedo llegaba al final y el desplazamiento se detenía solo (v354).
 const SONGS = ['Canción de ejemplo', 'Canto inventado de prueba', 'Otra canción'].map((titulo, i) => ({ id: 's' + i, titulo, interprete: 'Grupo Inventado', bpm: 72, tono: 'D', tonos: ['D'], tonoOriginal: 'E', lineas: L, estado: 'oficial' }));
 const REUS = [{ id: 'r1', nombre: 'Domingo', fecha: '2030-01-03', director: 'Feli', canciones: SONGS.map((s, i) => ({ pid: 'p' + i, id: s.id, tono: ['D', 'A', 'G'][i], quien: 'Feli', arr: [] })) }];
 const A = await arrancar(a => a === 'todo' ? { info: {}, canciones: SONGS, historial: [], reuniones: REUS, personas: ['Feli'] } : /^(sesiones|avisos|pedidos|misNotas|misBorradores)$/.test(a) ? [] : null, 'libre');

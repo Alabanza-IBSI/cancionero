@@ -2110,15 +2110,20 @@ const NO_CORTAR = (id, label) => /^alabare-al-senor-anastasis/.test(id || '') &&
   || id === 'al-que-esta-sentado-en-el-trono-edgar' && /^intro$/i.test(label || '');
 function cortarAcordes(L, soloVolver) {
   const lim = L.getBoundingClientRect().left + L.clientWidth - (L.classList.contains('editando') ? 12 : 0);
-  L.querySelectorAll('.ch').forEach(el => {
-    if (el.dataset.orig != null) { el.textContent = el.dataset.orig; delete el.dataset.orig; el.style.whiteSpace = ''; }
+  // v354: también los de acordes con una nota ("… B4 B7 (Sube a E)", .mix), solo en pantalla: la impresión no cambia. Los que van
+  // debajo de su frase (.at) no: ya bajan solos. El "(Sube a E)" oculto no cuenta ni aparece al cortar.
+  const pant = !L.closest('#print');
+  L.querySelectorAll(pant ? '.ch, .mix:not(.at)' : '.ch').forEach(el => {
+    if (el.dataset.orig != null) { el.innerHTML = el.dataset.orig; delete el.dataset.orig; el.style.whiteSpace = ''; }
     if (soloVolver || el.closest('[data-nc]')) return;
-    const t = el.textContent, sep = t.includes('|') ? /\|/ : /[-–]/; if (!sep.test(t) || !el.firstChild) return;
+    const t = [...el.childNodes].filter(n => !pant || !n.classList?.contains('sube')).map(n => n.textContent).join(''), sep = t.includes('|') ? /\|/ : /[-–]/; if (!sep.test(t) || !el.firstChild) return;
     el.style.whiteSpace = 'pre';                                  // medir sin que el navegador lo parta solo
     const rg = document.createRange(); rg.selectNodeContents(el); const R = rg.getBoundingClientRect();
     if (R.right <= lim + 1) { el.style.whiteSpace = ''; return; }
     const cols = Math.floor((lim - R.left) / (R.width / t.length)), ind = Math.max(0, t.search(/\S/));
-    const corte = (r, i) => sep.test(r[i]) && r.slice(0, i).trim() && r.slice(i + 1).trim();
+    // En los .mix un guion dentro de un grupo ("{B-C F#-G}") no corta: partiría el grupo.
+    const enGrupo = (r, i) => el.matches('.mix') && r[i] !== '|' && /[{([][^})\]]*$/.test(r.slice(0, i));
+    const corte = (r, i) => sep.test(r[i]) && !enGrupo(r, i) && r.slice(0, i).trim() && r.slice(i + 1).trim();
     const out = []; let rest = t;
     for (let pre = ''; ; pre = ' '.repeat(ind)) {
       if ((pre + rest).trimEnd().length <= cols) { out.push(pre + rest); break; }
@@ -2129,7 +2134,7 @@ function cortarAcordes(L, soloVolver) {
       out.push((pre + rest.slice(0, c + 1)).trimEnd()); rest = rest.slice(c + 1).trimStart();
     }
     if (out.length < 2) { el.style.whiteSpace = ''; return; }
-    el.dataset.orig = t; el.textContent = out.join('\n');
+    el.dataset.orig = el.innerHTML; el.textContent = out.join('\n');
   });
 }
 // Un token del tema en px (css/app.css, :root), con un valor por si falta.
@@ -2157,7 +2162,7 @@ function fitSheet(box = $('.lines')) {
   const avail = box.clientWidth - (box.classList.contains('editando') ? 12 : 0), clear =() => box.querySelectorAll('.sg').forEach(s => s.style.marginLeft = '');
   // Los renglones de acordes con "|" no cuentan para el tamaño: después se cortan en los "|" (cortarAcordes). Antes
   // contaban enteros y un interludio largo achicaba toda la hoja (v111).
-  const cortable = r => { const c = r.classList.contains('ch') ? r : r.querySelector(':scope > .ch'); return !!c && c.textContent.includes('|'); };
+  const cortable = r => { const c = r.matches('.ch, .mix:not(.at)') ? r : r.querySelector(':scope > .ch, :scope > .mix'); return !!c && c.textContent.includes('|'); };
   const widest = () => { let w = 0; box.querySelectorAll('.pair,.ch:not(.sec .ch),.mix:not(.sec .mix),.sec.inl').forEach(r => { if (!cortable(r)) w = Math.max(w, r.scrollWidth); }); return w; };
   const set = f => { box.style.setProperty('--fs', f + 'px'); clear(); fixChords(box); };
   let fs = tokenPx('--fs-hoja', 17, box);

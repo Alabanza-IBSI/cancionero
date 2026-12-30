@@ -11,7 +11,7 @@ Object.assign(SONGS[0], { bpm: 90, datosCambios: [{ campo: 'word', antes: 'fila 
 const copia = x => JSON.parse(JSON.stringify(x)), it = (pid, id, tono) => ({ pid, id, tono, quien: 'Celia', arr: [] });
 const R0 = { id: 'r1', nombre: 'Culto', fecha: '2027-12-27', director: 'Celia', ver: { canciones: 'v1' }, banda: [{ n: 'Darío', c: '', i: ['Bajo'] }], canciones: [it('a', 'c0', 'G'), it('b', 'c1', 'D'), it('n', '', '')] };
 delete R0.canciones[2].id; Object.assign(R0.canciones[2], { nota: 'Lectura' });
-let R, RESP = [], PEND = [], ROL = 'admin';
+let R = copia(R0), RESP = [], PEND = [], ROL = 'admin';
 const A = await arrancar((a, b) => {
   if (a === 'todo') return { info: { nombre: 'Iglesia', datosPend: PEND }, canciones: SONGS, historial: [], reuniones: [copia(R)], personas: ['Celia', 'Benito'] };
   if (a === 'cuenta') return { email: 'yo@x.com', rol: ROL, sid: 'a', perfil: { nombre: 'Yo', instrumentos: ['Voz'], opciones: ['Voz'], google: 'Yo', ok: true }, avisos: [], sesiones: [], borradores: [] };
