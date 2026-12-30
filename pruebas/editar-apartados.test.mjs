@@ -20,7 +20,7 @@ const motor = async (a, b) => {
   if (a === 'todo') return { info: { nombre: 'Iglesia' }, canciones: SONGS, historial: [], reuniones: [copia(R)], personas: ['Celia', 'Benito', 'Ana'] };
   if (a === 'cuenta') return { email: 'yo@x.com', rol: 'duenio', sid: 'a', perfil: { nombre: 'Yo', instrumentos: ['Voz'], opciones: ['Voz'], google: 'Yo', ok: true }, revisiones: { cargas: [], pedidos: [], sugerencias: [] }, avisos: [], sesiones: [], borradores: [] };
   if (a === 'editarReunion') { if (LENTO) await new Promise(ok => setTimeout(ok, LENTO)); if (FALLA) return { __err: { code: 'dato', error: 'No se aceptó.' } };
-    const { bandaBase, privOk, clave, ...c } = b.cambios; if (clave) R._clave = clave; Object.keys(c).forEach(k => { if (c[k] === null) delete R[k]; else R[k] = c[k]; }); return copia(R); }
+    const { bandaBase, base, privOk, clave, ...c } = b.cambios; if (clave) R._clave = clave; Object.keys(c).forEach(k => { if (c[k] === null) delete R[k]; else R[k] = c[k]; }); return copia(R); }
   if (a === 'adminReunion') return { reunion: copia(R), historial: [{ fecha: '2026-12-20T10:00:00Z', quien: 'Yo', que: 'reasignó' }] };
   if (/^(sesiones|misNotas|misBorradores|directores|avisos|pedidos|misPedidosLink|cuentas|bandaOpciones)$/.test(a)) return [];
   return null;
@@ -39,7 +39,7 @@ const indice = async () => { await enRuta('/editar'); await hasta(`document.quer
 const entrar = async (k, sel) => { await tocar(`[data-re="${k}"]`); await enRuta('/editar/' + k); await hasta(`!!document.querySelector('${sel}')`); await quieto(); };
 const guardarSec = async () => { await tocar('#edsi'); await indice(); };
 const resumen = async () => Object.fromEntries(await ev(`[...document.querySelectorAll('[data-re]')].map(s => [s.dataset.re, s.textContent])`));
-const guardados = () => PEDIDOS.filter(p => p.a === 'editarReunion').map(p => p.b.cambios), otros = () => PEDIDOS.filter(p => p.a === 'adminReunion' && (p.b.clave || p.b.director)).length;
+const conBase = () => PEDIDOS.filter(p => p.a === 'editarReunion').every(p => p.b.cambios.base?.ver), guardados = () => PEDIDOS.filter(p => p.a === 'editarReunion').map(p => p.b.cambios), otros = () => PEDIDOS.filter(p => p.a === 'adminReunion' && (p.b.clave || p.b.director)).length;
 const cortados = () => ev(`[...document.querySelectorAll('[data-re]')].filter(s => s.scrollWidth > s.clientWidth || s.getBoundingClientRect().height > 24).map(s => s.textContent)`);
 const atras = { flecha: () => tocar('a.back'), gesto: () => ev('history.back(); true') };
 const dialogo = () => hasta(`!!document.querySelector('.tsheetw:not(.cierra) #ed-t')`).then(quieto), sinDialogo = () => ev(`!document.querySelector('.tsheetw:not(.cierra)')`);
@@ -119,7 +119,7 @@ try {
     LENTO = 1500; await quieto(); const donde1 = await donde('#edsi'); await toque(donde1); await toque(donde1); await hasta(`document.querySelector('#edsi').textContent === 'Guardando…' && document.querySelector('#edsi').disabled && document.querySelector('#edno').disabled`); await foto('guardando-' + n);
     await atras.gesto(); await pausa(400); ok(await ev('location.hash') === '#/reunion/r1/editar' && await sinDialogo(), `${n}: atrás mientras guarda`);
     await enRuta(''); LENTO = 0; const G = guardados(); ok(G.length === 1 && !otros(), `${n}: pedidos ${G.length}`);
-    ok(JSON.stringify(Object.keys(G[0]).sort()) === JSON.stringify(['banda', 'bandaBase', 'canciones', 'clave', 'director', 'fecha', 'nombre', 'playlist', 'privOk']), `${n}: el pedido lleva ${Object.keys(G[0])}`);
+    ok(JSON.stringify(Object.keys(G[0]).sort()) === JSON.stringify(['banda', 'bandaBase', 'base', 'canciones', 'clave', 'director', 'fecha', 'nombre', 'playlist', 'privOk']), `${n}: el pedido lleva ${Object.keys(G[0])}`);
     ok(R.fecha === '2027-12-28' && R.nombre === 'Martes 28-12-2027' && R.director === 'Benito' && R._clave === '4321' && R.canciones.length === 6 && R.canciones[1].id === 'c0' && R.canciones[1].tono === 'A' && R.canciones[1].quien === 'Ana' && R.canciones[5].tipo === 'medley' && R.banda.length === 2 && R.playlist.yt === YT && R.playlist.sp === SP, `${n}: en el motor quedó ${JSON.stringify(R).slice(0, 300)}`);
     await hasta(`document.querySelector('h2.title').textContent.includes('Martes') && document.querySelectorAll('.setlist > li').length === 6 && /Diego/.test(document.querySelector('.bandav').textContent)`).catch(() => fallas.push(`${n}: la reunión no muestra lo guardado`));
     await ev('history.back(); true'); await hasta(`!/editar/.test(location.hash) && location.hash !== '#/reunion/r1'`).catch(() => fallas.push(`${n}: después de guardar, el atrás volvió a Editar`));
@@ -129,7 +129,7 @@ try {
     const cambiar = async () => { await tocar('#ed'); await indice(); await entrar('datos', '#drd'); await poner('#drn', 'Vigilia'); await guardarSec(); };
     await cambiar(); await tocar('#edno'); await enRuta(''); ok(await sinDialogo() && !guardados().length && R.nombre === 'Martes 28-12-2027', `${n}: Cancelar del índice`);
     for (const g of ['flecha', 'gesto']) { await cambiar(); await atras[g](); await dialogo(); await tocar('#eds'); await enRuta(''); await hasta(`!document.querySelector('#edq')`); ok(!guardados().length && (await txt('h2.title'))[0] === 'Martes 28-12-2027', `${n} ${g}: Salir igual en el índice`); }
-    await cambiar(); ok((await txt('.meta'))[0] === 'Vigilia', `${n}: volver a entrar`); await tocar('#edsi'); await enRuta(''); ok(JSON.stringify(guardados()) === '[{"nombre":"Vigilia"}]' && R.nombre === 'Vigilia', `${n}: solo el nombre ${JSON.stringify(guardados())}`);
+    await cambiar(); ok((await txt('.meta'))[0] === 'Vigilia', `${n}: volver a entrar`); await tocar('#edsi'); await enRuta(''); ok(conBase() && JSON.stringify(guardados().map(({ base, ...c }) => c)) === '[{"nombre":"Vigilia"}]' && R.nombre === 'Vigilia', `${n}: solo el nombre ${JSON.stringify(guardados())}`);
 
     // Desde el aviso: Banda, con el índice y la reunión debajo.
     paso = n + ' aviso'; await abrir('?r=r1&b=1'); await enRuta('/editar/banda'); await hasta(`!!document.querySelector('#bad')`); await atras.flecha(); await indice(); await atras.gesto(); await enRuta('');

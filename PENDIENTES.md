@@ -10,7 +10,12 @@ Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.
 
 Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales. En cada punto, entre paréntesis, la versión en que se hizo.
 
-**Primero, lo de v313 a v339**
+**Primero, lo de la beta v353**
+- [ ] Dos editando la misma reunión: con dos cuentas, abrir Editar en los dos celulares y cambiar la lista de canciones en ambos. El segundo tiene que ver "Cambió mientras editabas". Si uno cambia el director y el otro las canciones, sin aviso y quedan los dos cambios.
+- [ ] Sugerir un BPM, un link y una letra con una cuenta de Usuario, rechazarlos con otra, y que llegue el aviso.
+- [ ] Llevarla a la alpha: cuando el Dueño lo diga. **Necesita desplegar también el motor ESTABLE**; sin eso, la app anda igual que ahora (sin avisos de choque ni de rechazo).
+
+**Lo de v313 a v339**
 - [ ] Pantalla libre (v337) en un Android y en un iPhone: entrar, tocar, deslizar entre canciones, el desplazamiento, y salir con el atrás o el gesto. En iPhone la barra de la hora queda.
 - [x] Pantalla libre (v341), Android: el espacio de arriba quedó bien (probado por el Dueño, 28-12).
 - [ ] Pantalla libre (v342): A− / A+ de cada canción, en el celular.
@@ -78,9 +83,9 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 ## 5. Para decidir (el Dueño)
 
 - **Marca sin verificar en Google (28-12):** puede que quien entra no vea el nombre ni el email de soporte, y `privacidad.html` remite a ese email para pedir "Borrar mis datos". Decidir si se pide la verificación (subir un logo obliga a pedirla).
+- **Renglones que no entran a 375 px** ni con la letra mínima: 87 en 44 canciones (30-12, contando los otros tonos); 8 canciones se pasan 20 px o más. El Dueño los revisa él: no arreglarlos en la app.
+- **Datos y links aceptados, y canciones nuevas rechazadas:** no avisan a quien los mandó (la v353 avisa solo los rechazos de sugerencias).
 - **Medidor temporal** (`js/medidor.js`, v253): se saca, con sus llamadas `medidorMarca`, cuando confirmes que la navegación anda bien en el celular. "Tiempos del motor" queda (v335).
-- **Canciones de una reunión que no se juntan:** si dos personas las editan a la vez, queda la última lista guardada y se pierde el cambio de la otra. La banda sí se junta (v291). Decidir si se hace lo mismo con las canciones.
-- **15 canciones con renglones que no entran a 375 px** ni con la letra mínima (lista en `referencia/pulido-visual-v230/INFORME.md`). Propuesta: que bajen de renglón solo esos.
 - **Motor estable, ¿mismo proyecto de Apps Script o uno aparte?** Los activadores son del proyecto: ver §8. También ahí: IBSI no escribe la pestaña Canciones porque tiene `prueba: false`.
 
 ## 6. Código
@@ -95,14 +100,9 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
   - `ensayo` falló una vez en la suite con v318 (la rueda de la hora quedó entre dos números) y no se repitió: 0 fallas de 5 en cada versión. Causa sin confirmar.
 - **Manual (`docs/manual/`):** sigue escrito sobre la v210, con partes al día (pase a estable, v312). Falta ponerlo al día antes de pasar a estable.
 - **Borrador de Corregir:** probado solo con el guardado simulado. No se prueba con guardado real mientras PRUEBA use la carpeta "Letra y Acordes" de IBSI (el Dueño, 26-12); haría falta una carpeta de Word solo de PRUEBA.
-- **La pregunta de notificaciones a veces no sale después de la bienvenida (encontrado el 30-12; está en la alpha desde el pase):** sale 400 ms después de "Entendido" solo si la tarjeta ya se cerró, y a veces tarda 440 a 460 ms (1 de cada 7 en Chrome emulado). Quien no la ve puede activarlas en Ajustes. Arreglo: no contar la tarjeta que se está cerrando (`.cierra`). Por esto la prueba `bienvenida` falla a veces.
 - **Errores conocidos (del diagnóstico del 28-12; el Dueño: después del pase):**
-  - A un Usuario cuyo dato ya se aprobó le sigue apareciendo el ✎ en ese celular; al guardar, el motor lo rechaza.
-  - Quien sugiere un cambio de letra no se entera si se lo rechazan (aceptada, avisa desde la v344). Datos y links sugeridos no avisan en ningún caso.
   - 16 de 280 Word dan distinto en "Pegar todo" que en el conversor (medido el 28-12): Al que está sentado en el trono [B], El Dios que adoramos [F] y [F#], Fidelidad [C], Ha nacido [A], No hay otro nombre [C-D], [C], [D] y [G], Roca firme [A], [Bb], [C] y [G], Tal como soy [D], Tu mirada + Temprano [F#], Ven ante Su trono [Eb].
   - Al volver a escribir el Word, 1 canción cambia un detalle (28-12): Al que está sentado en el trono [B]; un renglón de acordes entre paréntesis pasa de letra a acordes. Las 3 de antes ya no.
-  - 20 canciones tienen renglones que no entran a 375 px (28-12); se ven corriendo la hoja de costado. La más larga, Mi vida eres Tú (279 px).
-  - El historial dice "word" en inglés.
   - Si Google corta un PDF a la mitad, el documento temporal lo borra el próximo PDF o `calentarCache` (v320); falta comprobarlo con un corte de verdad.
 - **Renombradas (v278):** las filas del Registro con un nombre intermedio quedan como texto y no abren la canción.
 
@@ -172,11 +172,10 @@ En curso, rama local `pase-estable` (sin publicar; toma el número siguiente cua
 - [ ] Mirar Activadores y Ejecuciones de los dos proyectos hasta el 30-12 a la noche. El 29-12, que `anotarReunionesPasadas` haya corrido en ESTABLE entre las 3 y las 4.
 - [x] **Arreglos en la alpha** (v348, 29-12; se sigue viendo v1.0.0): fecha de importación, aviso que no se cruza y tope al activar notificaciones.
 - **Alpha y beta en el mismo celular** (probado el 29-12 con los dos sitios publicados). Separado: todo `localStorage`, cachés, service workers y tokens de Firebase. Compartido, y queda así: el permiso de notificaciones del navegador, el tope de espacio (unos 5,2 millones de caracteres; cada copia de canciones ocupa 0,8) y "borrar los datos del sitio".
-- [ ] Notificaciones de la alpha en el celular del Dueño: "Enviar prueba" ya llega (29-12). Falta saber por qué no encontró el token al pasar.
+- [ ] Notificaciones de la alpha en el celular del Dueño: "Enviar prueba" ya llega (29-12). No se sabe por qué no lo encontró. Repetido el 30-12 en Chrome con el código real, de la v344 a la v345: lo conserva, también si el motor cierra la sesión. Queda algo del celular: haber cerrado sesión a mano (borra la marca), el permiso, o que ya no estuviera antes. Preguntado al Dueño.
 - [x] Notificaciones en celulares: "Enviar prueba" llega en la alpha y en la beta (el Dueño, 29-12).
 - [ ] Guardar algo en la beta y ver que no aparezca en la alpha.
 - **Publicar desde ahora:** la beta, con `git push https://github.com/Alabanza-IBSI/cancionero-beta.git desarrollo:main`; la alpha, solo con pedido del Dueño, llevando el cambio a `main`. Un push a `desarrollo` solo ya no publica nada.
-- La vista previa al compartir un link de la beta sigue diciendo "Cancionero".
 
 ## 9. Más adelante
 

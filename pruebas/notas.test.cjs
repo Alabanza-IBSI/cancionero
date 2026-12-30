@@ -5,7 +5,7 @@ const src = fs.readFileSync(require('path').join(__dirname, '..', 'motor', 'Stor
 const ctx = { console }; vm.createContext(ctx);
 vm.runInContext(`const ck_ = (ig, x) => x; function cacheGet_() { return null; } function cachePut_() {} function apiError_(m, c) { const e = new Error(m); e.code = c; return e; }
   function bandaPublica_(b) { return b; } var HOJA = '[]'; function reunionesTodas_() { return JSON.parse(HOJA); }`, ctx);
-vm.runInContext(src.match(/const conPrivadas_ = [\s\S]*?sin emails\r?\n/)[0], ctx);
+vm.runInContext(src.match(/const conPrivadas_ = [\s\S]*?function versiones_.*\r?\n/)[0], ctx);
 vm.runInContext(src.slice(src.indexOf('function notasPrivadas_')) + '; this.publica_ = publica_;', ctx);
 let ok = 0, bad = 0;
 const eq = (n, a, b) => { if (JSON.stringify(a) === JSON.stringify(b)) ok++; else { bad++; console.log('FALLA', n, JSON.stringify(a), '≠', JSON.stringify(b)); } };

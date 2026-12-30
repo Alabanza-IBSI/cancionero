@@ -1306,8 +1306,8 @@ const esMioLink = (s, c) => !!(s.linkDe && s.linkDe[c] && MI_H && s.linkDe[c].h 
 // Dato propio en Revisiones pendientes (05-12-2026): el Usuario lo puede corregir. AUTOR marca este dispositivo (sin cuenta).
 const AUTOR = (() => { try { let a = localStorage.getItem('cancionero-autor'); if (!a) localStorage.setItem('cancionero-autor', a = Math.random().toString(36).slice(2, 14)); return a; } catch (e) { return ''; } })();
 const MIS_PEND = (() => { try { return JSON.parse(localStorage.getItem('cancionero-mis-datos') || '{}'); } catch (e) { return {}; } })();
-// shortcut: no se entera de que un Admin lo aprobó; ahí el ✎ sigue y el motor lo rechaza con su mensaje.
-const esMioPend = (s, c) => !!valorDato(s, c) && MIS_PEND[s.id + '|' + c] === valorDato(s, c);
+// v353: INFO.datosPend (motor) dice qué datos siguen en revisión; aprobado, el ✎ se va. Un motor anterior no lo manda: alcanza con la marca.
+const esMioPend = (s, c) => !!valorDato(s, c) && MIS_PEND[s.id + '|' + c] === valorDato(s, c) && (!INFO.datosPend || INFO.datosPend.includes(rid(s) + '|' + c));
 const puedeLink = (s, c) => !valorDato(s, c) || esAdmin() || esMioLink(s, c);
 function botonDato(s, c, n) {
   const v = valorDato(s, c);
@@ -1321,7 +1321,7 @@ function fichaDatos(s) {
   return `<section class="datos" aria-label="Datos de la canción"><h3>Datos de la canción</h3><dl>${nw}${Object.entries(CAMPOS).filter(([c]) => !ES_LINK(c)).map(([c, n]) =>
     `<div class="dato"><dt>${n}</dt><dd>${valorDato(s, c) ? esc(valorDato(s, c)) : '<i>sin cargar</i>'}</dd>${botonDato(s, c, n)}</div>`).join('')}${s.medley ? '' : ['link', 'spotify'].map(c => { const v = valorDato(s, c), n = CAMPOS[c];
     return `<div class="dato"><dt>${n}</dt><dd class="dlink">${v ? `<a href="${esc(v)}" target="_blank" rel="noopener noreferrer">${esc(v)}</a>` : '<i>sin cargar</i>'}</dd><button type="button" class="edd" data-dlink="${c}" aria-haspopup="dialog" aria-label="${v ? (puedeLink(s, c) ? 'Cambiar' : 'Pedir cambio del') : 'Cargar'} link de ${n}" title="${v ? (puedeLink(s, c) ? 'Cambiar' : 'Pedir cambio') : 'Cargar'}">✎</button></div>`; }).join('')}</dl>
-    ${h.length ? `<details class="ach"><summary>Historial de cambios (${h.length})</summary><ul>${h.map(x => `<li>${esc(fechaHora(x.fecha))}${x.quien ? ' · ' + esc(x.quien) : ''}${x.admin ? ' · admin' : ''}:${esc(CAMPOS[x.campo] || x.campo)} «${esc(x.antes ?? '') || '—'}» → «${esc(x.despues ?? '') || '—'}»</li>`).join('')}</ul></details>` : ''}</section>`;
+    ${h.length ? `<details class="ach"><summary>Historial de cambios (${h.length})</summary><ul>${h.map(x => `<li>${esc(fechaHora(x.fecha))}${x.quien ? ' · ' + esc(x.quien) : ''}${x.admin ? ' · admin' : ''}:${esc(CAMPOS[x.campo] || (x.campo === 'word' ? 'Archivo de Word' : x.campo))} «${esc(x.antes ?? '') || '—'}» → «${esc(x.despues ?? '') || '—'}»</li>`).join('')}</ul></details>` : ''}</section>`;
 }
 function editarDato(s, c) {
   // Una versión de la planilla (mismo Word): sus datos están en su fila; los cambia el Dueño o un Admin y van ahí (05-12-2026).
@@ -1362,7 +1362,8 @@ function editarDato(s, c) {
       // Dueño/Admin siempre con su sesión: lo que guardan va también a la planilla (motor, Planilla.js).
       const x = await ds.editarDatos({ cancion: rid(s), campos: { [c]: c === 'bpm' ? (val ? +val : null) : val }, idToken: (antes || ES_LINK(c) || esAdmin()) && ADMIN ? ADMIN.token : undefined, version: s.verDe ? s.verI : undefined, autor: AUTOR });
       const nuevo = s.verDe ? { [c]: c === 'bpm' ? (val ? +val : null) : val } : { interprete: x.interprete, tonoOriginal: x.tonoOriginal, bpm: x.bpm, link: x.link, spotify: x.spotify, linkDe: x.linkDe, datosCambios: x.datosCambios };
-      if (!esAdmin()) { MIS_PEND[s.id + '|' + c] = valorDato(Object.assign({}, s, nuevo), c); try { localStorage.setItem('cancionero-mis-datos', JSON.stringify(MIS_PEND)); } catch (e) {} }
+      if (!esAdmin()) { MIS_PEND[s.id + '|' + c] = valorDato(Object.assign({}, s, nuevo), c); try { localStorage.setItem('cancionero-mis-datos', JSON.stringify(MIS_PEND)); } catch (e) {}
+        if (INFO.datosPend) { INFO.datosPend.push(rid(s) + '|' + c); ds._write?.('info', INFO); } }
       Object.assign(s, nuevo); if (!s.verDe) recordarDatos(s.id, nuevo); else if (c === 'interprete') s.verI = val;
       if (c === 'tonoOriginal' || c === 'interprete') armarGrupos();
       cerrar(); if (ES_LINK(c)) { const y = scrollY; render(); scrollTo(0, y); } else pickMode(s); toast((ES_LINK(c) ? 'Link de ' + n : n) + ' guardado.'); listo();
@@ -1767,6 +1768,17 @@ function drawSheet(anim) {
   }
 }
 
+// v353: otra persona cambió los acordes de la misma parte mientras se editaba. Se guardan sin nombre: no se puede decir quién.
+const verParte = e => e.v || e.editado?.fecha || e.variante?.fecha || '';
+const firmaParte = x => JSON.stringify([x.parte.src, x.parte.lineas || null]);
+/** Muestra cómo quedó la parte del otro → ¿sobrescribir? visto: lo que ya se aceptó pisar (las demás veces que aparece esa parte). */
+function avisoParte(r, c, i, k, x, visto) {
+  if (firmaParte(x) === visto) return Promise.resolve(true);
+  const { lineas, variante, ...e } = c.arr[k], box = document.createElement('div'); box.innerHTML = sheetRows({ ...c, arr: c.arr.map((p, j) => j === k ? { ...e, ...x.parte } : p) }, true).rows;
+  const sec = box.querySelector(`section[data-k="${k}"]`);
+  return new Promise(ok => { preguntarHoja('Alguien cambió estos acordes', 'Cancelar', 'Sobrescribir', () => ok(true), () => ok(false), `<p>Así quedaron mientras editabas:</p><div class="acpv"><div class="lines wrap">${sec ? sec.outerHTML : ''}</div></div>`);
+    fixChords(document.querySelector('body > .tsheetw:last-child .acpv .lines')); });
+}
 /**
  * Hoja para que el músico elija otra variante de una parte (sin clave). El cambio queda en el arreglo de la reunión,
  * con su nombre, y lo ven todos los dispositivos.
@@ -1793,11 +1805,13 @@ function hojaVariante(r, i, k) {
     const src = +b.dataset.vs; if (src === e.src) return cerrar();
     const nb = blocksOf(s)[src], antes = { src: e.src, label: e.label, variante: e.variante };
     // Se ve enseguida; si el servidor no lo guarda, vuelve como estaba.
-    const de = e.variante ? e.variante.de : e.src;
+    const de = e.variante ? e.variante.de : e.src; let ver = verParte(e);
     e.src = src; e.label = nb.label; if (src === de) delete e.variante; else e.variante = { de, fecha: new Date().toISOString() };
     cerrarHoja(w); document.removeEventListener('keydown', tecla); const y = scrollY; drawSheet(); scrollTo(0, y);
-    try { const p = await ds.elegirVariante({ id: r.id, i, k, item: c.pid, parte: e.pid, src, label: nb.label });
-      if (p) { e.src = p.src; e.label = p.label; if (p.variante) e.variante = p.variante; else delete e.variante; } listo(); }
+    try { let p, visto = null;
+      while ((p = await ds.elegirVariante({ id: r.id, i, k, item: c.pid, parte: e.pid, src, label: nb.label, ver })) && p.choque) {
+        if (await avisoParte(r, c, i, k, p, visto)) { visto = firmaParte(p); ver = p.v; } else { p = p.parte; break; } }   // Cancelar: queda la del otro
+      if (p) { e.v = p.v; if (p.lineas) e.lineas = p.lineas; else delete e.lineas; e.cambios = p.cambios; if (p.editado) e.editado = p.editado; else delete e.editado; e.src = p.src; e.label = p.label; if (p.variante) e.variante = p.variante; else delete e.variante; const y1 = scrollY; drawSheet(); scrollTo(0, y1); } listo(); }
     catch (x) { Object.assign(e, antes); if (!antes.variante) delete e.variante; const y2 = scrollY; drawSheet(); scrollTo(0, y2); toastError(x.message || 'No se pudo guardar.'); }
   });
   (w.querySelector('[aria-pressed="true"]') || w.querySelector('.ok')).focus({ preventScroll: true });
@@ -1902,19 +1916,22 @@ function hojaAcordes(r, i, k, inf, arrUsado) {
     // Ítem en el orden original: el arreglo base con pids (igual que el motor) para poder guardar una parte.
     if (sinArr) c.arr = arrUsado.map((x, j) => ({ ...x, pid: c.pid + 'p' + j }));
     w.querySelectorAll('button,textarea').forEach(b => b.disabled = true); if (btn) btn.textContent = 'Guardando…';
+    const otraVez = () => { if (sinArr && !mismas.some(j => c.arr[j].editado)) c.arr = [];
+      w.querySelectorAll('button,textarea').forEach(b => b.disabled = false); if (btn) btn.textContent = btn.dataset.t || btn.textContent; };
     try {
+      let visto = null;
       for (const j of mismas) {
-        const e = c.arr[j];
-        const p = await ds.editarAcordes({ id: r.id, i, k: j, item: c.pid, parte: e.pid, lineas, base: c.arr });
+        const e = c.arr[j]; let p, ver = verParte(e);
+        while ((p = await ds.editarAcordes({ id: r.id, i, k: j, item: c.pid, parte: e.pid, lineas, base: c.arr, ver })).choque) {
+          if (!await avisoParte(r, c, i, j, p, visto)) return otraVez();   // Cancelar: sigue en la hoja con lo escrito
+          visto = firmaParte(p); ver = p.v; }
         if (p.lineas) e.lineas = p.lineas; else delete e.lineas;
-        e.cambios = p.cambios; e.editado = p.editado;
+        e.cambios = p.cambios; e.editado = p.editado; if (p.v) e.v = p.v;
       }
       cerrar(); const y = scrollY; drawSheet(); scrollTo(0, y);
       toast(lineas ? 'Cambios guardados.' : 'Volvió a la versión base.'); listo();
     } catch (x) {
-      if (sinArr && !mismas.some(j => c.arr[j].editado)) c.arr = [];
-      w.querySelectorAll('button,textarea').forEach(b => b.disabled = false); if (btn) btn.textContent = btn.dataset.t || btn.textContent;
-      fallo(x.message || 'No se pudo guardar.');
+      otraVez(); fallo(x.message || 'No se pudo guardar.');
     }
   };
   // Primer toque: vista previa (como se verá en la hoja) y avisos. Segundo: guardar. Si se vuelve a escribir, otra vez vista previa.
@@ -2748,11 +2765,39 @@ function editSes(r) {
   app.innerHTML = `${back()}<h2 class="title">Editar reunión</h2><p class="meta">${esc(nombreSes(r))}</p>
     <nav class="ajidx" aria-label="Apartados de Editar reunión">${Object.keys(ED_SEC).map(k => `<a class="ajrow" href="${esc(rutaEd(r, k))}"><span><b>${ED_SEC[k]}</b><small data-1r data-re="${k}">${esc(resumenEd(r, k))}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>`).join('')}</nav>
     ${pieEd()}`;
-  $('#edno').onclick = salirEd; $('#edsi').onclick = guardarEd;
+  $('#edno').onclick = salirEd; $('#edsi').onclick = () => guardarEd();
 }
 const salirEd = () => { const id = ED.id; ED.guarda.fin(); ED = null; go('#/reunion/' + id, 'back'); };
-/** Guarda en el motor, en un solo pedido, solo lo que cambió. Si falla, avisa y todo sigue como estaba para volver a tocar. */
-async function guardarEd() {
+// ---------- Dos editando la misma reunión (v353) ----------
+/** Qué cambió de la lista de canciones entre a y d, en palabras: ["sumó Tal", "Tal: G → A"…]. */
+function difCanciones(a, d) {
+  const nom = c => esNota(c) ? 'una nota' : tituloItem(c) || 'una canción', sinP = L => (L || []).filter(c => !c.priv), K = L => new Map(L.map((c, i) => [c.pid || (c.id || 'n') + i, c]));
+  const A = K(sinP(a)), D = K(sinP(d)), Q = [], comunes = [...D.keys()].filter(k => A.has(k));
+  const arr = c => JSON.stringify([((c.arr || []).length || c.tipo === 'medley' || !songBy(c.id) ? c.arr || [] : defArr(songBy(c.id))).map(p => [p.variante ? p.variante.de : p.src ?? null, p.variante ? '' : p.label || '', p.rep || 1, p.tono || '', !!p.nueva, !!p.mostrar, p.din || '', p.dinAntes || []]), c.dinFin || []]);
+  D.forEach((c, k) => { if (!A.has(k)) Q.push('sumó ' + nom(c)); });
+  A.forEach((c, k) => { if (!D.has(k)) Q.push('sacó ' + nom(c)); });
+  comunes.forEach(k => { const x = A.get(k), y = D.get(k), n = nom(y);
+    if (esNota(y)) { if (x.nota !== y.nota) Q.push('cambió una nota'); return; }
+    if (x.tono !== y.tono) Q.push(`${n}: ${x.tono} → ${y.tono}`);
+    if ((x.quien || '') !== (y.quien || '')) Q.push(`${n}: dirige ${y.quien || 'nadie'}`);
+    if (arr(x) !== arr(y)) Q.push(`${n}: cambió las partes`); });
+  if ([...A.keys()].filter(k => D.has(k)).join() !== comunes.join()) Q.push('cambió el orden');
+  return Q.length ? Q : ['cambió la lista'];
+}
+/** Los renglones del aviso: uno por persona y apartado. b: la reunión al abrir Editar; x: la respuesta del motor (choqueReunion_). */
+function renglonesChoque(b, x) {
+  const d = x.reunion, de = (t, a, y) => `${t}: ${a || '—'} → ${y || '—'}`, ens = e => e ? fmt(e.f).slice(0, 5) + ' ' + e.h : 'sin ensayo';
+  const banda = P => P.map(k => { const f = L => (L || []).find(y => claveB(y) === k), a = f(b.banda), y = f(d.banda); return !y ? 'sacó a ' + (a ? a.n : 'alguien') : `${y.n}: ${y.i.join(', ') || 'sin instrumento'}`; });
+  const Q = { nombre: () => [de('nombre', b.nombre, d.nombre)], fecha: () => [de('fecha', fmt(b.fecha), fmt(d.fecha))], director: () => [de('dirige', b.director, d.director)],
+    ensayo: () => [ens(b.ensayo) === ens(d.ensayo) ? 'cambió los avisos del ensayo' : de('ensayo', ens(b.ensayo), ens(d.ensayo))], yt: () => ['cambió la playlist de YouTube'], sp: () => ['cambió la playlist de Spotify'],
+    canciones: () => difCanciones(b.canciones, d.canciones), banda: c => banda(c.personas || []) };
+  const G = new Map(); x.choque.forEach(c => { const q = c.yo ? 'Vos, en otro aparato' : c.quien || 'Alguien con la clave'; G.set(q, [...(G.get(q) || []), ...Q[c.campo](c)]); });
+  return [...G].map(([q, L]) => {
+    return `<li><b>${esc(q)}</b>${L.slice(0, 6).map(t => `<span>${esc(t)}</span>`).join('')}${L.length > 6 ? `<span>y ${L.length - 6} ${L.length === 7 ? 'cambio' : 'cambios'} más</span>` : ''}</li>`; }).join('');
+}
+/** Guarda en el motor, en un solo pedido, solo lo que cambió. Si falla, avisa y todo sigue como estaba para volver a tocar.
+ *  Va con la base (lo que había al abrir Editar): si otro cambió lo mismo, el motor no guarda y se pregunta. enc: ese choque, ya aceptado. */
+async function guardarEd(enc) {
   const E = ED; if (!E || E.va) return; const { r, base } = E, c = {};
   if (difEd('datos', r, base)) { if (r.nombre !== base.nombre) c.nombre = r.nombre; if (r.fecha !== base.fecha) c.fecha = r.fecha;
     if (r.director !== base.director) c.director = r.director; if (r.claveN) c.clave = r.claveN; if (ensK(r.ensayo) !== ensK(base.ensayo)) c.ensayo = r.ensayo || null; }
@@ -2760,11 +2805,16 @@ async function guardarEd() {
   if (difEd('banda', r, base)) { c.banda = r.banda; c.bandaBase = base.banda || []; }
   if (difEd('playlist', r, base)) c.playlist = r.playlist || null;
   if (!Object.keys(c).length) return salirEd();
+  c.base = enc ? enc.base : { ver: base.ver || {}, playlist: base.playlist || null };
+  if (enc && enc.bandaBase && c.banda) c.bandaBase = enc.bandaBase;
   const si = $('#edsi'), no = $('#edno'), er = $('#ede');
   E.va = true; si.disabled = no.disabled = true; si.textContent = 'Guardando…'; er.textContent = '';
   try {
     const s = await ds.updateReunion(E.id, c, esAdmin() ? { idToken: ADMIN.token } : unlocked[E.id]), v = sesBy(E.id);
-    if (v) { if (c.canciones) v.canciones = r.canciones; tomarIds(v, s); if (!s.playlist) delete v.playlist; if (!s.ensayo) delete v.ensayo; if (!s.banda) v.banda = [];
+    if (s.choque) { E.va = false; si.disabled = no.disabled = false; si.textContent = 'Guardar'; if (ED !== E) return;
+      return preguntarHoja('Cambió mientras editabas', 'Cancelar', 'Sobrescribir', () => guardarEd(s), null, `<ul class="chq">${renglonesChoque(base, s)}</ul><p>Si sobrescribís, en eso queda lo tuyo.</p>`); }
+    // Las canciones que guardó otro mientras tanto entran acá: si no, la próxima edición saldría de una lista vieja con la versión nueva.
+    if (v) { if (c.canciones) v.canciones = r.canciones; else if ((s.ver || {}).canciones !== (v.ver || {}).canciones) v.canciones = s.canciones; tomarIds(v, s); if (!s.playlist) delete v.playlist; if (!s.ensayo) delete v.ensayo; if (!s.banda) v.banda = [];
       if (c.canciones && NOTAS_M) NOTAS_M[E.id] = privDe(v.canciones); }
     if (c.clave && typeof unlocked[E.id] === 'string') unlocked[E.id] = c.clave;
     E.va = false; salirEd(); listo(); toast('Reunión guardada.');
@@ -3408,10 +3458,10 @@ const cerrarSesionMia = () => { const a = ADMIN; if (a && a.llave && navigator.o
   pushApagar(a, true);
   setAdmin(null, true); window.google?.accounts?.id?.disableAutoSelect(); };
 /** Pregunta importante con el molde de diálogos (v313): no a la izquierda, sí en rojo. El no, el velo, Escape o el atrás no hacen nada. */
-function preguntarHoja(titulo, no, si, alSi, alNo) {
+function preguntarHoja(titulo, no, si, alSi, alNo, cuerpo = '') {   // cuerpo (v353): HTML entre el título y los botones
   const w = document.createElement('div'), foco = document.activeElement; w.className = 'tsheetw';
   w.innerHTML = `<div class="veil"></div><div class="tsheet" role="alertdialog" aria-modal="true" aria-labelledby="cs-t"><div class="bar"></div>
-    <h3 id="cs-t">${titulo}</h3><div class="cbtn"><button type="button" class="neutro" id="csno">${no}</button><button type="button" class="danger" id="cssi">${si}</button></div></div>`;
+    <h3 id="cs-t">${titulo}</h3>${cuerpo}<div class="cbtn"><button type="button" class="neutro" id="csno">${no}</button><button type="button" class="danger" id="cssi">${si}</button></div></div>`;
   document.body.append(w); abrirHoja(w);
   const cerrar = () => { cerrarHoja(w); document.removeEventListener('keydown', tecla, true); };
   const queda = () => { cerrar(); if (foco && foco.isConnected) foco.focus({ preventScroll: true }); alNo?.(); };
@@ -3510,7 +3560,7 @@ async function preguntarAvisos() {
   if (DEMO || !ADMIN || PREG_AVISOS || !ds.avisosPreguntado || !CONFIG.firebase || !ctaMia().perfil?.preguntarAvisos) return;
   if (localStorage.getItem(pregK())) return avisosPreguntado();
   if (!pushSoporta() || Notification.permission === 'denied' || pushTok()) return;
-  if (/^#\/(completar|invitacion)/.test(location.hash) || document.querySelector('.tsheetw')) return;   // con otra hoja abierta espera
+  if (/^#\/(completar|invitacion)/.test(location.hash) || document.querySelector('.tsheetw:not(.cierra)')) return;   // con otra hoja abierta espera
   if (await dialogoAvisos()) await activarAvisos(true);
 }
 // Pase a estable: bienvenida a la alpha, una sola vez por aparato y solo mientras sea la v1.0.0 (el Dueño, 28-12-2026). No es "Novedades".
@@ -3525,7 +3575,7 @@ function bienvenida() {
     <p>Cualquier comentario, error o idea suma. Comunicarse a: lautaro.arias14@outlook.com o por WhatsApp.</p>`, () => {
     BIENV = ''; try { localStorage.setItem(BIENV_K, '1'); } catch (e) {}
     setTimeout(async () => {
-      if (ADMIN && ds.push && CONFIG.firebase && pushSoporta() && Notification.permission !== 'denied' && !(pushTok() && Notification.permission === 'granted') && !document.querySelector('.tsheetw') && await dialogoAvisos()) await activarAvisos(true);
+      if (ADMIN && ds.push && CONFIG.firebase && pushSoporta() && Notification.permission !== 'denied' && !(pushTok() && Notification.permission === 'granted') && !document.querySelector('.tsheetw:not(.cierra)') && await dialogoAvisos()) await activarAvisos(true);   // la tarjeta que se está yendo no cuenta (v353)
       const el = ctaMia().perfil?.elegir; if (el && location.hash !== '#/completar') hojaTocar(el);
     }, 400); });
 }
@@ -5493,6 +5543,7 @@ function pedirNotas() {
     if (/^#\/reunion\/[^/]+$/.test(location.hash) && Object.keys(NOTAS_M).length) render(); }).catch(() => { NOTAS_T = 0; });
 }
 function aplicar(songs, reg, ses, pers) {
+  if (!DEMO) { const i = ds._read('info', null); if (i) INFO.datosPend = i.datosPend; }   // v353: llega en la misma lectura (a=todo)
   FILAS_H.clear(); setTimeout(calentarFilas, 300);   // v257: filas de Canciones armadas con los datos anteriores (v258: y de nuevo de antemano)
   songs = songs.filter(s => !s.verDe);   // las versiones de la planilla se vuelven a armar abajo
   ponerDatosLocales(songs);

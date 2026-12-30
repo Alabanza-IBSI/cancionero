@@ -89,6 +89,59 @@ function difBanda_(antes, despues) {
   return Q.join('; ').slice(0, 300);
 }
 
+// ---------- Dos editando la misma reunión (v353) ----------
+// La app manda c.base = { ver, playlist }: lo que tenía al abrir Editar (ver: versiones_, Store.js). Si nadie tocó lo mismo, se juntan los dos
+// cambios; si los dos cambiaron el mismo campo (o a la misma persona de la banda), no se guarda y la app pregunta. Al sobrescribir manda la base
+// que se le devolvió: si en el medio cambia otra vez, vuelve a preguntar. Las canciones son un solo campo.
+/** Anota en lo último del historial (recién agregado por quien edita) qué campos cambió y cuándo. */
+function marcarCambios_(r, campos) {
+  const h = (r.historial || [])[0]; if (!h || !campos.length) return;
+  const f = new Date().toISOString(); h.c = h.c || {}; campos.forEach(k => { h.c[k] = f; });
+}
+// Los acordes de cada parte los editan los músicos en la hoja y se conservan aparte (limpiarItem_): no cuentan como cambio de la lista.
+const textoCanciones_ = L => JSON.stringify(L || [], (k, v) => ['pid', 'lineas', 'cambios', 'editado', 'variante', 'v'].indexOf(k) >= 0 ? undefined : v);
+const textoEnsayo0_ = e => e ? JSON.stringify(ensayoPublico_(e)) : '';
+function camposCambiados_(a, r) {
+  const pa = a.playlist || {}, pr = r.playlist || {}, Q = ['nombre', 'fecha', 'director'].filter(k => (a[k] || '') !== (r[k] || ''));
+  if (textoEnsayo0_(a.ensayo) !== textoEnsayo0_(r.ensayo)) Q.push('ensayo');
+  ['yt', 'sp'].forEach(k => { if ((pa[k] || '') !== (pr[k] || '')) Q.push(k); });
+  if (textoCanciones_(conPrivadas_(a.canciones, null)) !== textoCanciones_(conPrivadas_(r.canciones, null))) Q.push('canciones');
+  return Q;
+}
+/** YouTube y Spotify por separado: el que no tocó quien guarda queda como está hoy. */
+function juntarPlaylist_(actual, base, nueva) {
+  const a = actual || {}, b = base || {}, n = nueva || {}, p = {};
+  ['yt', 'sp'].forEach(k => { const v = (n[k] || '') !== (b[k] || '') ? n[k] : a[k]; if (v) p[k] = v; });
+  return Object.keys(p).length ? p : null;
+}
+/** Personas de la banda que cambiaron los dos, y de distinta forma: [{ k, n }]. */
+function choquesBanda_(actual, base, nueva) {
+  const K = L => { const m = {}; unirBanda_(L).forEach(x => { if (x) m[claveBanda_(x)] = x; }); return m; }, A = K(actual), B = K(base), N = K(nueva);
+  const t = x => x ? JSON.stringify((x.i || []).slice().sort()) : '';
+  return Object.keys(B).filter(k => t(A[k]) !== t(B[k]) && t(N[k]) !== t(B[k]) && t(A[k]) !== t(N[k])).map(k => ({ k, n: (A[k] || B[k]).n }));
+}
+/** null si se puede guardar; si no, { choque: [{ campo, quien, yo, personas? }], base, bandaBase? } sin haber guardado nada. */
+function choqueReunion_(ig, r, c, pl, en, actor) {
+  const V = versiones_(r), base = c.base || {}, BV = base.ver || {}, bp = base.playlist || {}, H = r.historial || [], S = [];
+  const otro = k => !!V[k] && V[k] !== BV[k];
+  const quien = h => { const q = h && h.quien || ''; return { quien: /@/.test(q) ? quienAviso_(ig, q) : '', yo: !!actor && q === actor }; };
+  const de = k => quien(H.find(h => (h.c || {})[k] === V[k]));
+  ['nombre', 'fecha', 'director'].forEach(k => { if (c[k] != null && String(c[k]).trim() !== r[k] && otro(k)) S.push(Object.assign({ campo: k }, de(k))); });
+  if (en !== undefined && textoEnsayo0_(en) !== textoEnsayo0_(r.ensayo) && otro('ensayo')) S.push(Object.assign({ campo: 'ensayo' }, de('ensayo')));
+  if (pl !== undefined) ['yt', 'sp'].forEach(k => { const n = (pl || {})[k] || ''; if (n !== (bp[k] || '') && n !== ((r.playlist || {})[k] || '') && otro(k)) S.push(Object.assign({ campo: k }, de(k))); });
+  if (Array.isArray(c.canciones) && otro('canciones')) {
+    const prev = partesPorPid_(r), pids = {};   // la misma lista otra vez (se cortó la respuesta y volvió a tocar Guardar) no es un choque
+    if (textoCanciones_(c.canciones.map(x => limpiarItem_(x, prev, pids))) !== textoCanciones_(conPrivadas_(r.canciones, actor))) S.push(Object.assign({ campo: 'canciones' }, de('canciones')));
+  }
+  const P = Array.isArray(c.banda) && Array.isArray(c.bandaBase) ? choquesBanda_(r.banda, c.bandaBase, c.banda) : [];
+  if (P.length) { const B = H.filter(h => /^banda: /.test(h.que)); S.push(Object.assign({ campo: 'banda', personas: P.map(p => p.k) }, quien(B.find(h => P.some(p => h.que.indexOf(p.n) >= 0)) || B[0]))); }
+  if (!S.length) return null;
+  const ver = Object.assign({}, BV); S.forEach(x => { if (V[x.campo]) ver[x.campo] = V[x.campo]; else delete ver[x.campo]; });
+  const ks = P.map(p => p.k), x = { choque: S, base: Object.assign({}, base, { ver }) };
+  if (P.length) x.bandaBase = c.bandaBase.filter(y => ks.indexOf(claveBanda_(y)) < 0).concat(bandaPublica_(unirBanda_(r.banda).filter(y => ks.indexOf(claveBanda_(y)) >= 0)));
+  return x;
+}
+
 /** Lo que ve la app de la banda (sin emails). */
 const bandaPublica_ = b => (b || []).map(x => ({ n: x.n, c: x.c || '', i: x.i || [] }));
 

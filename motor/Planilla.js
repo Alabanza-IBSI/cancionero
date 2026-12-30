@@ -152,7 +152,7 @@ function datoARevisar_(ig, s, L, cuenta, autor) {
       quien: cuenta ? cuenta.email : '', nombre: cuenta ? cuenta.nombre || '' : '', autor: autor || '', fecha });
   });
   if (P.length > 300) P.length = 300;
-  escribirJson_(datos_(ig), 'pedidos.json', P);
+  escribirJson_(datos_(ig), 'pedidos.json', P); cacheDel_(ck_(ig, 'datos-pend'));
   // v260: "Juan sugirió BPM y tono original de Lavado"
   const NOM = { interprete: 'intérprete', tonoOriginal: 'tono original', bpm: 'BPM' }, cs = L.map(r => NOM[r.campo] || r.campo);
   avisarRevision_(ig, cuenta ? cuenta.email : '', (cuenta ? quienAviso_(ig, cuenta.email, cuenta.nombre) : (autor || 'Alguien')) + ' sugirió '
@@ -174,7 +174,8 @@ function resolverPedidoDato_(ig, pid, email, acepta) {
     d[p.cancion] = x; escribirJson_(datos_(ig), 'datos-canciones.json', d); cacheDel_(ck_(ig, 'datos-canciones'));
   }
   p.resuelto = acepta ? 'aceptado' : 'rechazado'; p.por = email;
-  escribirJson_(datos_(ig), 'pedidos.json', P);
+  escribirJson_(datos_(ig), 'pedidos.json', P); cacheDel_(ck_(ig, 'datos-pend'));
+  if (!acepta) avisarRechazada_(ig, p.quien, 'dt-' + p.id, DE_CAMPO_[p.campo], p.titulo, email);   // v353
   const vista = base && conPlanilla_(cancionero_(ig).map(s => conDatos_(s, d)), datosPlanilla_(ig, true)).find(s => s.id === p.cancion);
   return { cancion: vista || null };
 }

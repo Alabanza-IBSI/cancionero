@@ -1,11 +1,11 @@
-# Retomar (28-12-2026)
+# Retomar (30-12-2026)
 
 ## Estado
-- **App:** alpha v352 y beta v352 (cada una con su contador: no tienen lo mismo), en dos direcciones desde el 28-12. **Alpha** (la de la banda, se ve "v1.0.0"): https://alabanza-ibsi.github.io/cancionero/, rama `main`, motor ESTABLE @3, planilla real. **Beta** ("Versión beta", v352): https://alabanza-ibsi.github.io/cancionero-beta/, repo `Alabanza-IBSI/cancionero-beta`, motor de PRUEBA @213, planilla de PRUEBA y su propia copia de los Word.
-- **Motores:** el HEAD de los dos proyectos es igual a `motor/` (herramientas del pase sacadas, comprobado con `clasp pull`). Tres activadores en cada uno, sin errores. PRUEBA no deja guardar a las apps anteriores a la v345.
+- **App:** alpha v352 y beta v353 (cada una con su contador: no tienen lo mismo), en dos direcciones desde el 28-12. **Alpha** (la de la banda, se ve "v1.0.0"): https://alabanza-ibsi.github.io/cancionero/, rama `main`, motor ESTABLE @3, planilla real. **Beta** ("Versión beta", v353): https://alabanza-ibsi.github.io/cancionero-beta/, repo `Alabanza-IBSI/cancionero-beta`, motor de PRUEBA @214, planilla de PRUEBA y su propia copia de los Word.
+- **Motores:** desde la v353 el de PRUEBA va adelante del ESTABLE (choques al guardar, avisos de rechazo, `datosPend`); el HEAD de PRUEBA es igual a `motor/` (herramientas del pase sacadas, comprobado con `clasp pull`). Tres activadores en cada uno, sin errores. PRUEBA no deja guardar a las apps anteriores a la v345.
 - **Conversor:** `CONV_V` 20.
-- **Pruebas:** 104 (`pruebas/`). La suite completa se corrió el 28-12 con v344: 104 de 104. En `pase-estable` son 108: la completa, el 28-12 con la bienvenida; fallaron 2 (`alpha-beta`, que no cerraba la tarjeta, y `usuarios-app`, que medía con otras al lado), arregladas y corridas de nuevo con las relacionadas, todas bien. Las que fallaron antes alguna vez sin causa confirmada (`posicion-412-claro`, `ensayo`, `usuarios-app`, `fechas`) siguen anotadas en PENDIENTES.
-- **Versiones del motor:** hay 28 de 200; en uso 2, 4 y 213. La regla está en `CLAUDE.md`.
+- **Pruebas:** 113 (`pruebas/`); la suite completa se corrió el 30-12 con la beta v353: 113 de 113. La suite completa se corrió el 28-12 con v344: 104 de 104. En `pase-estable` son 108: la completa, el 28-12 con la bienvenida; fallaron 2 (`alpha-beta`, que no cerraba la tarjeta, y `usuarios-app`, que medía con otras al lado), arregladas y corridas de nuevo con las relacionadas, todas bien. Las que fallaron antes alguna vez sin causa confirmada (`posicion-412-claro`, `ensayo`, `usuarios-app`, `fechas`) siguen anotadas en PENDIENTES.
+- **Versiones del motor:** hay 29 de 200; en uso 2, 4 y 214. La regla está en `CLAUDE.md`.
 - **Rama local `pase-estable`:** ya está entera en `main` y `desarrollo`.
 - **En `desarrollo`, nada a medias en el código.** Lo único sin commit es `.claude/launch.json`: no es de esta tarea, no se sube.
 

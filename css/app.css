@@ -481,6 +481,9 @@ button.stamp.volver .stamp-l { opacity: 1; white-space: nowrap; }
 .tsheet .bar { width: 40px; height: 4px; border-radius: 2px; background: var(--line); margin: 0 auto var(--s-3); }
 .tsheet h3 { margin: 0; font: var(--w-seccion) var(--t-seccion)/1.25 var(--f-title); }
 .tsheet p { margin: var(--s-05) 0 var(--s-3); color: var(--mute); font-size: 13px; }
+/* v353: qué cambió la otra persona en la misma reunión. */
+.chq { list-style: none; margin: var(--s-3) 0; padding: 0; display: grid; gap: var(--s-3); max-height: 50dvh; overflow-y: auto; font-size: 14px; }
+.chq span { display: block; color: var(--mute); overflow-wrap: anywhere; }
 .tsheet.bienv p { margin: var(--s-2) 0 0; color: var(--ink); font-size: 15px; line-height: 1.5; }
 .tsheet h4 { margin: var(--s-4) 0 var(--s-2); font-size: 13px; font-weight: 600; color: var(--mute); }
 .tsheet .rel { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s-2); }
@@ -831,8 +834,8 @@ body:not([data-screen="ajustes"]) .status { display: none; }
 .acsheet .acbt { display: flex; justify-content: flex-end; gap: var(--s-2); margin-top: var(--s-3); }
 .acsheet .acbt button { min-height: 44px; margin: 0; }
 .acsheet .acbt .neutro { font-weight: 600; font-size: 14px; padding: 0 var(--pad-btn); border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
-.acsheet .acpv { overflow-x: auto; padding: var(--s-2) var(--s-3); border: 1px dashed var(--line); border-radius: var(--r-btn); background: var(--card); }
-.acsheet .acpv .lines { margin: 0; font-size: 14px; }
+.tsheet .acpv { overflow-x: auto; padding: var(--s-2) var(--s-3); border: 1px dashed var(--line); border-radius: var(--r-btn); background: var(--card); }
+.tsheet .acpv .lines { margin: 0; font-size: 14px; }
 .acsheet .acav { margin: var(--s-2) 0 0; padding-left: var(--s-4); color: var(--danger); font-size: 13px; }
 .acsheet .acav:empty { display: none; }
 

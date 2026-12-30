@@ -10,7 +10,7 @@ const reiniciar = () => { R = { id: 'r1', nombre: 'Domingo 27-12-2026', fecha: '
 const motor = (a, b) => {
   if (a === 'todo') return { info: { nombre: 'Iglesia' }, canciones: [], historial: [], reuniones: [copia(R)], personas: ['Celia', 'Ana'] };
   if (a === 'cuenta') return { email: 'yo@x.com', rol: 'duenio', sid: 'a', perfil: { nombre: 'Yo', instrumentos: ['Voz'], opciones: ['Voz'], google: 'Yo', ok: true }, revisiones: { cargas: [], pedidos: [], sugerencias: [] }, avisos: [], sesiones: [], borradores: [] };
-  if (a === 'editarReunion') { const { bandaBase, privOk, clave, ...c } = b.cambios; Object.keys(c).forEach(k => { if (c[k] === null) delete R[k]; else R[k] = c[k]; }); return copia(R); }
+  if (a === 'editarReunion') { const { bandaBase, base, privOk, clave, ...c } = b.cambios; Object.keys(c).forEach(k => { if (c[k] === null) delete R[k]; else R[k] = c[k]; }); return copia(R); }
   if (a === 'adminReunion') return { reunion: copia(R), historial: [] };
   return [];
 };
@@ -44,7 +44,7 @@ const hora = async () => `${(await rueda('ho')).v}:${(await rueda('mi')).v}`;
 const avisos = () => ev(`[...document.querySelectorAll('#ensa .fila-aj')].map(f => [f.textContent.trim(), f.querySelector('input').checked, f.querySelector('input').disabled])`);
 const datos = async () => { await tocar('[data-re="datos"]'); await enRuta('/editar/datos'); await hasta(`!!document.querySelector('#ensd + .elegir')`); await quieto(); };
 const editar = async () => { await tocar('#ed'); await enRuta('/editar'); };
-const guardarTodo = async () => { await tocar('#edsi'); await enRuta('/editar'); await quieto(); const k = PEDIDOS.length; await tocar('#edsi'); await enRuta(''); await hasta(`!!document.querySelector('#ed')`); await quieto(); return PEDIDOS.slice(k).filter(p => p.a === 'editarReunion').map(p => p.b.cambios); };
+const guardarTodo = async () => { await tocar('#edsi'); await enRuta('/editar'); await quieto(); const k = PEDIDOS.length; await tocar('#edsi'); await enRuta(''); await hasta(`!!document.querySelector('#ed')`); await quieto(); return PEDIDOS.slice(k).filter(p => p.a === 'editarReunion').map(p => { const { base, ...c } = p.b.cambios; return base?.ver ? c : 'sin base'; }); };
 const D3 = ['2 días antes a las 10:00', '1 día antes a las 10:00', '2 horas antes'];
 let paso = '';
 try {

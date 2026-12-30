@@ -57,7 +57,7 @@ const disparar = f => { DISP = DISP.filter(x => x !== f || f === 'calentarCache'
 // 1. Abrir con todo vacío: los archivos en un viaje, la planilla abierta una vez y cada pestaña leída una vez.
 cero(); const T1 = get();
 eq('todo frío: datos', [T1.canciones.map(s => [s.id, s.interprete]), T1.historial.map(x => x.id), T1.reuniones.map(r => [r.id, r.canciones.length, r.banda[0].n]), T1.personas], [[['a', 'Grupo Inventado']], ['a'], [['r1', 1, 'Eva']], ['Eva']]);
-eq('todo frío: un viaje para los archivos', [V.list, V.juntas.length, V.juntas[0].length, V.porNombre], [1, 1, 7, []]); eq('todo frío: la planilla se abre una vez', V.abrir, 1);
+eq('todo frío: un viaje para los archivos', [V.list, V.juntas.length, V.juntas[0].length, V.porNombre], [1, 1, 8, []]); eq('todo frío: la planilla se abre una vez', V.abrir, 1);
 eq('todo frío: cada pestaña, una vez', ['Reuniones', 'Registro', 'Personas', 'Cuentas'].map(n => V.hoja.filter(x => x === n).length), [1, 1, 1, 1]);
 eq('se instala el activador que mantiene la caché, uno solo', DISP, ['calentarCache']);
 cero(); eq('todo caliente: igual', get(), T1); eq('todo caliente: sin Drive ni planilla', [V.list, V.juntas.length, V.abrir, V.porNombre.length], [0, 0, 0, 0]);

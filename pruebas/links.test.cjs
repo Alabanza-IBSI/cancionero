@@ -9,6 +9,7 @@ const ctx = {
 };
 vm.createContext(ctx);
 for (const f of ['Store', 'Links', 'Borrar', 'Planilla']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
+vm.runInContext(fs.readFileSync(M + 'Editar.js', 'utf8').match(/const DE_CAMPO_ = [\s\S]*?\n}\r?\n/)[0] + 'var ENVIOS = []; function enviarPush_(ig, m) { m.forEach(x => ENVIOS.push([x.email, x.tipo, x.body])); }', ctx);   // v353
 vm.runInContext(`function avisarRevision_() {} function quienAviso_() { return ''; }   // v260 (revaviso.test.cjs)
 
   function apiError_(m, c) { const e = new Error(m); e.code = c; return e; }

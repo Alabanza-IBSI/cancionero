@@ -115,7 +115,7 @@ function precargarJson_(folder, nombres, conIds, modDe) { try {
 // ARMADO_) no se piden. Si falla, cada uno se lee cuando haga falta, como siempre.
 const ARMADO_ = { 'cancionero.json': 'cancionero', 'cargas.json': 'cargas', 'datos-canciones.json': 'datos-canciones', 'novedades.json': 'novedades', 'perfiles.json': 'perfiles', 'sesiones.json': 'sesiones', 'import-estado.json': 'word-ids' };
 const PRECARGA_ = {
-  todo: ['cancionero.json', 'cargas.json', 'datos-canciones.json', 'novedades.json', 'perfiles.json', 'import-estado.json'],
+  todo: ['cancionero.json', 'cargas.json', 'datos-canciones.json', 'novedades.json', 'perfiles.json', 'import-estado.json', 'pedidos.json'],
   cuenta: ['sesiones.json', 'perfiles.json', 'push.json', 'cargas.json', 'pedidos.json', 'sugerencias.json', 'avisos.json', 'tonos.json'],
   misTonos: ['sesiones.json', 'perfiles.json', 'tonos.json'],
   cuentas: ['sesiones.json', 'perfiles.json', 'cargas.json', 'invitaciones.json', 'cancionero.json'],
@@ -125,7 +125,7 @@ const PRECARGA_ = {
   avisos: ['push.json', 'pushpend.json', 'pushlog.json'] };   // al mandar avisos (enviarPush_)
 const ESCRIBE_JSON_ = { editarReunion: ['pushcola.json'], avisos: ['pushpend.json', 'pushlog.json'] };   // hacen falta sus ids (se recuerdan 6 h)
 // v303: lo ya armado que usa cada pedido se trae de la caché en dos viajes (las claves y sus trozos) y no de a una.
-const ADELANTA_ = { todo: ['cancionero', 'cargas', 'datos-canciones', 'novedades', 'reuniones', 'registro', 'personas', 'planilla-filas'] };
+const ADELANTA_ = { todo: ['cancionero', 'cargas', 'datos-canciones', 'novedades', 'reuniones', 'registro', 'personas', 'planilla-filas', 'datos-pend'] };
 function adelantar_(c, claves, hay) {
   const T = {}; claves.forEach(k => { const m = /^chunks:(\d+)$/.exec(hay[k] || ''); if (m) T[k] = Array.from({ length: +m[1] }, (_, i) => k + ':' + i); else if (hay[k]) MEM_[k] = hay[k]; });
   const Q = [].concat.apply([], Object.keys(T).map(k => T[k])), R = Q.length ? c.getAll(Q) : {};
@@ -135,7 +135,7 @@ function precargar_(ig, accion, fresco) {
   const L = PRECARGA_[accion]; if (!L) return;
   medir_('precarga', () => { try {
     // v303: alcanza con el id; abrir la carpeta son ~0,2 s, también cuando no hay nada para leer del Drive.
-    const c = CacheService.getScriptCache(), d = ig.datosId ? { getId: () => ig.datosId } : datos_(ig), A = (ADELANTA_[accion] || []).map(x => ck_(ig, x)), K = f => [jsonK_(d, f)].concat(ARMADO_[f] ? ck_(ig, ARMADO_[f]) : []), rev = ck_(ig, 'planilla-rev'), ids = (ESCRIBE_JSON_[accion] || []).map(f => 'id:' + jsonK_(d, f));
+    const c = CacheService.getScriptCache(), d = ig.datosId ? { getId: () => ig.datosId } : datos_(ig), A = (ADELANTA_[accion] || []).map(x => ck_(ig, x)), K = f => [jsonK_(d, f)].concat(ARMADO_[f] ? ck_(ig, ARMADO_[f]) : f === 'pedidos.json' && accion === 'todo' ? ck_(ig, 'datos-pend') : []), rev = ck_(ig, 'planilla-rev'), ids = (ESCRIBE_JSON_[accion] || []).map(f => 'id:' + jsonK_(d, f));
     const hay = medir_('cache', () => c.getAll([].concat.apply([rev].concat(ids, A), L.map(K)))), conIds = ids.some(k => !hay[k]);
     precargarJson_(d, conIds ? L : L.filter(f => !K(f).some(k => hay[k] != null)), conIds, accion === 'todo' && (fresco || !hay[rev]) ? ig.planillaId : '');
     medir_('cache', () => adelantar_(c, A, hay));
@@ -263,10 +263,10 @@ function calentarCache() { activador_('calentarCache', () => {
     const ig = iglesia_(id); MEM_ = {}; JSON_PRE_ = {}; MOD_ = {};
     try { pasarInvitaciones_(ig); } catch (e) { console.error('pasarInvitaciones_ ' + id + ': ' + (e && e.message)); }   // queda para la próxima
     precargar_(ig, 'todo', true); MEM_ = {}; revisarPlanilla_(ig);   // MEM_: abajo se lee la generación ANTES que el valor
-    ['cancionero', 'cargas', 'datos-canciones', 'novedades', 'perfiles', 'sesiones', 'cuentas', 'personas', 'registro', 'reuniones', 'notas', 'planilla-filas', 'word-ids', 'personas-filas'].forEach(x => {
+    ['cancionero', 'cargas', 'datos-canciones', 'novedades', 'perfiles', 'sesiones', 'cuentas', 'personas', 'registro', 'reuniones', 'notas', 'planilla-filas', 'word-ids', 'personas-filas', 'datos-pend'].forEach(x => {
       const k = ck_(ig, x), g = genDe_(CacheService.getScriptCache(), k), v = cacheGet_(k);
       if (v) { GEN_LEIDA_[k] = g; cachePut_(k, v); } });
-    cancioneroConDatos_(ig); wordIds_(ig); registro_(ig); reuniones_(ig); personas_(ig); misNotas_(ig, ''); filasCuentas_(ig); perfiles_(ig); sesionesLeer_(ig); personasVista_(ig);
+    cancioneroConDatos_(ig); wordIds_(ig); registro_(ig); reuniones_(ig); personas_(ig); misNotas_(ig, ''); filasCuentas_(ig); perfiles_(ig); sesionesLeer_(ig); personasVista_(ig); datosPend_(ig);
   } catch (e) { console.error('calentarCache ' + id + ': ' + (e && e.message)); } });
 }); }
 function activarCalentar_() {
@@ -391,7 +391,10 @@ function reunionesTodas_(ig) { return medir_('planilla', () => {
 // Notas "Solo para mí" (v209): { pid, nota, priv: true, de: email }. La lista pública no las lleva; la de su autor (email), sí (sin "de").
 const conPrivadas_ = (L, email) => (L || []).filter(x => !(x && x.priv) || (email && x.de === email)).map(x => x && x.priv ? { pid: x.pid, nota: x.nota, priv: true } : x);
 const publica_ = (r, email) => Object.assign({ id: r.id, nombre: r.nombre, fecha: r.fecha, director: r.director, canciones: conPrivadas_(r.canciones, email), registrada: r.registrada },
-  r.banda ? { banda: bandaPublica_(r.banda) } : {}, r.playlist ? { playlist: r.playlist } : {}, r.bandaFoto ? { bandaFoto: r.bandaFoto } : {}, r.ensayo ? { ensayo: ensayoPublico_(r.ensayo) } : {});   // banda: fase 4 (Banda.js), sin emails
+  r.banda ? { banda: bandaPublica_(r.banda) } : {}, r.playlist ? { playlist: r.playlist } : {}, r.bandaFoto ? { bandaFoto: r.bandaFoto } : {}, r.ensayo ? { ensayo: ensayoPublico_(r.ensayo) } : {}, (v => Object.keys(v).length ? { ver: v } : {})(versiones_(r)));   // banda: fase 4 (Banda.js), sin emails
+/** v353: cuándo cambió por última vez cada campo ({ canciones: ISO, director: ISO… }). Sale del historial (h.c, marcarCambios_). La app lo
+ *  devuelve al guardar y así se sabe si alguien lo cambió mientras tanto (choqueReunion_, Banda.js). */
+function versiones_(r) { const V = {}; (r.historial || []).forEach(h => Object.keys(h.c || {}).forEach(k => { if (!V[k] || h.c[k] > V[k]) V[k] = h.c[k]; })); return V; }
 
 function reuniones_(ig) {
   const k = ck_(ig, 'reuniones'); const c = medir_('reuniones-cache', () => cacheGet_(k)); if (c) return c;
@@ -575,7 +578,7 @@ function limpiarItem_(x, previo, pidsItems) {
     }
     if (ant && String(a.pid) === pid) {
       // Parte existente: los acordes los editan los músicos (editarAcordes); el director no los pisa.
-      ['lineas', 'cambios', 'editado'].forEach(k => { if (ant[k] != null) p[k] = ant[k]; });
+      ['lineas', 'cambios', 'editado', 'v'].forEach(k => { if (ant[k] != null) p[k] = ant[k]; });
     } else if (a.lineas != null) {
       p.lineas = limpiarLineas_(a.lineas);              // parte nueva, copia (⧉) o "Como la última vez"
     }
@@ -609,7 +612,7 @@ function partesPorPid_(r) {
 }
 
 /** Edición de acordes de una parte por un músico (sin clave). lineas null = volver a la base. */
-function editarAcordes_(ig, r, itemPid, partePid, lineas, quien) {
+function editarAcordes_(ig, r, itemPid, partePid, lineas, base) {
   // Cambios del ensayo: solo de esta reunión, sin nombre ni clave (SPEC §7). Queda la fecha en el historial.
   const cache = CacheService.getScriptCache(), min = Math.floor(Date.now() / 60000);
   const k1 = 'acordes:' + ig.rootId + ':' + min, n1 = +(cache.get(k1) || 0);
@@ -624,19 +627,24 @@ function editarAcordes_(ig, r, itemPid, partePid, lineas, quien) {
   if (!p) throw apiError_('Esa parte ya no está en la reunión. Recargá.', 'no-existe');
   const nuevas = lineas == null ? null : limpiarLineas_(lineas);
   if (nuevas == null && p.nueva) throw apiError_('Una parte nueva no tiene versión base.', 'formato');
+  if (choqueParte_(p, base) && JSON.stringify(nuevas) !== JSON.stringify(p.lineas == null ? null : p.lineas)) return { choque: true, parte: p, v: verParte_(p) };
   const fecha = new Date().toISOString();
-  // La versión anterior queda en el historial (gana el último guardado; lo anterior se puede restaurar).
+  // La versión anterior queda en el historial (lo anterior se puede restaurar).
   p.cambios = [{ quien: p.editado ? p.editado.quien : '', fecha: p.editado ? p.editado.fecha : '', lineas: p.lineas == null ? null : p.lineas }]
     .concat(p.cambios || []).slice(0, LIM_ACORDES_.cambios);
   if (nuevas == null) delete p.lineas; else p.lineas = nuevas;
-  p.editado = { fecha };
+  p.editado = { fecha }; p.v = fecha;
   guardarReunion_(ig, r);
   cache.put(k1, String(n1 + 1), 120);
   return p;
 }
 
+/** v353: cuándo se cambiaron por última vez los acordes de la parte. base: lo que tenía la app al abrirla (sin base, app vieja: no se compara). */
+const verParte_ = p => p.v || (p.editado || {}).fecha || (p.variante || {}).fecha || '';
+const choqueParte_ = (p, base) => base != null && verParte_(p) !== String(base);
+
 /** Otra variante de una parte (misma letra, otros acordes), elegida por un músico (sin clave ni nombre; queda la fecha). */
-function elegirVariante_(ig, r, itemPid, partePid, src, label) {
+function elegirVariante_(ig, r, itemPid, partePid, src, label, base) {
   src = +src; if (!(src >= 0 && src < 500)) throw apiError_('Variante inválida.', 'formato');
   const cache = CacheService.getScriptCache(), min = Math.floor(Date.now() / 60000);
   const k1 = 'acordes:' + ig.rootId + ':' + min, n1 = +(cache.get(k1) || 0);
@@ -644,11 +652,13 @@ function elegirVariante_(ig, r, itemPid, partePid, src, label) {
   const it = (r.canciones || []).find(x => x.pid === itemPid);
   const p = it && (it.arr || []).find(x => x.pid === partePid);
   if (!p || p.nueva) throw apiError_('Esa parte ya no está en la reunión. Recargá.', 'no-existe');
-  const de = p.variante ? p.variante.de : p.src;
+  if (choqueParte_(p, base) && p.src !== src) return { choque: true, parte: p, v: verParte_(p) };
+  const de = p.variante ? p.variante.de : p.src, fecha = new Date().toISOString();
   // Los acordes editados eran de la otra variante: quedan en el historial.
   if (p.lineas != null) { p.cambios = [{ quien: p.editado ? p.editado.quien : '', fecha: p.editado ? p.editado.fecha : '', lineas: p.lineas }].concat(p.cambios || []).slice(0, LIM_ACORDES_.cambios); delete p.lineas; delete p.editado; }
   p.src = src; p.label = label == null ? null : String(label).slice(0, 80);
-  if (src === de) delete p.variante; else p.variante = { de: de, fecha: new Date().toISOString() };
+  if (src === de) delete p.variante; else p.variante = { de: de, fecha };
+  p.v = fecha;
   guardarReunion_(ig, r);
   cache.put(k1, String(n1 + 1), 120);
   return p;

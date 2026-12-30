@@ -253,8 +253,17 @@ function resolverSugerencia_(ig, sid, email, acepta, motivo) {
   x.revision = { quien: email, fecha: new Date().toISOString(), motivo: String(motivo || '').trim().slice(0, 300) };
   delete x.lineas; delete x.pegado;   // ya aplicada o descartada: no hace falta guardarla
   escribirJson_(datos_(ig), 'sugerencias.json', S);
-  if (acepta) avisarAceptada_(ig, x, email);
+  if (acepta) avisarAceptada_(ig, x, email); else avisarRechazada_(ig, x.email, 'sg-' + x.id, '', x.titulo, email);
   return { id: sid, cancion };
+}
+/** v353: a quien sugirió un cambio que no se aceptó (letra y acordes, datos o links), y solo a esa persona. que: '' o "del BPM", "del link de YouTube"…
+ *  Sin cuenta no hay a quién avisar; si la rechaza ella misma, nada. */
+const DE_CAMPO_ = { interprete: 'del intérprete', tonoOriginal: 'del tono original', bpm: 'del BPM', link: 'del link de YouTube', spotify: 'del link de Spotify' };
+function avisarRechazada_(ig, para, tag, que, titulo, quien) {
+  try {
+    const email = String(para || '').toLowerCase(); if (!email || email === String(quien || '').toLowerCase()) return;
+    enviarPush_(ig, [{ email, tipo: 'aprob', tag, title: 'Cancionero', body: 'Tu sugerencia ' + (que ? que + ' ' : '') + 'para ' + (titulo || 'una canción') + ' no fue aceptada' }]);
+  } catch (e) { console.log('aviso de sugerencia rechazada: ' + e.message); }
 }
 /** v344: a quien hizo la sugerencia, y solo a esa persona, como el aviso de aprobada (Cargas.js); si la acepta ella misma, nada. */
 function avisarAceptada_(ig, x, quien) {

@@ -39,6 +39,8 @@ try {
   }
   await pantalla(375, false);
   await nuevo(true); PERFIL = { preguntarAvisos: true }; await ir(); await hasta(BV); igual(await ev(HOJAS), 1, 'cuenta sin preguntar: primero la bienvenida'); await click('#bvok'); await hasta(AV); await click('#avsi'); await hasta(`Notification.permission === 'granted' && !!localStorage.getItem('cancionero.push:${IBSI}:yo@x.com')`); ok(!!TOKEN, 'Activar'); PERFIL = {};
+  // v353: con el celular lento la tarjeta todavía se está yendo cuando le toca salir a la pregunta: sale igual.
+  await nuevo(true, DIJO_NO); await ir(); await hasta(BV); await ev(`(() => { const a = Element.prototype.animate; Element.prototype.animate = function (k, o) { return a.call(this, k, { ...o, duration: 1500 }); }; return true; })()`); await click('#bvok'); await hasta(AV, 5000);
   await nuevo(true, { ['cancionero.push:' + IBSI + ':yo@x.com']: 'tok_ya_activado_aaaaaaaaaa', 'test.perm': 'granted' }); await ir(); await hasta(BV); await entendido(); igual(await ev(HOJAS), 0, 'con notificaciones: no pregunta');
   await nuevo(true, { 'test.perm': 'denied' }); await ir(); await hasta(BV); await entendido(); igual(await ev(HOJAS), 0, 'bloqueadas: no pregunta');
   await nuevo(false); await ir('cancionero/', false); await hasta(BV); await entendido(); igual(await ev(HOJAS), 0, 'sin sesión: solo la tarjeta');

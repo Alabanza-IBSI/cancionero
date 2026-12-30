@@ -64,5 +64,6 @@ function resolverPedidoLink_(ig, pid, t, acepta) {
   }
   p.resuelto = acepta ? 'aceptado' : 'descartado'; p.por = t.email;
   escribirJson_(datos_(ig), 'pedidos.json', P);
+  if (!acepta) avisarRechazada_(ig, p.quien, 'dt-' + p.id, DE_CAMPO_[p.campo], p.titulo, t.email);   // v353
   return { cancion };
 }

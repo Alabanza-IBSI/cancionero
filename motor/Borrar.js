@@ -14,6 +14,13 @@ function esCargaPropia_(ig, id, email) {
 }
 
 function pedidos_(ig) { return leerJson_(datos_(ig), 'pedidos.json', []); }
+/** v353: los datos de Usuarios que siguen en Revisiones, "canción|campo", sin quién: la app muestra el ✎ solo en esos. En la caché, así abrir
+ *  la app no lee un archivo más; la vacían datoARevisar_ y resolverPedidoDato_ (Planilla.js). */
+function datosPend_(ig) {
+  const k = ck_(ig, 'datos-pend'); let L = cacheGet_(k);
+  if (!L) { L = pedidos_(ig).filter(p => p.tipo === 'dato' && !p.resuelto).map(p => p.cancion + '|' + p.campo); cachePut_(k, L); }
+  return L;
+}
 
 /** Borra la canción id. email: quien borra (ya verificado como Dueño o Administrador). */
 function borrarCancion_(ig, id, email) {

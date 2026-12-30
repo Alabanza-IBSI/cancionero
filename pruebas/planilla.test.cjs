@@ -29,6 +29,7 @@ function motor(sh, prueba = true) {
     Utilities: { computeDigest: (a, s) => [...crypto.createHash('sha256').update(s).digest()].map(x => x > 127 ? x - 256 : x), DigestAlgorithm: { SHA_256: 1 }, Charset: { UTF_8: 1 } } };
   vm.createContext(ctx);
   for (const f of ['Store', 'Links', 'Planilla']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
+  vm.runInContext(fs.readFileSync(M + 'Editar.js', 'utf8').match(/const DE_CAMPO_ = [\s\S]*?\n}\r?\n/)[0] + 'var ENVIOS = []; function enviarPush_(ig, m) { m.forEach(x => ENVIOS.push([x.email, x.tipo, x.body])); }', ctx);   // v353: aviso de rechazo
   ctx.SH = sh; ctx.ig = { rootId: 'r', prueba };
   vm.runInContext(`function avisarRevision_() {} function quienAviso_() { return ''; }   // v260 (revaviso.test.cjs)
 
@@ -130,7 +131,7 @@ const prep = sh => { [4, 5, 6].forEach(r => { sh.F[r + ':5'] = 'IF(MAXIFS(Regist
   igual(P().map(p => [p.tipo, p.campo, p.valor, p.cancion]), [['dato', 'bpm', 120, 's']], 'usuario: pedido en revisión');
   run(c, `resolverPedidoDato_(ig, '${P()[0].id}', 'admin@x', true)`);
   igual(sh.V[5][3], 120, 'aprobado: va a la planilla');
-  igual(P()[0].resuelto, 'aceptado', 'aprobado: pedido resuelto');
+  igual(P()[0].resuelto, 'aceptado', 'aprobado: pedido resuelto'); igual(run(c, 'ENVIOS'), [], 'aprobado: sin aviso de rechazo');
 
   const sh2 = base(), c2 = motor(sh2); prepU(c2); const ant = JSON.stringify(sh2.V);
   run(c2, `editarDatos_(ig, 's', { bpm: 125 }, null, { email: 'u@x' })`);   // v251: el tono original de la planilla (B) ya es un dato cargado
@@ -138,6 +139,7 @@ const prep = sh => { [4, 5, 6].forEach(r => { sh.F[r + ':5'] = 'IF(MAXIFS(Regist
   run(c2, `resolverPedidoDato_(ig, '${id2}', 'admin@x', false)`);
   igual('bpm' in JSON.parse(run(c2, 'F["datos-canciones.json"]')).s, false, 'rechazado: se borra de la app');
   igual(JSON.stringify(sh2.V), ant, 'rechazado: la planilla no cambia');
+  igual(run(c2, 'ENVIOS'), [['u@x', 'aprob', 'Tu sugerencia del BPM para Santo no fue aceptada']], 'v353: rechazado: avisa a quien lo sugirió');
 
   const sh3 = base(), c3 = motor(sh3); prepU(c3);
   run(c3, `editarDatos_(ig, 's', { bpm: 130 }, null, { email: 'u@x' })`);

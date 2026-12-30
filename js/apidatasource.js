@@ -126,8 +126,8 @@ export class ApiDataSource {
   // `clave`: los 4 números del director, o { idToken } con la sesión de admin (sin clave).
   async checkClave(id, clave) { await this._post('verificarClave', { id, ...auth(clave) }); }
   updateReunion(id, cambios, clave) {
-    const { nombre, fecha, director, canciones, banda, bandaBase, playlist, ensayo, privOk, clave: nueva } = cambios;   // clave: la nueva (admin)
-    return this._post('editarReunion', { id, ...auth(clave), yo: this.yo?.() || undefined, cambios: { nombre, fecha, director, canciones, banda, bandaBase, playlist, ensayo, privOk, clave: nueva } })
+    const { nombre, fecha, director, canciones, banda, bandaBase, playlist, ensayo, privOk, base, clave: nueva } = cambios;   // clave: la nueva (admin)
+    return this._post('editarReunion', { id, ...auth(clave), yo: this.yo?.() || undefined, cambios: { nombre, fecha, director, canciones, banda, bandaBase, playlist, ensayo, privOk, base, clave: nueva } })
       .then(s => { if (s && s.canciones) this._reunionDe(id, s); return s; });
   }
   // v291: lo recién guardado entra también en la copia del celular (lo primero que se ve al abrir), y una lectura que
@@ -152,9 +152,9 @@ export class ApiDataSource {
   /** Admin: nueva clave y/o otro director; sin cambios devuelve solo el historial. → { reunion, historial } */
   adminReunion(id, idToken, { clave, director } = {}) { return this._post('adminReunion', { id, idToken, clave, director }); }
   /** Músicos, sin clave: otra variante de una parte del arreglo. Devuelve la parte guardada. */
-  elegirVariante({ id, item, parte, src, label }) { return this._post('elegirVariante', { id, item, parte, src, label }); }
+  elegirVariante({ id, item, parte, src, label, ver }) { return this._post('elegirVariante', { id, item, parte, src, label, base: ver }); }
   /** Músicos, sin clave: acordes de una parte (lineas null = volver a la base). Devuelve la parte guardada. */
-  editarAcordes({ id, item, parte, lineas }) { return this._post('editarAcordes', { id, item, parte, lineas }); }
+  editarAcordes({ id, item, parte, lineas, ver }) { return this._post('editarAcordes', { id, item, parte, lineas, base: ver }); }
   /** Intérprete, tono original y BPM: completar un vacío, cualquiera; cambiar uno con valor, con idToken de admin. Devuelve la canción. */
   editarDatos({ cancion, campos, idToken, version, autor }) { return this._post('editarDatos', { cancion, campos, idToken, version, autor }); }
   /** Rol de la cuenta de Google en esta iglesia (SPEC §13.1). → { email, rol: 'duenio' | 'admin' | 'usuario' } */

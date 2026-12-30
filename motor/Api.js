@@ -120,6 +120,8 @@ const guardarCancion_ = (ig, fn) => conLock_(() => todoONada_(ig, fn));
 // v247: versión de la app que hizo el pedido ("v247", la pone doGet/doPost); se anota en la sesión cuando cambia.
 var APP_V_ = '';
 const versionDe_ = v => /^v\d{1,4}$/.test(String(v || '')) ? String(v) : '';
+const info_ = ig => ({ nombre: ig.nombre, version: ig.version || '1', prueba: !!ig.prueba, actualizado: ig.importado || null,
+  datosPend: datosPend_(ig) });
 function doGet(e) {
   const p = (e && e.parameter) || {};
   return responder_(() => {
@@ -127,14 +129,14 @@ function doGet(e) {
     precargar_(ig, p.a, p.fresco === '1');   // v302
     if (p.fresco === '1') medir_('activador', activarCalentar_);
     switch (p.a) {
-      case 'info': return { nombre: ig.nombre, version: ig.version || '1', prueba: !!ig.prueba, actualizado: ig.importado || null };
+      case 'info': return info_(ig);
       case 'canciones': if (p.fresco === '1') revisarPlanilla_(ig); return cancioneroConDatos_(ig);
       case 'cancion': { const s = cancioneroConDatos_(ig).find(x => x.id === p.id); if (!s) throw apiError_('No existe esa canción.', 'no-existe'); return s; }
       case 'historial': anotarPasadas_(ig); return registro_(ig);
       case 'personas': return personas_(ig);
       case 'reuniones': anotarPasadas_(ig); return reuniones_(ig);
       // Todo lo que la app lee al abrir, en un pedido (v181): antes eran 5 (cada uno ~1,3 s de arranque del motor).
-      case 'todo': if (p.fresco === '1') medir_('planilla-mod', () => revisarPlanilla_(ig)); anotarPasadas_(ig); return { info: { nombre: ig.nombre, version: ig.version || '1', prueba: !!ig.prueba, actualizado: ig.importado || null },
+      case 'todo': if (p.fresco === '1') medir_('planilla-mod', () => revisarPlanilla_(ig)); anotarPasadas_(ig); return { info: info_(ig),
         canciones: cancioneroConDatos_(ig), historial: registro_(ig), reuniones: reuniones_(ig), personas: personas_(ig) };
       default: throw apiError_('Acción desconocida.', 'accion');
     }
@@ -175,6 +177,9 @@ function doPost(e) {
         // v305: un pedido puede traer todo. La banda se anota aparte (qué cambió).
         const partes = [datos ? 'los datos' : '', Array.isArray(c.canciones) ? 'las canciones' : '', !datos && pl !== undefined ? 'la playlist' : ''].filter(Boolean), queEdit = partes.length ? 'editó ' + listaY_(partes) : '';
         const quien = autorizar_(ig, r, b, queEdit);
+        let actor = quien; if (!actor && b.yo) try { actor = cuentaSinPerfil_(b.yo).email; } catch (e) {}
+        // v353: nada se pisa sin avisar. Si alguien cambió lo mismo desde que se abrió Editar, no se guarda nada y la app pregunta.
+        if (c.base) { const x = choqueReunion_(ig, r, c, pl, en, actor); if (x) return Object.assign(x, { reunion: publica_(r, actor) }); }
         if (c.clave) { if (!quien) throw apiError_('Solo un administrador puede cambiar la clave.', 'permiso'); r.clave = nuevaClave_(c.clave); anotarAdmin_(r, quien, 'cambió la clave'); }
         if (quien && c.director != null && String(c.director).trim() && String(c.director).trim() !== r.director) anotarAdmin_(r, quien, 'reasignó la reunión de ' + r.director + ' a ' + String(c.director).trim());
         if (c.nombre != null) r.nombre = String(c.nombre).trim() || r.nombre;
@@ -187,7 +192,6 @@ function doPost(e) {
           r.fecha = c.fecha;
         }
         if (c.director != null) r.director = String(c.director).trim();
-        let actor = quien; if (!actor && b.yo) try { actor = cuentaSinPerfil_(b.yo).email; } catch (e) {}
         if (Array.isArray(c.canciones)) { const prev = partesPorPid_(r), pids = {}; r.canciones = notasPrivadas_(r.canciones, c.canciones.map(x => limpiarItem_(x, prev, pids)), actor, !!c.privOk); sinBorradores_(ig, r.canciones); }
         if (Array.isArray(c.banda)) {   // fase 4: quién toca. v290: se juntan los cambios (no pisa lo que guardó otro) y queda quién fue.
           const nueva = Array.isArray(c.bandaBase) ? juntarBanda_(r.banda, c.bandaBase, c.banda) : c.banda;
@@ -196,8 +200,9 @@ function doPost(e) {
           if (dif) anotarAdmin_(r, actor || 'clave sin sesión', 'banda: ' + dif);
         }
         if (!quien && queEdit) anotarAdmin_(r, actor || 'clave sin sesión', queEdit);
-        if (pl !== undefined) { if (pl) r.playlist = pl; else delete r.playlist; }   // v189: playlist de la reunión
+        if (pl !== undefined) { const p = c.base ? juntarPlaylist_(r.playlist, c.base.playlist, pl) : pl; if (p) r.playlist = p; else delete r.playlist; }   // v189: playlist de la reunión
         if (en !== undefined) { if (en) { r.ensayo = en; activarEnsayos_(); } else delete r.ensayo; }
+        marcarCambios_(r, camposCambiados_(antes, r));   // v353
         guardarReunion_(ig, r);
         agregarPersonas_(ig, [r.director].concat(itemsPlanos_(ig, r).map(x => x.quien)));
         // Fase 5: avisos. Quien edita con la clave manda también su sesión (yo) para no avisarse a sí mismo.
@@ -209,11 +214,11 @@ function doPost(e) {
       // Músicos, sin clave: acordes de una parte del arreglo (SPEC §7 "Arreglo compartido").
       case 'editarAcordes': return conLock_(() => {
         const r = buscar();
-        return editarAcordes_(ig, r, String(b.item || ''), String(b.parte || ''), b.lineas == null ? null : b.lineas);
+        return editarAcordes_(ig, r, String(b.item || ''), String(b.parte || ''), b.lineas == null ? null : b.lineas, b.base);
       });
       case 'elegirVariante': return conLock_(() => {
         const r = buscar();
-        return elegirVariante_(ig, r, String(b.item || ''), String(b.parte || ''), b.src, b.label);
+        return elegirVariante_(ig, r, String(b.item || ''), String(b.parte || ''), b.src, b.label, b.base);
       });
       // Datos globales de la canción: completar un dato vacío, cualquiera; cambiar uno con valor, solo el admin.
       case 'editarDatos': {
@@ -233,7 +238,7 @@ function doPost(e) {
       case 'adminReunion': return conLock_(() => {
         const r = buscar(), email = verificarAdmin_(ig, b.idToken);
         const dir = b.director != null ? String(b.director).trim() : '';
-        if (dir && dir !== r.director) { anotarAdmin_(r, email, 'reasignó la reunión de ' + r.director + ' a ' + dir); r.director = dir; agregarPersonas_(ig, [dir]); }
+        if (dir && dir !== r.director) { anotarAdmin_(r, email, 'reasignó la reunión de ' + r.director + ' a ' + dir); marcarCambios_(r, ['director']); r.director = dir; agregarPersonas_(ig, [dir]); }
         if (b.clave) { r.clave = nuevaClave_(b.clave); anotarAdmin_(r, email, 'cambió la clave'); }
         if (dir || b.clave) guardarReunion_(ig, r);
         return { reunion: publica_(r), historial: r.historial || [] };
