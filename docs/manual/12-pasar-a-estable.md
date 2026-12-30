@@ -8,7 +8,7 @@ Decidido por el Dueño el 28-12-2026 (SPEC §0). Todo lo que toca estable, la pl
 
 | | Alpha (oficial) | Beta |
 |---|---|---|
-| Dirección | …/cancionero/ (repo actual, rama `main`) | …/cancionero-beta/ (repo aparte) |
+| Dirección | …/cancionero/ (repo actual, rama `main`) | https://alabanza-ibsi-beta.github.io/cancionero-beta/ (otra organización, desde el 30-12-2026) |
 | Motor | Proyecto ESTABLE, nuevo | Proyecto de PRUEBA |
 | Datos | Planilla real y Word reales | Planilla de PRUEBA y copia de los Word |
 | Se muestra | "v1.0.0", nada arriba del título | vNNN, "Versión beta", ícono naranja |

@@ -174,13 +174,14 @@ En curso, rama local `pase-estable` (sin publicar; toma el número siguiente cua
 - **Alpha y beta en el mismo celular** (probado el 29-12 con los dos sitios publicados). Separado: todo `localStorage`, cachés, service workers y tokens de Firebase. Compartido, y queda así: el permiso de notificaciones del navegador, el tope de espacio (unos 5,2 millones de caracteres; cada copia de canciones ocupa 0,8) y "borrar los datos del sitio".
 - [ ] Notificaciones de la alpha en el celular del Dueño: funcionan (29-12). La pregunta después de "Entendido" sigue sin causa: la beta todavía no existía y no había cerrado sesión. Las "desactivadas" de las 23:28, lo más probable es el permiso compartido con la beta (30-12, sin confirmar en un Android).
 - **Mudanza de la beta** (SPEC §0, 30-12), en este orden:
-  - [ ] El Dueño: crear la organización `alabanza-ibsi-beta` y agregar `https://alabanza-ibsi-beta.github.io` a los orígenes de JavaScript del ID de cliente de Google. En Firebase, nada (comprobado el 30-12).
-  - [ ] Crear el repo `cancionero-beta` ahí, subir `desarrollo` a su `main`, encender Pages y comprobar el ingreso con Google.
-  - [ ] Cambiar la dirección de publicación en `CLAUDE.md`, `RETOMAR.md` y `docs/manual/` (09, 10 y 12).
-  - [ ] Con el OK del Dueño: publicar `mudanza-beta/` en el repo viejo y reinstalar en las cuatro cuentas. Después, abrir la alpha una vez y "Enviar prueba" en las dos.
+  - [x] El Dueño (30-12): crear la organización `alabanza-ibsi-beta` y agregar `https://alabanza-ibsi-beta.github.io` a los orígenes de JavaScript del ID de cliente de Google. En Firebase, nada (comprobado el 30-12).
+  - [x] Repo creado y beta v353 publicada (30-12). Google acepta la dirección y Firebase da token, probado en Chrome de escritorio. Actions está desactivado en ese repo: en la organización nueva la publicación quedaba en cola sin arrancar; sin Actions, y con `.nojekyll`, Pages publica directo.
+  - [x] Dirección de publicación cambiada en `CLAUDE.md`, `RETOMAR.md` y `docs/manual/` (09, 10 y 12).
+  - [x] Aviso `mudanza-beta/` publicado en la dirección vieja (30-12).
+  - [ ] Con el OK del Dueño: reinstalar en las cuatro cuentas. Después, abrir la alpha una vez y "Enviar prueba" en las dos.
 - [x] Notificaciones en celulares: "Enviar prueba" llega en la alpha y en la beta (el Dueño, 29-12).
 - [ ] Guardar algo en la beta y ver que no aparezca en la alpha.
-- **Publicar desde ahora:** la beta, con `git push https://github.com/Alabanza-IBSI/cancionero-beta.git desarrollo:main`; la alpha, solo con pedido del Dueño, llevando el cambio a `main`. Un push a `desarrollo` solo ya no publica nada.
+- **Publicar desde ahora:** la beta, con `git push https://github.com/alabanza-ibsi-beta/cancionero-beta.git desarrollo:main`; la alpha, solo con pedido del Dueño, llevando el cambio a `main`. Un push a `desarrollo` solo ya no publica nada.
 
 ## 9. Más adelante
 

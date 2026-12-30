@@ -8,6 +8,7 @@ Qué hay configurado en cada servicio y cómo rehacerlo desde cero. Lo que se de
 
 - Organización **Alabanza-IBSI**, repo `Alabanza-IBSI/cancionero`. Repo aparte `Alabanza-IBSI/cancionero-prueba` (copia siempre demo, con prototipos en `prototipos/`; no borrar).
 - **Pages**: desde la rama `desarrollo`, URL https://alabanza-ibsi.github.io/cancionero/ [SIN VERIFICAR la configuración en Settings → Pages].
+- **Beta** (desde el 30-12-2026): organización **alabanza-ibsi-beta**, repo `alabanza-ibsi-beta/cancionero-beta`, Pages desde `main`: https://alabanza-ibsi-beta.github.io/cancionero-beta/. Tiene **Actions desactivado** a propósito (en cola no arrancaba): con `.nojekyll`, Pages publica directo; no borrar ese archivo. En la dirección anterior (`Alabanza-IBSI/cancionero-beta`) queda solo el aviso de mudanza (`mudanza-beta/`).
 - El repo viejo (en una cuenta personal) redirige; su Pages no (SPEC §0, 30-11).
 - Para trabajar: permiso de escritura en el repo. Push directo a `desarrollo` (no hay CI ni PR obligatorios en el repo: no hay carpeta `.github/`).
 
@@ -18,7 +19,7 @@ Proyecto del ID de cliente OAuth y de Firebase: `cancionero-516004` (público: a
 ### ID de cliente OAuth (ingreso con Google)
 
 - **Público**: `926061150112-trehviof2ot7cs8bfbn2blnbck934cl5.apps.googleusercontent.com` (en `js/config.js` → `googleClientId` y `motor/Config.js` → `GOOGLE_CLIENT_ID_`).
-- **Orígenes de JavaScript autorizados**: tiene que estar `https://alabanza-ibsi.github.io` (SPEC §0, v91: lo agregó el Dueño). Para probar en local, `http://localhost:5173` [SIN VERIFICAR si está].
+- **Orígenes de JavaScript autorizados**: tienen que estar `https://alabanza-ibsi.github.io` (la alpha; SPEC §0, v91) y `https://alabanza-ibsi-beta.github.io` (la beta, 30-12-2026). Para probar en local, `http://localhost:5173` [SIN VERIFICAR si está].
 - **Pantalla de consentimiento**: la app está **publicada en Producción desde el 10-12-2026** (PENDIENTES.md), con política de privacidad en `privacidad.html` (https://alabanza-ibsi.github.io/cancionero/privacidad.html).
 - **Rehacer desde cero** [SIN VERIFICAR los nombres exactos de los menús]: Google Cloud Console → APIs y servicios → Pantalla de consentimiento de OAuth (tipo externo, nombre "Cancionero", link de privacidad) → Credenciales → Crear credenciales → ID de cliente OAuth → Aplicación web → agregar los orígenes. Copiar el ID nuevo en `js/config.js` (`googleClientId`) y en el motor (`GOOGLE_CLIENT_ID_` o, sin desplegar, `configurarClientId('<id>')` desde el editor). Publicar la app en Producción.
 

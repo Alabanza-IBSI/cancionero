@@ -23,14 +23,14 @@ git checkout desarrollo
 | Rama | Para qué | Publicada en |
 |---|---|---|
 | `main` | **Alpha**, la app de la banda. Solo con pedido del Dueño. | GitHub Pages: https://alabanza-ibsi.github.io/cancionero/ |
-| `desarrollo` | Todo el trabajo diario. Un push acá no publica nada. | **Beta**, al subirla al repo `cancionero-beta`: https://alabanza-ibsi.github.io/cancionero-beta/ |
+| `desarrollo` | Todo el trabajo diario. Un push acá no publica nada. | **Beta**, al subirla al repo `cancionero-beta`: https://alabanza-ibsi-beta.github.io/cancionero-beta/ |
 | `prueba-cargar`, `prueba-guia` | Ramas de prueba ya pasadas enteras a `desarrollo` (PENDIENTES.md). `prueba-guia` está publicada en el repo aparte `cancionero-prueba`. | — |
 | `prototipos-diseno` | Prototipos de diseño en pausa. **No borrar** (el Dueño los quiere retomar). | — |
 
 
 ## 9.3 Cómo publica GitHub Pages
 
-**Desde el 28-12-2026 Pages sirve `main` (la alpha); la beta se publica con `git push https://github.com/Alabanza-IBSI/cancionero-beta.git desarrollo:main`.** Lo que sigue es de antes: GitHub Pages servía **la rama `desarrollo`** del repo `Alabanza-IBSI/cancionero` (SPEC §0, 30-11-2026) [SIN VERIFICAR la pantalla de Settings → Pages: no se ve desde el repo]. Cada `git push` a `desarrollo` publica en uno o dos minutos. El archivo `.nojekyll` evita el procesado con Jekyll. GitHub Pages cachea unos 10 minutos; por eso `sw.js` pide los `.json` con `cache: 'no-cache'` y los archivos de la versión nueva con `cache: 'reload'`.
+**Desde el 28-12-2026 Pages sirve `main` (la alpha); la beta se publica con `git push https://github.com/alabanza-ibsi-beta/cancionero-beta.git desarrollo:main`.** Lo que sigue es de antes: GitHub Pages servía **la rama `desarrollo`** del repo `Alabanza-IBSI/cancionero` (SPEC §0, 30-11-2026) [SIN VERIFICAR la pantalla de Settings → Pages: no se ve desde el repo]. Cada `git push` a `desarrollo` publica en uno o dos minutos. El archivo `.nojekyll` evita el procesado con Jekyll. GitHub Pages cachea unos 10 minutos; por eso `sw.js` pide los `.json` con `cache: 'no-cache'` y los archivos de la versión nueva con `cache: 'reload'`.
 
 **Antes de cada push que cambie la app, subí `VERSION` en `sw.js`** (formato `vNNN-AAAA-MM-DD`; la primera es la de la beta, la segunda la de la alpha: solo la de la app que se publica). Sin eso, los celulares no se enteran de la versión nueva. Regla de SPEC §0 (05-12-2026) y de la memoria del proyecto.
 
