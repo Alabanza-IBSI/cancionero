@@ -163,6 +163,7 @@ En curso, rama local `pase-estable` (sin publicar; toma el número siguiente cua
 - [x] Nota de la versión: hecha en la v349 (`CONFIG.notas`); sale en la primera grande de la alpha, con el texto que apruebe el Dueño.
 - [x] Llevar a la alpha todo lo del 29-12 (versiones chicas y grandes, cartel nuevo y guardar con la versión anterior): hecho en la v351, chica; se sigue viendo v1.0.0 y la bienvenida queda igual. El Dueño probó antes la v350 en su celular. Esa actualización todavía muestra el cartel viejo: lo decide la versión ya instalada.
 - [x] Separar los dos contadores en el código: hecho en la beta v351 (opción A del Dueño, SPEC §0).
+- [ ] Llevar a la alpha el título con acordes en el mismo renglón (beta v352), cuando el Dueño lo diga.
 - [ ] Llevar a la alpha la separación de contadores (beta v351), cuando el Dueño lo diga: ahí sube el número de la alpha (v352) y se agrega su línea en `CONFIG.visibles`.
 - [x] Guardar con la versión anterior mientras se publica otra: hecho en la v350 (opción A del Dueño, SPEC §0).
 - [x] **Pase hecho el 28-12-2026.** Freno 22:06, alpha abierta 22:21, beta abierta 23:00. `verificar`: 21 archivos, 317 canciones, 6 reuniones, sin diferencias. Respaldo de la planilla real en `Datos/Respaldos` ("antes del pase"). El Dueño entró y guardó en la alpha.

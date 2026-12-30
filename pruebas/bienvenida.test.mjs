@@ -27,6 +27,7 @@ const sinSW = async () => { await cdp('Page.navigate', { url: URL0 + 'privacidad
 const DIJO_NO = { ['cancionero.avisosPreg:' + IBSI + ':yo@x.com']: '1' };
 try {
   await ev(`navigator.serviceWorker.ready.then(() => true)`);
+  await sinSW();   // el de la raíz (solo existe en las pruebas) también controla /cancionero/ y contestaría con el número de la beta
   for (const [w, osc] of [[375, false], [412, false], [375, true], [412, true]]) {
     const n = w + (osc ? '-oscuro' : '-claro'); await pantalla(w, osc); await nuevo(true, DIJO_NO); await ir(); await hasta(BV);
     igual(await txt('.tsheet'), ['Cancionero v1.0.0 Les damos la bienvenida a la versión oficial del Cancionero. Gracias a todos los que formaron parte de la beta y ayudaron a llegar hasta acá. Cualquier comentario, error o idea suma. Comunicarse a: lautaro.arias14@outlook.com o por WhatsApp. Entendido'], n + ': texto');

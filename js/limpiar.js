@@ -3,7 +3,7 @@
 // basura del sitio queda, y todo lo que saca vuelve en `quitado` para mostrarlo ("Saqué N renglones (ver)").
 // Ejemplos reales en referencia/ejemplos-cargar/ y pruebas/limpiar.test.mjs.
 import { chordy, limpiarPegado } from './texto.js';
-import { tituloLibre } from './pegar.js';
+import { tituloPegado } from './pegar.js';
 
 const SECCION = /^\s*\[(intro|verse|verso|chorus|coro|estribillo|bridge|puente|pre[- ]?chorus|pre[- ]?coro|pr[eé][- ]?refr[aã]o|refr[aã]o|primera parte|segunda parte|tercera parte|primeira parte|segunda parte|terceira parte|parte \d+|solo|riff|instrumental|interlude|interludio|outro|final|tag|ponte|refrain)\b[^\]]*\]/i;
 const TONO_RE = /^\s*(?:tono|tom|key|tonalidad)\s*:\s*([A-G][#b]?m?)\s*$/i;
@@ -52,7 +52,7 @@ export function limpiarSitio(entrada) {
   //    ("INTRO: Bb Eb", "CORO:", "// VERSO") o el primer renglón de acordes seguido de letra.
   const sinBarras = l => l.replace(/^\s*\/\/\s*/, '');
   let ini = L.findIndex(l => SECCION.test(l));
-  if (ini < 0) ini = L.findIndex((l, i) => tituloLibre(sinBarras(l).trim()) ||
+  if (ini < 0) ini = L.findIndex((l, i) => tituloPegado(sinBarras(l).trim()) ||
     (l.trim() && chordy(l) && L[i + 1] && L[i + 1].trim() && !chordy(L[i + 1])));
   if (ini < 0) ini = 0;
   // El encabezado solo se saca si es de un sitio (si no, puede ser letra sin acordes, o "Título [G]" como en los Word).
@@ -80,10 +80,11 @@ export function limpiarSitio(entrada) {
   cuerpo.forEach(l => {
     if (RUIDO.some(re => re.test(l)) || TAB.test(l) || DIAGRAMA.test(l)) return sacar(l);
     // "//  VERSO" (La Cuerda): sin las barras, si es un título.
-    if (/^\s*\/\/\s*\S/.test(l) && tituloLibre(sinBarras(l).trim())) return C.push(sinBarras(l).trim());
+    if (/^\s*\/\/\s*\S/.test(l) && tituloPegado(sinBarras(l).trim())) return C.push(sinBarras(l).trim());
     // Renglón de acordes con una marca ("G      Riff", Cifra Club): la marca se saca (con espacios, para no correr
     // las columnas) y se avisa. Si no queda ningún acorde, es otra cosa y no se toca.
-    const sinMarca = l.replace(MARCA, m => ' '.repeat(m.length));
+    // Al principio y con acordes al lado ("Intro C F G") no es una marca: es el título de la parte (v352).
+    const sinMarca = tituloPegado(l) ? l : l.replace(MARCA, m => ' '.repeat(m.length));
     if (sinMarca !== l && sinMarca.trim() && chordy(sinMarca) && !chordy(l)) { sacar(l.trim()); return C.push(sinMarca.replace(/\s+$/, '')); }
     C.push(l.trim() === '' ? '' : l);
   });
@@ -95,7 +96,7 @@ export function limpiarSitio(entrada) {
   // 7. Firma de quien la subió al final ("JCMUSIC"): una sola palabra suelta, después de un renglón vacío y de un
   //    renglón de acordes o un título (el final instrumental). Una palabra de letra así, al final, no aparece.
   const n = T.length, ult = n ? T[n - 1].trim() : '';
-  if (n >= 3 && T[n - 2] === '' && /^[^\s[\]()]{2,30}$/.test(ult) && !chordy(ult) && !tituloLibre(ult) &&
-      (chordy(T[n - 3]) || /^\s*\[[^\]]+\]/.test(T[n - 3]) || tituloLibre(T[n - 3].trim()))) { sacar(T.pop()); T.pop(); }
+  if (n >= 3 && T[n - 2] === '' && /^[^\s[\]()]{2,30}$/.test(ult) && !chordy(ult) && !tituloPegado(ult) &&
+      (chordy(T[n - 3]) || /^\s*\[[^\]]+\]/.test(T[n - 3]) || tituloPegado(T[n - 3].trim()))) { sacar(T.pop()); T.pop(); }
   return { ...out, texto: T.join('\n'), quitado };
 }

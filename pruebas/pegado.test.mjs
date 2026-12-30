@@ -364,6 +364,29 @@ E  B  C#m  A
     eq('sin título: borrador viejo con "Letra"', app.conTitulos({ reconocido: true, pegado: '\nG\nuno\n[Coro]\nC\ndos', partes: [{ id: 'a', tipo: 'Otro', nombre: 'Letra', texto: 'G\nuno' }, { id: 'b', tipo: 'Coro', nombre: 'Coro', texto: 'C\ndos' }] }).partes.map(p => p.nombre), ['', 'Coro']);
     eq('sin título: con un nombre escrito a mano, ese; si deja de ser la primera, nunca "Letra"', [[{ id: 'a', tipo: 'Otro', sin: true, nombre: 'Intro' }], [{ id: 'b', tipo: 'Coro', nombre: 'Coro' }, { id: 'a', tipo: 'Otro', sin: true, nombre: '' }]].map(l => app.nombresPartes(l).a), ['Intro', 'Otro']);
   }
+  // v352: título y acordes en el mismo renglón, sin corchetes: igual que con corchetes (el limpiador de páginas borraba el título).
+  {
+    const ver = (t, d) => { const C = cargaDe(t + '\n\n[Otra]\nC    F    G\nbla bla bla', d); return { C, L: app.armarCancion(C).song.lineas }; };
+    const NOM = { Intro: 'Intro', INTRO: 'Intro', 'Introducción': 'Intro', Inter: 'Inter', 'Inter 2': 'Inter 2', Interludio: 'Inter', Instrumental: 'Instrumental', Final: 'Final', Outro: 'Final', Solo: 'Solo', Riff: 'Riff', Tag: 'Tag',
+      Verso: 'Estrofa', 'Verso II': 'Estrofa 2', 'Primera parte': 'Estrofa 1', Estribillo: 'Coro', 'Refrão': 'Coro', Puente: 'Puente', Bridge: 'Puente', 'Pre-Coro': 'PreCoro', 'Pre-Chorus': 'PreCoro', 'Pré-Refrão': 'PreCoro' };
+    for (const [a, b] of Object.entries(NOM)) for (const [sep, fin, rep] of [[' ', '', 1], [': ', '', 1], [' - ', '', 1], [' – ', '', 1], ['- ', '', 1], [' ', ' (x2)', 2], [': ', ' (x2)', 2], [' - ', ' x2', 2], [' (x2) ', '', 2], [' (2x): ', '', 2], [' x2 - ', '', 2]])
+      for (const ac of ['C F G Am', 'C - F/A - G', 'Am']) {
+        const t = a + sep + ac + fin, { C, L } = ver(t), p = C.partes[0], s = L.find(l => l.t === 'sec'), ch = L.find(l => l.t === 'ch');
+        eq('título con acordes: ' + t, [C.partes.length, app.nombresPartes(C.partes)[p.id], p.rep, s && s.v, ch && ch.v.trim()], [2, b, rep, b + (rep > 1 ? ' x' + rep : ''), ac]);
+      }
+    const igual = (a, b, d) => eq('título con acordes, como con corchetes: ' + a, ver(a, d).L, ver(b, d).L);
+    igual('Intro C F G Am', '[Intro] C F G Am'); igual('Inter - C F (x2)', '[Inter] x2 C F'); igual('(SUBE) Inter C F', '(SUBE) [Inter] C F');
+    // Con letra abajo, cada acorde sigue sobre su sílaba.
+    for (const t of ['Coro C     F', 'Coro: C     F', 'Solo - C     F']) { const x = t.search(/C {5}F$/), l = ' '.repeat(x) + 'vida nueva';
+      eq('título con acordes y letra abajo: ' + t, ver(t + '\n' + l).L.find(y => y.t === 'pair').segs, ver('[Uno]\n' + ' '.repeat(x) + t.slice(x) + '\n' + l).L.find(y => y.t === 'pair').segs); }
+    // Un renglón de letra que empieza igual que un título sigue siendo letra.
+    for (const t of ['Final de la historia', 'Solo a Dios la gloria', 'Intro a la vida', 'Coro de ángeles', 'Parte de mi vida', 'Solo C de verdad'])
+      eq('letra, no título: ' + t, ver('[Uno]\n' + t).L.filter(l => l.t !== 'blank').slice(0, 2).map(l => [l.t, l.v]), [['sec', 'Uno'], ['ly', t]]);
+    // La marca suelta de Cifra Club se sigue sacando.
+    eq('marca al lado de los acordes', Lm.limpiarSitio('[Uno]\nG D      Riff').texto, '[Uno]\nG D');
+    // Corregir: el mismo cuadro, con los datos de una canción que ya existe.
+    igual('Intro C F G Am', '[Intro] C F G Am', { titulo: 'Inventada', tono: 'C' });
+  }
   // Partes agregadas a mano: numeradas, sin repetir un título escrito; la repetición, el nombre de su original.
   const M = [{ id: 'a', tipo: 'Coro', nombre: 'Coro 2' }, { id: 'b', tipo: 'Coro', nombre: '' }, { id: 'c', tipo: 'Coro', nombre: '', de: 'b' }, { id: 'd', tipo: 'Estrofa', nombre: '' }];
   eq('a mano: numeradas sin pisar las escritas', Object.values(app.nombresPartes(M)), ['Coro 2', 'Coro 3', 'Estrofa', 'Coro 3']);

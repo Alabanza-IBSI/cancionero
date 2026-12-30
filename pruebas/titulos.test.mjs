@@ -53,6 +53,15 @@ try {
         const c = r.canciones[i]; if (c.ordenPropio || (c.ordenPropio == null && (c.arr || []).length && c.arr.length !== W.length)) continue;   // orden cambiado en la reunión
         igual(await hoja('.lines'), W, paso); await foto(`${w}-${id}-reunion`); }
     }
+    // v352: "Intro C F G Am" sin corchetes, escrito en el cuadro: en Cargar y en Corregir, el título con sus acordes.
+    if (!process.env.DATOS) for (const [donde, h] of [['Cargar', '#/canciones/cargar'], ['Corregir', '#/cancion/s1/m']]) {
+      paso = `${w} ${donde}: título y acordes juntos`; await ev(`location.hash = '${h}'; true`); if (donde === 'Corregir') await tocar('#edm');
+      await hasta(`!!document.querySelector('#cg-todo') && document.querySelector('#cg-can, #cg-rec') && location.hash.endsWith('${donde.toLowerCase()}')`); await quieto();
+      await ev(`(() => { const t = document.querySelector('#cg-todo'); t.value = 'Intro C F G Am\\n\\nInter - F G (x2)\\n\\nCoro\\nC    F    G\\nbla bla bla\\nFinal de la historia'; t.dispatchEvent(new Event('input', { bubbles: true })); })(); true`);
+      await tocar('#cg-rec'); if (donde === 'Corregir') await tocar('#cg-pegar .cgask #y'); await hasta(`document.querySelectorAll('#cg-pv .parte').length === 3`); await quieto();
+      igual(await hoja('#cg-pv'), [['Intro', 1], ['Inter', 2], ['Coro', 1]], paso);
+      const v = await ev(`document.querySelector('#cg-pv').innerText.replace(/\\s+/g, ' ')`); igual([/C F G Am/.test(v), /Final de la historia/.test(v), /\[Final/.test(v)], [true, true, false], paso + ' (contenido) ' + v);
+      await ev(`document.querySelector('#cg-pv').scrollIntoView({ block: 'start' }); true`); await foto(`${w}-${donde}-juntos`); }
   }
 } catch (e) { fallas.push(paso + ': ' + (e.stack || e)); }
 await A.fin();

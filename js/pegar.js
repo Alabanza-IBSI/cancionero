@@ -53,6 +53,17 @@ export function tituloLibre(s) {
   if (dos || /^\(.*\)$/.test(r)) return { v: nombre + ' ' + r };
   return null;
 }
+// v352: solo en lo pegado (el motor, igual que antes): el título, veces, ":" o "-", los acordes y veces al final.
+const VECES = '(?:[xX×]\\s*\\d+|\\(\\s*(?:\\d+\\s*[xX×]|[xX×]\\s*\\d+)\\s*\\))';
+const PEGADO_RE = new RegExp('^((?:pr[eé][- ]?chorus|' + PARTES + ')(?:\\s*(?:\\d+|[IVX]+)\\b)?)\\b\\s*(' + VECES + ')?[\\s:–—-]*(' + VECES + ')?\\s*(.*?)\\s*(' + VECES + ')?$', 'i');
+/** tituloLibre, y además "Intro - C F", "Inter: C F (x2)", "Solo Am x2" y "Pre-Chorus C F": título solo si lo demás son todos acordes. */
+export function tituloPegado(s) {
+  const m = PEGADO_RE.exec(s.trim()), v = m ? [m[2], m[3], m[5]].filter(Boolean) : [];
+  if (!m || v.length > 1 || !acordesSueltos(m[4])) return tituloLibre(s);
+  let head = m[1].replace(/\s+/g, ' ');
+  if (head === head.toUpperCase()) head = head.charAt(0) + head.slice(1).toLowerCase();
+  return { v: head + (v.length ? ' x' + /\d+/.exec(v[0])[0] : ''), ch: m[4] };
+}
 /** "(Coro)" solo en un renglón, o "I)", "II)" (tituloSuelto_ del motor). prevTitulo: el renglón anterior era un título. */
 export function tituloSuelto(s, prevTitulo) {
   const r = /^([IVX]+)\)$/.exec(s.trim());
@@ -132,7 +143,7 @@ export function partirCancion(texto) {
   for (; i < R.length; i++) {
     let t = R[i].replace(/\s+$/, '');
     const mm = /^\s*\((sube|baja|subida|bajada)\)\s*/i.exec(t), sinMod = mm && t.slice(mm[0].length);
-    if (mm && (LAB_RE.test(sinMod) || tituloLibre(sinMod.trim()) || tituloSuelto(sinMod.trim(), true))) { mod = mm[1].toUpperCase(); t = sinMod; }
+    if (mm && (LAB_RE.test(sinMod) || tituloPegado(sinMod.trim()) || tituloSuelto(sinMod.trim(), true))) { mod = mm[1].toUpperCase(); t = sinMod; }
     const s = t.trim();
     if (!s) { if (cur) cur.lineas.push(''); prevTitulo = false; continue; }
     const m = LAB_RE.exec(t);
@@ -144,8 +155,10 @@ export function partirCancion(texto) {
       if (rest.trim()) cur.lineas.push(' '.repeat(ini) + rest);
       prevTitulo = true; continue;
     }
-    const tl = tituloLibre(s) || tituloSuelto(s, prevTitulo);
-    if (tl) { nueva(tl.v, tl.ch || null); prevTitulo = true; continue; }
+    const tl = tituloPegado(s) || tituloSuelto(s, prevTitulo);
+    // v352: con letra abajo, los acordes conservan su columna (como con corchetes), para caer en su sílaba.
+    const sig = R[i + 1] || '', letra = sig.trim() && !chordy(sig) && !LAB_RE.test(sig) && !tituloPegado(sig) && !tituloSuelto(sig, true);
+    if (tl) { nueva(tl.v, tl.ch ? (letra ? ' '.repeat(t.lastIndexOf(tl.ch)) : '') + tl.ch : null); prevTitulo = true; continue; }
     // "(x2)" solo, justo debajo del título: así queda en los Word que escribe la app.
     const vb = prevTitulo && cur && !cur.vf && !cur.lineas.length && !/[xX×]\s*\d+\s*$/.test(cur.label) && vecesFuera(s);
     if (vb && vb.par && vb.largo === s.length) { cur.vf = vb; continue; }
