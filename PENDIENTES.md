@@ -178,7 +178,8 @@ En curso, rama local `pase-estable` (sin publicar; toma el número siguiente cua
   - [x] Repo creado y beta v353 publicada (30-12). Google acepta la dirección y Firebase da token, probado en Chrome de escritorio. Actions está desactivado en ese repo: en la organización nueva la publicación quedaba en cola sin arrancar; sin Actions, y con `.nojekyll`, Pages publica directo.
   - [x] Dirección de publicación cambiada en `CLAUDE.md`, `RETOMAR.md` y `docs/manual/` (09, 10 y 12).
   - [x] Aviso `mudanza-beta/` publicado en la dirección vieja (30-12).
-  - [ ] Con el OK del Dueño: reinstalar en las cuatro cuentas. Después, abrir la alpha una vez y "Enviar prueba" en las dos.
+  - [x] El Dueño reinstaló (30-12): "Enviar prueba" llegó en la beta nueva y en la alpha. Al desinstalar la beta vieja, las notificaciones de la alpha quedaron apagadas; las volvió a activar y anduvieron.
+  - [ ] Reinstalar en las otras cuentas, y al final abrir la alpha: si las notificaciones quedaron apagadas, volver a activarlas. "Enviar prueba" en las dos.
 - [x] Notificaciones en celulares: "Enviar prueba" llega en la alpha y en la beta (el Dueño, 29-12).
 - [ ] Guardar algo en la beta y ver que no aparezca en la alpha.
 - **Publicar desde ahora:** la beta, con `git push https://github.com/alabanza-ibsi-beta/cancionero-beta.git desarrollo:main`; la alpha, solo con pedido del Dueño, llevando el cambio a `main`. Un push a `desarrollo` solo ya no publica nada.
