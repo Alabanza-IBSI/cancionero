@@ -2103,8 +2103,8 @@ function filasSinAcordes(box) {
 }
 // Renglones de solo acordes que no entran en el ancho (SPEC §0, 29-11-2026), en la app y en la impresión: pasan al
 // renglón de abajo, cortados después de una "|" que ya está en el Word (la "|" se sigue viendo, al final del de arriba).
-// El primer acorde de abajo queda alineado con el primero de arriba. Si el renglón no tiene "|", se corta igual
-// después de un guion ("-" o "–") entre acordes (29-11-2026), que también queda al final del de arriba.
+// El primer acorde de abajo queda alineado con el primero de arriba. Solo la "|" corta: un guion nunca (v355,
+// el Dueño: los usa para otra cosa). Sin "|", el renglón queda entero y se desliza.
 // El Dueño revisa a mano estas dos (no se cortan): Alabaré al Señor [Inter 2] y Al que está sentado en el trono (Edgar) [INTRO].
 const NO_CORTAR = (id, label) => /^alabare-al-senor-anastasis/.test(id || '') && label === 'Inter 2'
   || id === 'al-que-esta-sentado-en-el-trono-edgar' && /^intro$/i.test(label || '');
@@ -2116,14 +2116,12 @@ function cortarAcordes(L, soloVolver) {
   L.querySelectorAll(pant ? '.ch, .mix:not(.at)' : '.ch').forEach(el => {
     if (el.dataset.orig != null) { el.innerHTML = el.dataset.orig; delete el.dataset.orig; el.style.whiteSpace = ''; }
     if (soloVolver || el.closest('[data-nc]')) return;
-    const t = [...el.childNodes].filter(n => !pant || !n.classList?.contains('sube')).map(n => n.textContent).join(''), sep = t.includes('|') ? /\|/ : /[-–]/; if (!sep.test(t) || !el.firstChild) return;
+    const t = [...el.childNodes].filter(n => !pant || !n.classList?.contains('sube')).map(n => n.textContent).join(''); if (!t.includes('|')) return;
     el.style.whiteSpace = 'pre';                                  // medir sin que el navegador lo parta solo
     const rg = document.createRange(); rg.selectNodeContents(el); const R = rg.getBoundingClientRect();
     if (R.right <= lim + 1) { el.style.whiteSpace = ''; return; }
     const cols = Math.floor((lim - R.left) / (R.width / t.length)), ind = Math.max(0, t.search(/\S/));
-    // En los .mix un guion dentro de un grupo ("{B-C F#-G}") no corta: partiría el grupo.
-    const enGrupo = (r, i) => el.matches('.mix') && r[i] !== '|' && /[{([][^})\]]*$/.test(r.slice(0, i));
-    const corte = (r, i) => sep.test(r[i]) && !enGrupo(r, i) && r.slice(0, i).trim() && r.slice(i + 1).trim();
+    const corte = (r, i) => r[i] === '|' && r.slice(0, i).trim() && r.slice(i + 1).trim();
     const out = []; let rest = t;
     for (let pre = ''; ; pre = ' '.repeat(ind)) {
       if ((pre + rest).trimEnd().length <= cols) { out.push(pre + rest); break; }

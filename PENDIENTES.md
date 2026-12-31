@@ -83,7 +83,7 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 ## 5. Para decidir (el Dueño)
 
 - **Marca sin verificar en Google (28-12):** puede que quien entra no vea el nombre ni el email de soporte, y `privacidad.html` remite a ese email para pedir "Borrar mis datos". Decidir si se pide la verificación (subir un logo obliga a pedirla).
-- **Renglones que no entran a 375 px** (medido el 30-12 con la beta v354): de letra, 82 en 42 canciones ni con la letra mínima; de solo acordes, 7 en 4 canciones (sin "|", con un tramo muy largo entre "|", o sin cortar a pedido). El Dueño los revisa él: no arreglarlos en la app.
+- **Renglones que no entran a 375 px** (medido el 30-12 a la noche con la beta v355): de letra, 82 en 42 canciones ni con la letra mínima; de solo acordes, 13 en 9 canciones (sin "|", con un tramo muy largo entre "|", o sin cortar a pedido). El Dueño los revisa él en los Word: no arreglarlos en la app.
 - **Datos y links aceptados, y canciones nuevas rechazadas:** no avisan a quien los mandó (la v353 avisa solo los rechazos de sugerencias).
 - **Medidor temporal** (`js/medidor.js`, v253): se saca, con sus llamadas `medidorMarca`, cuando confirmes que la navegación anda bien en el celular. "Tiempos del motor" queda (v335).
 - **Motor estable, ¿mismo proyecto de Apps Script o uno aparte?** Los activadores son del proyecto: ver §8. También ahí: IBSI no escribe la pestaña Canciones porque tiene `prueba: false`.
