@@ -14,7 +14,7 @@ const LIM_SUG_ = { porHora: 10, total: 300 };
  * Líneas de la canción → { texto, negrita } del Word, con los acordes en su lugar medido en Times New Roman.
  * negrita: índices (desde 0, sin el renglón del título) de los renglones de acordes, en negrita como en los Word.
  */
-function textoWordDeLineas_(lineas) {
+function textoWordDeLineas_(lineas, conLado) {   // conLado: los acordes que en el Word van al lado del título vuelven a su lugar (al guardar; el PDF no)
   const ESP = ancho_(' ', false), out = [], negrita = [];
   const ac = t => { negrita.push(out.length); out.push(t); };
   const w = (t, bold) => Array.from(t).reduce((a, ch) => a + ancho_(ch, bold), 0);
@@ -42,6 +42,8 @@ function textoWordDeLineas_(lineas) {
     }
     if (l.t === 'blank') out.push('');
     else if (l.t === 'sec') out.push((l.mod ? '(' + l.mod + ') ' : '') + '[' + l.v + ']');   // "(SUBE) [Inter]"
+    else if (conLado && l.lado && /^\s*(?:\(\w+\) )?\[/.test(out[out.length - 1] || '')) out[out.length - 1] += ' ' + String(l.v);
+    else if (l.t === 'mix' && indicacion_(l.v)) out.push((l.at ? sangria(String(l.at)) : '') + String(l.v));   // indicación: sin negrita, como en los Word
     else if (l.t === 'ch' || l.t === 'mix') ac(l.t === 'mix' && l.at ? sangria(String(l.at)) + String(l.v) : String(l.v));
     else if (l.t === 'ly') { out.push(String(l.v)); ult = String(l.v); }
     else if (l.t === 'pair') {
@@ -49,13 +51,13 @@ function textoWordDeLineas_(lineas) {
       // la letra se estira con "_" justo antes de esa sílaba: el conversor no los cuenta al ubicar el acorde y los borra.
       let fila = '', anchoFila = 0, letra = '';
       const xs = [];
-      l.segs.forEach(([c0, t]) => {
+      l.segs.forEach(([c0, t], n0) => {
         if (c0) {
           // "D (F#m)" / "(F#m) A9" se escriben pegados: el conversor los vuelve a separar igual. Una nota con palabras, como está.
           const nota = (String(c0).match(NOTA_RE) || []).some(esNota_);
           const c = !nota ? c0.replace(/\s+(?=\()/g, '').replace(/\)\s+(?=[A-G])/g, ')') : c0;
           const min = fila ? anchoFila + ESP : 0;           // al menos un espacio después del acorde anterior
-          while (w(letra, false) < min) letra += '_';
+          if (l.segs.slice(n0).some(z => z[1])) while (w(letra, false) < min) letra += '_';   // después de la última letra no hace falta
           const x = w(letra, false);
           let n = fila ? 1 : 0;
           while (anchoFila + (n + 1) * ESP <= x + ESP / 2) n++;
@@ -65,7 +67,7 @@ function textoWordDeLineas_(lineas) {
         letra += t;
       });
       xs.push(w(letra, false));
-      ac(fila); out.push(letra.replace(/\s+$/, '')); ult = letra; xsPar = xs;
+      ac(fila); out.push(letra); ult = letra; xsPar = xs;
     }
   });
   while (out.length && !out[out.length - 1].trim()) out.pop();
@@ -87,7 +89,7 @@ function lineasValidas_(L) {
     if (l.t === 'blank') return { t: 'blank' };
     if (l.t === 'sec') return Object.assign({ t: 'sec', v: s(l.v).replace(/[\r\n\[\]]/g, ' ').trim() }, /^[A-Za-zÁÉÍÓÚáéíóú ]{2,12}$/.test(l.mod || '') ? { mod: l.mod } : {});
     if (l.t === 'ly' || l.t === 'ch' || l.t === 'mix') return Object.assign({ t: l.t, v: s(l.v).replace(/[\r\n]/g, ' ') },
-      l.t === 'mix' && l.at ? { at: s(l.at).replace(/[\r\n]/g, ' ').slice(0, 40) } : {}, l.t === 'ch' && colsValidas_(l.cols) ? { cols: l.cols.slice() } : {});   // v221: dónde va el mixto (bajo qué frase)
+      l.t === 'mix' && l.at ? { at: s(l.at).replace(/[\r\n]/g, ' ').slice(0, 40) } : {}, l.t === 'ch' && colsValidas_(l.cols) ? { cols: l.cols.slice() } : {}, l.t !== 'ly' && l.lado ? { lado: true } : {});   // v221: dónde va el mixto (bajo qué frase)
     if (l.t === 'pair' && Array.isArray(l.segs)) return { t: 'pair', segs: l.segs.slice(0, 60).map(x => [s(x && x[0]).replace(/\s+/g, ' ').trim(), s(x && x[1]).replace(/[\r\n]/g, ' ')]) };
     throw apiError_('Formato inválido.', 'formato');
   });
@@ -118,7 +120,7 @@ function guardarEnWord_(ig, id, lineas, nombreNuevo, pegado, ademas) {   // adem
   const viejo = estado.canciones && estado.canciones[id];
   const tono = (/\[([^\]]+)\]\s*(?:\.docx)?$/i.exec(nombre) || [])[1] || (viejo && viejo.tono) || 'C';
   const titulo = nombre.replace(/\.docx$/i, '').replace(/\s*\[[^\]]*\]\s*$/, '').trim();
-  const tw = textoWordDeLineas_(lineas), neg = new Set(tw.negrita.map(i => i + 1));
+  const tw = textoWordDeLineas_(lineas, true), neg = new Set(tw.negrita.map(i => i + 1));
   const texto = titulo + ' [' + tono + ']\n' + tw.texto;
   // Antes de tocar el Drive: el texto se vuelve a convertir; si no queda con letra, no se guarda nada.
   const prueba = convertirParrafos_(parrafosDe_(texto, neg));

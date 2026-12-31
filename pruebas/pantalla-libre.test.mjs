@@ -15,7 +15,7 @@ await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `window.__lock = 0;
 const dedo = (type, x, y) => cdp('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] }, S);
 const toque = async (x, y) => { await dedo('touchStart', x, y); await pausa(40); await dedo('touchEnd'); await pausa(120); };
 const centro = sel => ev(`(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
-const tocar = async sel => toque(...await centro(sel));
+const tocar = async sel => { await hasta(`!!document.querySelector(${JSON.stringify(sel)})`); return toque(...await centro(sel)); };   // v356: con la máquina cargada podía no estar dibujado todavía
 const mover = async (x0, y0, x1, y1) => { await dedo('touchStart', x0, y0); for (let k = 1; k <= 6; k++) { await dedo('touchMove', x0 + (x1 - x0) * k / 6, y0 + (y1 - y0) * k / 6); await pausa(16); } await dedo('touchEnd'); };
 const libre = () => ev(`document.body.classList.contains('libre')`), y = () => ev('scrollY');
 const seVe = sel => ev(`!!document.querySelector(${JSON.stringify(sel)})?.checkVisibility({ visibilityProperty: true })`);

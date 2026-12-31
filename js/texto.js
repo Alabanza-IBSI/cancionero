@@ -56,14 +56,27 @@ export const cambiosAlGuardar = L => (L || []).flatMap((l, i) =>
   l.t === 'ly' && PARTE.test(String(l.v).trim()) ? [`«${l.v}» pasaría a ser el nombre de una parte.`]
   : l.t === 'ch' && !chordy(l.v) ? [`«${l.v}» se leería como letra, no como acordes.`]
   : l.t === 'ch' && L[i + 1] && L[i + 1].t === 'ly' ? [`«${String(l.v).replace(/\s+/g, ' ')}» quedaría como acordes de «${L[i + 1].v}».`] : []);
+// Marcas que no son acordes ni letra y no impiden que el renglón sea de acordes (v356): las veces ("x2", "(2x)") y las flechas ("{>>>}").
+const MARCA_RE = /(^|\s)(?:\(?(?:[xX×]\d+|\d+[xX×])\)?|[({[]?[<>]{2,}[)}\]]?)(?=\s|$)/g;
 const NOTA_RE = /[[{]?\([^()]*\)[\]}]?/g;
 function esNota(m) {
   const x = m.replace(/^[[{]?\(|\)[\]}]?$/g, '').trim();
-  if (/^(sube|baja|subida|bajada|pasa|modula)\s+(a|al)\s/i.test(x)) return false;
+  if (/^(sube|baja|subida|bajada|pasa|modula)\s+(a|al)\s/i.test(x) || /^(add|sus|maj|min|dim|aug)\d*$/.test(x)) return false;   // "Faug(add11)" es un acorde
   return x.split(/[\s:,;.]+/).some(w => /[A-Za-zÀ-ÿ]{3,}/.test(w) && !CH_RE.test(w));
 }
 const sinNotas = t => String(t).replace(NOTA_RE, m => esNota(m) ? ' '.repeat(m.length) : m);
-const chordyNota = t => { if (chordy(t)) return true; const s = sinNotas(t); return s !== t && /\S/.test(s) && chordy(s); };
+const chordyNota = t => { if (chordy(t)) return true; const s = sinNotas(t).replace(MARCA_RE, '$1'); return s !== t && /\S/.test(s) && chordy(s); };
+// v356, como en el motor: acordes con "(Baja a F)", y renglones que son solo una indicación para los músicos.
+const SUBE_A_RE = /\(\s*(?:sube|baja|subida|bajada|pasa|modula)\s+(?:a|al)\s+[A-G][#b]?m?\s*\)/gi;
+const soloAcordes = t => chordyNota(String(t).replace(SUBE_A_RE, ' '));
+const INDICA_RE = /\b\d+\s?(?:ra|da|ta|era|°|ª)\b|\b(?:primer|segund|tercer|cuart|[uú]ltim)[ao]? (?:vez|vuelta)\b|\bveces\b|\brepit|\brepet|\bacordes?\b|\b(?:intro|inter|interludio|estrofa|puente)\b|^\(\s*(?:sub|baj)\S*\s+(?:de tono|medio tono|un tono|½|\+)|\b(?:mutea|empalma)/i;
+export function indicacion(t) {
+  const s = String(t).trim(), g = s.match(NOTA_RE);
+  if (!g || s.replace(NOTA_RE, '').trim() || !g.some(esNota)) return false;
+  return INDICA_RE.test(s) || s.split(/[\s–\-,:;()[\]|]+/).some(x => /^[A-G]/.test(x) && !/^[AE]$/.test(x) && CH_RE.test(x));
+}
+/** Cambia cada nota con palabras de un texto de acordes ("(2da vez A/B – B)") por f(nota); lo demás queda. */
+export const conNotas = (t, f) => String(t).replace(NOTA_RE, m => esNota(m) ? f(m) : m);
 const textoAcordes = l => l.t === 'pair' ? l.segs.map(x => x[0]).filter(Boolean).join(' ') : l.t === 'ch' || l.t === 'mix' ? l.v : '';
 
 /**
@@ -73,9 +86,9 @@ export function lineasATexto(L, chord, line) {
   const out = [];
   let mapa = null;   // v250: columna de cada letra del último par (para los acordes anclados abajo)
   let ult = '';   // último renglón de letra, tal como queda escrito (para ubicar un mixto anclado: v220)
-  const columna = at => { // columna de "at" en ult, salteando "_" y espacios de estiramiento
+  const columna = at => { // columna de "at" en ult, salteando "_"
     const pos = []; let pl = '';
-    for (let k = 0; k < ult.length; k++) { const c = ult[k]; if (c === '_' || (c === ' ' && pl.endsWith(' '))) continue; pos.push(k); pl += c; }
+    for (let k = 0; k < ult.length; k++) { const c = ult[k]; if (c === '_') continue; pos.push(k); pl += c; }
     const j = pl.lastIndexOf(at); return j >= 0 ? pos[j] : 0;
   };
   (L || []).forEach(l => {
@@ -89,16 +102,15 @@ export function lineasATexto(L, chord, line) {
     else if (l.t === 'ly') { out.push(l.v); ult = l.v; }
     else if (l.t === 'ch' || l.t === 'mix') out.push(' '.repeat(l.t === 'mix' && l.at ? columna(l.at) : 0) + line(l.v, l.t === 'mix'));
     else if (l.t === 'pair') {
-      // Si un acorde no entra sobre su sílaba (acordes juntos), la letra se estira como en el Word: con "_" dentro
-      // de una palabra ("de_rro_ta") o con espacios entre palabras. Al convertir, los "_" se borran.
+      // Si un acorde no entra sobre su sílaba (acordes juntos), la letra se estira como en el Word, con "_" ("de_rro_ta"):
+      // al convertir se borran, y la letra queda igual (v356: antes, entre palabras, con espacios).
       let fila = '', letra = '';
       const cols = [];
-      l.segs.forEach(([c, t]) => {
+      l.segs.forEach(([c, t], n) => {
         if (c) {
           const min = fila.length ? fila.length + 1 : 0;
           if (min > letra.length) {
-            const enPalabra = /\S$/.test(letra) && /^\S/.test(t);
-            letra = letra.padEnd(min, enPalabra ? '_' : ' ');
+            letra = letra.padEnd(min, l.segs.slice(n).some(x => x[1]) ? '_' : ' ');
           }
           fila = fila.padEnd(letra.length) + chord(c);
         }
@@ -145,7 +157,7 @@ export function juntarAcordes(texto) {
 }
 
 // exacto (v246, cargadas desde la app): cada acorde en su columna aunque esté después de la última letra (la letra se
-// completa con espacios) y sin juntar los espacios repetidos de la letra. Sin exacto, como siempre (Word).
+// completa con espacios). Sin exacto (Word), va al final de la letra. La letra queda como está escrita, menos los "_" (v356).
 export function textoALineas(texto, chord, line, conPuente, exacto) {
   const R = limpiarPegado(texto).replace(/\r/g, '').replace(/♭/g, 'b').replace(/♯/g, '#').replace(/\t/g, '    ').split('\n').map(x => x.replace(/\s+$/, ''));
   const L = [], avisos = [];
@@ -159,11 +171,11 @@ export function textoALineas(texto, chord, line, conPuente, exacto) {
   for (let i = 0; i < R.length; i++) {
     const t = R[i], s = t.trim(), n = i + 1;
     if (!s) { L.push({ t: 'blank' }); continue; }
-    if (/^\[[^\]]+\]$/.test(s) && !chordy(s)) { avisos.push(`Renglón ${n}: “${s}” parece un título de parte; acá no se cambian los títulos, quedó como letra.`); L.push({ t: 'ly', v: s }); continue; }
+    if (/^\[(?!\s*\()[^\]]+\]$/.test(s) && !chordy(s)) { avisos.push(`Renglón ${n}: “${s}” parece un título de parte; acá no se cambian los títulos, quedó como letra.`); L.push({ t: 'ly', v: s }); continue; }
     const conNota = !chordy(t) && chordyNota(t);
     if (chordy(t) || conNota) {
       const nt = i + 1 < R.length ? R[i + 1] : '';
-      if (nt.trim() && !chordyNota(nt) && !/^\[[^\]]+\]$/.test(nt.trim())) {
+      if (nt.trim() && !soloAcordes(nt) && !indicacion(nt) && !/^\[[^\]]+\]$/.test(nt.trim())) {
         // Par acordes / letra: cada acorde se ancla a la letra en su columna.
         const lead = nt.length - nt.replace(/^\s+/, '').length, pos = [];
         let lyr = nt.trim();
@@ -176,11 +188,7 @@ export function textoALineas(texto, chord, line, conPuente, exacto) {
           let gr = esGrupo(t.slice(st, k));
           if (!nn && !gr && t[st] === '(' && !t.slice(st, k).includes(')')) { const z = t.indexOf(')', k); if (z > 0 && esGrupo(t.slice(st, z + 1))) { k = z + 1; gr = true; } }
           const tok = t.slice(st, k), j = Math.max(0, exacto ? st - lead : Math.min(lyr.length, st - lead));
-          const limpio = z => z.replace(/[[\]{}]/g, '');
-          // "(Am-)G" → "(Am)-G": primero se despegan los paréntesis (regla de 28-11-2026), después se separa por el guion.
-          const tk = nn || gr ? tok : despegar(tok);
-          const parts = !gr && /[-–]/.test(tk) && tk.split(/[-–]/).every(z => CH_RE.test(limpio(z))) ? tk.split(/[-–]/) : [tk];
-          parts.forEach(c => pos.push([j, c, !nn && !gr]));
+          pos.push([j, nn || gr ? tok : despegar(tok), !nn && !gr]);   // los guiones quedan ("{F#-G}"), v356
         }
         // Un paréntesis puede abarcar varios acordes del renglón: la regla se aplica al renglón entero (las notas no cuentan).
         { const q = pos.filter(x => x[2]), v = parenLista(q.map(x => x[1])); q.forEach((x, n) => { x[1] = v[n]; }); }
@@ -188,10 +196,7 @@ export function textoALineas(texto, chord, line, conPuente, exacto) {
         if (exacto && pos.length) lyr = lyr.padEnd(pos[pos.length - 1][0]);
         if (!pos.length || pos[0][0] > 0) segs.push(['', pos.length ? lyr.slice(0, pos[0][0]) : lyr]);
         pos.forEach(([a, c], q) => segs.push([ac(c), lyr.slice(a, q + 1 < pos.length ? pos[q + 1][0] : lyr.length)]));
-        // Sin "_" de estiramiento ni espacios repetidos, tampoco entre un segmento y el siguiente.
-        const out = segs.map(([c, w]) => [c, exacto ? w : w.replace(/_+/g, '').replace(/ {2,}/g, ' ')]);
-        if (!exacto) out.forEach((sg, q) => { if (q && /\s$/.test(out[q - 1][1]) && /^\s/.test(sg[1])) sg[1] = sg[1].replace(/^\s+/, ''); });
-        L.push({ t: 'pair', segs: out });
+        L.push({ t: 'pair', segs: segs.map(([c, w]) => [c, w.replace(/_+/g, '')]) });
         i++; ultPar = { r: i, n: L.length - 1, lead, lyr }; continue;
       }
       if (!conNota) {
@@ -199,23 +204,24 @@ export function textoALineas(texto, chord, line, conPuente, exacto) {
         // v250: debajo de una letra, cada acorde queda en su letra (cols: lugar en el texto de la letra, sin acordes).
         if (ultPar && ultPar.r === i - 1 && ultPar.n === L.length - 1) {
           const largo = L[ultPar.n].segs.map(x => x[1]).join('').length, st = [...t.matchAll(/\S+/g)].map(m => m.index - ultPar.lead);
-          const lugar = j => { j = Math.max(0, Math.min(ultPar.lyr.length, j)); return Math.min(largo, exacto ? j : ultPar.lyr.slice(0, j).replace(/_+/g, '').replace(/ {2,}/g, ' ').length); };
+          const lugar = j => { j = Math.max(0, Math.min(ultPar.lyr.length, j)); return Math.min(largo, ultPar.lyr.slice(0, j).replace(/_+/g, '').length); };
           if (st.length && st.length === o.v.split(/\s+/).filter(Boolean).length) o.cols = st.map(lugar);
         }
         L.push(o); continue;
       }
     }
-    casi(t, n);
+    const nota = soloAcordes(t) || (L.some(l => l.t !== 'blank') && indicacion(t));
+    if (!nota) casi(t, n);
     // v220: "      (Eb) (la 4ta vez se mutea)": empieza con un acorde y sigue texto → mixto (el acorde se transporta). Con
     // espacios adelante, queda anclado a la letra de arriba en esa columna (at: la letra desde ahí).
     const ini = /^\S+/.exec(s), conAc = ini && CH_RE.test(ini[0].replace(/[{}[\]]/g, '')) && /\s\S/.test(s);
-    if (conAc || (/\(?[A-G][#b]?\d/.test(s) && /\b[A-G][#b]?(m|\d|\/)/.test(s))) {
+    if (nota || conAc || (/\(?[A-G][#b]?\d/.test(s) && /\b[A-G][#b]?(m|\d|\/)/.test(s))) {
       const o = { t: 'mix', v: line(s, true) }, lead = t.length - t.replace(/^\s+/, '').length, pr = i > 0 ? R[i - 1] : '';
-      const at = lead && pr.trim() && !chordyNota(pr) && pr.length > lead ? pr.slice(lead).replace(/_+/g, '').replace(/ {2,}/g, ' ').trim() : '';
+      const at = lead && pr.trim() && !chordyNota(pr) && pr.length > lead ? pr.slice(lead).replace(/_+/g, '').trim() : '';
       if (at) o.at = at;
       L.push(o);
     }
-    else L.push({ t: 'ly', v: s.replace(/ {2,}/g, ' ') });
+    else L.push({ t: 'ly', v: s.replace(/_+/g, '') });
   }
   while (L.length && L[L.length - 1].t === 'blank') L.pop();
   while (L.length && L[0].t === 'blank') L.shift();

@@ -40,7 +40,7 @@ const word = s => s.split('\n').map(x => ({ runs: [{ text: x, bold: /^\s*\[/.tes
 const r = convertirParrafos_(word('Prueba [G]\n[Coro] x2\nG       C\nHay poder en Jesús\n\n  [Estrofa 1]\nD  G\nHola'));
 igual(r.tono, 'G', 'tono del primer renglón');
 igual(r.lineas[0], { t: 'sec', v: 'Coro x2' }, 'título con repetición afuera');
-igual(r.lineas[1], { t: 'pair', segs: [['G', 'Hay '], ['C', 'poder en Jesús']] }, 'acordes sobre la sílaba');
+igual(r.lineas[1], { t: 'pair', segs: [['G', 'Hay p'], ['C', 'oder en Jesús']] }, 'acordes sobre la misma letra que en el Word (v356)');
 igual(r.lineas[3], { t: 'sec', v: 'Estrofa 1' }, 'título con espacios adelante (conversor 14)');
 igual(r.lineas[4], { t: 'pair', segs: [['D', 'Ho'], ['G', 'la']] }, 'acordes sobre una palabra corta');
 
@@ -143,6 +143,39 @@ Cumple Señor`);
   const cs = (Array.isArray(L) ? L : L.L || []).filter(l => l.t === 'pair').map(l => l.segs[1][0]);
   igual(cs, ['(Ab Db Eb Ab)', '(Db-Ab-Db)'], 'grupos transportados +2, juntos');
   igual(T.line('(B-F#-B)', false), '(Db-Ab-Db)', 'renglón de acordes con el grupo, transportado');
+}
+
+// v356 (conversor 21): cada acorde sobre la letra que tiene debajo en el Word, la letra tal cual, guiones, marcas, indicaciones y acordes al lado del título.
+{
+  vm.runInContext(fs.readFileSync(new URL('../motor/Tonos.js', dir), 'utf8') + '\n' + fs.readFileSync(new URL('../motor/Editar.js', dir), 'utf8') +
+    ';this.w = { ancho_, textoWordDeLineas_, parrafosDe_, leerDocx_ };', ctx);
+  const { ancho_, textoWordDeLineas_, parrafosDe_, leerDocx_ } = ctx.w, L = t => convertirParrafos_(word('Inventada [G]\n' + t)).lineas, X = await import('../js/texto.js');
+  const ancho = t => Array.from(t).reduce((a, c) => a + ancho_(c, false), 0);
+  // Posición: con cualquier corrimiento, el acorde queda a menos de una letra de donde se ve en el Word.
+  const letra = 'Una letra   inventada, muy larga para probar';
+  for (let n = 3; n < 60; n += 4) { const s = L('G' + ' '.repeat(n) + 'C\n' + letra)[0].segs, x = ancho('G' + ' '.repeat(n)), y = ancho(s[0][1]);
+    igual(s.map(z => z[1]).join('').trimEnd(), letra, 'la letra no cambia, ' + n);
+    if (x < ancho(letra)) igual(Math.abs(x - y) <= 500, true, `posición con ${n} espacios: ${x} y ${y}`); }
+  igual(L('G  {F#-G}  {B-C F#-G} x2\nLetra inventada larga para esto')[0].segs.map(s => s[0]).join(' '), 'G {F#-G} {B-C F#-G} x2', 'guiones y x2 sobre la letra');
+  igual(L('G   C {>>>}\nLetra de prueba')[0].t, 'pair', 'las flechas no lo vuelven letra');
+  igual(L('G\nle__tra')[0].segs.map(s => s[1]).join(''), 'letra', 'sin "_"');
+  igual(L('[Intro] G  C\n        D  G')[1], { t: 'ch', v: 'G  C', lado: true }, 'acordes al lado del título, y otro renglón');
+  igual(L('[Intro] G  C')[1], { t: 'ch', v: 'G  C' }, 'uno solo: sin marca');
+  igual(L('[Inter]\nG - C | D - Em (Baja a F)').map(l => l.t), ['sec', 'mix'], '"(Baja a F)" no lo vuelve letra');
+  igual(L('G\nLetra final\n[(2da vez C/D – D)]').map(l => l.t), ['pair', 'mix'], '"[( … )]" no es el título de una parte');
+  igual(L('G\nLetra final\n(Esta es la letra de un coro)').pop().t, 'ly', 'un paréntesis que es letra sigue siendo letra');
+  igual([X.indicacion('(2da vez C – D)'), X.indicacion('(Repite completa)'), X.indicacion('(Esta es la letra)'), X.indicacion('G C D')].map(Boolean), [true, true, false, false], 'indicación, en la app');
+  igual(['Faug(add11)/C#', 'C (suave)'].map(t => X.conNotas(t, () => '#')), ['Faug(add11)/C#', 'C #'], '"(add11)" es del acorde');
+  // Ida y vuelta: lo que se guarda en el Word se vuelve a leer igual; y lo mismo por el recuadro de Corregir.
+  const T = '[Intro] G  C\n        D  G\n\n[Coro]\nG      {F#-G}      C\nLetra   con espacios y más\n(Repite completa)\n\n[Final]\nG - C | D (Baja a F)', A = L(T), tw = textoWordDeLineas_(A, true);
+  igual(convertirParrafos_(parrafosDe_('Inventada [G]\n' + tw.texto, new Set(tw.negrita.map(i => i + 1)))).lineas, A, 'ida y vuelta por el Word');
+  const B = A.filter(l => l.t !== 'sec'), R = X.textoALineas(X.lineasATexto(B, c => c, v => v), c => c, v => v);
+  igual((R.lineas || R).map(l => [l.t, l.v || l.segs]), B.map(l => [l.t, l.v || l.segs]), 'ida y vuelta por el recuadro');
+  // Shift+Enter (<w:br>): renglón nuevo; un salto de página no.
+  const el = (n, k = [], at = {}, t = '') => ({ getName: () => n, getChildren: () => k, getChild: x => k.find(y => y.getName() === x) || null, getText: () => t, getAttribute: a => at[a] ? { getValue: () => at[a] } : null });
+  const t = x => el('t', [], {}, x), doc = el('document', [el('body', [el('p', [el('r', [t('G  C'), el('br'), t('Letra'), el('br', [], { type: 'page' }), t('sigue')])])])]);
+  Object.assign(ctx, { Utilities: { unzip: () => [{ getName: () => 'word/document.xml', getDataAsString: () => '' }] }, XmlService: { parse: () => ({ getRootElement: () => doc }), getNamespace: () => 'w' } });
+  igual(leerDocx_({ setContentType: () => null }).map(q => q.runs.map(r => r.text).join('')), ['G  C', 'Letra sigue'], 'Shift+Enter es un renglón nuevo');
 }
 
 console.log(`${ok} pruebas bien, ${fallas} fallas`);

@@ -1,11 +1,11 @@
 # Retomar (31-12-2026)
 
 ## Estado
-- **App:** alpha v352 y beta v355 (cada una con su contador: no tienen lo mismo), en dos direcciones desde el 28-12. **Alpha** (la de la banda, se ve "v1.0.0"): https://alabanza-ibsi.github.io/cancionero/, rama `main`, motor ESTABLE @3, planilla real. **Beta** ("Versión beta", v355): https://alabanza-ibsi-beta.github.io/cancionero-beta/, repo `alabanza-ibsi-beta/cancionero-beta` (desde el 30-12; en la dirección vieja, repo `Alabanza-IBSI/cancionero-beta`, está solo el aviso de `mudanza-beta/`), motor de PRUEBA @214, planilla de PRUEBA y su propia copia de los Word.
+- **App:** alpha v352 y beta v356 (cada una con su contador: no tienen lo mismo), en dos direcciones desde el 28-12. **Alpha** (la de la banda, se ve "v1.0.0"): https://alabanza-ibsi.github.io/cancionero/, rama `main`, motor ESTABLE @3, planilla real. **Beta** ("Versión beta", v356): https://alabanza-ibsi-beta.github.io/cancionero-beta/, repo `alabanza-ibsi-beta/cancionero-beta` (desde el 30-12; en la dirección vieja, repo `Alabanza-IBSI/cancionero-beta`, está solo el aviso de `mudanza-beta/`), motor de PRUEBA @215, planilla de PRUEBA y su propia copia de los Word.
 - **Motores:** desde la v353 el de PRUEBA va adelante del ESTABLE (choques al guardar, avisos de rechazo, `datosPend`); el HEAD de PRUEBA es igual a `motor/` (herramientas del pase sacadas, comprobado con `clasp pull`). Tres activadores en cada uno, sin errores. PRUEBA no deja guardar a las apps anteriores a la v345.
-- **Conversor:** `CONV_V` 20.
-- **Pruebas:** 115 (`pruebas/`); la suite completa se corrió el 31-12 con la beta v355: 115 de 115. En `pase-estable` son 108: la completa, el 28-12 con la bienvenida; fallaron 2 (`alpha-beta`, que no cerraba la tarjeta, y `usuarios-app`, que medía con otras al lado), arregladas y corridas de nuevo con las relacionadas, todas bien. Las que fallaron antes alguna vez sin causa confirmada (`posicion-412-claro`, `ensayo`, `usuarios-app`, `fechas`) siguen anotadas en PENDIENTES.
-- **Versiones del motor:** hay 29 de 200; en uso 2, 4 y 214. La regla está en `CLAUDE.md`.
+- **Conversor:** `CONV_V` 21 y `LECTOR_V` 2 en PRUEBA; ESTABLE sigue en 20.
+- **Pruebas:** 116 (`pruebas/`); la suite completa se corrió el 31-12 con la beta v356: 115 bien y `calculos`, que fijaba la regla vieja de "(Baja a E)", corregida y corrida de nuevo. En `pase-estable` son 108: la completa, el 28-12 con la bienvenida; fallaron 2 (`alpha-beta`, que no cerraba la tarjeta, y `usuarios-app`, que medía con otras al lado), arregladas y corridas de nuevo con las relacionadas, todas bien. Las que fallaron antes alguna vez sin causa confirmada (`posicion-412-claro`, `ensayo`, `usuarios-app`, `fechas`) siguen anotadas en PENDIENTES.
+- **Versiones del motor:** hay 30 de 200; en uso 2, 4 y 215. La regla está en `CLAUDE.md`.
 - **Rama local `pase-estable`:** ya está entera en `main` y `desarrollo`.
 - **En `desarrollo`, nada a medias en el código.** Lo único sin commit es `.claude/launch.json`: no es de esta tarea, no se sube.
 
@@ -13,7 +13,7 @@
 **El pase a estable se hizo el 28-12-2026 a la noche.** Quedó sin confirmar la revisión de Activadores y Ejecuciones de los dos proyectos (era hasta el 30-12 a la noche). `main`, ESTABLE, la planilla real e IBSI son lo que usa la banda: no se tocan sin pedido explícito del Dueño en ese mismo mensaje. Lo que falta: PENDIENTES.
 
 **Esperando al Dueño:**
-- Llevar a la alpha las beta v353, v354 y v355 (la v353 necesita desplegar ESTABLE). Él dice cuándo, qué número visible y si es chica o grande.
+- Llevar a la alpha las beta v353 a v356 (la v353 y la v356 necesitan desplegar ESTABLE; la v356, además, reimportar). Él dice cuándo, qué número visible y si es chica o grande.
 - Mudanza de la beta: hecha y probada en su celular; falta que reinstalen las otras cuentas (al final, abrir la alpha y volver a activar las notificaciones si quedaron apagadas).
 - Probar en dos celulares los choques y los rechazos de la v353.
 - Los renglones que no entran a 375 px los revisa él en los Word: `referencia/renglones-375.md`.

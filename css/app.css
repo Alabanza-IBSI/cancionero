@@ -296,6 +296,9 @@ fe-cha { white-space: nowrap; }
 .lines .sg { display: inline-flex; flex-direction: column; white-space: pre; }
 .lines .sg b { color: var(--ch); font-family: var(--f-acorde); font-weight: var(--w-acorde); min-height: 1.3em; font-size: var(--acorde-em); width: 0; overflow: visible; white-space: nowrap; }
 .lines .sg > span { min-height: 1.35em; }
+.lines .sg > b, .lines .sg > i { position: relative; }   /* fixChords corre el acorde, no la letra */
+.lines .salto { flex: 0 0 100%; height: 0; }
+.lines .salto + .w { min-width: 1px; }   /* un acorde sin letra mide 0: así también baja */
 .lines .sg > i { color: var(--ch); font-family: var(--f-acorde); font-weight: var(--w-acorde); font-style: normal; min-height: 1.3em; font-size: var(--acorde-em); width: 0; overflow: visible; white-space: nowrap; }
 .lines .w.sinb .sg > b, .lines .w.sini .sg > i { min-height: 0; }
 .lines .mix.at { font-family: var(--f-letra); white-space: pre-wrap; }
@@ -312,6 +315,11 @@ fe-cha { white-space: nowrap; }
 .lines .sec.cacl { display: flex; flex-wrap: wrap; gap: 0 .6em; align-items: baseline; white-space: normal; }
 .lines .sec.cacl .tit { display: inline-flex; gap: 1em; align-items: baseline; white-space: nowrap; }
 .lines .sec .acl { font-family: var(--f-renglon); font-weight: 400; font-size: .74em; color: var(--ink); white-space: pre-wrap; min-width: 0; }
+/* Indicación para los músicos (v356): como la aclaración del título; sus acordes, en azul. .ind: renglón entero; .nota: entre acordes. */
+.lines .ind, .lines .nota { font-family: var(--f-renglon); font-size: calc(var(--sec-em) * .74); font-weight: 400; color: var(--ink); white-space: pre-wrap; }
+/* Sobre la letra no empuja: en un renglón, salvo que fixChords la haga seguir abajo. */
+.lines .sg .nota { white-space: inherit; }
+.lines .nac { color: var(--ch); font-weight: var(--w-acorde); }
 .lines.singer .sec .acl { font-family: var(--f-letra); font-size: .85em; }
 #print .sec .acl { color: var(--print-ink); font-weight: 400; }
 .lines .gap { min-height: .4em; }
@@ -780,6 +788,10 @@ body.imprimiendo #print { display: block; width: 210mm; max-width: none; margin:
 /* Medir sin que los renglones se partan solos (para saber cuánto se puede agrandar). */
 #print .lines.medir div { white-space: pre; }
 #print .lines.medir .pair { flex-wrap: nowrap; }
+#print .lines.medir .salto { display: none; }
+/* La hoja impresa conserva su formato: la indicación, como el renglón en el que está (v356). */
+#print .lines .ind { font-size: 1em; color: var(--print-ink); }
+#print .lines .nota, #print .lines .nac { font: inherit; color: inherit; }
 #print .lines .ch[data-orig] { white-space: pre; }
 #print .parte { break-inside: avoid; page-break-inside: avoid; }
 #print .medsep { color: var(--print-ink); break-after: avoid; page-break-after: avoid; }

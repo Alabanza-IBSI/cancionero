@@ -128,7 +128,7 @@ function pdfArmar_(titulo, it, songs, mus) {
     L = L.filter(l => !(l.t === 'ly' && PDF_SUBA_.test(l.v.trim())));
     if (mus) L = pdfLineasParte_(o, L);
     else {
-      L = L.filter(l => l.t !== 'ch' && l.t !== 'mix').map(l => blanco(l) ? l : { t: 'ly', v: (l.t === 'pair' ? l.segs.map(x => x[1]).join('') : String(l.v)).replace(/\s{2,}/g, ' ').trim() }).filter(l => blanco(l) || (l.v && !pdfConAcordes_(l.v) && !(o.sube && /^\(\s*(sube|baja)\s*\)$/i.test(l.v))));   // "(Sube)" sobra al lado de "(Sube a X)"
+      L = L.filter(l => l.t !== 'ch' && l.t !== 'mix').map(l => blanco(l) ? l : { t: 'ly', v: (l.t === 'pair' ? l.segs.map(x => x[1]).join('') : String(l.v)).trim() }).filter(l => blanco(l) || (l.v && !pdfConAcordes_(l.v) && !(o.sube && /^\(\s*(sube|baja)\s*\)$/i.test(l.v))));   // "(Sube)" sobra al lado de "(Sube a X)"
       const letra = L.some(l => !blanco(l) && /[a-zà-ÿ]/i.test(l.v) && !/^\(.*\)$/.test(l.v) && !chordy_(l.v));
       if (!letra) L = L.filter(l => /^\(.*\)$/.test(l.v || '') && !(vista && /^\(\s*(?:[x×]\s*\d+|\d+\s*[x×])\s*\)$/i.test(l.v))).slice(0, 1);   // su "(xN)" o aclaración, al lado del título; al repetirse, sin las veces, como en la pantalla
     }
@@ -246,7 +246,7 @@ function pdfPoner_(pr, quitar, nuevo, despues) {
 // ---- Títulos como en la app (27-12-2026, el Dueño) ----
 const pdfSoloAc_ = t => { const x = sinNotas_(t).replace(/\(?\s*(?:[x×]\s*\d+|\d+\s*[x×])\s*\)?/gi, ' '); return !!x.trim() && chordy_(x); };
 /** Título de parte: { fin: dónde cierra el corchete, nom }. "[C7] F" es un renglón de acordes, no un título. */
-const pdfTit_ = tx => { const m = /^\s*\[([^\]]+)\]/.exec(tx); return m && !chordy_(m[1]) ? { fin: m[0].length, nom: m[1] } : null; };
+const pdfTit_ = tx => { const m = /^\s*\[(?!\s*\()([^\]]+)\]/.exec(tx); return m && !chordy_(m[1]) ? { fin: m[0].length, nom: m[1] } : null; };
 /** Cambia por `nuevo` el texto de un párrafo entre las letras a y b, conservando el formato de cada pedazo. */
 function pdfCambiar_(p, a, b, nuevo) {
   let i = 0, puesto = false;

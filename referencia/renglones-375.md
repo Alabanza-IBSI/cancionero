@@ -1,26 +1,16 @@
 # Renglones que no entran a 375 px
 
-Medido el 30-12-2026 a la noche con la beta v355 y datos frescos de PRUEBA, en Músico. Los revisa el Dueño en los Word: no arreglarlos en la app (SPEC §0, 31-12).
+Solo acordes: medido el 31-12-2026 con la beta v356. Letra: el 30-12 con la v355, antes de respetar los espacios de los Word. En Músico. Los revisa el Dueño en los Word: no arreglarlos en la app (SPEC §0, 31-12).
 
-## Solo acordes (13 en 9 canciones)
+## Solo acordes (3 en 3 canciones)
 
-Se deslizan de costado. Sin "|" no se cortan; Este es mi deseo [E] se corta en el "|" pero cada tramo sigue siendo largo; Alabaré al Señor (Anástasis) no se corta a pedido del Dueño (29-11). Esas dos están medidas al tamaño en que se ven; el resto, con la letra mínima (11 px).
+Se deslizan de costado.
 
-| Canción | Parte | Renglón | Se pasa (px) |
+| Canción | Parte | Motivo | Se pasa (px) |
 |---|---|---|---|
-| Mi vida eres Tú [E] | [Verso 2] | E Bsus A2 Bsus E Bsus {>>>>} E… | 279 |
-| Mi vida eres Tú [E] | [CORO] | D E Bsus A2 E Bsus A2 Bsus… | 233 |
-| Mi vida eres Tú [E] | [Coro] | D E Bsus A2 E Bsus A2 Bsus… | 233 |
-| Digno de gloria [G] | [Coro] | D4 {B-C F#-G} x2 G/E F/D D4/C | 141 |
-| Este es mi deseo [E] | [Intro + Instrumental] | Gb – Ab/Gb – Ab/F - Bbm-Ab \|… | 107 |
-| Con mis manos levantadas [G-F] | [Inter] | Dm/Bb – C/Bb – C/A – F/D –… | 68 |
-| Al que es digno [D] | [Inter] | Bm/G – A/G – A/F# - D/B -… | 59 |
-| Alabaré al Señor (Anástasis) [A] | [Inter 2] | C F C Am \| G4 G \|… | 51 |
-| Al estar aqui [F#-A-F#-A-F#] | [Intro] | F# - B - (Ab/F – Bb/F#) -… | 33 |
-| Con mis manos levantadas (Simple) [E] | [Intro] | Gadd9 - D/F# - F - C/E -… | 26 |
-| Con mis manos levantadas (Simple) [G] | [Intro] | Gadd9 - D/F# - F - C/E -… | 26 |
-| Con mis manos levantadas [G-F] | [Intro] | Gadd9 - D/F# - F - C/E -… | 26 |
-| Este es mi deseo [E] | [Intro] | Gb – Ab/Gb – Ab/F - Bbm-Ab \|… | 2 |
+| Con mis manos levantadas (Simple) [E] | [Intro] | sin "\|" | 39 |
+| Con mis manos levantadas (Simple) [G] | [Intro] | sin "\|" | 26 |
+| Este es mi deseo (Andrea) [E] | [Intro + Instrumental] | tiene "\|", pero el primer tramo no entra | 66 |
 
 ## Letra (82 en 42 canciones)
 

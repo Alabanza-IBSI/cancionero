@@ -2,7 +2,7 @@
 // El .docx se lee como ZIP (word/document.xml): no se crean archivos temporales en Drive.
 //
 // Posición de los acordes: métricas de Times New Roman ≈ Liberation Serif (anchos AFM de
-// Times-Roman / Times-Bold, en milésimas de em) y factor 0,94 para los espacios.
+// Times-Roman / Times-Bold, en milésimas de em), también para los espacios (hasta CONV 20 llevaban un factor 0,94 que corría los acordes a la izquierda).
 
 const W_REG = mkW_({ ' ': 250, '!': 333, '"': 408, '#': 500, '$': 500, '%': 833, '&': 778, "'": 180, '(': 333, ')': 333, '*': 500, '+': 564, ',': 250, '-': 333, '.': 250, '/': 278,
   ':': 278, ';': 278, '<': 564, '=': 564, '>': 564, '?': 444, '@': 921, A: 722, B: 667, C: 667, D: 722, E: 611, F: 556, G: 722, H: 722, I: 333, J: 389, K: 722, L: 611, M: 889, N: 722, O: 722,
@@ -21,7 +21,7 @@ function mkW_(w) {
   return w;
 }
 W_REG[' '] = W_BOLD[' '] = 250; W_REG['​'] = W_BOLD['​'] = 0; // espacio duro y espacio de ancho cero
-const ancho_ = (ch, bold) => ((bold ? W_BOLD : W_REG)[ch] ?? 500) * (ch === ' ' ? 0.94 : 1);
+const ancho_ = (ch, bold) => (bold ? W_BOLD : W_REG)[ch] ?? 500;
 
 // Acordes (28-11-2026): además de lo de antes, "7M" (A7M/C#, C7M), "7dim" (G7dim), "7aug5" (Eb7aug5/C#) y alteraciones
 // entre paréntesis (E7(#9)). Un bajo con calidad ("E/C#m", "D/Bm7") o dos acordes pegados no son acordes: quedan como texto.
@@ -68,8 +68,8 @@ function parenLista_(arr) {
 }
 /** Un renglón de acordes (o un acorde) con la regla de los paréntesis; respeta los espacios y los "-" / "|". */
 const parentesis_ = t => parenLista_([t])[0];
-const LAB_RE = /^\s*((?:\[[^\]]+\]:?\s*(?:[xX×]\d+)?\s*)+)/;
-const VOC = 'aeiouáéíóúü';
+// "[(2da vez A/B – B)]" es una indicación, no un título (v356).
+const LAB_RE = /^\s*((?:\[(?!\s*\()[^\]]+\]:?\s*(?:[xX×]\d+)?\s*)+)/;
 
 // ---------- Lectura del .docx ----------
 /** Devuelve [{ runs: [{ text, bold }] }] por párrafo del cuerpo. */
@@ -86,20 +86,22 @@ function leerDocx_(blob) {
     if (!b) return false;
     const v = b.getAttribute('val', w); return !v || ['0', 'false', 'off'].indexOf(v.getValue()) < 0;
   };
-  const runsDe = (el, acc) => {
+  // Un Shift+Enter (<w:br>) es un renglón nuevo, como se ve en el Word (LECTOR 2); un salto de página, un espacio.
+  const salto = x => { const v = x.getAttribute('type', w); return x.getName() === 'cr' || !v || v.getValue() === 'textWrapping'; };
+  const runsDe = (el, rs) => {
     el.getChildren().forEach(ch => {
       const n = ch.getName();
       if (n === 'r') {
-        let t = '';
-        ch.getChildren().forEach(x => { const k = x.getName(); if (k === 't') t += x.getText(); else if (k === 'tab') t += '    '; else if (k === 'br' || k === 'cr') t += ' '; });
-        if (t) acc.push({ text: t.replace(/\t/g, '    '), bold: bold(ch) });
-      } else if (n === 'hyperlink' || n === 'smartTag' || n === 'ins' || n === 'fldSimple') runsDe(ch, acc);
+        let t = ''; const b = bold(ch), va = () => { if (t) rs[rs.length - 1].push({ text: t.replace(/\t/g, '    '), bold: b }); t = ''; };
+        ch.getChildren().forEach(x => { const k = x.getName(); if (k === 't') t += x.getText(); else if (k === 'tab') t += '    '; else if (k === 'br' || k === 'cr') { if (salto(x)) { va(); rs.push([]); } else t += ' '; } });
+        va();
+      } else if (n === 'hyperlink' || n === 'smartTag' || n === 'ins' || n === 'fldSimple') runsDe(ch, rs);
     });
-    return acc;
+    return rs;
   };
   const visitar = el => el.getChildren().forEach(ch => {
     const n = ch.getName();
-    if (n === 'p') out.push({ runs: runsDe(ch, []) });
+    if (n === 'p') runsDe(ch, [[]]).forEach(runs => out.push({ runs }));
     else if (n === 'tbl' || n === 'tr' || n === 'tc' || n === 'sdt' || n === 'sdtContent') visitar(ch);
   });
   visitar(body);
@@ -126,6 +128,8 @@ function chordy_(t) {
   const toks = despegar_(t).replace(/[()[\]{}]/g, '').replace(/\/\//g, '').split(/[\s\-–|]+/).map(x => x.replace(/^\/+|\/+$/g, '')).filter(Boolean);
   return toks.length > 0 && toks.every(x => CH_RE.test(x));
 }
+// Marcas que no son acordes ni letra y no impiden que el renglón sea de acordes (v356): las veces ("x2", "(2x)") y las flechas ("{>>>}").
+const MARCA_RE = /(^|\s)(?:\(?(?:[xX×]\d+|\d+[xX×])\)?|[({[]?[<>]{2,}[)}\]]?)(?=\s|$)/g;
 // Nota entre paréntesis con palabras dentro de una línea de acordes: "(Para repetir coro: C#/F)", "(bajada cromática)",
 // "(BAJO: Eb G Bb E F)", "(Intro)", "[(2da vez A/B – B)]". No es un acorde, pero no impide que la línea sea de acordes:
 // se guarda entera, en su lugar, como un acorde más (la app transporta los acordes que tenga adentro).
@@ -133,7 +137,7 @@ function chordy_(t) {
 const NOTA_RE = /[\[{]?\([^()]*\)[\]}]?/g;
 function esNota_(m) {
   const x = m.replace(/^[\[{]?\(|\)[\]}]?$/g, '').trim();
-  if (/^(sube|baja|subida|bajada|pasa|modula)\s+(a|al)\s/i.test(x)) return false;
+  if (/^(sube|baja|subida|bajada|pasa|modula)\s+(a|al)\s/i.test(x) || /^(add|sus|maj|min|dim|aug)\d*$/.test(x)) return false;   // "Faug(add11)" es un acorde
   return x.split(/[\s:,;.]+/).some(w => /[A-Za-zÀ-ÿ]{3,}/.test(w) && !CH_RE.test(w));
 }
 /** La línea con cada nota reemplazada por espacios (mismo largo). */
@@ -141,23 +145,21 @@ const sinNotas_ = t => String(t).replace(NOTA_RE, m => esNota_(m) ? ' '.repeat(A
 /** Línea de acordes, aunque tenga notas entre paréntesis (necesita al menos un acorde fuera de las notas). */
 function chordyNota_(t) {
   if (chordy_(t)) return true;
-  const s = sinNotas_(t); return s !== t && /\S/.test(s) && chordy_(s);
+  const s = sinNotas_(t).replace(MARCA_RE, '$1'); return s !== t && /\S/.test(s) && chordy_(s);
+}
+/** Lo mismo, y además puede decir "(Sube a X)" / "(Baja a X)": "Bb/G – F/A (Baja a F)" (v356). */
+const SUBE_A_RE = /\(\s*(?:sube|baja|subida|bajada|pasa|modula)\s+(?:a|al)\s+[A-G][#b]?m?\s*\)/gi;
+const soloAcordes_ = t => { const s = String(t).replace(SUBE_A_RE, ' '); return chordyNota_(s); };
+/** Renglón que es solo una indicación para los músicos, entre paréntesis (v356): "(1ra vez Intro) (2da vez F – Eb – F e Inter)",
+ *  "[(2da vez A/B – B)]", "(Repite completa)". Letra entre paréntesis ("(Este es mi testimonio)") no: tiene que nombrar acordes o dar una orden. */
+const INDICA_RE = /\b\d+\s?(?:ra|da|ta|era|°|ª)\b|\b(?:primer|segund|tercer|cuart|[uú]ltim)[ao]? (?:vez|vuelta)\b|\bveces\b|\brepit|\brepet|\bacordes?\b|\b(?:intro|inter|interludio|estrofa|puente)\b|^\(\s*(?:sub|baj)\S*\s+(?:de tono|medio tono|un tono|½|\+)|\b(?:mutea|empalma)/i;
+function indicacion_(t) {
+  const s = String(t).trim(), g = s.match(NOTA_RE);
+  if (!g || s.replace(NOTA_RE, '').trim() || !g.some(esNota_)) return false;
+  return INDICA_RE.test(s) || s.split(/[\s–\-,:;()[\]|]+/).some(x => /^[A-G]/.test(x) && !/^[AE]$/.test(x) && CH_RE.test(x));
 }
 // Renglón con solo una flecha ("↓"): es una marca del Word, no se muestra (el indicador de tono lo pone la app).
 const FLECHA_RE = /^[↓↑⇩⇧⬇⬆]+$/;
-function starts_(w) {
-  const S = new Set([0]), chars = Array.from(w);
-  for (let k = 1; k < chars.length; k++) {
-    const a = chars[k - 1].toLowerCase(), b = chars[k].toLowerCase();
-    if (' ,¿¡('.indexOf(a) >= 0 && b !== ' ') S.add(k);
-    else if (VOC.indexOf(a) >= 0 && /\p{L}/u.test(b) && VOC.indexOf(b) < 0 && k + 1 < chars.length && (VOC + 'rl').indexOf(chars[k + 1].toLowerCase()) >= 0) S.add(k);
-  }
-  S.add(chars.length);
-  return [...S].sort((x, y) => x - y);
-}
-function snap_(w, j) {
-  return starts_(w).reduce((best, k) => (Math.abs(k - j) < Math.abs(best - j) || (Math.abs(k - j) === Math.abs(best - j) && k < best)) ? k : best, Infinity);
-}
 function labels_(s) {
   // Acepta ":" y x2/X2/×2 después del corchete (SPEC §6): "[Parte 1]: x2" → "Parte 1 x2"
   const out = [], re = /\[([^\]]+)\]:?\s*(?:[xX×](\d+))?/g; let m;
@@ -235,8 +237,9 @@ function convertirParrafos_(ps) {
   if (!m0) throw new Error('El primer párrafo no tiene el tono entre corchetes: "Título [Tono]".');
   // "(SUBE) [Coro]" / "(Baja) [Inter] (acordes)": la indicación marca el título que sigue (SPEC §6, tono por parte).
   let mod = null;
-  const tono = m0[1].trim(), L = [], secs = lab => labels_(lab).forEach(v => { const ta = titAcordes_(v), o = { t: 'sec', v: ta ? ta.v : v }; if (mod) { o.mod = mod; mod = null; } L.push(o); if (ta) L.push({ t: 'ch', v: ta.ch }); });
+  const tono = m0[1].trim(), L = [], secs = lab => labels_(lab).forEach(v => { const ta = titAcordes_(v), o = { t: 'sec', v: ta ? ta.v : v }; if (mod) { o.mod = mod; mod = null; } L.push(o); if (ta) L.push({ t: 'ch', v: ta.ch, lado: true }); });
   let i = 1;
+  const suelto = lab => { const u = ultima_(L); return !lab && !!u && u.t !== 'sec'; };   // no va debajo de un título
   while (i < ps.length) {
     let p = ps[i], t = texto_(p).replace(/\s+$/, '');
     const mm = new RegExp('^\\s*\\((sube|baja|subida|bajada)\\)\\s*(?=\\[|(?:' + PARTES_ + ')\\b)', 'i').exec(t);
@@ -250,7 +253,7 @@ function convertirParrafos_(ps) {
     if (m && !rest.trim()) { secs(lab); i++; continue; }
     if (!m) {
       const tl = tituloLibre_(s) || tituloSuelto_(s, ultima_(L));
-      if (tl) { secs('[' + tl.v + ']'); if (tl.ch) L.push({ t: 'ch', v: tl.ch }); i++; continue; }
+      if (tl) { secs('[' + tl.v + ']'); if (tl.ch) L.push({ t: 'ch', v: tl.ch, lado: true }); i++; continue; }
     }
     // Una línea de acordes con nota entre paréntesis solo cambia si tiene letra abajo para emparejar;
     // si no, queda como antes (letra o mixta).
@@ -261,7 +264,7 @@ function convertirParrafos_(ps) {
       const nm = LAB_RE.exec(nt), nlab = nm ? nm[1] : '', nlen = nm ? nm[0].length : 0;
       // "[Intro 1] C – G/B – …" seguido de "[Intro 2] Coro": título con acordes y otro título abajo. Son dos partes;
       // los acordes no van sobre el texto del título siguiente (CONV 14, 28-11-2026).
-      if (nxt && nt.trim() && !(lab && nlab) && !chordyNota_(nt.slice(nlen)) && nt.slice(nlen).trim() && !(!nlab && (tituloLibre_(nt) || tituloSuelto_(nt, null)))) {
+      if (nxt && nt.trim() && !(lab && nlab) && !soloAcordes_(nt.slice(nlen)) && !indicacion_(nt.slice(nlen)) && nt.slice(nlen).trim() && !(!nlab && (tituloLibre_(nt) || tituloSuelto_(nt, null)))) {
         if (lab) secs(lab);
         if (nlab) secs(nlab);
         const cx = xs_(p), lx = xs_(nxt);
@@ -287,13 +290,8 @@ function convertirParrafos_(ps) {
           const tok = tc.slice(st, k).join(''), x = cx[st];
           let j = 0; for (let q = 1; q < lx.length; q++) if (Math.abs(lx[q] - x) < Math.abs(lx[j] - x)) j = q;
           j = limpioDe(Math.max(0, Math.min(conG.length, j - off)));
-          j = snap_(lyr, j);
-          const limpio = z => z.replace(/[[\]{}]/g, '');
-          // "-" y el guion largo "–" separan acordes pegados ("D#m-B", "Bm–G").
-          // "(Am-)G" → "(Am)-G": primero se despegan los paréntesis (regla de 28-11-2026), después se separa por el guion.
-          const tk = nn || gr ? tok : despegar_(tok);
-          const parts = !gr && /[-–]/.test(tk) && tk.split(/[-–]/).every(z => CH_RE.test(limpio(z))) ? tk.split(/[-–]/) : [tk];
-          parts.forEach(c => pos.push([j, c, !nn && !gr]));
+          // Los acordes unidos con guion ("{F#-G}", "D#m-B") quedan como están en el Word, con su guion (v356).
+          pos.push([j, nn || gr ? tok : despegar_(tok), !nn && !gr]);
         }
         // Un paréntesis puede abarcar varios acordes del renglón: la regla se aplica al renglón entero (las notas no cuentan).
         { const q = pos.filter(x => x[2]), v = parenLista_(q.map(x => x[1])); q.forEach((x, n) => { x[1] = v[n]; }); }
@@ -306,30 +304,33 @@ function convertirParrafos_(ps) {
       }
       if (!conNota) {
         if (lab) secs(lab);
-        L.push({ t: 'ch', v: rest.trim() }); i++; continue;
+        L.push({ t: 'ch', v: rest.trim(), ...(lab ? { lado: true } : {}) }); i++; continue;
       }
     }
+    const nota = soloAcordes_(rest) || (suelto(lab) && indicacion_(rest));
     if (lab) secs(lab);
     // CONV 20: empieza con un acorde y sigue texto ("(Eb) (la 4ta vez se mutea)") → mixto; con espacios adelante,
     // anclado a la letra del renglón de arriba en esa posición (at), como se ve en el Word.
     const ini = /^\S+/.exec(rest.trim()), conAc = !lab && ini && CH_RE.test(ini[0].replace(/[{}[\]]/g, '')) && /\s\S/.test(rest.trim());
-    if (conAc || (/\(?[A-G][#b]?\d/.test(rest) && /\b[A-G][#b]?(m|\d|\/)/.test(rest))) {
-      const o = { t: 'mix', v: rest.trim() }, lead = rest.length - rest.replace(/^\s+/, '').length, pp = ps[i - 1], pt = pp ? texto_(pp).replace(/\s+$/, '') : '';
+    if (nota || conAc || (/\(?[A-G][#b]?\d/.test(rest) && /\b[A-G][#b]?(m|\d|\/)/.test(rest))) {
+      const o = { t: 'mix', v: rest.trim(), ...(lab ? { lado: true } : {}) }, lead = rest.length - rest.replace(/^\s+/, '').length, pp = ps[i - 1], pt = pp ? texto_(pp).replace(/\s+$/, '') : '';
       if (!lab && lead && pt.trim() && !chordyNota_(pt) && !LAB_RE.test(pt)) {
         const cx = xs_(p), lx = xs_(pp), x = cx[lead];
         let j = 0; for (let q = 1; q < lx.length; q++) if (Math.abs(lx[q] - x) < Math.abs(lx[j] - x)) j = q;
-        const at = Array.from(pt).slice(j).join('').replace(/_+/g, '').replace(/ {2,}/g, ' ').trim();
+        const at = Array.from(pt).slice(j).join('').replace(/_+/g, '').trim();
         if (at && x != null) o.at = at;
       }
       L.push(o);
     }
-    else L.push({ t: 'ly', v: rest.trim() });
+    else L.push({ t: 'ly', v: rest.replace(/_+/g, '').trim() });
     i++;
   }
   while (L.length && L[L.length - 1].t === 'blank') L.pop();
   L.forEach(l => { if (l.t === 'ch') l.v = parentesis_(l.v); });
-  // Los espacios múltiples dentro de la letra se reducen a uno (SPEC §6).
-  L.forEach(l => { if (l.t === 'pair') l.segs.forEach(sg => { sg[1] = sg[1].replace(/ {2,}/g, ' '); }); });
+  // lado (v356): los acordes van al lado del título en el Word. Solo se guarda si la parte sigue con otro renglón de acordes debajo.
+  const esAc = l => !!l && (l.t === 'ch' || (l.t === 'mix' && l.at == null));
+  L.forEach((l, n) => { if (l.lado && !esAc(L[n + 1])) delete l.lado; });
+  // La letra queda exactamente como está en el Word, también los espacios de más (v356); solo no van los "_" de estiramiento.
   return { tono, lineas: L };
 }
 

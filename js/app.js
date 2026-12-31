@@ -4,8 +4,8 @@ import { LocalDataSource, ClaveError } from './datasource.js';
 import { ApiDataSource } from './apidatasource.js';
 import { CONFIG } from './config.js';
 import { demoSeed, demoNovedades } from './demo.js';
-import { KEYS, keyAt, shiftTo, keyOption, showKey, transposer, tonosDelItem, tonoMas, intervalo, enTonos, tituloTransportado, sugerirTono } from './music.js';
-import { lineasATexto, textoALineas, chordy, juntarAcordes, cambiosAlGuardar } from './texto.js';
+import { KEYS, keyAt, shiftTo, keyOption, showKey, transposer, tonosDelItem, tonoMas, intervalo, enTonos, tituloTransportado, sugerirTono, CHORD } from './music.js';
+import { lineasATexto, textoALineas, chordy, juntarAcordes, cambiosAlGuardar, indicacion, conNotas } from './texto.js';
 import { prepare, blocksOf, contenidoDe, SUBA, SUBE_SOLO, conAcordes, defArr, mismoOrden, ordenCambiado, mismaEstructura, variantesDe, blockText, norm, base, rOf, labOf, summary, historyOf, search, fmt, isoOf } from './songs.js';
 import { CONSERVA, OCULTAS, TITULOS } from './grupos.js';
 import { VISTA_CANCIONES, VISTA_REUNION } from './vista-tema.js';
@@ -264,8 +264,8 @@ const dentro = (e, R) => { const mx = Math.min(8, Math.max(0, (44 - R.width) / 2
 const SEP_AC = /[^\s|\-–()[\]{},]+/g;
 function acordeTocado(e) {
   // Sobre la letra (.pair): solo los <b> (el <b> mide 0 de ancho: se mide el texto). Tocar la letra nunca abre nada.
-  const pr = e.target.closest('.pair'), d = !pr && e.target.closest('.ch, .mix');
-  const nodos = pr ? [...pr.querySelectorAll('.sg > b')].map(b => b.firstChild) : d ? (w => { const L = []; let n; while ((n = w.nextNode())) L.push(n); return L; })(document.createTreeWalker(d, NodeFilter.SHOW_TEXT)) : [];
+  const pr = e.target.closest('.pair'), d = !pr && e.target.closest('.ch, .mix, .ind');
+  const nodos = (pr ? [...pr.querySelectorAll('.sg > b')] : d ? [d] : []).flatMap(x => { const w = document.createTreeWalker(x, NodeFilter.SHOW_TEXT), L = []; let n; while ((n = w.nextNode())) L.push(n); return L; });
   const kd = keyAt(view.song, view.shift); let mejor = '', dm = 1e9;
   nodos.forEach(n => { if (!n || n.nodeType !== 3) return; let m; SEP_AC.lastIndex = 0;
     while ((m = SEP_AC.exec(n.textContent))) {
@@ -742,7 +742,7 @@ function transition(fn) {
 // Fundido de opacidad solo en los elementos que se ven (no en los cientos de acordes de la hoja: cada elemento animado
 // es una capa más para la placa de video). Devuelve las animaciones.
 const fundirVisibles = (els, kf, o) => els.filter(enPantalla).map(el => el.animate(kf, { duration: T.fundido, easing: EASE, ...o }));
-const ACORDES = '.lines .sg > b:not(:empty), .lines .ch, .lines .mix';
+const ACORDES = '.lines .sg > b:not(:empty), .lines .ch, .lines .mix, .lines .ind';
 
 // Cantante ⇄ Músico en una canción: los acordes se funden y la letra se acomoda suave (FLIP: cada renglón de letra y
 // cada título de parte sale de donde estaba, solo con transform). El renglón de arriba de todo queda en su lugar.
@@ -1452,7 +1452,7 @@ function openSheet(s, mode, ctx) {
 
 // v232: marca (\u0001…\u0002) el "(Sube a X)" / "(Modula a X)" cuyo X es el tono del cartel de la parte (dest); los demás quedan.
 // Marcado, no borrado: en pantalla se oculta (.sube); en la impresión se ve, como en el Word.
-const subeMarcada = (v, dest) => !dest ? v : v.replace(/\s*\(\s*(\S+)\s+(?:a|al)\s+([A-G][#b♯♭]?m?)\s*\)/gi, (m, verbo, x) => /^(sube|modula)$/i.test(verbo.normalize('NFD').replace(/[\u0300-\u036f]/g, '')) && x.replace(/♯/g, '#').replace(/♭/g, 'b') === dest.replace(/♯/g, '#').replace(/♭/g, 'b') ? '\u0001' + m + '\u0002' : m);
+const subeMarcada = (v, dest) => !dest ? v : v.replace(/\s*\(\s*(\S+)\s+(?:a|al)\s+([A-G][#b♯♭]?m?)\s*\)/gi, (m, verbo, x) => /^(sube|baja|modula)$/i.test(verbo.normalize('NFD').replace(/[\u0300-\u036f]/g, '')) && x.replace(/♯/g, '#').replace(/♭/g, 'b') === dest.replace(/♯/g, '#').replace(/♭/g, 'b') ? '\u0001' + m + '\u0002' : m);
 /**
  * Grupo de cada acorde de una línea: 'p' = acordes puente (paréntesis al final de la parte), 'm' = [ ] (modular),
  * 'r' = { } (repetir), null = acorde común. Los paréntesis dentro de la línea, como (C - G), son comunes.
@@ -1481,7 +1481,7 @@ function gruposAcordes(toks, puente) {
 const dinH = (t, cls = '') => t ? `<p class="din${cls}">▸ ${esc(t)}</p>` : '';
 const dlH = L => (L || []).map(t => dinH(t, ' dl')).join('');
 const INTRO_INTER = /^(intro|introducci[oó]n|inter|interludio|instrumental|solo|riff)\b/i;
-function sheetRows(item, mus, vari, ed) {
+function sheetRows(item, mus, vari, ed, imp) {   // imp: para la copia impresa
   const songs = {}; (item.tipo === 'medley' ? (item.canciones || []).map(c => c.id) : [item.id]).forEach(id => { const s = songBy(id); if (s) songs[id] = s; });
   const R = tonosDelItem(item, songs), medley = item.tipo === 'medley';
   const TR = (tono, sh) => transposer({ tono: tono || item.tono || 'C' }, sh || 0, P.not);
@@ -1530,9 +1530,14 @@ function sheetRows(item, mus, vari, ed) {
     // coincide (ya transportado); si no coincide, queda. El Word, el PDF y la impresión de la copia del motor no cambian.
     const dest = p.indicador ? showKey(T.key, P.not) : '';
     const sinSube = v => subeMarcada(v, dest);
-    const conSube = h => h.replace(/\u0001/g, '<span class="sube">').replace(/\u0002/g, '</span>');
+    const conSube = h => h.replace(/\u0001/g, '<span class="sube">').replace(/\u0003/g, '<span class="nota">').replace(/\u0005/g, '<span class="nac">').replace(/[\u0002\u0004\u0006]/g, '</span>');
+    // v356: una indicación con palabras ("(2da vez A/B – B)"), marcada para verse distinta (.nota) y con sus acordes, transportados,
+    // en azul (.nac). "A" y "E" solas, entre palabras, no son acordes ("(A la segunda vez)").
+    const nota = (m, X = T) => !conAcordes(m) ? m : m.replace(/[^\s()[\]{},;:–\-|]+/g, (x, k) => CHORD.test(x) && !(/^[AE]$/.test(x) && /^\s+(?![yeo]\s)[a-zà-ÿ]/.test(m.slice(k + 1))) ? '\u0005' + X.chord(x) + '\u0006' : x);
+    const notaM = (m, X) => '\u0003' + nota(m, X) + '\u0004';
     // Línea de acordes (ch / mix) con grupos puente, [ ] o { }: cada grupo se transporta o se oculta.
-    const textoCh = l => sinSube(textoCh_(l));
+    // Las notas se apartan antes de transportar (un solo carácter cada una) y vuelven marcadas a su lugar.
+    const textoCh = l => { const N = [], v = conNotas(l.v, m => { N.push(notaM(m)); return '\uE000'; }); return sinSube(textoCh_({ ...l, v })).replace(/\uE000/g, () => N.shift()); };
     const textoCh_ = l => {
       if (!(l.puente || l.modula || l.repite)) return T.line(l.v, l.t === 'mix');
       const parts = l.v.split(/(\s+)/), toks = parts.map(x => /^\s*$/.test(x) ? '' : x), g = gruposAcordes(toks, l.puente);
@@ -1557,7 +1562,7 @@ function sheetRows(item, mus, vari, ed) {
         if (!mus) return `<div${dl(l)}>${esc(l.segs.map(x => x[1]).join('').trim())}</div>`;
         const g = l.puente || l.modula || l.repite ? gruposAcordes(l.segs.map(x => x[0]), l.puente) : [];
         // Una nota con palabras ("(Para repetir coro: C#/F)") va entera; se transportan solo sus acordes.
-        const ac = (X, c) => X.chord(c);
+        const ac = (X, c) => { const n = conNotas(c, m => notaM(m, X)); return n !== c ? n : X.chord(c); };
         let segs = l.segs.map(([c, t], i) => [!c ? '' : g[i] ? (VER[g[i]] ? ac(TG[g[i]], c) : '') : ac(T, c), t]);
         const ab = abajo(l, nx);
         if (ab) {   // cada acorde de abajo parte la letra en su lugar; después de la última letra va con la última
@@ -1570,18 +1575,19 @@ function sheetRows(item, mus, vari, ed) {
         }
         const it = []; segs.forEach(([c, t, u]) => t.split(/(\s+)/).forEach((x, j) => { if (j === 0 || x) it.push({ c: j === 0 ? c : '', t: x, u: j === 0 ? u || '' : '' }); }));
         const words = []; let cur = [];
-        // v246: un acorde después de la última letra (la letra se completó con espacios, solo en las cargadas desde la app;
-        // en Word nunca hay espacios repetidos) va pegado a esos espacios: no baja solo.
+        // v246: un acorde después de la última letra (la letra se completó con espacios, solo en las cargadas desde la app)
+        // o en medio de varios espacios va pegado a esos espacios: no baja solo.
         it.forEach(o => { if (/^\s+$/.test(o.t) && !o.c) { if (cur.length) words.push(cur); words.push([o]); cur = []; }
           else if ((o.c || o.u) && !o.t && !cur.length && words.length && /^\s{2,}$/.test(words[words.length - 1][0].t)) words[words.length - 1].push(o); else cur.push(o); });
         if (cur.length) words.push(cur);
-        const sg = o => `<span class="sg"><b>${esc(o.c)}</b><span>${esc(o.t)}</span>${ab ? `<i>${conSube(esc(o.u))}</i>` : ''}</span>`;
+        const sg = o => `<span class="sg"><b>${conSube(esc(o.c))}</b><span>${esc(o.t)}</span>${ab ? `<i>${conSube(esc(o.u))}</i>` : ''}</span>`;
         return `<div class="pair${ab ? ' bajo' : ''}"${dl(l)}>${words.map(w => `<span class="w">${w.map(sg).join('')}</span>`).join('')}</div>`;
       }
       if (l.t === 'ch' && bajos.has(l)) return '';
       if (l.t === 'ch') { const v = textoCh(l); return v.trim() ? `<div class="ch">${conSube(esc(v))}</div>` : ''; }
+      if (l.t === 'mix' && indicacion(l.v)) return `<div class="ind"${l.at != null ? ` data-anchor="${esc(l.at)}"` : ''}>${conSube(esc(nota(l.v)))}</div>`;
       if (l.t === 'mix') { const v = textoCh(l); return v.trim() ? `<div class="mix${l.at != null ? ' at' : ''}"${l.at != null ? ` data-anchor="${esc(l.at)}"` : ''}>${conSube(esc(v))}</div>` : ''; }
-      return `<div${l.t === 'ly' ? ' class="ly"' + dl(l) : ''}>${esc(mus ? l.v : l.v.replace(/\s{2,}/g, ' ').trim())}</div>`;
+      return `<div${l.t === 'ly' ? ' class="ly"' + dl(l) : ''}>${esc(mus ? l.v : l.v.trim())}</div>`;
     };
     // Aclaración del título ("(Primera vez menos acordes)", primer renglón de la parte): va en el renglón del título.
     const iA = ls.findIndex(l => l.t !== 'blank'), acl0 = iA >= 0 && ls[iA].t === 'ly' && /^\(.*\)$/.test(String(ls[iA].v).trim()) && labOf(e) ? String(ls[iA].v).trim() : '';
@@ -1591,7 +1597,7 @@ function sheetRows(item, mus, vari, ed) {
     // Un título que nombra un tono ("Inter para subir a A") lo transporta igual que los acordes.
     const label = tituloTransportado(labOf(e), p.sh, k => showKey(k, P.not));
     const sube = cambio && !/(sube|baja) a/i.test(label || '') ? `(${p.indicador.dir === '↓' ? 'Baja' : 'Sube'} a ${showKey(T.key, P.not)})` : '';
-    const acl = [acl0, sube].filter(Boolean).join(' '), aclH = acl ? `<span class="acl">${esc(acl)}</span>` : '';
+    const acl = [acl0, sube].filter(Boolean).join(' '), aclH = acl ? `<span class="acl">${mus ? conSube(esc(nota(acl))) : esc(acl)}</span>` : '';
     if (!label && !ind && !acl && !L.length) return sep;
     // Dinámica de la parte (una sola): al lado del título, con su mismo formato. En Intro, Inter y Final (los acordes van
     // al lado del título) va en el renglón de abajo, también con formato de título (pedido por el Dueño, 08-12-2026).
@@ -1602,12 +1608,14 @@ function sheetRows(item, mus, vari, ed) {
     // Fuera de ese modo la hoja no muestra nada nuevo.
     const edP = ed && base_ && base_.some(l => l.t !== 'blank');
     const tag = edP && e.lineas ? `<span class="edtag">editada${e.editado && e.editado.quien ? ' · ' + esc(e.editado.quien) : ''}</span>` : '';
-    const nc = NO_CORTAR(p.cancion, labOf(e)) ? ' data-nc' : '';
+    const nc = NO_CORTAR(p.cancion, labOf(e), imp) ? ' data-nc' : '';
     const sec = edP ? `<section class="parte edp" data-k="${k}"${nc} data-ac="${k}" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Editar letra y acordes de ${esc(label || 'la parte')}${e.lineas ? ' (editada)' : ''}">` : `<section class="parte" data-k="${k}"${nc}>`;
     // Una parte de un solo renglón de acordes (Intro, Inter, Final) los muestra al lado del título; con 2 o más, abajo.
     // Con la flecha de cambio de tono no: los acordes van abajo, para no mezclarse con "↑ E (+½)" (pedido por el Dueño, v117).
-    if (label && !ind && ls.length === 1 && L.length === 1 && (ls[0].t === 'ch' || (ls[0].t === 'mix' && ls[0].at == null)))
-      return `${sep}${sec}<div class="sec inl"><span>${corch(label)}</span>${ind}<span class="${ls[0].t}">${esc(textoCh(ls[0]))}</span></div>${dinB}${tag}</section>`;
+    // v356: con 2 o más, si en el Word el primero va al lado del título (lado), también: los demás, debajo del primer acorde. La impresión no cambia.
+    const juntos = ls.length === 1 && L.length === 1 || !imp && ls.length > 1 && !!ls[0].lado;
+    if (label && !ind && juntos && ls.every(l => (l.t === 'ch' || (l.t === 'mix' && l.at == null)) && !indicacion(l.v)))
+      return `${sep}${sec}<div class="sec inl"><span>${corch(label)}</span>${ind}<span class="${ls.some(l => l.t === 'mix') ? 'mix' : 'ch'}">${ls.map(l => conSube(esc(textoCh(l)))).filter(Boolean).join('\n')}</span></div>${dinB}${tag}</section>`;
     // Variantes (Músico, en una reunión): el nombre de la parte es un chip para elegir otra ("es el Coro 2"). No en modo edición.
     const nv = vari && !ed && e.src != null && !e.nueva ? variantesDe(s, e.src).length : 0;
     const nomP = nv ? `<button type="button" class="varc" data-var="${k}" aria-haspopup="dialog" aria-label="${esc(label || 'Parte')}: elegir otra variante (hay ${nv})">${label ? corch(label) : 'Parte'} <span class="vart" aria-hidden="true">▾</span></button>` : label ? `<span>${corch(label)}</span>` : '';
@@ -1942,6 +1950,7 @@ function hojaAcordes(r, i, k, inf, arrUsado) {
     if (tx.value.replace(/\s+$/gm, '').trim() === texto0.replace(/\s+$/gm, '').trim()) { cerrar(); toast('No cambiaste nada.'); return; }
     const { lineas, avisos } = textoALineas(tx.value, ac(TB), ln(TB), conPuente);
     if (!lineas.length) { fallo('La parte quedó vacía.'); return; }
+    conLado(inf.lines, lineas);
     // Vista previa: la canción entera con el cambio, y se muestra solo esta parte.
     const it = { ...c, arr: arrA.map((x, j) => mismas.includes(j) ? { ...x, lineas } : x) };
     const box = document.createElement('div'); box.innerHTML = sheetRows(it, true).rows;
@@ -2017,6 +2026,7 @@ function hojaParteW(s, k, inf, arr) {
     if (tx.value.replace(/\s+$/gm, '').trim() === texto0.replace(/\s+$/gm, '').trim()) { cerrar(); toast('No cambiaste nada.'); return; }
     const { lineas, avisos } = textoALineas(tx.value, ac(TB), ln(TB), conPuente);
     if (!lineas.some(l => l.t !== 'blank')) { fallo('La parte quedó vacía.'); return; }
+    conLado(inf.lines, lineas);
     const it = { id: rid(s), tono: keyAt(s, view.shift), arr: arr.map((x, j) => mismas.includes(j) ? { ...x, lineas } : x) };
     const box = document.createElement('div'); box.innerHTML = sheetRows(it, true).rows;
     const sec = box.querySelector(`section[data-k="${k}"]`);
@@ -2057,8 +2067,11 @@ function guardarEdicion(s) {
   (z.querySelector('#sgn') || z.querySelector('#y')).focus({ preventScroll: true });
 }
 
+/** Al editar una parte cuyos acordes van al lado del título en el Word, siguen ahí (v356). */
+const conLado = (antes, L) => { const p = (antes || []).find(l => l.t !== 'blank'), n = L.find(l => l.t !== 'blank');
+  if (p && p.lado && n && (n.t === 'ch' || (n.t === 'mix' && n.at == null))) n.lado = true; };
 function anchorMixes(raiz = app) {
-  raiz.querySelectorAll('.mix[data-anchor]').forEach(m => {
+  raiz.querySelectorAll('[data-anchor]').forEach(m => {
     const p = m.previousElementSibling; if (!p) return;
     // v220: la letra de arriba sin los acordes (<b>); el ancla es la letra desde la columna donde cae (la última vez que aparece).
     const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT, { acceptNode: x => x.parentElement.closest('b') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
@@ -2074,20 +2087,40 @@ function anchorMixes(raiz = app) {
   });
 }
 
-// Separa acordes que chocan (sin empujar la letra salvo que sea necesario).
+// Separa acordes que chocan. La letra nunca se toca (v356, el Dueño): se corre solo el segundo acorde. Los que van después de la
+// última letra se separan con un margen: ahí no hay letra que mover.
 function fixChords(box) {
-  box.querySelectorAll('.pair').forEach(p => ['b', 'i'].forEach(tag => {   // v250: también los acordes de abajo (i)
-    let prev = null;
-    p.querySelectorAll('.sg>' + tag).forEach(b => {
-      if (!b.textContent) return;
-      if (prev) {
-        const a = prev.getBoundingClientRect(), c = b.getBoundingClientRect();
-        const need = a.left + prev.scrollWidth + 6 - c.left;
-        if (Math.abs(a.top - c.top) < 4 && need > 0) { const s = b.parentElement; s.style.marginLeft = (parseFloat(s.style.marginLeft || 0) + need) + 'px'; }
-      }
-      prev = b;
-    });
-  }));
+  const caja = box.getBoundingClientRect().left + box.clientWidth;
+  box.querySelectorAll('.pair .salto').forEach(x => x.remove());
+  box.querySelectorAll('.pair').forEach(p => {
+    const sgs = [...p.querySelectorAll('.sg')], fin = sgs.reduce((u, s, k) => s.querySelector(':scope > span').textContent.trim() ? k : u, -1);
+    const correr = () => {
+      sgs.forEach(s => { s.style.marginLeft = ''; s.querySelectorAll(':scope > b, :scope > i').forEach(b => b.removeAttribute('style')); });
+      ['b', 'i'].forEach(tag => {   // v250: también los acordes de abajo (i)
+        let prev = null;
+        sgs.forEach((s, k) => {
+          const b = s.querySelector(':scope > ' + tag); if (!b || !b.textContent) return;
+          if (prev) {
+            const a = prev.getBoundingClientRect(), c = b.getBoundingClientRect(), need = a.left + prev.scrollWidth + 6 - c.left;
+            if (Math.abs(a.top - c.top) < 4 && need > 0) { if (k > fin) s.style.marginLeft = (parseFloat(s.style.marginLeft || 0) + need) + 'px'; else b.style.left = need + 'px'; }
+          }
+          prev = b;
+        });
+      });
+    };
+    correr(); if (getComputedStyle(p).flexWrap !== 'wrap') return;
+    // Con la letra cortada entre palabras: un acorde que se sale del ancho baja con su palabra; si ya es la primera del renglón y
+    // es una indicación larga, sigue en otro renglón.
+    const x0 = p.getBoundingClientRect().left;
+    for (let v = 0; v < 40; v++) {
+      const b = [...p.querySelectorAll('.sg > b, .sg > i')].find(b => b.textContent && !b.style.width && b.getBoundingClientRect().left + b.scrollWidth > caja + 1); if (!b) break;
+      const w = b.closest('.w');
+      if (w.getBoundingClientRect().left > x0 + 2 && !w.previousElementSibling?.classList.contains('salto')) {
+        const s = document.createElement('span'); s.className = 'salto'; w.before(s); correr(); continue; }
+      const a = caja - b.getBoundingClientRect().left; if (!b.querySelector('.nota') || a < 60) break;
+      b.style.whiteSpace = 'normal'; b.style.width = a + 'px'; b.style.marginRight = -a + 'px';
+    }
+  });
   filasSinAcordes(box);
 }
 // v250: con la letra cortada en varios renglones, uno que no tiene acordes arriba (o abajo) no deja ese lugar vacío.
@@ -2105,8 +2138,9 @@ function filasSinAcordes(box) {
 // renglón de abajo, cortados después de una "|" que ya está en el Word (la "|" se sigue viendo, al final del de arriba).
 // El primer acorde de abajo queda alineado con el primero de arriba. Solo la "|" corta: un guion nunca (v355,
 // el Dueño: los usa para otra cosa). Sin "|", el renglón queda entero y se desliza.
-// El Dueño revisa a mano estas dos (no se cortan): Alabaré al Señor [Inter 2] y Al que está sentado en el trono (Edgar) [INTRO].
-const NO_CORTAR = (id, label) => /^alabare-al-senor-anastasis/.test(id || '') && label === 'Inter 2'
+// El Dueño revisa a mano Al que está sentado en el trono (Edgar) [INTRO] (no se corta). Alabaré al Señor [Inter 2], solo en la impresión (v356).
+// v356: un bloque "// … //" queda siempre junto, y lo que baja se alinea con el primer acorde. Una indicación que no entra también baja.
+const NO_CORTAR = (id, label, imp) => imp && /^alabare-al-senor-anastasis/.test(id || '') && label === 'Inter 2'
   || id === 'al-que-esta-sentado-en-el-trono-edgar' && /^intro$/i.test(label || '');
 function cortarAcordes(L, soloVolver) {
   const lim = L.getBoundingClientRect().left + L.clientWidth - (L.classList.contains('editando') ? 12 : 0);
@@ -2116,23 +2150,32 @@ function cortarAcordes(L, soloVolver) {
   L.querySelectorAll(pant ? '.ch, .mix:not(.at)' : '.ch').forEach(el => {
     if (el.dataset.orig != null) { el.innerHTML = el.dataset.orig; delete el.dataset.orig; el.style.whiteSpace = ''; }
     if (soloVolver || el.closest('[data-nc]')) return;
-    const t = [...el.childNodes].filter(n => !pant || !n.classList?.contains('sube')).map(n => n.textContent).join(''); if (!t.includes('|')) return;
+    const t = [...el.childNodes].filter(n => !pant || !n.classList?.contains('sube')).map(n => n.textContent).join(''); if (!t.includes('|') && !(pant && el.querySelector('.nota'))) return;
     el.style.whiteSpace = 'pre';                                  // medir sin que el navegador lo parta solo
     const rg = document.createRange(); rg.selectNodeContents(el); const R = rg.getBoundingClientRect();
     if (R.right <= lim + 1) { el.style.whiteSpace = ''; return; }
-    const cols = Math.floor((lim - R.left) / (R.width / t.length)), ind = Math.max(0, t.search(/\S/));
-    const corte = (r, i) => r[i] === '|' && r.slice(0, i).trim() && r.slice(i + 1).trim();
-    const out = []; let rest = t;
-    for (let pre = ''; ; pre = ' '.repeat(ind)) {
-      if ((pre + rest).trimEnd().length <= cols) { out.push(pre + rest); break; }
-      let c = -1;
-      for (let i = 0; i < rest.length; i++) if (corte(rest, i) && pre.length + i + 1 <= cols) c = i;
-      if (c < 0) for (let i = 0; i < rest.length && c < 0; i++) if (corte(rest, i)) c = i;   // ninguno entra: el primero
-      if (c < 0) { out.push(pre + rest); break; }
-      out.push((pre + rest.slice(0, c + 1)).trimEnd()); rest = rest.slice(c + 1).trimStart();
-    }
-    if (out.length < 2) { el.style.whiteSpace = ''; return; }
-    el.dataset.orig = el.innerHTML; el.textContent = out.join('\n');
+    // Ancho de una letra: el del primer carácter (las indicaciones van más chicas y no sirven para el promedio).
+    const n1 = document.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode(); rg.setStart(n1, 0); rg.setEnd(n1, 1);
+    const R0 = t.split('\n'), cw = (!n1.parentElement.closest('.nota') && rg.getBoundingClientRect().width) || R.width / Math.max(...R0.map(x => x.length)), cols = Math.floor((lim - R.left) / cw);
+    const notas = pant ? [...el.querySelectorAll('.nota')].map(x => [x.textContent, x.outerHTML]) : [];
+    // Dónde se puede cortar: después de una "|" que no esté en medio de un "// … //", y antes de una indicación.
+    const enBloque = (r, i) => r.slice(0, i).split('//').length % 2 === 0 && r.indexOf('//', i) >= 0;
+    const cortes = r => { const C = []; for (let i = 0; i < r.length; i++) if (r[i] === '|' && r.slice(0, i).trim() && r.slice(i + 1).trim() && !enBloque(r, i)) C.push(i + 1);
+      notas.forEach(([x]) => { const i = r.indexOf(x); if (i > 0 && r.slice(0, i).trim()) C.push(i); }); return C.sort((a, b) => a - b); };
+    const out = R0.flatMap(t => {
+      const ind = Math.max(0, t.search(pant ? /[^\s|/]/ : /\S/)), out = []; let rest = t;
+      for (let pre = ''; ; pre = ' '.repeat(ind)) {
+        if ((pre + rest).trimEnd().length <= cols) { out.push(pre + rest); break; }
+        const C = cortes(rest), c = C.filter(i => pre.length + rest.slice(0, i).trimEnd().length <= cols).pop() ?? C[0];   // ninguno entra: el primero
+        if (c == null) { out.push(pre + rest); break; }
+        out.push((pre + rest.slice(0, c)).trimEnd()); rest = rest.slice(c).trimStart();
+      }
+      return out;
+    });
+    if (out.length === R0.length) { el.style.whiteSpace = ''; return; }
+    el.dataset.orig = el.innerHTML; let h = '', q = esc(out.join('\n'));
+    notas.forEach(([x, html]) => { const n = esc(x), i = q.indexOf(n); h += q.slice(0, i) + html; q = q.slice(i + n.length); });
+    el.innerHTML = h + q;
   });
 }
 // Un token del tema en px (css/app.css, :root), con un valor por si falta.
@@ -2157,18 +2200,18 @@ function marcarTopes(box, t) {
 function fitSheet(box = $('.lines')) {
   if (!box) return null; box.classList.remove('wrap'); cortarAcordes(box, true);
   // En modo edición cada parte tiene 10 px de sangría a la izquierda (más 2 de margen).
-  const avail = box.clientWidth - (box.classList.contains('editando') ? 12 : 0), clear =() => box.querySelectorAll('.sg').forEach(s => s.style.marginLeft = '');
+  const avail = box.clientWidth - (box.classList.contains('editando') ? 12 : 0);
   // Los renglones de acordes con "|" no cuentan para el tamaño: después se cortan en los "|" (cortarAcordes). Antes
   // contaban enteros y un interludio largo achicaba toda la hoja (v111).
   const cortable = r => { const c = r.matches('.ch, .mix:not(.at)') ? r : r.querySelector(':scope > .ch, :scope > .mix'); return !!c && c.textContent.includes('|'); };
   const widest = () => { let w = 0; box.querySelectorAll('.pair,.ch:not(.sec .ch),.mix:not(.sec .mix),.sec.inl').forEach(r => { if (!cortable(r)) w = Math.max(w, r.scrollWidth); }); return w; };
-  const set = f => { box.style.setProperty('--fs', f + 'px'); clear(); fixChords(box); };
+  const set = f => { box.style.setProperty('--fs', f + 'px'); fixChords(box); };
   let fs = tokenPx('--fs-hoja', 17, box);
   for (let k = 0; k < 12; k++) { set(fs); const w = widest(); if (w <= avail + 1 || fs <= 11) break; fs = Math.max(11, Math.floor(fs * Math.min(.97, avail / w) * 10) / 10); }
   const t = topesTam('m', fs, ajusteTam('m'));
   set(Math.round((fs + t.ef) * 10) / 10);
   cortarAcordes(box);
-  if (widest() > avail + 1) { box.classList.add('wrap'); clear(); fixChords(box); }
+  if (widest() > avail + 1) { box.classList.add('wrap'); fixChords(box); }
   marcarTopes(box, t); return t;
 }
 function fitSinger(box = $('.lines.singer')) {
@@ -2375,7 +2418,7 @@ const enBandaTxt = (r, ya) => { const d = (/\d{1,2}-\d{1,2}-\d{4}/.exec(r.nombre
   return ya ? /*1r T*/`Ya estás en la banda ${dia}` : /*1r T*/`Estás en la banda ${dia}`; };
 const encabezadoSes = (r, sep = ' - ') => { const n = nombreSes(r); return /\d{1,2}[-/]\d{1,2}[-/]\d{2,4}/.test(n) ? n : `${n}${sep}${fmt(r.fecha)}`; };
 function hojaImpresa(item, mus, pre = '', dif = 0) {
-  const { rows, kd } = sheetRows(item, mus);
+  const { rows, kd } = sheetRows(item, mus, false, false, true);
   // dif: el teclado transportado respecto del tono de la reunión (v211): "Lavado [B] (+½)".
   return `<article class="phoja">${pre}<h2>${esc(tituloItem(item))} [${esc(kd)}]${dif ? ` (${enTonos(dif)})` : ''}</h2><div class="lines ${mus ? '' : 'singer'}">${rows}</div></article>`;
 }
@@ -2392,8 +2435,7 @@ function ajustarHojas(box) {
   const mm = 96 / 25.4, alto = HOJA_MM * mm;
   box.querySelectorAll('.phoja').forEach(h => {
     const L = h.querySelector('.lines'), base = L.classList.contains('singer') ? 12 : 11;
-    const poner = pt => { L.style.fontSize = pt + 'pt'; L.querySelectorAll('.sg').forEach(x => { x.style.marginLeft = ''; });
-      fixChords(L); cortarAcordes(L); anchorMixes(h); };
+    const poner = pt => { L.style.fontSize = pt + 'pt'; fixChords(L); cortarAcordes(L); anchorMixes(h); };
     let pt = base;
     for (; pt >= 7.5; pt -= .5) { poner(pt); if (h.scrollHeight <= alto) break; }
     // Agrandar: de a medio punto mientras siga entrando en la hoja sin partir renglones que antes entraban.

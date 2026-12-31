@@ -1,6 +1,6 @@
 # Pendientes
 
-Al 31-12-2026: alpha v352, se ve "v1.0.0" (rama `main`, ESTABLE @3, planilla real) y beta v355 (repo `alabanza-ibsi-beta/cancionero-beta`, PRUEBA @214).
+Al 31-12-2026: alpha v352, se ve "v1.0.0" (rama `main`, ESTABLE @3, planilla real) y beta v356 (repo `alabanza-ibsi-beta/cancionero-beta`, PRUEBA @215).
 
 Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.md` §0; el detalle largo que tenía este archivo, en el historial de git (commit `8297e8c`).
 
@@ -14,7 +14,10 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 - [ ] Dos editando la misma reunión: con dos cuentas, abrir Editar en los dos celulares y cambiar la lista de canciones en ambos. El segundo tiene que ver "Cambió mientras editabas". Si uno cambia el director y el otro las canciones, sin aviso y quedan los dos cambios.
 - [ ] Sugerir un BPM, un link y una letra con una cuenta de Usuario, rechazarlos con otra, y que llegue el aviso.
 - [ ] Ver en el celular los renglones de solo acordes (beta v354 y v355): Cara a cara [Eb-E] baja en el "|"; Al que es digno [D], sin "|", queda entero y se desliza.
-- [ ] Llevar a la alpha las beta v353, v354 y v355: cuando el Dueño lo diga, con el número visible y si es chica o grande. **La v353 necesita desplegar también el motor ESTABLE**; sin eso, la app anda igual que ahora (sin avisos de choque ni de rechazo).
+- [ ] Beta v356: comparar con su Word Digno de gloria [G], Mi vida eres Tú [E], las Con mis manos levantadas y Alabaré al Señor (Anástasis) [A].
+- [ ] ESTABLE, `avisosEnsayo` corre en Encabezado y no en la versión 3 (visto el 31-12; el único error, un corte de Google de 6 min el 30-12 a las 13:37). Anda bien mientras el HEAD de ESTABLE sea igual a la 3. Pasarlo a la versión en la próxima publicación de ESTABLE, con OK del Dueño.
+- [ ] El Dueño agrega el "|" en el Word: Con mis manos levantadas (Simple) [E] y [G], [Intro].
+- [ ] Llevar a la alpha las beta v353 a v356: cuando el Dueño lo diga, con el número visible y si es chica o grande. **La v356 necesita desplegar el motor ESTABLE y reimportar. La v353 necesita desplegar también el motor ESTABLE**; sin eso, la app anda igual que ahora (sin avisos de choque ni de rechazo).
 
 **Lo de v313 a v339**
 - [ ] Pantalla libre (v337) en un Android y en un iPhone: entrar, tocar, deslizar entre canciones, el desplazamiento, y salir con el atrás o el gesto. En iPhone la barra de la hora queda.
@@ -84,7 +87,7 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 ## 5. Para decidir (el Dueño)
 
 - **Marca sin verificar en Google (28-12):** puede que quien entra no vea el nombre ni el email de soporte, y `privacidad.html` remite a ese email para pedir "Borrar mis datos". Decidir si se pide la verificación (subir un logo obliga a pedirla).
-- **Renglones que no entran a 375 px** (medido el 30-12 a la noche con la beta v355): de letra, 82 en 42 canciones ni con la letra mínima; de solo acordes, 13 en 9 canciones (sin "|", con un tramo muy largo entre "|", o sin cortar a pedido). El Dueño los revisa él en los Word: no arreglarlos en la app. Lista completa: `referencia/renglones-375.md`.
+- **Renglones que no entran a 375 px** (medido el 30-12 a la noche con la beta v355): de letra, 82 en 42 canciones ni con la letra mínima; de solo acordes, 3 en 3 canciones (medido el 31-12 con la v356). El Dueño los revisa él en los Word: no arreglarlos en la app. Lista completa: `referencia/renglones-375.md`.
 - **Datos y links aceptados, y canciones nuevas rechazadas:** no avisan a quien los mandó (la v353 avisa solo los rechazos de sugerencias).
 - **Medidor temporal** (`js/medidor.js`, v253): se saca, con sus llamadas `medidorMarca`, cuando confirmes que la navegación anda bien en el celular. "Tiempos del motor" queda (v335).
 - **Motor estable, ¿mismo proyecto de Apps Script o uno aparte?** Los activadores son del proyecto: ver §8. También ahí: IBSI no escribe la pestaña Canciones porque tiene `prueba: false`.
