@@ -48,7 +48,7 @@ function nombreArchivo_(n, conocidos) {
 const TANDA_MS = 4.5 * 60 * 1000;
 // Subir cuando cambia Convertir.js o Tonos.js. Los Word sin cambios se reconvierten desde la copia de sus
 // párrafos (Datos/import-parrafos.json, sin volver a bajarlos) y solo se reescriben las canciones cuyo resultado cambia.
-const CONV_V = 21; // 21: cada acorde en la letra que tiene debajo en el Word (sin factor de espacio ni ajuste a la sílaba), guiones y espacios de la letra como están, "x2" y "{>>>}" no rompen el renglón, indicaciones entre paréntesis (mixto), acordes al lado del título (lado).  20: renglón que empieza con un acorde y sigue texto ("(Eb) (la 4ta vez se mutea)") es mixto, anclado a la letra de arriba. 19: un ( ) con varias notas o acordes es UN grupo tal cual ("(F# B C# F#)", "(B-F#-B)"), voz del piano. 18: acordes entre barras ("/B-E-F#-G#m-F#-B/", "/Bsus2/") son renglón de acordes. 17: un ( ) con varios acordes los hace opcionales a todos, cada uno con el suyo ("(Gm   F)" → "(Gm)   (F)"). 16: los pegados se separan ("D(F#m)" → "D (F#m)"). 15: acordes 7M (A7M/C#), 7dim, 7aug5, alteraciones (E7(#9)) y barras de tiempo "/". 14: título con acordes seguido de otro título son dos partes; títulos con espacios adelante ("  [Estrofa 1]"). 13: título escrito como en la planilla; "Anástasis" queda en el título. 12: "[Parte] [x2]" es un solo título. 11: "Coro en Eb" en el título fija el tono de la parte; sin caracteres invisibles
+const CONV_V = 22; // 22: renglón de notas de melodía ("[Melodía] …", "Melody: …"), mixto dentro de su parte.  21: cada acorde en la letra que tiene debajo en el Word (sin factor de espacio ni ajuste a la sílaba), guiones y espacios de la letra como están, "x2" y "{>>>}" no rompen el renglón, indicaciones entre paréntesis (mixto), acordes al lado del título (lado).  20: renglón que empieza con un acorde y sigue texto ("(Eb) (la 4ta vez se mutea)") es mixto, anclado a la letra de arriba. 19: un ( ) con varias notas o acordes es UN grupo tal cual ("(F# B C# F#)", "(B-F#-B)"), voz del piano. 18: acordes entre barras ("/B-E-F#-G#m-F#-B/", "/Bsus2/") son renglón de acordes. 17: un ( ) con varios acordes los hace opcionales a todos, cada uno con el suyo ("(Gm   F)" → "(Gm)   (F)"). 16: los pegados se separan ("D(F#m)" → "D (F#m)"). 15: acordes 7M (A7M/C#), 7dim, 7aug5, alteraciones (E7(#9)) y barras de tiempo "/". 14: título con acordes seguido de otro título son dos partes; títulos con espacios adelante ("  [Estrofa 1]"). 13: título escrito como en la planilla; "Anástasis" queda en el título. 12: "[Parte] [x2]" es un solo título. 11: "Coro en Eb" en el título fija el tono de la parte; sin caracteres invisibles
 // v250: versión de lo que se hace en Importar.js después del conversor (anclarAbajo_). El estado guarda CONV_V + esta:
 // al subirla se vuelven a leer los Word (desde la copia de los párrafos) sin cambiar Convertir.js ni CONV_V.
 const ANCLA_V = 1, IMPORT_V = CONV_V + '.' + ANCLA_V;
@@ -72,7 +72,7 @@ function compactar_(ps) {
  */
 function anclarAbajo_(ps, L) {
   const tx = p => texto_(p).replace(/\s+$/, ''), toks = t => t.trim().split(/\s+/).map(x => x.replace(/[()[\]{}]/g, '')).join(' ');
-  const letra = t => !!t.trim() && !chordy_(t) && !chordyNota_(t) && !LAB_RE.test(t);
+  const letra = t => !!t.trim() && !chordy_(t) && !chordyNota_(t) && !LAB_RE.test(t) && !melodia_(t);
   const cand = [];
   for (let i = 2; i < ps.length; i++) {
     const t = tx(ps[i]), lt = tx(ps[i - 1]), at = tx(ps[i - 2]), nt = i + 1 < ps.length ? tx(ps[i + 1]) : '';
@@ -176,8 +176,10 @@ function importarCanciones_(ig, desdeCero) {
       const cambio = JSON.stringify(estado.canciones[id]) !== JSON.stringify(r.song);
       if (cambio) guardarCancion(id, r.song); else iguales++;
       paso('guardarCancion');
-      // Novedad: Word nuevo, o cambiado por alguien (no la primera importación ni una versión nueva del conversor).
-      if (cambio && yaHabia && (!prev || prev.v === IMPORT_V)) anotarNovedad_(ig, id, prev ? 'actualizada' : 'nueva');
+      // Novedad: Word nuevo, o cambiado por alguien (no la primera importación ni una versión nueva del conversor). v358: si el conversor es
+      // nuevo, cuenta igual cuando cambió el texto del Word (antes no se anotaba ninguna; por eso la beta y la alpha daban distinto).
+      const otroTexto = !!prev && prev.upd !== upd && JSON.stringify((copia || {}).ps) !== JSON.stringify(parrafos.archivos[fid].ps);
+      if (cambio && yaHabia && (!prev || prev.v === IMPORT_V || otroTexto)) anotarNovedad_(ig, id, prev ? 'actualizada' : 'nueva');
       estado.canciones[id] = r.song;
       estado.archivos[fid] = { upd, v: IMPORT_V, nombre, id, enPlanilla: r.enPlanilla, dudas: r.dudas, cambio };
       paso('novedad');

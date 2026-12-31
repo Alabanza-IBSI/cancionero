@@ -133,7 +133,7 @@ function itemAlDia_(item, songs) {
 
 // ---------- Acordes ----------
 const ACORDE_RE_ = /^\(?([A-G])([#b]?)((?:maj|min|m|sus|add|dim|aug|M|º|°)?)[^/()]*?(?:\/[A-G][#b]?)?\)?[,.]?$/;
-const textoAcordes_ = l => l.t === 'pair' ? l.segs.map(s => s[0]).filter(Boolean).join(' ') : (l.t === 'ch' || l.t === 'mix') ? String(l.v) : '';
+const textoAcordes_ = l => l.t === 'pair' ? l.segs.map(s => s[0]).filter(Boolean).join(' ') : l.t === 'ch' || (l.t === 'mix' && !melodia_(l.v)) ? String(l.v) : '';
 // [ ] (puente para modular), { } (cierre para repetir) y las notas entre paréntesis ("(Para repetir coro: C#/F)")
 // no cuentan para decidir el tono de la parte ni como acordes puente.
 const sinGrupos_ = t => sinNotas_(t).replace(/\[[^\]]*\]|\{[^}]*\}/g, ' ');

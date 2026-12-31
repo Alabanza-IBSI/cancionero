@@ -3,7 +3,7 @@
 // "[Coro] x2", "[Coro][Repite final]", "Coro:", "CORO", "PRE-CORO", "Inter: G D Em", "INTERLUDIO(2x): G - D",
 // "Intro F# - C# x2", "(Coro)", "I)", "II)". pruebas/conversor.test.mjs compara estas funciones con las del motor.
 // El texto de cada parte queda tal cual (acordes arriba de la letra); lo convierte textoALineas (js/texto.js).
-import { chordy, limpiarPegado } from './texto.js';
+import { chordy, limpiarPegado, melodia } from './texto.js';
 
 // Además de las del motor: los nombres que traen las páginas de acordes (Parte, Estribillo, Ponte, Refrão, "Primera
 // parte"…); al armar las partes se pasan a los nuestros (tipoDe, 01-12-2026).
@@ -12,7 +12,7 @@ const PARTES = '(?:' + ORDINAL + ')\\s+(?:parte|estrofa|verso)|pre[- ]?estribill
   'pr[eé][- ]?refr[aã]o|interlude|solo|riff|refr[aã]o|refrain|puente|ponte|introducci[oó]n|introdu[cç][aã]o|intro|inter|final|parte|tag|chorus|verse|bridge|outro';
 const LIBRE_RE = new RegExp('^((?:' + PARTES + ')(?:\\s*(?:\\d+|[IVX]+)\\b)?)\\b\\s*(.*)$', 'i');
 const VECES_RE = /^(?:[xX×]\s*(\d+)|\(\s*(\d+)\s*[xX×]\s*\)|\(\s*[xX×]\s*(\d+)\s*\))\s*/;
-const LAB_RE = /^\s*((?:\[(?!\s*\()[^\]]+\]:?\s*(?:[xX×]\d+)?\s*)+)/;
+const LAB_RE = /^\s*((?:\[(?!\s*(?:\(|[Mm][Ee][Ll][Oo][Dd](?:[IiÍí][Aa]|[Yy])\s*\]))[^\]]+\]:?\s*(?:[xX×]\d+)?\s*)+)/;
 const ROMANOS = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8, IX: 9, X: 10 };
 
 /** "[Coro] x2 [Puente 2a] [x2]" → ["Coro x2", "Puente 2a x2"] (labels_ del motor). */
@@ -157,7 +157,7 @@ export function partirCancion(texto) {
     }
     const tl = tituloPegado(s) || tituloSuelto(s, prevTitulo);
     // v352: con letra abajo, los acordes conservan su columna (como con corchetes), para caer en su sílaba.
-    const sig = R[i + 1] || '', letra = sig.trim() && !chordy(sig) && !LAB_RE.test(sig) && !tituloPegado(sig) && !tituloSuelto(sig, true);
+    const sig = R[i + 1] || '', letra = sig.trim() && !chordy(sig) && !melodia(sig) &&!LAB_RE.test(sig) && !tituloPegado(sig) && !tituloSuelto(sig, true);
     if (tl) { nueva(tl.v, tl.ch ? (letra ? ' '.repeat(t.lastIndexOf(tl.ch)) : '') + tl.ch : null); prevTitulo = true; continue; }
     // "(x2)" solo, justo debajo del título: así queda en los Word que escribe la app.
     const vb = prevTitulo && cur && !cur.vf && !cur.lineas.length && !/[xX×]\s*\d+\s*$/.test(cur.label) && vecesFuera(s);

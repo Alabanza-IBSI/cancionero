@@ -92,5 +92,19 @@ eq([vm.runInContext("pdfAcordes_('Amaj(add2)', 8, 'F')", ctx), vm.runInContext("
     docxDe_ = t => t; DriveApp = { getFileById: f => ({ isTrashed: () => false, getBlob: () => f }) };`, ctx);
   const de = tono => vm.runInContext(`pdfDocxs_({}, { canciones: [{ id: 'a', tono: '${tono}' }] })[0].blob`, ctx);
   eq([de('C'), de('G'), de('F').split('\n')[0], /Letra a/.test(de('F'))], ['wa', 'wc', 'Igual [F]', true], 'nunca el Word de otra canción con el mismo nombre'); }
+// v358: el título como en el nombre del Word ("[F# - A]", no la secuencia de todas las partes) y el tono con el nombre de la ficha, con sus acordes.
+{ const mod = { id: 'm', titulo: 'Modula', tono: 'F#', tonos: ['F#', 'A', 'F#'], modulante: true, lineas: [se('Coro', 'F#'), pr(['F#', 'Uno']), se('Puente', 'A'), pr(['A', 'Dos']), se('Final', 'F#'), pr(['F#', 'Tres'])] };
+  const fi = { id: 'f', titulo: 'Ficha', tono: 'G', tonos: ['G'], lineas: [se('Intro', 'G'), { t: 'ch', v: 'G C' }, { t: 'mix', v: '[Melodía] G.., F#' }, se('Coro', 'G'), pr(['D/F#', 'Letra'])] }, cs = { id: 'c', titulo: 'Sostenida', tono: 'C#', tonos: ['C#'], lineas: [se('Coro', 'C#'), pr(['F#', 'Letra'])] };
+  const O = { f: 'C#', c: 'Db' };
+  Object.assign(ctx, { S_: [mod, fi, cs], O_: O });
+  vm.runInContext(`cancionero_ = () => S_; cancioneroConDatos_ = () => S_.map(s => Object.assign({ tonoOriginal: O_[s.id] }, s));
+    leerJson_ = () => ({ archivos: { wm: { id: 'm', nombre: 'Modula [F# - A].docx' }, wf: { id: 'f', nombre: 'Ficha [G].docx' }, wc: { id: 'c', nombre: 'Sostenida [C#].docx' } } });`, ctx);
+  const de = (it, cant) => { ctx.it_ = it; return vm.runInContext(`pdfDocxs_({}, { canciones: [it_] }, ${!!cant})[0].blob`, ctx).split('\n'); };
+  eq([de({ id: 'm', tono: 'F#' }), de({ id: 'm', tono: 'F#' }, true)[0], de({ id: 'm', tono: 'G' })[0], de({ id: 'm', tono: 'F#', dinFin: ['x'] })[0]], [['wm'], 'Modula [F# - A]', 'Modula [G-Bb]', 'Modula [F# - A]'], 'título como en el Word');
+  eq(de({ id: 'm', tono: 'F#', modulante: true, arr: [{ src: 0, label: 'Coro', rep: 1 }, { src: 1, label: 'Puente', rep: 1, tono: 'Ab' }] })[0], 'Modula [F#-Ab]', 'con tonos propios, los que se tocan');
+  eq(de({ id: 'f', tono: 'Db' }).map(l => l.replace(/\s+/g, ' ').trim()), ['Ficha [C#]', '[Intro]', 'C# F#', '[Melodía] C#.., C', '[Coro]', 'G#/C', 'Letra'], 'el tono de la ficha');
+  eq(de({ id: 'f', tono: 'G' }), ['wf'], 'en su tono, su Word');
+  eq(de({ id: 'f', tono: 'Db' }, true).filter(l => l.trim()), ['Ficha [C#]', '[Intro]', '[Coro]', 'Letra'], 'Cantante: sin melodía');
+  eq(de({ id: 'c', tono: 'C#' }).map(l => l.trim()), ['Sostenida [Db]', '[Coro]', 'Gb', 'Letra'], 'Word en C# y ficha Db'); }
 console.log(f ? f + ' fallas' : 'ok');
 process.exit(f ? 1 : 0);

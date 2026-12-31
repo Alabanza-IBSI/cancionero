@@ -42,7 +42,7 @@ vm.runInContext(`
   const norm_ = t => String(t == null ? '' : t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
   const CAMPOS_DATOS_ = ['interprete', 'tonoOriginal', 'bpm', 'link', 'spotify']; function linkYoutube_(v) { return v; } function linkSpotify_(v) { return v; }
   function apiError_(m, c) { const e = new Error(m); e.code = c; return e; }
-  function anotarNovedad_() {} function agregarAviso_() {} function agregarFilaPlanilla_() {}
+  var NOV = []; function anotarNovedad_(ig, id, tipo) { NOV.push(id + ':' + tipo); } function agregarAviso_() {} function agregarFilaPlanilla_() {}
   function cancionero_(ig) { return leerJson_(datos_(ig), 'cancionero.json', []).concat(cancionesCargadas_(ig)); }
   function cancioneroConDatos_(ig) { return cancionero_(ig); }
   function conDatos_(s) { return s; }
@@ -168,6 +168,16 @@ function circuito(nombre, pegado, datos, rolAprueba) {
 }
 const F = () => ctx.F;
 circuito('Puente', ORIG, { titulo: 'Puente prueba', tono: 'D' });
+// v358, Novedades al importar: solo los Word que alguien cambió, también si esa importación trae un conversor nuevo.
+{
+  const E = () => JSON.parse(ctx.F['A/import-estado.json']).archivos, fid = Object.keys(E())[0], id = E()[fid].id, importa = () => { ctx.NOV.length = 0; pedido('importarCanciones_', false); return [...ctx.NOV]; };
+  const viejo = () => run(`(() => { const e = leerJson_('A', 'import-estado.json', {}); Object.values(e.archivos).forEach(a => { a.v = -1; }); Object.values(e.canciones).forEach(c => { c.lineas = c.lineas.concat([{ t: 'ly', v: 'x' }]); }); escribirJson_('A', 'import-estado.json', e); })()`);
+  const cambia = () => run(`(() => { const a = ARCH[${JSON.stringify(fid)}]; a.upd += 5; a.word = Object.assign({}, a.word, { texto: a.word.texto + '\\nOtro renglón' }); })()`);
+  eq('novedades: conversor nuevo, Word sin tocar', (viejo(), importa()), []);
+  eq('novedades: Word cambiado', (cambia(), importa()), [id + ':actualizada']);
+  eq('novedades: Word cambiado y conversor nuevo', (cambia(), viejo(), importa()), [id + ':actualizada']);
+  eq('novedades: conversor nuevo y Word solo con otra fecha', (viejo(), run(`ARCH[${JSON.stringify(fid)}].upd += 5`), importa()), []);
+}
 
 // v247: una app vieja (antes de la v245) edita una canción cargada desde la app sin mandar el texto pegado: el guardado
 // se descarta y Corregir muestra la canción editada (no el texto de antes de la edición).

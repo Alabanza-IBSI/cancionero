@@ -26,6 +26,7 @@ Tipos de línea del resultado (`t`): `sec` (título de parte, `v`; puede traer `
 | Un corchete que solo dice las veces es del título anterior | `[Puente 2a] [x2]` | `sec "Puente 2a x2"` |
 | **Paréntesis** (regla cerrada 29-11 y 10-12): un acorde solo entre ( ) es **opcional** y se transporta; los pegados se separan; un paréntesis sin cerrar deja opcional solo al primero | `D(F#m)  (Am-)G  (Gm   F` | `ch "D (F#m)  (Am)-G  (Gm)   F"` |
 | **Grupo de notas** (voz del piano, conversor 19): un paréntesis con varias notas o acordes queda tal cual | `(F# B C# F#)  (B-F#-B)` | `ch "(F# B C# F#)  (B-F#-B)"` |
+| **Melodía** (`melodia_`, conversor 22): un renglón que empieza con "[Melodía]", "[Melody]", "Melodía:" o "Melody:" no es título ni letra; la app transpone sus notas | `[Melodía] E.., Eb, Db` | `mix "[Melodía] E.., Eb, Db"` |
 | **Acordes entre barras** (conversor 18) y barras de tiempo `/` | `/B-E-F#-G#m-F#-B/` | `ch "/B-E-F#-G#m-F#-B/"` |
 | "(SUBE)" / "(BAJA)" antes de un título marcan esa parte | `(SUBE) [Coro]` | `sec "Coro", mod: "SUBE"` |
 | "(Sube a X)", "(Baja a X)" no son notas: los reemplaza el indicador ↑/↓ en la app | — | — |

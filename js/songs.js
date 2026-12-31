@@ -15,6 +15,7 @@ export function prepare(songs) {
     s._lines = s.lineas.map(lineText).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
     s._idx = norm(s.titulo + ' ' + (s.interprete || ''));
     s._ly = norm(s._lines.join(' '));
+    s._lt = s._lines.map(l => norm(l).split(' ').filter(Boolean));
   });
   return songs;
 }
@@ -206,19 +207,23 @@ export function summary(id, registro, reuniones, songById) {
   return { last, per };
 }
 
-/** Búsqueda por director, título/intérprete o frase de la letra. Ignora acentos y mayúsculas. */
+/** ¿Están las palabras w en T, en ese orden (puede haber otras en el medio)? Enteras, y la última como comienzo de palabra (v358). */
+const enOrden = (T, w) => { let i = 0; for (const t of T) if (i < w.length && (i === w.length - 1 ? t.startsWith(w[i]) : t === w[i])) i++; return i === w.length; };
+/** Búsqueda por título/intérprete (rank 0) o por letra (rank 1): en un renglón, o seguida si cruza al siguiente. Ignora acentos y mayúsculas. */
 export function search(songs, q) {
   const w = norm(q).split(' ').filter(Boolean);
   if (!w.length) return songs.map(s => ({ s }));
   const out = [];
   songs.forEach(s => {
-    const inT = w.every(x => s._idx.includes(x)), inL = w.every(x => (s._idx + ' ' + s._ly).includes(x));
-    if (!inT && !inL) return;
+    const inT = enOrden(s._idx.split(' '), w);
     let snip = '';
     if (!inT) {
-      const ph = norm(q);
-      snip = s._lines.find(l => norm(l).includes(ph)) || s._lines.find(l => w.every(x => norm(l).includes(x)))
-        || s._lines.find(l => w.some(x => norm(l).includes(x))) || '';
+      let n = s._lt.findIndex(T => enOrden(T, w));
+      if (n < 0) {   // la frase cruza renglones: se muestra el renglón donde empieza
+        let p = (' ' + s._ly).indexOf(' ' + w.join(' ')); if (p < 0) return;
+        n = s._lt.findIndex(T => { const largo = T.length ? T.join(' ').length + 1 : 0; if (p < largo) return true; p -= largo; return false; });
+      }
+      snip = s._lines[n] || '';
     }
     out.push({ s, snip, rank: inT ? 0 : 1 });
   });

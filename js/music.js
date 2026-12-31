@@ -8,10 +8,13 @@ export const LAT = { C:'Do', D:'Re', E:'Mi', F:'Fa', G:'Sol', A:'La', B:'Si' };
 export const KEYS = ['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
 const DEG = {0:'I',1:'bII',2:'II',3:'bIII',4:'III',5:'IV',6:'#IV',7:'V',8:'bVI',9:'VI',10:'bVII',11:'VII'};
 
-export const idx = n => { const i = SH.indexOf(n); return i < 0 ? FL.indexOf(n) : i; };
+// E#, B#, Fb y Cb se leen y se escriben siempre F, C, E y B (el Dueño, 31-12-2026).
+const SIMPLE = { 'E#': 'F', 'B#': 'C', Fb: 'E', Cb: 'B' };
+export const simple = n => String(n || '').replace(/^(?:E#|B#|Fb|Cb)/, x => SIMPLE[x]);
+export const idx = n => { n = simple(n); const i = SH.indexOf(n); return i < 0 ? FL.indexOf(n) : i; };
 
 /** Tono base de una canción ("Ab", "Dm"). */
-export const baseKey = song => ((song.tono || '').match(/^[A-G][#b]?m?/) || ['C'])[0];
+export const baseKey = song => simple(((song.tono || '').match(/^[A-G][#b]?m?/) || ['C'])[0]);
 
 // Nombres de tono: F# (nunca Gb), Db, Eb, Ab, Bb; en menor, C#m, F#m, G#m, Ebm, Bbm.
 const TONO_MAY = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
@@ -59,13 +62,13 @@ const degOf = (n, tonic) => { const i = idx(n); return i < 0 ? n : DEG[(i - toni
  * Crea un transpositor para un contexto (canción, desplazamiento, cifrado).
  * Devuelve { chord(c), line(text, strict) }.
  * Sin transporte, los acordes quedan tal como están escritos; con transporte, # o b según el tono de destino.
+ * nom(tono): su nombre según la ficha (v358, "C#" y no "Db"); si no es el escrito, los acordes también se nombran con él.
  */
-export function transposer(song, sh, not) {
-  const igual = (sh % 12 + 12) % 12 === 0;
-  const key = keyAt(song, sh), tonic = idx(key.replace(/m$/, ''));
+export function transposer(song, sh, not, nom = k => k) {
+  const key = nom(keyAt(song, sh)), igual = (sh % 12 + 12) % 12 === 0 && key === baseKey(song), tonic = idx(key.replace(/m$/, ''));
   const note = n => {
     const i = idx(n); if (i < 0) return n;
-    let o = igual ? n : nombreEnTono((i + sh + 120) % 12, key);
+    let o = igual ? simple(n) : nombreEnTono((i + sh + 120) % 12, key);
     if (not === 1) o = LAT[o[0]] + o.slice(1);
     return o;
   };

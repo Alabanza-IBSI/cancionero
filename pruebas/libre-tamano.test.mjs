@@ -17,7 +17,8 @@ const eq = (q, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) fallas.pu
 try {
   for (const [w, modo] of [[375, 'm'], [412, 'c'], [375, 'c'], [412, 'm']]) {
     n = `${w}-${modo}`; const min = modo === 'm' ? 9 : 10;
-    const ir = async (de, a) => { const [x0, x1] = a > de ? [w - 60, 60] : [60, w - 60]; await dedo('touchStart', x0, 400); for (let k = 1; k <= 6; k++) { await dedo('touchMove', x0 + (x1 - x0) * k / 6, 400); await pausa(16); } await dedo('touchEnd');
+    const ir = async (de, a) => { const [x0, x1] = a > de ? [w - 60, 60] : [60, w - 60]; await dedo('touchStart', x0, 400); for (let k = 1; k <= 6; k++) { await dedo('touchMove', x0 + (x1 - x0) * k / 6, 400); await pausa(16); }
+      await pausa(150); await dedo('touchMove', x1, 401); await pausa(50); await dedo('touchEnd');   // v358: el dedo se detiene antes de levantarse; si no, queda inercia y el toque siguiente solo la frena (sin clic)
       await hasta(`location.hash === '#/reunion/r1/${a}' && document.querySelector('.snav .pos')?.textContent === '${a + 1} de 3'`); await pausa(400); };
     const controles = () => toque(w / 2, 300);   // los muestra o los deja 3 s más
     const entrar = async () => { await tocar('#libre'); await hasta(libre); await pausa(350); };

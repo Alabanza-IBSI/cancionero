@@ -69,7 +69,10 @@ function parenLista_(arr) {
 /** Un renglón de acordes (o un acorde) con la regla de los paréntesis; respeta los espacios y los "-" / "|". */
 const parentesis_ = t => parenLista_([t])[0];
 // "[(2da vez A/B – B)]" es una indicación, no un título (v356).
-const LAB_RE = /^\s*((?:\[(?!\s*\()[^\]]+\]:?\s*(?:[xX×]\d+)?\s*)+)/;
+const LAB_RE = /^\s*((?:\[(?!\s*(?:\(|[Mm][Ee][Ll][Oo][Dd](?:[IiÍí][Aa]|[Yy])\s*\]))[^\]]+\]:?\s*(?:[xX×]\d+)?\s*)+)/;
+// Renglón con notas de melodía (v358, el Dueño): "[Melodía] E.., Eb" o "Melody: E.., Eb". No es título ni letra: queda en su parte, como indicación.
+const MEL_RE_ = /^\s*(?:(\[\s*(?:melod[ií]a|melody)\s*\]\s*:?)|(?:melod[ií]a|melody)\s*:)/i;
+const melodia_ = t => { t = String(t).normalize('NFC'); const m = MEL_RE_.exec(t); return !!m && (!!m[1] || /(?:^|[\s,.\-–|(])[A-G][#b]?(?=[\s,.\-–|)]|$)/.test(t.slice(m[0].length))); };
 
 // ---------- Lectura del .docx ----------
 /** Devuelve [{ runs: [{ text, bold }] }] por párrafo del cuerpo. */
@@ -154,6 +157,7 @@ const soloAcordes_ = t => { const s = String(t).replace(SUBE_A_RE, ' '); return 
  *  "[(2da vez A/B – B)]", "(Repite completa)". Letra entre paréntesis ("(Este es mi testimonio)") no: tiene que nombrar acordes o dar una orden. */
 const INDICA_RE = /\b\d+\s?(?:ra|da|ta|era|°|ª)\b|\b(?:primer|segund|tercer|cuart|[uú]ltim)[ao]? (?:vez|vuelta)\b|\bveces\b|\brepit|\brepet|\bacordes?\b|\b(?:intro|inter|interludio|estrofa|puente)\b|^\(\s*(?:sub|baj)\S*\s+(?:de tono|medio tono|un tono|½|\+)|\b(?:mutea|empalma)/i;
 function indicacion_(t) {
+  if (melodia_(t)) return true;
   const s = String(t).trim(), g = s.match(NOTA_RE);
   if (!g || s.replace(NOTA_RE, '').trim() || !g.some(esNota_)) return false;
   return INDICA_RE.test(s) || s.split(/[\s–\-,:;()[\]|]+/).some(x => /^[A-G]/.test(x) && !/^[AE]$/.test(x) && CH_RE.test(x));
@@ -251,6 +255,7 @@ function convertirParrafos_(ps) {
     // m[0]: el título con los espacios de adelante ("  [Estrofa 1]"); lab no los tiene (CONV 14).
     const rest = m ? t.slice(m[0].length) : t;
     if (m && !rest.trim()) { secs(lab); i++; continue; }
+    if (melodia_(rest)) { if (lab) secs(lab); L.push({ t: 'mix', v: rest.normalize('NFC').trim() }); i++; continue; }
     if (!m) {
       const tl = tituloLibre_(s) || tituloSuelto_(s, ultima_(L));
       if (tl) { secs('[' + tl.v + ']'); if (tl.ch) L.push({ t: 'ch', v: tl.ch, lado: true }); i++; continue; }

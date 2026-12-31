@@ -25,7 +25,7 @@ function docxDe_(texto, nombre, neg) {
     '<w:sz w:val="' + sz + '"/><w:szCs w:val="' + sz + '"/><w:lang w:val="es-AR"/></w:rPr><w:t xml:space="preserve">' + x(t) + '</w:t></w:r>';
   const esAc = l => !/^\s*\[/.test(l) && !!l.trim() && chordy_(l);
   const ps = R.map((l, i) => {
-    const tit = i === 0, ac = !tit && (neg ? neg.has(i) : esAc(l)), titulo = !tit && /^\s*\[/.test(l);
+    const tit = i === 0, ac = !tit && (neg ? neg.has(i) : esAc(l)), titulo = !tit && /^\s*\[/.test(l) && !melodia_(l);
     // Título con acordes al lado ("[Intro] Eb Ab | Fm7 (Sube a E)"): el título normal y los acordes en naranja.
     let rs = '';
     if (!l) rs = '';
@@ -69,14 +69,14 @@ function textoParaWord_(c) {
     if (i > 0 && INSTR_RE_.test(l)) {
       let j = i + 1; const ac = [];
       while (j < R.length && R[j].trim() && !/^\s*\[/.test(R[j]) && chordy_(R[j])) ac.push(R[j++].trim());
-      if (ac.length && !(j < R.length && R[j].trim() && !/^\s*\[/.test(R[j]))) { out.push(l.trimEnd() + ' ' + ac.join(' | ')); i = j - 1; continue; }
+      if (ac.length && !(j < R.length && R[j].trim() && !/^\s*\[/.test(R[j]) && !melodia_(R[j]))) { out.push(l.trimEnd() + ' ' + ac.join(' | ')); i = j - 1; continue; }
     }
     out.push(l);
   }
   R = out;
   // "(Sube a X)": los títulos del texto y las partes de la canción convertida van en el mismo orden.
   const secs = (c.song.lineas || []).filter(l => l.t === 'sec'), tits = [];
-  R.forEach((l, i) => { if (i > 0 && /^\s*\[/.test(l)) tits.push(i); });
+  R.forEach((l, i) => { if (i > 0 && /^\s*\[/.test(l) && !melodia_(l)) tits.push(i); });
   if (c.song.tonos && c.song.tonos.length > 1 && secs.length === tits.length) {
     let prev = c.song.tonos[0];
     tits.forEach((i, k) => {

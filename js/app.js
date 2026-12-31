@@ -4,8 +4,8 @@ import { LocalDataSource, ClaveError } from './datasource.js';
 import { ApiDataSource } from './apidatasource.js';
 import { CONFIG } from './config.js';
 import { demoSeed, demoNovedades } from './demo.js';
-import { KEYS, keyAt, shiftTo, keyOption, showKey, transposer, tonosDelItem, tonoMas, intervalo, enTonos, tituloTransportado, sugerirTono, CHORD } from './music.js';
-import { lineasATexto, textoALineas, chordy, juntarAcordes, cambiosAlGuardar, indicacion, conNotas } from './texto.js';
+import { KEYS, keyAt, shiftTo, keyOption, showKey, transposer, tonosDelItem, tonoMas, intervalo, enTonos, tituloTransportado, sugerirTono, CHORD, simple } from './music.js';
+import { lineasATexto, textoALineas, chordy, juntarAcordes, cambiosAlGuardar, indicacion, conNotas, melodia } from './texto.js';
 import { prepare, blocksOf, contenidoDe, SUBA, SUBE_SOLO, conAcordes, defArr, mismoOrden, ordenCambiado, mismaEstructura, variantesDe, blockText, norm, base, rOf, labOf, summary, historyOf, search, fmt, isoOf } from './songs.js';
 import { CONSERVA, OCULTAS, TITULOS } from './grupos.js';
 import { VISTA_CANCIONES, VISTA_REUNION } from './vista-tema.js';
@@ -266,7 +266,7 @@ const dentro = (e, R) => { const mx = Math.min(8, Math.max(0, (44 - R.width) / 2
 const SEP_AC = /[^\s|\-–()[\]{},]+/g;
 function acordeTocado(e) {
   // Sobre la letra (.pair): solo los <b> (el <b> mide 0 de ancho: se mide el texto). Tocar la letra nunca abre nada.
-  const pr = e.target.closest('.pair'), d = !pr && e.target.closest('.ch, .mix, .ind');
+  const pr = e.target.closest('.pair'), d = !pr && e.target.closest('.ch, .mix, .ind:not(.mel)');
   const nodos = (pr ? [...pr.querySelectorAll('.sg > b')] : d ? [d] : []).flatMap(x => { const w = document.createTreeWalker(x, NodeFilter.SHOW_TEXT), L = []; let n; while ((n = w.nextNode())) L.push(n); return L; });
   const kd = keyAt(view.song, view.shift); let mejor = '', dm = 1e9;
   nodos.forEach(n => { if (!n || n.nodeType !== 3) return; let m; SEP_AC.lastIndex = 0;
@@ -360,10 +360,11 @@ const enMenor = k => { const m = /^([A-G][#b]?)(.*)$/.exec(k || ''); if (!m || /
 const shOrig = s => { let t = tonoRegla(s); if (t && /m$/.test(t) && !/^[A-G][#b]?m/.test(s.tono || '')) t = relMayor(t); return t && t !== s.tono ? shiftTo(s, t) : 0; };
 // Tono que se ve en la lista, el buscador y al agregar a una reunión: el mismo con que abre.
 const tonoInicial = s => shOrig(s) ? keyOption({ ...s, tono: keyAt(s, shOrig(s)) }) : keyOption(s);
-// Solo para mostrar (05-12-2026): si el tono es el original de la planilla escrito de otra forma (Db / C#), va como la planilla.
-const ENARM = { 'C#': 'Db', 'D#': 'Eb', 'Gb': 'F#', 'G#': 'Ab', 'A#': 'Bb' };
-const raizIgual = t => String(t || '').replace(/^([A-G][#b]?)/, r => ENARM[r] || r);
-const escrito = (s, t) => { const o = String(s && s.tonoOriginal || '').split(/\s*[-→]\s*/)[0].trim(); return o && t && o !== t && raizIgual(o) === raizIgual(t) ? o : t; };
+// El tono anotado en la ficha manda en todos lados (v358; hasta la v357, solo en la lista): si uno de los suyos es el mismo escrito de otra
+// forma (Db / C#), va como la ficha; en los acordes también (transposer). Solo el nombre: lo que se guarda no cambia. t puede ser una secuencia.
+const escrito = (s, t) => { const F = s && !s.medley ? (String(s.tonoOriginal || '').match(/[A-G][#b]?m?/g) || []).map(simple) : [];
+  return !F.length ? t : String(t || '').replace(/[A-G][#b]?m?(?![a-z])/g, k => F.find(o => /m$/.test(o) === /m$/.test(k) && !intervalo(o, k)) || k); };
+const nomTono = (c, t = c.tono) => c.tipo === 'medley' ? t : escrito(songBy(c.id), t);   // ítem de una reunión (un medley, como siempre)
 // Título de parte entre corchetes como en los Word; las repeticiones van afuera: "[Puente 2a] x2".
 const corch = l => { const m = /^(.*?)(\s+[x×]\d+)$/.exec(l); return m ? `[${esc(m[1])}]${esc(m[2])}` : `[${esc(l)}]`; };
 const interp = s => s.interprete && s.interprete !== '-' ? s.interprete : '';
@@ -406,8 +407,8 @@ const cambiarInicio = (c, t) => { const d = intervalo(c.tono, t); c.tono = t; (c
 const tonoPersona = (r, id, quien) => { const s = songBy(id); if (!s || !quien) return null;
   const x = summary(versiones(id), REG, SES.filter(z => z !== r && z.id !== r.id && !z.borrada), songBy).per[quien];
   const t0 = x && String(x.t || '').split(/\s*[-→]\s*/)[0].trim(); if (!t0) return null;
-  return { t: keyOption({ ...s, tono: t0 }), f: x.f || '', q: quien }; };
-const txtPersona = g => g ? `Última vez en ${esc(g.t)}${g.f ? ' <span class="nw">(' + fmt(g.f) + ')</span>' : ''}` : '';
+  return { t: keyOption({ ...s, tono: t0 }), f: x.f || '', q: quien, s }; };
+const txtPersona = g => g ? `Última vez en ${esc(escrito(g.s, g.t))}${g.f ? ' <span class="nw">(' + fmt(g.f) + ')</span>' : ''}` : '';
 const conDelta = (c, d) => !d ? c : { ...c, tono: tonoMas(c.tono, d), arr: (c.arr || []).map(p => p.tono ? { ...p, tono: tonoMas(p.tono, d) } : p) };
 
 // ---------- Fechas (siempre en español; la fecha de una reunión es solo día: AAAA-MM-DD) ----------
@@ -1177,7 +1178,7 @@ function inicio() {
       <span class="next-top"><span class="next-when">${esc(when)}</span><span class="next-date">${esc(fmt(next.fecha))}</span></span>
       <span class="next-name">${esc(nombreSes(next))}</span>
       <span class="next-who">Dirige ${esc(next.director)}</span>${next.ensayo ? `<span class="next-who next-ens"><span>${ensayoTxt(next.ensayo)}</span></span>` : ''}
-      <span class="next-songs">${sinNotas(next.canciones).slice(0, 5).map(c => `<span><i>${esc(c.tono)}</i>${esc(tituloItem(c))}</span>`).join('')}
+      <span class="next-songs">${sinNotas(next.canciones).slice(0, 5).map(c => `<span><i>${esc(nomTono(c))}</i>${esc(tituloItem(c))}</span>`).join('')}
         ${sinNotas(next.canciones).length > 5 ? `<span class="more">y ${sinNotas(next.canciones).length - 5} más</span>` : ''}${sinNotas(next.canciones).length ? '' : '<span class="more">Todavía sin canciones</span>'}</span>
       <span class="next-go">Abrir la reunión ${ICON.chev}</span></button>` : '';
   // v157: sin los accesos (están en la barra de abajo). Abajo de la reunión, lo nuevo o actualizado (ver novedades).
@@ -1257,9 +1258,9 @@ function pickMode(s) {
   // v279: sin Registro no hay recuadro; una fila sin persona muestra solo la fecha (cuenta para el tono, no se nombra).
   const hist = !last && !names.length ? ''
     : `<div class="hist">${last ? `<div class="hist-row"><span>Última vez</span><b>${esc(fechaLarga(last.f))}</b>${last.q ? ' · ' + esc(last.q) : ''}</div>
-       <div class="hist-row"><span>Tono última vez</span><b class="kc">${esc(last.t)}</b></div>` : ''}
+       <div class="hist-row"><span>Tono última vez</span><b class="kc">${esc(escrito(s, last.t))}</b></div>` : ''}
        ${names.length ? `<div class="pp"><button type="button" class="pplk" id="ppb" aria-expanded="false" aria-controls="ppl">Ver tonos por persona</button>
-         <div id="ppl" hidden><ul class="ppl">${names.map(p => `<li><span class="ppn">${esc(p)}</span><b class="kc">${esc(per[p].t)}</b><span class="ppf">· ${esc(ddmm(per[p].f))}</span></li>`).join('')}</ul>
+         <div id="ppl" hidden><ul class="ppl">${names.map(p => `<li><span class="ppn">${esc(p)}</span><b class="kc">${esc(escrito(s, per[p].t))}</b><span class="ppf">· ${esc(ddmm(per[p].f))}</span></li>`).join('')}</ul>
          <button type="button" class="pplk" id="ppc">Cerrar</button></div></div>` : ''}</div>`;
   app.innerHTML = `${back()}
   <header class="songhead"><div><h2 class="title">${esc(s.titulo)}</h2><p class="meta">${renglonMeta(s, '')}</p>${lineaEscuchar(s)}${s.estado === 'nueva' ? `<p class="meta nueva-m"><span class="nueva">Nueva · sin revisar</span>${s.sinAcordes ? ' Sin acordes todavía.' : ''}</p>` : ''}</div>${stamp(escrito(s, shOrig(s) ? keyAt(s, shOrig(s)) : s.tono), shOrig(s) ? (s.tonoOriginal ? 'Tono original' : 'Tono habitual') : !REP[s.id] ? (s.tonoOriginal && s.tono === String(s.tonoOriginal).split(/\s*[-→]\s*/)[0] ? 'Tono original' : 'Tono') : REP[s.id].regla === 1 ? 'Tono original' : REP[s.id].regla === 2 ? 'Tono más usado' : 'Tono original no registrado')}</header>
@@ -1486,8 +1487,10 @@ const INTRO_INTER = /^(intro|introducci[oó]n|inter|interludio|instrumental|solo
 function sheetRows(item, mus, vari, ed, imp) {   // imp: para la copia impresa
   const songs = {}; (item.tipo === 'medley' ? (item.canciones || []).map(c => c.id) : [item.id]).forEach(id => { const s = songBy(id); if (s) songs[id] = s; });
   const R = tonosDelItem(item, songs), medley = item.tipo === 'medley';
-  const TR = (tono, sh) => transposer({ tono: tono || item.tono || 'C' }, sh || 0, P.not);
-  const p0 = R.partes.find(p => !p.transicion), kd = showKey(((k) => !medley && menorRel(songs[item.id]) ? enMenor(k) : k)(p0 ? TR(p0.escrito, p0.sh).key : item.tono), P.not);
+  const nm = k => medley ? k : escrito(songs[item.id], k);   // el tono, con el nombre de la ficha
+  const TR = (tono, sh) => transposer({ tono: tono || item.tono || 'C' }, sh || 0, P.not, nm);
+  const p0 = R.partes.find(p => !p.transicion), kd = showKey(nm(((k) => !medley && menorRel(songs[item.id]) ? enMenor(k) : k)(p0 ? TR(p0.escrito, p0.sh).key : item.tono)), P.not);
+  const acSolo = l => l.t === 'ch' || (l.t === 'mix' && l.at == null && !melodia(l.v));
   const seen = new Set(), info = [], acInter = {}; let antCancion = null;
 
   const rows = R.partes.map((p, k) => dlH(R.arr[k] && R.arr[k].dinAntes) + ((p, k) => {
@@ -1507,13 +1510,13 @@ function sheetRows(item, mus, vari, ed, imp) {   // imp: para la copia impresa
     const clave = p.cancion + '#' + (b ? b.id : e.src) + (e.lineas ? '~' + JSON.stringify(e.lineas) : '') + '@' + tonoMas(p.tono, 0);
     let ls = base_ && !(mus && seen.has(clave)) ? base_ : [];
     // v205: Intro o Inter (y Solo, Instrumental, Riff) repetido: al lado del título, sus acordes de la primera vez (solo vista).
-    if (mus && base_ && seen.has(clave) && INTRO_INTER.test(labOf(e) || '')) ls = base_.filter(l => l.t === 'ch' || (l.t === 'mix' && l.at == null));
+    if (mus && base_ && seen.has(clave) && INTRO_INTER.test(labOf(e) || '')) ls = base_.filter(acSolo);
     // El "(x4)" es de la parte que lo tiene escrito: su repetición (Cantante) lleva la letra, no esas veces.
     if (!mus && base_ && seen.has(clave)) { const iv = ls.findIndex(l => l.t !== 'blank'); if (iv >= 0 && ls[iv].t === 'ly' && /^\(\s*(?:[x×]\s*\d+|\d+\s*[x×])\s*\)$/i.test(String(ls[iv].v).trim())) ls = ls.filter((l, i) => i !== iv); }
     if (base_) seen.add(clave);
     // v214: si igual queda sin acordes (la reunión la guarda como otra parte vacía), los de la primera con el mismo nombre.
     if (mus && INTRO_INTER.test(labOf(e) || '')) {
-      const kI = p.cancion + '|' + String(labOf(e)).trim().toLowerCase(), ac = l => l.t === 'ch' || (l.t === 'mix' && l.at == null);
+      const kI = p.cancion + '|' + String(labOf(e)).trim().toLowerCase(), ac = acSolo;
       if (ls.some(ac)) acInter[kI] = acInter[kI] || ls.filter(ac); else if (acInter[kI] && !ls.some(l => l.t !== 'blank')) ls = acInter[kI];
     }
     info[k] = { escr, sh: shT, tono: p.tono, lines: base_ || [] };
@@ -1535,7 +1538,7 @@ function sheetRows(item, mus, vari, ed, imp) {   // imp: para la copia impresa
     const conSube = h => h.replace(/\u0001/g, '<span class="sube">').replace(/\u0003/g, '<span class="nota">').replace(/\u0005/g, '<span class="nac">').replace(/[\u0002\u0004\u0006]/g, '</span>');
     // v356: una indicación con palabras ("(2da vez A/B – B)"), marcada para verse distinta (.nota) y con sus acordes, transportados,
     // en azul (.nac). "A" y "E" solas, entre palabras, no son acordes ("(A la segunda vez)").
-    const nota = (m, X = T) => !conAcordes(m) ? m : m.replace(/[^\s()[\]{},;:–\-|]+/g, (x, k) => CHORD.test(x) && !(/^[AE]$/.test(x) && /^\s+(?![yeo]\s)[a-zà-ÿ]/.test(m.slice(k + 1))) ? '\u0005' + X.chord(x) + '\u0006' : x);
+    const nota = (m, X = T) => !conAcordes(m) && !melodia(m) ? m : m.replace(/[^\s()[\]{},;:–\-|]+/g, (x, k) => CHORD.test(x) && !(/^[AE]$/.test(x) && /^\s+(?![yeo]\s)[a-zà-ÿ]/.test(m.slice(k + 1))) ? '\u0005' + X.chord(x) + '\u0006' : x);
     const notaM = (m, X) => '\u0003' + nota(m, X) + '\u0004';
     // Línea de acordes (ch / mix) con grupos puente, [ ] o { }: cada grupo se transporta o se oculta.
     // Las notas se apartan antes de transportar (un solo carácter cada una) y vuelven marcadas a su lugar.
@@ -1555,13 +1558,13 @@ function sheetRows(item, mus, vari, ed, imp) {   // imp: para la copia impresa
     };
     // v250: renglón de solo acordes debajo de una letra, con su lugar en esa letra (cols): cada acorde va debajo de su letra
     // (en el mismo renglón de la hoja, así baja con su palabra si la letra no entra). Si no se puede, queda como siempre.
-    const bajos = new Set();
+    const bajos = new Set(), barras = t => (t || '').replace(/^\s*\/\/ +| +\/\/\s*$/g, m => m.replace(/ /g, '\u00a0'));   // "//" suelto: con espacio que no corta
     const abajo = (l, nx) => { if (!mus || !nx || nx.t !== 'ch' || !Array.isArray(nx.cols)) return null;
       const tk = textoCh(nx).split(/\s+/).filter(Boolean); if (tk.length !== nx.cols.length) return null; bajos.add(nx); return tk.map((c, n) => [nx.cols[n], c]); };
     const line = (l, nx) => {
       if (l.t === 'blank') return '<div class="gap"></div>';
       if (l.t === 'pair') {
-        if (!mus) return `<div${dl(l)}>${esc(l.segs.map(x => x[1]).join('').trim())}</div>`;
+        if (!mus) return `<div${dl(l)}>${esc(barras(l.segs.map(x => x[1]).join('').trim()))}</div>`;
         const g = l.puente || l.modula || l.repite ? gruposAcordes(l.segs.map(x => x[0]), l.puente) : [];
         // Una nota con palabras ("(Para repetir coro: C#/F)") va entera; se transportan solo sus acordes.
         const ac = (X, c) => { const n = conNotas(c, m => notaM(m, X)); return n !== c ? n : X.chord(c); };
@@ -1582,14 +1585,19 @@ function sheetRows(item, mus, vari, ed, imp) {   // imp: para la copia impresa
         it.forEach(o => { if (/^\s+$/.test(o.t) && !o.c) { if (cur.length) words.push(cur); words.push([o]); cur = []; }
           else if ((o.c || o.u) && !o.t && !cur.length && words.length && /^\s{2,}$/.test(words[words.length - 1][0].t)) words[words.length - 1].push(o); else cur.push(o); });
         if (cur.length) words.push(cur);
-        const sg = o => `<span class="sg"><b>${conSube(esc(o.c))}</b><span>${esc(o.t)}</span>${ab ? `<i>${conSube(esc(o.u))}</i>` : ''}</span>`;
+        // v358: un "//" suelto al final (o al principio) del renglón va pegado a su palabra: no baja solo.
+        const tw = n => (words[n] || []).map(o => o.t).join(''), esp = n => n >= 0 && n < words.length && !tw(n).trim();
+        const unir = (a, z) => { if (a >= 0 && z < words.length) words.splice(a, z - a + 1, [].concat(...words.slice(a, z + 1))); };
+        const u = words.length - 1; let n = u - 1; if (tw(u) === '//') { while (esp(n)) n--; unir(n, u); }
+        n = 0; while (esp(n)) n++; if (tw(n) === '//') { const a = n++; while (esp(n)) n++; unir(a, n); }
+        const sg =o => `<span class="sg"><b>${conSube(esc(o.c))}</b><span>${esc(o.t)}</span>${ab ? `<i>${conSube(esc(o.u))}</i>` : ''}</span>`;
         return `<div class="pair${ab ? ' bajo' : ''}"${dl(l)}>${words.map(w => `<span class="w">${w.map(sg).join('')}</span>`).join('')}</div>`;
       }
       if (l.t === 'ch' && bajos.has(l)) return '';
       if (l.t === 'ch') { const v = textoCh(l); return v.trim() ? `<div class="ch">${conSube(esc(v))}</div>` : ''; }
-      if (l.t === 'mix' && indicacion(l.v)) return `<div class="ind"${l.at != null ? ` data-anchor="${esc(l.at)}"` : ''}>${conSube(esc(nota(l.v)))}</div>`;
+      if (l.t === 'mix' && indicacion(l.v)) return `<div class="ind${melodia(l.v) ? ' mel' : ''}"${l.at != null ? ` data-anchor="${esc(l.at)}"` : ''}>${conSube(esc(nota(l.v)))}</div>`;
       if (l.t === 'mix') { const v = textoCh(l); return v.trim() ? `<div class="mix${l.at != null ? ' at' : ''}"${l.at != null ? ` data-anchor="${esc(l.at)}"` : ''}>${conSube(esc(v))}</div>` : ''; }
-      return `<div${l.t === 'ly' ? ' class="ly"' + dl(l) : ''}>${esc(mus ? l.v : l.v.trim())}</div>`;
+      return `<div${l.t === 'ly' ? ' class="ly"' + dl(l) : ''}>${esc(barras(mus ? l.v : l.v.trim()))}</div>`;
     };
     // Aclaración del título ("(Primera vez menos acordes)", primer renglón de la parte): va en el renglón del título.
     const iA = ls.findIndex(l => l.t !== 'blank'), acl0 = iA >= 0 && ls[iA].t === 'ly' && /^\(.*\)$/.test(String(ls[iA].v).trim()) && labOf(e) ? String(ls[iA].v).trim() : '';
@@ -1597,7 +1605,7 @@ function sheetRows(item, mus, vari, ed, imp) {   // imp: para la copia impresa
     // Indicador en el renglón del título: "Coro  ↑ A (+1½)".
     const ind = mus && p.indicador ? `<span class="modi">${p.indicador.dir} ${esc(showKey(T.key, P.not))} (${enTonos(p.indicador.dif)})</span>` : '';
     // Un título que nombra un tono ("Inter para subir a A") lo transporta igual que los acordes.
-    const label = tituloTransportado(labOf(e), p.sh, k => showKey(k, P.not));
+    const label = tituloTransportado(labOf(e), p.sh, k => showKey(nm(k), P.not));
     const sube = cambio && !/(sube|baja) a/i.test(label || '') ? `(${p.indicador.dir === '↓' ? 'Baja' : 'Sube'} a ${showKey(T.key, P.not)})` : '';
     const acl = [acl0, sube].filter(Boolean).join(' '), aclH = acl ? `<span class="acl">${mus ? conSube(esc(nota(acl))) : esc(acl)}</span>` : '';
     if (!label && !ind && !acl && !L.length) return sep;
@@ -1616,8 +1624,10 @@ function sheetRows(item, mus, vari, ed, imp) {   // imp: para la copia impresa
     // Con la flecha de cambio de tono no: los acordes van abajo, para no mezclarse con "↑ E (+½)" (pedido por el Dueño, v117).
     // v356: con 2 o más, si en el Word el primero va al lado del título (lado), también: los demás, debajo del primer acorde. La impresión no cambia.
     const juntos = ls.length === 1 && L.length === 1 || !imp && ls.length > 1 && !!ls[0].lado;
-    if (label && !ind && juntos && ls.every(l => (l.t === 'ch' || (l.t === 'mix' && l.at == null)) && !indicacion(l.v)))
-      return `${sep}${sec}<div class="sec inl"><span>${corch(label)}</span>${ind}<span class="${ls.some(l => l.t === 'mix') ? 'mix' : 'ch'}">${ls.map(l => conSube(esc(textoCh(l)))).filter(Boolean).join('\n')}</span></div>${dinB}${tag}</section>`;
+    // v358: los renglones de melodía van debajo, aparte.
+    const lsA = ls.filter(l => !melodia(l.v));
+    if (label && !ind && juntos && lsA.length && lsA.every(l => (l.t === 'ch' || (l.t === 'mix' && l.at == null)) && !indicacion(l.v)))
+      return `${sep}${sec}<div class="sec inl"><span>${corch(label)}</span>${ind}<span class="${lsA.some(l => l.t === 'mix') ? 'mix' : 'ch'}">${lsA.map(l => conSube(esc(textoCh(l)))).filter(Boolean).join('\n')}</span></div>${dinB}${tag}${ls.filter(l => !lsA.includes(l)).map(l => line(l)).join('')}</section>`;
     // Variantes (Músico, en una reunión): el nombre de la parte es un chip para elegir otra ("es el Coro 2"). No en modo edición.
     const nv = vari && !ed && e.src != null && !e.nueva ? variantesDe(s, e.src).length : 0;
     const nomP = nv ? `<button type="button" class="varc" data-var="${k}" aria-haspopup="dialog" aria-label="${esc(label || 'Parte')}: elegir otra variante (hay ${nv})">${label ? corch(label) : 'Parte'} <span class="vart" aria-hidden="true">▾</span></button>` : label ? `<span>${corch(label)}</span>` : '';
@@ -1663,7 +1673,7 @@ function hojaHTML(v, atras = back()) {
     const Pv = r.canciones[vecino(r, i, -1)], Nx = r.canciones[vecino(r, i, 1)], t = c => esc(tituloItem(c));
     // Pie (v169, prototipo "App actual v2"): "2 de 3", anterior y siguiente con su tono en la reunión.
     const ok = r.canciones.map((x, k) => itemOk(x) ? k : -1).filter(k => k >= 0), pos = ok.indexOf(i) + 1;
-    const tonoIt = c => { const k = c.tono || ((c.canciones || [])[0] || {}).tono; return k ? `<span class="snk">${esc(showKey(k, P.not))}</span>` : ''; };
+    const tonoIt = c => { const k = c.tono || ((c.canciones || [])[0] || {}).tono; return k ? `<span class="snk">${esc(showKey(nomTono(c, k), P.not))}</span>` : ''; };
     const fl = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
     nav = `<nav class="snav" aria-label="Canciones de la reunión">${Pv ? `<button type="button" id="pv" class="pv" aria-label="Anterior: ${t(Pv)}">${fl('M15 5l-7 7 7 7')}</button>` : '<button type="button" class="pv" disabled aria-label="No hay anterior">' + fl('M15 5l-7 7 7 7') + '</button>'}
       <span class="pos">${pos > 0 ? `${pos} de ${ok.length}` : ''}</span>
@@ -1672,7 +1682,7 @@ function hojaHTML(v, atras = back()) {
   }
   const fin = '<div class="sheetend"><button type="button" id="pr">Imprimir o guardar PDF</button></div>';
   // Recuadro del tono en una reunión: "Reunión" si está en el tono del director; si se transportó, botón "↺ Volver a X".
-  const shReu = c ? shiftTo(s, c.tono) : 0, enReu = !!c && shift === shReu, kReu = c ? showKey(c.tono, P.not) : '';
+  const shReu = c ? shiftTo(s, c.tono) : 0, enReu = !!c && shift === shReu, kReu = c ? showKey(nomTono(c), P.not) : '';
   // Encabezado: intérprete · BPM en un renglón (sin tono: lo dice el cuadro); ▶ Escuchar abajo; "Dirige X" abajo, solo si hay director.
   // v319: en una reunión que la hace en otro tono, también el original (si está cargado); si no entra, baja entero y sin el "·".
   const ton0 = c && !s.medley && difTeclado(shOrig(s) - shReu) ? String(s.tonoOriginal || '').split(/\s*[-→]\s*/)[0].trim() : '';
@@ -1869,8 +1879,8 @@ function hojaComoUltima(s, ult, base, agregar, tono) {
   const w = document.createElement('div'); w.className = 'tsheetw';
   w.innerHTML = `<div class="veil"></div><div class="tsheet" role="dialog" aria-modal="true" aria-labelledby="cu-t"><div class="bar"></div>
     <h3 id="cu-t">${esc(s.titulo)}</h3><p>¿Cómo la agregás?</p>
-    <div class="vars"><button type="button" data-cu="u"><b>Como la última vez</b><small>${esc(nombreSes(x))}${it.quien ? ' · dirigió ' + esc(it.quien) : ''} · ${esc(sec)}</small></button>
-      <button type="button" data-cu="b"><b>Versión base</b><small>Como está en la carpeta, en ${esc(base.tono)}</small></button></div>
+    <div class="vars"><button type="button" data-cu="u"><b>Como la última vez</b><small>${esc(nombreSes(x))}${it.quien ? ' · dirigió ' + esc(it.quien) : ''} · ${esc(escrito(s, sec))}</small></button>
+      <button type="button" data-cu="b"><b>Versión base</b><small>Como está en la carpeta, en ${esc(escrito(s, base.tono))}</small></button></div>
     <button type="button" class="ok">Cancelar</button></div>`;
   app.append(w);
   const cerrar = () => { cerrarHoja(w); document.removeEventListener('keydown', tecla); };
@@ -1882,11 +1892,13 @@ function hojaComoUltima(s, ult, base, agregar, tono) {
   abrirHoja(w);
 }
 
+/** Para editar una parte: [escrito → tocado (cifrado americano, con el nombre del tono de la ficha), tocado → escrito]. */
+const idaYVuelta = (inf, nm) => { const e = inf.escr || 'C', sh = inf.sh || 0, t = nm(sh ? tonoMas(e, sh) : e);
+  return [transposer({ tono: e }, sh, 0, nm), transposer({ tono: t }, -sh, 0, sh || t === e ? undefined : () => e)]; };
 function hojaAcordes(r, i, k, inf, arrUsado) {
   const c = r.canciones[i]; if (!c || !inf) return;
   const e0 = (c.arr || []).length ? c.arr[k] : arrUsado[k]; if (!e0) return;
-  const TD = transposer({ tono: inf.escr || 'C' }, inf.sh || 0, 0);                    // escrito → tocado (cifrado americano)
-  const TB = transposer({ tono: tonoMas(inf.escr || 'C', inf.sh || 0) }, -(inf.sh || 0), 0);  // tocado → escrito
+  const nm = k => nomTono(c, k), [TD, TB] = idaYVuelta(inf, nm);
   const ac = X => X.chord;
   const ln = X => (v, mix) => X.line(v, mix);
   const texto0 = lineasATexto(inf.lines, ac(TD), ln(TD));
@@ -1903,7 +1915,7 @@ function hojaAcordes(r, i, k, inf, arrUsado) {
   const w = document.createElement('div'); w.className = 'tsheetw';
   w.innerHTML = `<div class="veil"></div><div class="tsheet acsheet" role="dialog" aria-modal="true" aria-labelledby="ah-t"><div class="bar"></div>
     <h3 id="ah-t">${esc(nombre)}</h3>
-    <p><span data-1r="S">En ${esc(inf.tono || '')}. Solo en esta reunión, para todos.</span>${mismas.length > 1 ? ` Cambia las ${mismas.length} veces que aparece.` : ''}${P.not ? ' Acordes en cifrado americano (C, D, E…).' : ''}</p>
+    <p><span data-1r="S">En ${esc(nm(inf.tono || ''))}. Solo en esta reunión, para todos.</span>${mismas.length > 1 ? ` Cambia las ${mismas.length} veces que aparece.` : ''}${P.not ? ' Acordes en cifrado americano (C, D, E…).' : ''}</p>
     <textarea class="actx" id="ac-t" rows="${filas}" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Letra y acordes de ${esc(nombre)}">${esc(texto0)}</textarea>
     <div id="ac-pv" hidden><h4>Vista previa</h4><div class="acpv"></div><ul class="acav" id="ac-av"></ul></div>
     <p class="err" id="ac-err" hidden></p>
@@ -1995,8 +2007,7 @@ function lineasConCambios(s, C) {
 /** Hoja para cambiar letra y acordes de una parte (como en la reunión). El cambio queda pendiente hasta guardar o sugerir. */
 function hojaParteW(s, k, inf, arr) {
   const e0 = arr[k], b = e0 && contenidoDe(s, e0.src); if (!b || !inf) return;
-  const TD = transposer({ tono: inf.escr || 'C' }, inf.sh || 0, 0);
-  const TB = transposer({ tono: tonoMas(inf.escr || 'C', inf.sh || 0) }, -(inf.sh || 0), 0);
+  const nm = k => escrito(s, k), [TD, TB] = idaYVuelta(inf, nm);
   const ac = X => X.chord, ln = X => (v, mix) => X.line(v, mix);
   const texto0 = lineasATexto(inf.lines, ac(TD), ln(TD)), conPuente = b.lines.some(l => l.puente);
   const mismas = arr.map((x, j) => j).filter(j => { const o = contenidoDe(s, arr[j].src); return o && o.id === b.id; });
@@ -2005,7 +2016,7 @@ function hojaParteW(s, k, inf, arr) {
   const w = document.createElement('div'); w.className = 'tsheetw';
   w.innerHTML = `<div class="veil"></div><div class="tsheet acsheet" role="dialog" aria-modal="true" aria-labelledby="ah-t"><div class="bar"></div>
     <h3 id="ah-t">${esc(nombre)}</h3>
-    <p>En ${esc(inf.tono || '')}, como en el Word: acordes arriba de la letra.${mismas.length > 1 ? ` Cambia las ${mismas.length} veces que aparece.` : ''}${P.not ? ' Acordes en cifrado americano (C, D, E…).' : ''}</p>
+    <p>En ${esc(nm(inf.tono || ''))}, como en el Word: acordes arriba de la letra.${mismas.length > 1 ? ` Cambia las ${mismas.length} veces que aparece.` : ''}${P.not ? ' Acordes en cifrado americano (C, D, E…).' : ''}</p>
     <textarea class="actx" id="ac-t" rows="${filas}" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Letra y acordes de ${esc(nombre)}">${esc(texto0)}</textarea>
     <div id="ac-pv" hidden><h4>Vista previa</h4><div class="acpv"></div><ul class="acav" id="ac-av"></ul></div>
     <p class="err" id="ac-err" hidden></p>
@@ -2338,7 +2349,7 @@ function sesHTML(r, modo, atras = back()) {
     // v202: solo el orden o la estructura (partes repetidas, quitadas o agregadas); ni letra/acordes corregidos ni tonos.
     const extra = c.tipo === 'medley' ? ' · medley' : ordenCambiado(sc, c) ? ' · orden modificado' : '';
     return `<li><button type="button" class="row" data-o="${i}"><span class="num">${nv}</span><span class="row-main"><b>${esc(tituloItem(c))}</b>
-      <small>Dirige ${esc(c.quien)}${extra}</small></span><span class="key">${esc(c.tono)}</span></button></li>`; }).join('');
+      <small>Dirige ${esc(c.quien)}${extra}</small></span><span class="key">${esc(nomTono(c))}</span></button></li>`; }).join('');
   const hayN = r.canciones.some(esNota), ver = P.verNotas !== false;
   const ojo = hayN ? `<button type="button" id="ojo" class="ojo" aria-pressed="${!ver}" aria-label="${ver ? 'Ocultar' : 'Mostrar'} las notas de la reunión" title="${ver ? 'Ocultar' : 'Mostrar'} notas">${ver ? OJO : OJO_NO}</button>` : '';
   return `${atras}<div class="edtit"><h2 class="title">${esc(nombreSes(r))}</h2>${ojo}</div><p class="meta">Dirige ${esc(r.director)}</p>${ensayoHTML(r)}${botonPlaylist(r)}${avisoFaltan(r)}
@@ -2825,7 +2836,7 @@ function difCanciones(a, d) {
   A.forEach((c, k) => { if (!D.has(k)) Q.push('sacó ' + nom(c)); });
   comunes.forEach(k => { const x = A.get(k), y = D.get(k), n = nom(y);
     if (esNota(y)) { if (x.nota !== y.nota) Q.push('cambió una nota'); return; }
-    if (x.tono !== y.tono) Q.push(`${n}: ${x.tono} → ${y.tono}`);
+    if (x.tono !== y.tono) Q.push(`${n}: ${nomTono(x)} → ${nomTono(y)}`);
     if ((x.quien || '') !== (y.quien || '')) Q.push(`${n}: dirige ${y.quien || 'nadie'}`);
     if (arr(x) !== arr(y)) Q.push(`${n}: cambió las partes`); });
   if ([...A.keys()].filter(k => D.has(k)).join() !== comunes.join()) Q.push('cambió el orden');
@@ -2962,7 +2973,7 @@ function edCanciones(r) {
     // Tocar el nombre abre el editor de partes (el renglón de tono y Dirige no abre nada).
     return `<li class="ed"><div class="edh"><button type="button" class="edn" data-pa="${i}" aria-label="${esc(tituloItem(c))}: ordenar partes"><span class="num">${nv}</span>${nombreFila(c)}${ICON.chev}</button><span class="tools">
       <button type="button" data-up="${i}" aria-label="Subir"${i ? '' : ' disabled'}>▲</button><button type="button" data-dn="${i}" aria-label="Bajar"${i < r.canciones.length - 1 ? '' : ' disabled'}>▼</button><button type="button" data-rm="${i}" aria-label="Quitar">✕</button></span></div>
-      <div class="edr una"><label>Tono<select data-k="${i}">${KEYS.map(k => `<option${k === c.tono ? ' selected' : ''}>${k}</option>`).join('')}</select></label>
+      <div class="edr una"><label>Tono<select data-k="${i}">${KEYS.map(k => `<option value="${k}"${k === c.tono ? ' selected' : ''}>${nomTono(c, k)}</option>`).join('')}</select></label>
       <label>Dirige${personSelect(`data-q="${i}"`, c.quien)}</label></div><p class="sugp" data-sp="${i}">${sugItem(c)}</p></li>`; }).join('');
   app.innerHTML = `${cabEd('canciones')}${avisoFaltan(r)}
   <ol class="list">${rows || '<li class="empty">Agregá la primera canción con el buscador.</li>'}</ol>
@@ -3024,7 +3035,7 @@ function edCanciones(r) {
   let pintados = [];
   const pintaMed = sinAnim => {
     const A = sinAnim ? new Map() : medirFilas($('#mbl'), (li, k) => pintados[k]);
-    $('#mbl').innerHTML = med.map((s, k) => `<li>${med.length > 1 ? `<button type="button" class="sh" data-mh="${k}" aria-label="Mover ${esc(s.titulo)} (flechas arriba y abajo)"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h12"/></svg></button>` : ''}<span class="num">${k + 1}</span>${(g => `<span class="mbn"><b>${esc(s.titulo)}</b>${g ? `<small class="sugp">${txtPersona(g)}</small>` : ''}</span><span class="key">${esc(g ? g.t : tonoInicial(s))}</span>`)(tonoPersona(r, s.id, r.director))}</li>`).join('');
+    $('#mbl').innerHTML = med.map((s, k) => `<li>${med.length > 1 ? `<button type="button" class="sh" data-mh="${k}" aria-label="Mover ${esc(s.titulo)} (flechas arriba y abajo)"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h12"/></svg></button>` : ''}<span class="num">${k + 1}</span>${(g => `<span class="mbn"><b>${esc(s.titulo)}</b>${g ? `<small class="sugp">${txtPersona(g)}</small>` : ''}</span><span class="key">${esc(escrito(s, g ? g.t : tonoInicial(s)))}</span>`)(tonoPersona(r, s.id, r.director))}</li>`).join('');
     moverFilas(A, $('#mbl'), (li, k) => med[k]); pintados = med.slice();
     const L = [...$('#mbl').children];
     // Deslizar a la izquierda (o Suprimir en la manija) la quita; "Deshacer" la vuelve a su lugar.
@@ -3153,18 +3164,18 @@ function parts(r, i, abrirTono) {
   const sig = j => { for (let k = j + 1; k < PT.length; k++) if (!PT[k].transicion) return PT[k]; return null; };
   // Con Modulante, un título que nombra un tono ("Inter para subir a A") va con el tono transportado.
   const nom = e => { const j = c.arr.indexOf(e), o = j >= 0 && modul ? PT[j] : null;
-    return tituloTransportado(base(e.label || ''), o ? o.sh : 0) || '(inicio)'; };
+    return tituloTransportado(base(e.label || ''), o ? o.sh : 0, k => nomTono(c, k)) || '(inicio)'; };
   const opts = (t, extra) => extra + [...Array(12)].map((_, n) => tonoMas(/m$/.test(t) ? 'Cm' : 'C', n))
-    .map(k => `<option value="${k}"${extra || intervalo(k, t) ? '' : ' selected'}>${esc(k)}</option>`).join('');
+    .map(k => `<option value="${k}"${extra || intervalo(k, t) ? '' : ' selected'}>${esc(nomTono(c, k))}</option>`).join('');
   const DIF = [[0, '='], [1, '+½'], [2, '+1'], [-1, '−½']];
   // Chip de tono: "E" si sigue igual que la parte anterior, "↑ A" / "↓ G" si cambia. Solo con Modulante.
   const chip = j => {
     const o = PT[j]; if (!modul || o.transicion) return '';
-    if (antI(j) < 0) return `<span class="k" title="Tono de inicio">${esc(o.tono)}</span>`;
+    if (antI(j) < 0) return `<span class="k" title="Tono de inicio">${esc(nomTono(c, o.tono))}</span>`;
     const d = intervalo(ant(j).tono, o.tono), fl = d > 0 ? '↑ ' : d < 0 ? '↓ ' : '';
-    return `<button type="button" class="k${d > 0 ? ' up' : d < 0 ? ' dn' : ''}" data-k="${j}" aria-haspopup="dialog" aria-label="Tono ${esc(o.tono)}${d ? (d > 0 ? ', sube' : ', baja') : ''}. Cambiar el tono de ${esc(nom(c.arr[j]))}">${fl}${esc(o.tono)}</button>`;
+    return `<button type="button" class="k${d > 0 ? ' up' : d < 0 ? ' dn' : ''}" data-k="${j}" aria-haspopup="dialog" aria-label="Tono ${esc(nomTono(c, o.tono))}${d ? (d > 0 ? ', sube' : ', baja') : ''}. Cambiar el tono de ${esc(nom(c.arr[j]))}">${fl}${esc(nomTono(c, o.tono))}</button>`;
   };
-  const nota = j => { const o = PT[j]; return o.transicion && modul ? `<div class="x">Toma el tono de la parte siguiente${o.ver ? ` · <i>${esc(o.tono)}</i>` : ''}</div>` : ''; };
+  const nota = j => { const o = PT[j]; return o.transicion && modul ? `<div class="x">Toma el tono de la parte siguiente${o.ver ? ` · <i>${esc(nomTono(c, o.tono))}</i>` : ''}</div>` : ''; };
   // "Mostrar igual": en las transiciones y en las partes con [ ], cuando la siguiente queda en el mismo tono
   // (los ( ) se ven siempre).
   const conPuente = e => { const b = blq(e); return !!(b && b.lines.some(l => l.modula)); };
@@ -3209,7 +3220,7 @@ function parts(r, i, abrirTono) {
     <div class="pvb" hidden><div class="pvb-in">${letra(e).map(t => `<div>${esc(t)}</div>`).join('') || '<div>Sin letra (instrumental)</div>'}</div></div></li>`).join('')}</ol>
   ${dlEd(c.arr.length)}
   <div class="form"><label>Agregar parte<select id="ap"><option value="">Elegir…</option>${agregar}</select></label>
-    ${modul ? `<label>+ Agregar sección (copia de una parte, con tono nuevo)<select id="as"><option value="">Elegir…</option>${secciones.map(([e, j]) => `<option value="${j}">${esc(nom(e) + ' — ' + PT[j].tono)}</option>`).join('')}</select></label>` : ''}
+    ${modul ? `<label>+ Agregar sección (copia de una parte, con tono nuevo)<select id="as"><option value="">Elegir…</option>${secciones.map(([e, j]) => `<option value="${j}">${esc(nom(e) + ' — ' + nomTono(c, PT[j].tono))}</option>`).join('')}</select></label>` : ''}
     <button type="button" id="rs">Volver al orden original</button><button type="button" class="primary" id="ok">Listo</button></div>`;
   // En un medley, el orden de las canciones (y el nombre "A + B + C") sigue a la primera parte de cada una.
   const ordenar = () => { if (!medley) return; const pos = id => { const k = c.arr.findIndex(e => e.cancion === id); return k < 0 ? 1e9 : k; };
@@ -3291,11 +3302,11 @@ function parts(r, i, abrirTono) {
     const doce = [...Array(12)].map((_, n) => tonoMas(/m$/.test(o.tono) ? 'Cm' : 'C', n));
     const w = document.createElement('div'); w.className = 'tsheetw';
     w.innerHTML = `<div class="veil"></div><div class="tsheet" role="dialog" aria-modal="true" aria-labelledby="sh-t"><div class="bar"></div>
-      <h3 id="sh-t">Tono de ${esc(nom(e))}</h3><p>Respecto de la parte anterior (${esc(nom(c.arr[k]))}, en ${esc(a.tono)})</p>
-      <div class="rel">${DIF.map(([n, t]) => `<button type="button" data-n="${n}" aria-pressed="${d === n}">${t}<small>${n ? esc(tonoMas(a.tono, n)) : 'igual'}</small></button>`).join('')}</div>
+      <h3 id="sh-t">Tono de ${esc(nom(e))}</h3><p>Respecto de la parte anterior (${esc(nom(c.arr[k]))}, en ${esc(nomTono(c, a.tono))})</p>
+      <div class="rel">${DIF.map(([n, t]) => `<button type="button" data-n="${n}" aria-pressed="${d === n}">${t}<small>${n ? esc(nomTono(c, tonoMas(a.tono, n))) : 'igual'}</small></button>`).join('')}</div>
       <h4>O elegí el tono</h4>
-      <div class="keys">${doce.map(t => `<button type="button" data-tk="${t}"${intervalo(t, orig) ? '' : ' class="orig"'} aria-pressed="${!intervalo(t, o.tono)}">${esc(t)}</button>`).join('')}</div>
-      <div class="orig-n">Tono original: ${esc(orig)}</div>
+      <div class="keys">${doce.map(t => `<button type="button" data-tk="${t}"${intervalo(t, orig) ? '' : ' class="orig"'} aria-pressed="${!intervalo(t, o.tono)}">${esc(nomTono(c, t))}</button>`).join('')}</div>
+      <div class="orig-n">Tono original: ${esc(nomTono(c, orig))}</div>
       <button type="button" class="primary ok">Listo</button></div>`;
     app.append(w);
     const chipBtn = () => $(`[data-k="${j}"]`);
@@ -5613,8 +5624,10 @@ function aplicar(songs, reg, ses, pers) {
 // Novedades del Inicio (v160): las manda el motor en cada canción ("nov": { tipo, f }), iguales para todos, de los
 // últimos 3 días; la app muestra solo las de las últimas 48 h (v236: no tienen leído/no leído). La más nueva arriba.
 // Sin revisar no cuenta (aparece recién al aprobarla).
-const novedades = () => { const lim = Date.now() - 48 * 36e5;
-  return SONGS.filter(s => s.nov && !s.verDe && s.estado !== 'nueva' && Date.parse(s.nov.f) > lim).sort((a, b) => b.nov.f.localeCompare(a.nov.f)); };
+// v358: varios Word de la misma versión (otro tono) son una sola entrada, la más nueva, y abre el mismo Word que la lista.
+const novedades = () => { const lim = Date.now() - 48 * 36e5, vistos = new Set(), unaDe = s => GR[s.id] || s.id;
+  return SONGS.filter(s => s.nov && !s.verDe && s.estado !== 'nueva' && Date.parse(s.nov.f) > lim).sort((a, b) => b.nov.f.localeCompare(a.nov.f))
+    .filter(s => !vistos.has(unaDe(s)) && vistos.add(unaDe(s))).map(s => { const r = REP[s.id] && songBy(REP[s.id].id); return r && r !== s && !r.oculta ? { ...r, nov: s.nov } : s; }); };
 // v336: cartel "Nueva" en Canciones: sin revisar o, ya en el cancionero, 48 h desde que entró (nov.d; corregirla no lo renueva).
 const conCartel = s => s.estado === 'nueva' || !!s.nov && !s.verDe && s.nov.tipo === 'nueva' && Date.parse(s.nov.d || s.nov.f) > Date.now() - 48 * 36e5;
 const cuandoNov = f => { const d = Math.round((new Date(isoOf(new Date()) + 'T00:00') - new Date(isoOf(new Date(f)) + 'T00:00')) / 864e5);

@@ -70,14 +70,18 @@ const chordyNota = t => { if (chordy(t)) return true; const s = sinNotas(t).repl
 const SUBE_A_RE = /\(\s*(?:sube|baja|subida|bajada|pasa|modula)\s+(?:a|al)\s+[A-G][#b]?m?\s*\)/gi;
 const soloAcordes = t => chordyNota(String(t).replace(SUBE_A_RE, ' '));
 const INDICA_RE = /\b\d+\s?(?:ra|da|ta|era|°|ª)\b|\b(?:primer|segund|tercer|cuart|[uú]ltim)[ao]? (?:vez|vuelta)\b|\bveces\b|\brepit|\brepet|\bacordes?\b|\b(?:intro|inter|interludio|estrofa|puente)\b|^\(\s*(?:sub|baj)\S*\s+(?:de tono|medio tono|un tono|½|\+)|\b(?:mutea|empalma)/i;
+// v358: renglón con notas de melodía ("[Melodía] E.., Eb", "Melody: E.., Eb"): no es título ni letra; sus notas se transponen. Como melodia_ del motor.
+const MEL_RE = /^\s*(?:(\[\s*(?:melod[ií]a|melody)\s*\]\s*:?)|(?:melod[ií]a|melody)\s*:)/i;
+export const melodia = t => { t = String(t).normalize('NFC'); const m = MEL_RE.exec(t); return !!m && (!!m[1] || /(?:^|[\s,.\-–|(])[A-G][#b]?(?=[\s,.\-–|)]|$)/.test(t.slice(m[0].length))); };
 export function indicacion(t) {
+  if (melodia(t)) return true;
   const s = String(t).trim(), g = s.match(NOTA_RE);
   if (!g || s.replace(NOTA_RE, '').trim() || !g.some(esNota)) return false;
   return INDICA_RE.test(s) || s.split(/[\s–\-,:;()[\]|]+/).some(x => /^[A-G]/.test(x) && !/^[AE]$/.test(x) && CH_RE.test(x));
 }
 /** Cambia cada nota con palabras de un texto de acordes ("(2da vez A/B – B)") por f(nota); lo demás queda. */
 export const conNotas = (t, f) => String(t).replace(NOTA_RE, m => esNota(m) ? f(m) : m);
-const textoAcordes = l => l.t === 'pair' ? l.segs.map(x => x[0]).filter(Boolean).join(' ') : l.t === 'ch' || l.t === 'mix' ? l.v : '';
+const textoAcordes = l => l.t === 'pair' ? l.segs.map(x => x[0]).filter(Boolean).join(' ') : l.t === 'ch' || (l.t === 'mix' && !melodia(l.v)) ? l.v : '';
 
 /**
  * Líneas de una parte → texto. chord(c) transporta un acorde (o una nota con acordes adentro); line(v, mix) una línea.
@@ -144,7 +148,7 @@ export const limpiarPegado = t => String(t || '').replace(/[​-‍⁠﻿­]/g, 
  */
 export function juntarAcordes(texto) {
   const R = limpiarPegado(texto).replace(/\r/g, '').split('\n'), out = [];
-  const esAc = l => l.trim() && chordy(l), letra = l => l != null && l.trim() && !chordy(l) && !/^\s*\[/.test(l);
+  const esAc = l => l.trim() && chordy(l), letra = l => l != null && l.trim() && !chordy(l) && !/^\s*\[/.test(l) && !melodia(l);
   for (let i = 0; i < R.length;) {
     if (!esAc(R[i])) { out.push(R[i]); i++; continue; }
     let j = i; while (j < R.length && esAc(R[j])) j++;
@@ -171,6 +175,7 @@ export function textoALineas(texto, chord, line, conPuente, exacto) {
   for (let i = 0; i < R.length; i++) {
     const t = R[i], s = t.trim(), n = i + 1;
     if (!s) { L.push({ t: 'blank' }); continue; }
+    if (melodia(s)) { L.push({ t: 'mix', v: line(s, true) }); continue; }
     if (/^\[(?!\s*\()[^\]]+\]$/.test(s) && !chordy(s)) { avisos.push(`Renglón ${n}: “${s}” parece un título de parte; acá no se cambian los títulos, quedó como letra.`); L.push({ t: 'ly', v: s }); continue; }
     const conNota = !chordy(t) && chordyNota(t);
     if (chordy(t) || conNota) {

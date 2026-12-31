@@ -6,6 +6,15 @@ Todo lo definido con el Dueño durante el prototipo. La referencia visual y func
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2026-12-31 · **Búsqueda, tono de la ficha, melodía, Novedades y "//" (beta v358, chica, motor @216, conversor 22; el Dueño):**
+  - **Búsqueda:** las palabras coinciden en orden y enteras; la última, como comienzo de palabra. Puede haber otras en el medio. Arriba de la línea, título e intérprete; abajo, la letra (un renglón, o la frase seguida que cruza al siguiente). Desordenadas, o mitad en el título y mitad en la letra, ya no coinciden.
+  - **Tono:** manda el nombre anotado en la ficha en todos lados (lista, ficha, cuadrado, selectores, Inicio, reunión, avisos, impresión y PDF), y los acordes van con él: C# con sostenidos, Db con bemoles, aunque el Word lo tenga con el otro nombre (cambia v149 y "sin transporte, tal como están escritos"). E#, B#, Fb y Cb se ven siempre F, C, E y B. Los medleys y lo guardado (Registro) no cambian.
+  - **Melodía:** un renglón que empieza con "[Melodía]", "[Melody]", "Melodía:" o "Melody:" lleva notas: no es título de parte, no cuenta para el tono, se transpone con la canción y los signos quedan. Se ve como indicación, con el texto del Word. En Cantante no aparece, tampoco en el PDF. Los acordes de esa parte van al lado del título.
+  - **Novedades:** una sola entrada por canción, con los mismos grupos que la lista; abre la que abre la lista. Un Word cambiado se anota también si esa importación trae un conversor nuevo; uno que solo cambió de fecha, no.
+  - **"//":** se muestra tal cual, sin "x2"; suelto al principio o al final de un renglón de letra, no baja sin su palabra.
+  - **Título del PDF de la reunión:** en su tono, el del nombre del Word ("[F# - A]"), no la secuencia de todas las partes, y así usa el Word original. El Registro sigue anotando todos los cambios (§7).
+  - **Alabaré al Señor (Anástasis) [C]:** estaba solo en la beta (su Word real fue a la papelera el 31-12); se sacó también de la beta.
+  - Pruebas: `busqueda`, `melodia`, `tono-ficha`, `pegado`, `pdfreunion`.
 - 2026-12-31 · **Una versión chica se aplica al abrir la app (beta v357, chica; el Dueño; excepción a "nunca se recarga con alguien usándola" del 29-12):** la app cerrada no se entera de una versión nueva: la bajaba al abrir y recién la aplicaba en la apertura siguiente.
   - **Al abrir:** abre al instante con lo guardado y busca enseguida. Si es chica, termina de bajar en los primeros 10 segundos y nadie tocó la pantalla (ni teclado ni rueda), se recarga sola, una sola vez.
   - **Si ya la tocaron, o tarda más:** no se recarga; queda para la próxima apertura, como antes.
