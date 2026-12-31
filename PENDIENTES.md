@@ -1,6 +1,6 @@
 # Pendientes
 
-Al 28-12-2026, a la noche: pase a estable hecho. Alpha v1.0.0 (v345, rama `main`, ESTABLE @3, planilla real) y beta v345 (repo `cancionero-beta`, PRUEBA @213).
+Al 31-12-2026: alpha v352, se ve "v1.0.0" (rama `main`, ESTABLE @3, planilla real) y beta v355 (repo `alabanza-ibsi-beta/cancionero-beta`, PRUEBA @214).
 
 Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.md` §0; el detalle largo que tenía este archivo, en el historial de git (commit `8297e8c`).
 
@@ -13,7 +13,8 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 **Primero, lo de la beta v353**
 - [ ] Dos editando la misma reunión: con dos cuentas, abrir Editar en los dos celulares y cambiar la lista de canciones en ambos. El segundo tiene que ver "Cambió mientras editabas". Si uno cambia el director y el otro las canciones, sin aviso y quedan los dos cambios.
 - [ ] Sugerir un BPM, un link y una letra con una cuenta de Usuario, rechazarlos con otra, y que llegue el aviso.
-- [ ] Llevarla a la alpha: cuando el Dueño lo diga. **Necesita desplegar también el motor ESTABLE**; sin eso, la app anda igual que ahora (sin avisos de choque ni de rechazo).
+- [ ] Ver en el celular los renglones de solo acordes (beta v354 y v355): Cara a cara [Eb-E] baja en el "|"; Al que es digno [D], sin "|", queda entero y se desliza.
+- [ ] Llevar a la alpha las beta v353, v354 y v355: cuando el Dueño lo diga, con el número visible y si es chica o grande. **La v353 necesita desplegar también el motor ESTABLE**; sin eso, la app anda igual que ahora (sin avisos de choque ni de rechazo).
 
 **Lo de v313 a v339**
 - [ ] Pantalla libre (v337) en un Android y en un iPhone: entrar, tocar, deslizar entre canciones, el desplazamiento, y salir con el atrás o el gesto. En iPhone la barra de la hora queda.
@@ -83,7 +84,7 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 ## 5. Para decidir (el Dueño)
 
 - **Marca sin verificar en Google (28-12):** puede que quien entra no vea el nombre ni el email de soporte, y `privacidad.html` remite a ese email para pedir "Borrar mis datos". Decidir si se pide la verificación (subir un logo obliga a pedirla).
-- **Renglones que no entran a 375 px** (medido el 30-12 a la noche con la beta v355): de letra, 82 en 42 canciones ni con la letra mínima; de solo acordes, 13 en 9 canciones (sin "|", con un tramo muy largo entre "|", o sin cortar a pedido). El Dueño los revisa él en los Word: no arreglarlos en la app.
+- **Renglones que no entran a 375 px** (medido el 30-12 a la noche con la beta v355): de letra, 82 en 42 canciones ni con la letra mínima; de solo acordes, 13 en 9 canciones (sin "|", con un tramo muy largo entre "|", o sin cortar a pedido). El Dueño los revisa él en los Word: no arreglarlos en la app. Lista completa: `referencia/renglones-375.md`.
 - **Datos y links aceptados, y canciones nuevas rechazadas:** no avisan a quien los mandó (la v353 avisa solo los rechazos de sugerencias).
 - **Medidor temporal** (`js/medidor.js`, v253): se saca, con sus llamadas `medidorMarca`, cuando confirmes que la navegación anda bien en el celular. "Tiempos del motor" queda (v335).
 - **Motor estable, ¿mismo proyecto de Apps Script o uno aparte?** Los activadores son del proyecto: ver §8. También ahí: IBSI no escribe la pestaña Canciones porque tiene `prueba: false`.
@@ -134,7 +135,7 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 
 ## 8. Pase a estable con IBSI
 
-En curso, rama local `pase-estable` (sin publicar; toma el número siguiente cuando se publique). Decisiones: SPEC §0, 28-12-2026. Pasos: `docs/manual/12-pasar-a-estable.md`. **No publicar esa versión en …/cancionero/ antes del día del pase:** esa dirección pasa a hablar con el motor estable.
+**Hecho el 28-12-2026.** Decisiones: SPEC §0, 28-12-2026. Pasos: `docs/manual/12-pasar-a-estable.md`. Quedan los puntos sin tildar.
 
 - [x] Paso 2: separación, numeración, freno y migración, con pruebas.
 - [x] Paso 3: ícono y cambios visibles, aprobados (28-12).
