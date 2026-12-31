@@ -2,15 +2,15 @@
 // recargar a quien la usa. Una grande muestra "Hay una nueva versión disponible"; en la alpha, ya actualizada, sale una sola vez su nota.
 // Service workers de verdad, motor simulado, datos inventados. CAPTURAS=<carpeta>. Correr: node pruebas/chicas-grandes.test.mjs
 import { arrancar, SITIO } from './app-comun.mjs';
-let V = 900, G = 0, VIS = {}, NOTAS = {};
-SITIO.cambia = (p, b) => /sw\.js$/.test(p) ? String(b).replace(/VERSION = 'v\d+-/g, `VERSION = 'v${V}-`).replace(/GRANDES = \{[^}]*\}/, `GRANDES = { beta: ${G}, alpha: ${G} }`)
+let LENTO = 0, V = 900, G = 0, VIS = {}, NOTAS = {};
+SITIO.cambia = async (p, b) => LENTO && !/sw\.js$/.test(p) && await new Promise(k => setTimeout(k, LENTO)) || /sw\.js$/.test(p) ? String(b).replace(/VERSION = 'v\d+-/g, `VERSION = 'v${V}-`).replace(/GRANDES = \{[^}]*\}/, `GRANDES = { beta: ${G}, alpha: ${G} }`)
   : /config\.js$/.test(p) ? String(b).replace(/(visibles: ESTABLE \? )\{[^}]*\}/, (_, a) => a + JSON.stringify(VIS)).replace(/^  notas: \{[^}]*\}/m, () => '  notas: ' + JSON.stringify(NOTAS)) : b;
 const { limpio, cdp, S, ev, hasta, pausa, foto, pantalla, txt, URL0, fin } = await arrancar(a => a === 'todo' ? { info: { nombre: 'Iglesia' }, canciones: [], historial: [], reuniones: [{ id: 'r1', nombre: 'Domingo', fecha: '2031-01-05', director: 'Eva', canciones: [] }], personas: ['Eva'] } : [], 'chicas');
 let bien = 0; const fallas = [], ok = (c, n) => { if (c) bien++; else fallas.push(n); }, igual = (a, b, n) => ok(JSON.stringify(a) === JSON.stringify(b), n + ': ' + JSON.stringify(a));
 const CARTEL = `!document.querySelector('#toast').hidden && document.querySelector('#toast').innerText.includes('Hay una nueva versión disponible')`, NOTA = `!!document.querySelector('#bv-t')`;
 const LISTA = `document.readyState === 'complete' && document.body.innerText.includes('Domingo')`;
 const cerrar = async () => { await cdp('Page.navigate', { url: 'about:blank' }, S); await pausa(700); };
-const abrir = async app => { await cerrar(); await cdp('Page.navigate', { url: URL0 + app }, S); await hasta(LISTA, 20000); await hasta(`!!navigator.serviceWorker.controller`, 20000); await ev(`window.__marca = 1; true`); await pausa(900); };
+const abrir = async app => { await cerrar(); await cdp('Page.navigate', { url: URL0 + app }, S); await hasta(LISTA, 20000); await hasta(`!!navigator.serviceWorker.controller`, 20000); await ev(`window.__marca = 1; dispatchEvent(new Event('pointerdown')); true`); await pausa(900); };   // tocada: en uso
 const pregunta = w => `new Promise(ok => { const m = new MessageChannel(); m.port1.onmessage = e => ok(e.data.split('-')[0]); ${w}.postMessage('version', [m.port2]); })`, activa = () => ev(pregunta('navigator.serviceWorker.controller'));
 // Publica y hace lo que hace la app al volver a ella: buscar la versión nueva. Termina cuando la nueva quedó esperando y ya se decidió el cartel.
 const publicar = async (v, g = G, extra = () => {}) => { V = v; G = g; extra(); await ev(`document.dispatchEvent(new Event('visibilitychange')); true`);
@@ -45,5 +45,20 @@ try {
   await deNuevo(); await abrir(A); await nada('aparato nuevo: sin nota', 'v913'); await abrir(A); await nada('aparato nuevo: tampoco después', 'v913');
   const N0 = NOTAS; NOTAS = {}; V = 911; G = 0; await deNuevo(); await abrir(A); await publicar(914, 912, () => { NOTAS = N0; VIS.v914 = 'v1.1.2'; }); ok(await ev(CARTEL), 'se salteó la grande: cartel');
   await abrir(A); await hasta(NOTA); igual([await activa(), (await txt('#bv-t'))[0]], ['v914', 'Cancionero v1.1.0'], 'cerró sin tocar Actualizar: nota al abrir');
+  // 5. v357: publicada con la app CERRADA (V cambia ya cerrada y sin búsquedas pendientes de esa apertura). Al abrir baja; chica y sin tocar, se aplica sola una vez. Tocada, o si tarda más de 10 s, en la próxima apertura.
+  await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `(() => { const m = localStorage.getItem('test.modo') || localStorage.getItem('beta:test.modo'); if (m === 'tocada') document.addEventListener('DOMContentLoaded', () => dispatchEvent(new Event('pointerdown'))); if (m === 'tarde') { const n = performance.now.bind(performance); performance.now = () => n() + 10000; } if (m === 'bajando') { const c = ServiceWorkerContainer.prototype, f = c.register; c.register = async function (...a) { const r = await f.apply(this, a); await r.update(); await new Promise(k => setTimeout(k, 200)); sessionStorage.setItem('test.bajando', !!r.installing); return r; }; } })();` }, S);
+  const TIPO = `performance.getEntriesByType('navigation')[0].type`, abrirSin = async (app, modo, v = V) => { await ev(`localStorage.removeItem('beta:test.modo'); localStorage.setItem('test.modo', '${modo}'); navigator.serviceWorker.getRegistration().then(r => r.update()).then(() => true)`); await cerrar(); V = v; await cdp('Page.navigate', { url: URL0 + app }, S); };
+  const espera = v => hasta(`navigator.serviceWorker.getRegistration().then(r => r.waiting ? ${pregunta('r.waiting')} : '').then(x => x === 'v${v}')`, 20000);
+  const en = v => hasta(`${LISTA} && !!navigator.serviceWorker.controller && ${pregunta('navigator.serviceWorker.controller')}.then(x => x === 'v${v}')`, 20000);   // sin tocar, la app queda en v
+  const sola = (v, n) => en(v).then(async () => { await pausa(900); igual([await activa(), await ev(TIPO), await ev(CARTEL), await ev(NOTA)], ['v' + v, 'reload', false, false], n); });
+  V = 920; G = 0; VIS = { v920: 'v1.0.0', v921: 'v1.0.1' }; NOTAS = {};
+  for (const app of [B, A]) { V = 920; G = 0; await deNuevo(); await abrir(app);
+    await abrirSin(app, '', 921); await sola(921, app + ' cerrada, sin tocar: se aplica al abrir');
+    V = 922; await ev(`document.dispatchEvent(new Event('visibilitychange')); true`); await espera(922); await pausa(1200); igual([await activa(), await ev(CARTEL)], ['v921', false], app + ' una sola vez: la que sigue espera');
+    await abrirSin(app, ''); await en(922);   // y entra en la próxima apertura
+    for (const [modo, v] of [['tocada', 923], ['tarde', 924]]) { await abrirSin(app, modo, v); await hasta(LISTA, 20000); await espera(v); await pausa(1200); igual([await activa(), await ev(TIPO), await ev(CARTEL)], ['v' + (v - 1), 'navigate', false], `${app} cerrada, ${modo}: no se recarga`);
+      await abrirSin(app, ''); await en(v); }
+    LENTO = 300; await abrirSin(app, 'bajando', 925); await hasta(`Object.entries(sessionStorage).some(([k, x]) => /test\\.bajando$/.test(k) && x === 'true')`); await sola(925, app + ' ya estaba bajando cuando la app empezó a escuchar: también'); LENTO = 0;
+    G = 926; await abrirSin(app, '', 926); await hasta(CARTEL, 20000); await pausa(1200); igual([await activa(), await ev(TIPO), await ev(CARTEL)], ['v925', 'navigate', true], app + ' cerrada, grande: cartel, sin recargar'); }
 } catch (e) { fallas.push(String(e.stack || e)); fallas.push('estado: ' + await ev(`Promise.all([${pregunta('navigator.serviceWorker.controller')}, import('./js/config.js')]).then(([v, m]) => JSON.stringify([location.href, v, m.CONFIG.notas, Object.entries(localStorage).map(([k, x]) => k + '=' + x.slice(0, 20)), document.body.innerText.slice(0, 200)]))`).catch(x => x)); }
 await fin(); console.log(`chicas-grandes: ${bien} bien, ${fallas.length} mal`); fallas.forEach(f => console.log('FALLA ' + f)); if (fallas.length) process.exit(1);

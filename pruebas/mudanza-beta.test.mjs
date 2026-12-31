@@ -12,7 +12,7 @@ try {
   await ev(`navigator.serviceWorker.ready.then(() => true)`); await limpio();
   await ev(`navigator.serviceWorker.getRegistrations().then(L => Promise.all(L.map(x => x.unregister()))).then(() => true)`);
   await abrir('', APP); await hasta(`!!navigator.serviceWorker.controller`, 20000);
-  await ev(`caches.open('shell-alpha').then(() => { localStorage.setItem('cancionero.borrador-x', '1'); window.__marca = 1; return true; })`);
+  await ev(`caches.open('shell-alpha').then(() => { localStorage.setItem('cancionero.borrador-x', '1'); window.__marca = 1; dispatchEvent(new Event('pointerdown')); return true; })`);   // tocada: en uso (v357)
   MUDADA = true; await ev(`navigator.serviceWorker.getRegistration().then(r => r.update()).then(() => true)`); await hasta(`navigator.serviceWorker.getRegistration().then(r => !!r.waiting)`, 20000); await pausa(1500);
   ok(await ev(`window.__marca === 1 && ${APP} && document.querySelector('#toast').hidden`), 'con la app abierta: ni cartel ni recarga');
   await abrir('?inv=abc', AVISO); await hasta(`caches.keys().then(L => !L.some(k => k.startsWith('beta-')))`, 10000);

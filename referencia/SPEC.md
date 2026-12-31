@@ -6,6 +6,12 @@ Todo lo definido con el Dueño durante el prototipo. La referencia visual y func
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2026-12-31 · **Una versión chica se aplica al abrir la app (beta v357, chica; el Dueño; excepción a "nunca se recarga con alguien usándola" del 29-12):** la app cerrada no se entera de una versión nueva: la bajaba al abrir y recién la aplicaba en la apertura siguiente.
+  - **Al abrir:** abre al instante con lo guardado y busca enseguida. Si es chica, termina de bajar en los primeros 10 segundos y nadie tocó la pantalla (ni teclado ni rueda), se recarga sola, una sola vez.
+  - **Si ya la tocaron, o tarda más:** no se recarga; queda para la próxima apertura, como antes.
+  - **Las grandes:** igual que siempre, con cartel.
+  - **Error corregido:** si la descarga ya había empezado cuando la app se ponía a escuchar, no se enteraba (tampoco salía el cartel de una grande).
+  - A la alpha llega cuando el Dueño lo diga. En cada app, la versión que trae el arreglo todavía entra como antes. Prueba: `chicas-grandes` (publica con la app cerrada).
 - 2026-12-31 · **La canción se ve como en el Word (beta v356, chica, motor @215, conversor 21; el Dueño; cambia §6 y parte de v75, v354, v334 y v339):**
   - **Acordes:** cada uno va sobre la misma letra que tiene debajo en el Word (Times, con el ancho real del espacio, sin factor 0,94 y sin correrlo al inicio de la sílaba). Los guiones quedan ("{F#-G}", "{B-C F#-G}"), y "x2" o "{>>>}" no impiden que el renglón sea de acordes.
   - **La letra nunca se toca:** se muestra como está en el Word o en Cargar/Corregir, con sus espacios de adentro. Si dos acordes no entran, se corre apenas el segundo. Siguen sin mostrarse los "_" y la sangría del principio del renglón.
@@ -40,7 +46,7 @@ Una línea por decisión. Lo que está acá ya se decidió: no volver a pregunta
 - 2026-12-29 · **Versiones chicas y grandes (v349, publicada en la beta; el Dueño; reemplaza la numeración del 28-12 y el cartel en todas las versiones de la v224):** la regla completa está en `CLAUDE.md`, "Versiones".
   - **Beta:** el número interno sube de a uno siempre. Chica: se descarga sola y se aplica al volver a abrir, sin cartel ni nota. Grande (pantalla o apartado nuevo): cartel. En cada publicación se dice cuál fue.
   - **Alpha:** el Dueño decide cuándo se sube, el número visible y si es chica o grande. Grande: cartel, Actualizar y, ya abierta la nueva, la nota una sola vez (misma tarjeta que la bienvenida, se cierra solo con "Entendido"). La nota no sale en un aparato nuevo.
-  - Volver a abrir = después de cerrarla del todo; nunca se recarga con alguien usándola. "Actualizar" de Ajustes instala también una chica que espera.
+  - Volver a abrir = después de cerrarla del todo; nunca se recarga con alguien usándola (**excepción: una chica al abrir, v357**). "Actualizar" de Ajustes instala también una chica que espera.
   - Quien se saltea una grande la sigue viendo anunciada aunque después salga una chica. Si cierra la app sin tocar Actualizar, al abrirla ya está la nueva (así funciona el navegador) y, en la alpha, sale la nota.
   - El cartel dice "Hay una nueva versión disponible" (antes "Hay una versión nueva"). Prueba `chicas-grandes`.
 - 2026-12-29 · **Arreglos en la alpha sin cambiar la versión visible (v348; el Dueño: "No hagas una v1.0.1"):** la alpha sigue mostrando "v1.0.0" en todos lados; por dentro es la v348, solo para que los celulares se actualicen. Lleva la fecha de "Canciones importadas el" (v346), el aviso de canción aprobada solo en su app y el tope de 20 segundos al activar notificaciones (v347). La bienvenida sigue igual: una vez por aparato, a quien todavía no la vio. La beta queda en v347.
@@ -876,7 +882,7 @@ Es multi-iglesia: cada iglesia conecta su propio Google Drive. Es gratis y sin f
 ## 8. Sin conexión y actualización
 - **Al abrir la app:** siempre arranca en el Inicio (29-11-2026; antes, Canciones). Solo al recargar dentro de la app (recargar o deslizar para actualizar) se queda en la pantalla donde estaba. La última pantalla se guarda en sessionStorage, que dura en una recarga pero no al cerrar la app.
 
-- La PWA (service worker) guarda la app en el teléfono y abre con esos archivos, sin esperar a la red (29-11-2026). Una versión nueva se descarga sola y se aplica al abrir la app después de cerrarla (§0, 29-12-2026).
+- La PWA (service worker) guarda la app en el teléfono y abre con esos archivos, sin esperar a la red (29-11-2026). Una versión nueva se descarga sola y, si es chica, se aplica al abrir la app o en la apertura siguiente (§0, 31-12-2026).
 - Datos: al abrir, la app muestra lo guardado en el teléfono y pide lo nuevo al motor por detrás; si cambió algo, la pantalla abierta se actualiza sola en el mismo lugar (misma canción y tono, misma reunión, mismo scroll). Con algo a medio hacer (escribiendo, una hoja abierta, editando, en Ajustes) espera a que termine. La primera vez, sin nada guardado, espera al motor.
 - Línea de estado: "Actualizado hoy 10:32" / "Sin conexión · datos del 22-11", más un botón "Actualizar". Aparece **solo en Ajustes**. "Actualizar" vuelve a pedir los datos al motor (la planilla también se vuelve a leer en ese momento) y, si hay una versión nueva de la app, la trae ya. Los cambios de la carpeta entran con la importación (Ajustes, admin).
 - Ajustes se abre desde el engranaje del encabezado, que está solo en el Inicio (29-11-2026).

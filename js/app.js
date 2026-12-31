@@ -28,6 +28,8 @@ const ds = DEMO ? new LocalDataSource({ seedFn: demoSeed, novFn: demoNovedades }
 // v247: cada pedido lleva la versión de la app ("v247"); el motor la anota en la sesión y Sesiones la muestra.
 if (!DEMO) ds.vP = versionApp().then(v => { ds.v = v; }, () => {});
 if (!DEMO) medidorIniciar({ version: () => nombreV(ds.v || ''), vuelo: () => ds.vuelo || 0, motor: () => ds.mediciones(ADMIN.token) });   // medidor TEMPORAL (v253)
+let TOCADA = false;   // v357: alguien ya usó la app desde que abrió (tocar, teclado o rueda)
+for (const x of ['pointerdown', 'keydown', 'wheel']) addEventListener(x, () => { TOCADA = true; }, { capture: true, once: true, passive: true });
 // v248: escrituras al motor en vuelo (ds.vuelo, apidatasource.js): la recarga por versión nueva las espera, y cerrar o
 // recargar la pestaña mientras tanto pide confirmación (v305: también con cambios sin guardar en Editar reunión).
 const sinVuelo = () => ds.vuelo ? new Promise(ok => addEventListener('sin-vuelo', ok, { once: true })) : Promise.resolve();
@@ -5965,7 +5967,7 @@ if (ds.info) {
       if (!sesBy(rid)) { try { aplicar(...await traer()); } catch (x) {} }
       desdeInicio(''); go(destinoAviso(rid));
     });
-    // Versión nueva (v224): nunca se recarga sola. El sw.js nuevo queda esperando y se aplica en la próxima apertura (con la app
+    // Versión nueva (v224): no se recarga sola, salvo una chica al abrir (v357, en llego). El sw.js nuevo queda esperando y se aplica en la próxima apertura (con la app
     // cerrada del todo) o al tocar "Actualizar": recién ahí toma el control y la página se recarga en la misma pantalla.
     // v349: el aviso sale solo si la versión abierta es anterior a la última grande (GRANDE, sw.js); una chica espera callada.
     let pedida = false;
@@ -5976,7 +5978,10 @@ if (ds.info) {
     });
     const llego = async w => {
       const [g, v] = await Promise.all([pedirSW(w, 'grande', 2000), versionApp()]); if (w.state === 'redundant') return;   // la reemplazó otra más nueva
-      avisarNueva(w, g !== null && numV(v) >= g);
+      const chica = g !== null && numV(v) >= g; avisarNueva(w, chica);
+      // v357: una chica que termina de bajar en los primeros 10 s de abrir la app, sin que nadie la haya tocado, se aplica ya, una sola vez
+      // (después es una recarga). Si no, queda para la próxima apertura.
+      if (chica && !esRecarga()) { await sinVuelo(); if (INSTALAR && !TOCADA && performance.now() < 10000) INSTALAR(); }
     };
     const avisarNueva = (w, chica) => { VER_NUEVA = chica ? null : () => avisarNueva(w);
       const t = document.getElementById('toast');
@@ -5992,11 +5997,13 @@ if (ds.info) {
     };
     const vigilar = reg => {
       if (reg.waiting && navigator.serviceWorker.controller) llego(reg.waiting);
-      reg.addEventListener('updatefound', () => { const w = reg.installing;
-        w && w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) llego(w); }); });
+      const vistas = new WeakSet(), baja = w => { if (!w || vistas.has(w)) return; vistas.add(w);
+        w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) llego(w); }); };
+      baja(reg.installing);   // v357: la descarga ya había empezado (la pide también el navegador al abrir): antes no se enteraba
+      reg.addEventListener('updatefound', () => baja(reg.installing));
     };
     navigator.serviceWorker.register('sw.js').then(reg => {
-      SWREG = reg; vigilar(reg);
+      SWREG = reg; vigilar(reg); reg.update().catch(() => {});   // v357: buscar ya, sin esperar a que lo haga el navegador
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
     }).catch(() => {});
   }
