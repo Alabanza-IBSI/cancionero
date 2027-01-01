@@ -14,7 +14,8 @@ const LIM_SUG_ = { porHora: 10, total: 300 };
  * Líneas de la canción → { texto, negrita } del Word, con los acordes en su lugar medido en Times New Roman.
  * negrita: índices (desde 0, sin el renglón del título) de los renglones de acordes, en negrita como en los Word.
  */
-function textoWordDeLineas_(lineas, conLado) {   // conLado: los acordes que en el Word van al lado del título vuelven a su lugar (al guardar; el PDF no)
+function textoWordDeLineas_(lineas, conLado, entera) {   // entera (v363, el PDF): la letra no se estira con "_"; si un acorde no entra, se corre él, como en la pantalla.
+  // conLado: los acordes que en el Word van al lado del título vuelven a su lugar (al guardar; el PDF no)
   const ESP = ancho_(' ', false), out = [], negrita = [];
   const ac = t => { negrita.push(out.length); out.push(t); };
   const w = (t, bold) => Array.from(t).reduce((a, ch) => a + ancho_(ch, bold), 0);
@@ -73,7 +74,7 @@ function textoWordDeLineas_(lineas, conLado) {   // conLado: los acordes que en 
           const nota = (String(c0).match(NOTA_RE) || []).some(esNota_);
           const c = !nota ? c0.replace(/\s+(?=\([A-G])/g, '').replace(/\)\s+(?=[A-G])/g, ')') : c0;
           const min = fila ? anchoFila + ESP : 0;           // al menos un espacio después del acorde anterior
-          if (l.segs.slice(n0).some(z => z[1])) while (w(letra, false) < min) letra += '_';   // después de la última letra no hace falta
+          if (!entera && l.segs.slice(n0).some(z => z[1])) while (w(letra, false) < min) letra += '_';   // después de la última letra no hace falta
           const x = w(letra, false);
           let n = fila ? 1 : 0;
           while (anchoFila + (n + 1) * ESP <= x + ESP / 2) n++;

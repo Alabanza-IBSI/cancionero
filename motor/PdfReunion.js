@@ -132,7 +132,7 @@ function pdfArmar_(titulo, it, songs, mus) {
     const clave = o.id + '#' + (b ? b.id : e.src) + (e.lineas ? JSON.stringify(e.lineas) : '') + '@' + (tonoPc_(o.tono) || {}).pc, vista = !!vistas[clave], ya = mus && vista;
     let L = !base ? [] : !ya ? base : instr ? base.filter(esIn) : [];
     if (base) vistas[clave] = 1;
-    if (mus && instr) { const k = o.id + '|' + nom.toLowerCase(); if (L.some(esIn)) acInter[k] = acInter[k] || L.filter(esIn); else if (acInter[k] && L.every(blanco)) L = acInter[k]; }
+    if (mus && instr) { const k = o.id + '|' + baseLabel_(e.label).toLowerCase(); if (L.some(esIn)) acInter[k] = acInter[k] || L.filter(esIn); else if (acInter[k] && L.every(blanco)) L = acInter[k]; }
     L = L.filter(l => !(l.t === 'ly' && PDF_SUBA_.test(l.v.trim())));
     if (mus) L = pdfLineasParte_(o, L);
     else {
@@ -150,7 +150,7 @@ function pdfArmar_(titulo, it, songs, mus) {
     if (!tit && !e.din && !L.length) return;
     R.push('');
     if (tit || e.din) { R.push(tit); if (e.din) extras[R.length - 1] = { t: (tit ? '  ' : '') + '▸ ' + String(e.din).slice(0, 140), din: true }; }
-    const w = textoWordDeLineas_(L), n = R.length; if (w.texto) { R.push(...w.texto.split('\n')); w.negrita.forEach(i => negrita.add(n + i)); }
+    const w = textoWordDeLineas_(L, false, true), n = R.length; if (w.texto) { R.push(...w.texto.split('\n')); w.negrita.forEach(i => negrita.add(n + i)); }
   });
   pdfDins_(it.dinFin).forEach(t => propio('▸ ' + t, true));
   return { texto: R.join('\n'), negrita, extras };
@@ -197,7 +197,7 @@ function pdfDocxs_(ig, r, cantante) {
     const w = W.find(y => y.id === s.id && (sh ? pdfTonoNombre_(y.nombre) === quiere : tt === deW)) ||
       W.find(y => songs[y.id] && norm_(partesNombreWord_(y.nombre).base) === norm_(base) && pdfTonoNombre_(y.nombre) === quiere && interp(y.id) === interp(s.id));
     if (w) { try { const f = DriveApp.getFileById(w.fid); if (!f.isTrashed()) { out.push({ blob: f.getBlob(), original: true, extra: x.extra }); return; } } catch (e) {} }
-    const key = pdfEscrito_(s, sh ? tonoMas_(s.tono, sh) : s.tono), tw = textoWordDeLineas_(pdfLineasEn_(s.lineas, sh, key, s.tono));
+    const key = pdfEscrito_(s, sh ? tonoMas_(s.tono, sh) : s.tono), tw = textoWordDeLineas_(pdfLineasEn_(s.lineas, sh, key, s.tono), false, true);
     out.push({ blob: docxDe_(base + ' [' + tt + ']\n' + tw.texto, base + '.docx', new Set(tw.negrita.map(i => i + 1))), original: false, extra: x.extra });
   });
   return out;
@@ -278,10 +278,10 @@ function pdfVeces_(p) {
 }
 // ---- La melodía como en la app (v362, el Dueño): "[Melodía]" con el formato de los títulos y sus notas con el de los acordes ----
 const pdfEsMel_ = p => melodia_(pdfTexto_(p).replace(/&\w+;/g, e => PDF_ENT_[e] || 'a')), pdfRpr_ = r => (/<w:rPr>[\s\S]*?<\/w:rPr>/.exec(r || '') || [''])[0];
-/** Un párrafo por letras: { t: texto, X: dónde empieza cada letra (en Times, sin el tamaño, como el conversor), fin: el ancho, R: su pedazo }. */
+/** Un párrafo por letras: { t: texto, X: dónde empieza cada letra (en Times, sin el tamaño, como el conversor), Z: con su tamaño, fin: el ancho, R: su pedazo }. */
 function pdfMedir_(p) {
-  const R = p.match(PDF_R_) || [], o = { t: '', X: [], R: [], fin: 0 }; let x = 0;
-  pdfRenglones_(p).forEach(l => l.R.forEach((r, k) => { const n = /<w:b(?: w:val="(?:1|true|on)")?\/>/.test(R[k]); for (const c of r.x.normalize('NFC')) { o.t += c; o.X.push(x); o.R.push(R[k]); x += ancho_(c, n); o.fin += ancho_(c, n) * r.sz; } }));
+  const R = p.match(PDF_R_) || [], o = { t: '', X: [], Z: [], R: [], fin: 0 }; let x = 0;
+  pdfRenglones_(p).forEach(l => l.R.forEach((r, k) => { const n = /<w:b(?: w:val="(?:1|true|on)")?\/>/.test(R[k]); for (const c of r.x.normalize('NFC')) { o.t += c; o.X.push(x); o.Z.push(o.fin); o.R.push(R[k]); x += ancho_(c, n); o.fin += ancho_(c, n) * r.sz; } }));
   return o;
 }
 /** Los renglones de una parte con melodía: los de melodía, con sus acordes de arriba (los del título o los del renglón anterior) y la nota que tiene debajo cada uno. */
@@ -326,28 +326,76 @@ function pdfEscribirMel_(tit, F0, filas) {
   });
   return out;
 }
+const pdfRun_ = (rp, t) => '<w:r>' + rp + '<w:t xml:space="preserve">' + t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</w:t></w:r>';
+/**
+ * v363 (el Dueño): la letra nunca se parte. Los "_" con que el Word la estira (acá ya son U+2002, de pdfLimpiar_) se sacan, como en la pantalla, y los
+ * acordes de arriba (y los de abajo, si no son de otra letra) quedan sobre la misma letra que antes; si uno no entra, se corre él.
+ */
+function pdfSinEstirar_(P) {
+  const ac = p => !!p && pdfSoloAc_(pdfTexto_(p)), letra = p => !!p && !!pdfTexto_(p).trim() && !ac(p) && !pdfTit_(pdfTexto_(p)) && !pdfEsMel_(p), out = P.slice();
+  P.forEach((p, i) => {
+    if (!i || !/\u2002/.test(pdfTexto_(p)) || !letra(p)) return;
+    const m = pdfMedir_(p), nuevo = []; let x = 0;   // nuevo: dónde queda cada letra; la que viene después de un "_" sacado, en su lugar
+    Array.from(m.t).forEach((c, k) => { nuevo.push(x); if (c !== '\u2002') x += (k + 1 < m.Z.length ? m.Z[k + 1] : m.fin) - m.Z[k]; });
+    const lugar = z => { if (z >= m.fin) return x + z - m.fin; let k = 0; while (k + 1 < m.Z.length && m.Z[k + 1] <= z) k++; return nuevo[k] + (m.t[k] === '\u2002' ? 0 : z - m.Z[k]); };
+    [ac(out[i - 1]) ? i - 1 : -1, ac(P[i + 1]) && !letra(P[i + 2]) ? i + 1 : -1].filter(k => k >= 0).forEach(k => {
+      const a = pdfMedir_(out[k]), ESP = pdfMedir_('<w:p>' + pdfRun_(pdfRpr_(a.R[a.t.search(/\S/)]), ' ') + '</w:p>').fin; let cx = 0, rs = '', rp = null, s = '';
+      [...a.t.matchAll(/\S+/g)].forEach((t, n) => {
+        const e = Math.max(n ? 1 : 0, Math.round((lugar(a.Z[t.index]) - cx) / ESP)); s += ' '.repeat(e);
+        for (let q = t.index; q < t.index + t[0].length; q++) { const r = pdfRpr_(a.R[q]); if (rp != null && r !== rp) { rs += pdfRun_(rp, s); s = ''; } rp = r; s += a.t[q]; }
+        const f = t.index + t[0].length; cx += e * ESP + (f < a.Z.length ? a.Z[f] : a.fin) - a.Z[t.index]; });
+      out[k] = '<w:p>' + (/<w:pPr>[\s\S]*?<\/w:pPr>/.exec(out[k]) || [''])[0] + rs + pdfRun_(rp, s) + '</w:p>';
+    });
+    out[i] = p.replace(/(<w:t(?: [^>]*)?>)([^<]*)/g, (q, t, v) => t + v.replace(/\u2002/g, ''));
+  });
+  return out;
+}
 /**
  * Títulos como en la app: las veces afuera del corchete, y una parte que es un solo renglón de acordes (Intro, Inter, Final…) los lleva
- * al lado del título. Una Intro o Inter repetida sin nada escrito lleva los de la primera vez (v205). Con dos renglones de acordes o más, abajo.
+ * al lado del título. Una Intro o Inter repetida sin nada escrito lleva los de la primera vez con ese nombre (v205), también si en el Word están al lado
+ * de su título o con otras cosas (v363, como la pantalla). Con dos renglones de acordes o más, abajo, salvo el que ya estaba al lado.
  */
 function pdfTitulos_(P) {
-  const out = [], vistos = {}, conMel = {};
+  const out = [], vistos = {};
   const F0 = { tit: '', ac: '' }; if (P.some(pdfEsMel_)) P.slice(1).forEach(p => { const tx = pdfTexto_(p); if (!F0.tit && pdfTit_(tx)) F0.tit = pdfRpr_((p.match(PDF_R_) || [])[0]); if (!F0.ac && pdfSoloAc_(tx)) F0.ac = pdfRpr_((p.match(PDF_R_) || [])[0]); });
   const sinPpr = p => p.replace(/^<w:p(?: [^>]*)?>(?:<w:pPr>[\s\S]*?<\/w:pPr>)?/, '').replace(/<\/w:p>$/, '');
+  const acordes = t => pdfSoloAc_(t) || chordy_(t);   // también "( Bm - A - D )"
+  const guardar = (nom, v) => { if (!vistos[nom]) vistos[nom] = v; };
+  // v363: una vacía que en el Word comparte renglón con otros títulos ("[Coro] [Inter] [Coro]") o está sin corchetes ("Intro"): sus acordes, ahí mismo.
+  const meter = (p, en, v) => pdfCambiar_(p, en, 1e6, '').replace(/<\/w:p>$/, () => v.L.map(a => pdfRun_('', ' ') + sinPpr(pdfCambiar_(a, 0, pdfTexto_(a).search(/\S/), ''))).join('') + pdfRun_('', ' ') + sinPpr(pdfCambiar_(p, 0, en, '')) + '</w:p>');
+  const enRenglon = (p, sig) => {
+    const tx = pdfTexto_(p), l = /^\s*([a-zó]+(?: \d+)?)\s*(:?)\s*/i.exec(tx);
+    if (l && PDF_INSTR_.test(l[1])) {
+      const nom = l[1].toLowerCase(), r = tx.slice(l[0].length);
+      if (r ? l[2] && acordes(r) : vistos[nom] && vistos[nom].L && (!sig || pdfTit_(pdfTexto_(sig)) || tituloLibre_(pdfTexto_(sig).trim()) || /w:before="[1-9]/.test(sig))) { if (r) guardar(nom, { L: [pdfCambiar_(p, 0, l[0].length, '')], lado: true }); else return meter(p, tx.length, vistos[nom]); }
+      return p;
+    }
+    if (!/^\s*\[[^\]]+\][^\[]*\[/.test(tx)) return p;
+    [...tx.matchAll(/\[([^\]]+)\](?:\s*x\s*\d+)?(?=\s*(?:\[|$))/gi)].reverse().forEach(m => { const v = PDF_INSTR_.test(m[1]) && vistos[m[1].trim().toLowerCase()]; if (v && v.L) p = meter(p, m.index + m[0].length, v); });
+    return p;
+  };
   const pegar = (t, ac) => { const x = pdfTexto_(ac), n = x.length - x.replace(/^\s+/, '').length, q = n ? pdfCambiar_(ac, 0, n, '') : ac;
     const rp = (/<w:rPr>[\s\S]*?<\/w:rPr>/.exec(t.replace(/<w:pPr>[\s\S]*?<\/w:pPr>/, '')) || [''])[0];
     return t.replace(/<\/w:p>$/, () => '<w:r>' + rp + '<w:t xml:space="preserve"> </w:t></w:r>' + sinPpr(q).replace(/<w:tab\/>/g, '') + '</w:p>'); };
   for (let i = 0; i < P.length; i++) {
     const t = i ? pdfTit_(pdfTexto_(P[i])) : null; if (!t) {
-      if (i && pdfEsMel_(P[i])) { const a = out[out.length - 1]; out.push(...pdfEscribirMel_(null, F0, pdfLeerMel_(null, pdfSoloAc_(pdfTexto_(a)) ? [out.pop(), P[i]] : [P[i]]))); } else out.push(P[i]);
+      if (i && pdfEsMel_(P[i])) { const a = out[out.length - 1]; out.push(...pdfEscribirMel_(null, F0, pdfLeerMel_(null, pdfSoloAc_(pdfTexto_(a)) ? [out.pop(), P[i]] : [P[i]]))); } else out.push(i ? enRenglon(P[i], P[i + 1]) : P[i]);
       continue; }
     const p = pdfVeces_(P[i]), tx = pdfTexto_(p), solo = /^\s*\[[^\]]+\](?: x\d+)?\s*$/.test(tx), nom = pdfTit_(tx).nom.trim().toLowerCase();
     let j = i + 1; while (j < P.length && !pdfTit_(pdfTexto_(P[j])) && !P[j].startsWith(PDF_PROPIO_)) j++;
-    if (P.slice(i + 1, j).some(pdfEsMel_)) { const M = pdfLeerMel_(p, P.slice(i + 1, j), P[i]); if (PDF_INSTR_.test(nom)) conMel[nom] = conMel[nom] || M.filter(o => o.notas || pdfSoloAc_(pdfTexto_(o.p))); out.push(...pdfEscribirMel_(p, F0, M)); i = j - 1; continue; }
-    if (j === i + 1 && solo && conMel[nom]) { out.push(...pdfEscribirMel_(p, F0, conMel[nom])); continue; }
-    let L = P.slice(i + 1, j); const ac = L.length > 0 && L.every(x => pdfSoloAc_(pdfTexto_(x)));
-    if (PDF_INSTR_.test(nom)) { if (ac && solo) vistos[nom] = vistos[nom] || L; else if (!L.length && solo && vistos[nom]) L = vistos[nom]; }
-    if (solo && L.length === 1 && (ac || vistos[nom] === L)) out.push(pegar(p, L[0])); else out.push(p, ...L);
+    const instr = PDF_INSTR_.test(nom), L = P.slice(i + 1, j), v = instr && solo && !L.length ? vistos[nom] : null;
+    if (L.some(pdfEsMel_)) {
+      const M = pdfLeerMel_(p, L, P[i]); if (instr && !vistos[nom]) vistos[nom] = { M: M.filter(o => o.notas || pdfSoloAc_(pdfTexto_(o.p))) };
+      out.push(...pdfEscribirMel_(p, F0, M)); i = j - 1; continue;
+    }
+    if (v && v.M) { out.push(...pdfEscribirMel_(p, F0, v.M)); continue; }
+    if (v) { if (v.lado || v.L.length === 1) out.push(pegar(p, v.L[0]), ...v.L.slice(1)); else out.push(p, ...v.L); continue; }
+    if (instr && !vistos[nom]) {   // los renglones de solo acordes (los que están sobre una letra, no) y los de al lado del título
+      const fin = /^\s*\[[^\]]+\](?: x\d+)?/.exec(tx)[0].length, lado = acordes(tx.slice(fin));
+      const R = L.filter((x, k) => pdfSoloAc_(pdfTexto_(x)) && (!L[k + 1] || pdfSoloAc_(pdfTexto_(L[k + 1]))));
+      if (lado) R.unshift(pdfCambiar_(p, 0, fin, '')); if (R.length) guardar(nom, { L: R, lado });
+    }
+    if (solo && L.length === 1 && pdfSoloAc_(pdfTexto_(L[0]))) out.push(pegar(p, L[0])); else out.push(enRenglon(p), ...L.map((x, k) => enRenglon(x, L[k + 1] || P[j])));
     i = j - 1;
   }
   return out;
@@ -381,7 +429,7 @@ function pdfLimpiar_(cuerpo, estilos) {
         /<w:(?:highlight|u|effect|bdr|shd|fitText|vertAlign|rtl|cs|em|lang|eastAsianLayout|specVanish|oMath|rPrChange)[ \/>]|<w14:/) + '</w:rPr>' + q[3];
     });
   });
-  if (!raro) L = pdfTitulos_(L.match(PDF_P_) || []).join('');   // sin tablas, el cuerpo son solo párrafos
+  if (!raro) L = pdfTitulos_(pdfSinEstirar_(L.match(PDF_P_) || [])).join('');   // sin tablas, el cuerpo son solo párrafos
   // El último renglón no puede quedar "con el siguiente": lo que sigue es otra canción, y Google lo pasaría a la hoja de ella.
   const u = L.lastIndexOf('<w:p>') > L.lastIndexOf('<w:p ') ? L.lastIndexOf('<w:p>') : L.lastIndexOf('<w:p ');
   return u < 0 ? L : L.slice(0, u) + L.slice(u).replace(/<w:keepNext(?: [^>]*)?\/>/, '<w:keepNext w:val="0"/>');

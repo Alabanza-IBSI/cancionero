@@ -5,7 +5,7 @@ const ctx = {}; vm.createContext(ctx);
 const m = f => fs.readFileSync(path.join(__dirname, '../motor', f), 'utf8');
 vm.runInContext("const DIAS_ = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];" + m('Tonos.js') +
   "\n" + m('Convertir.js') + "\n" + m('Editar.js') + "\n" + m('PdfReunion.js') +
-  ';this.cn = pdfCarpetaYNombre_; this.tr = pdfAcordes_; this.hoja = pdfEnUnaHoja_; this.limpiar = pdfLimpiar_; this.hojas = pdfHojas_; this.armar = pdfArmar_; this.propio = pdfPropio_; this.extras = pdfExtras_; this.ancho = ancho_;', ctx);
+  ';this.cn = pdfCarpetaYNombre_; this.tr = pdfAcordes_; this.hoja = pdfEnUnaHoja_; this.limpiar = pdfLimpiar_; this.hojas = pdfHojas_; this.armar = pdfArmar_; this.propio = pdfPropio_; this.extras = pdfExtras_; this.ancho = ancho_; this.palabras = textoWordDeLineas_;', ctx);
 let f = 0; const eq = (a, b, msg) => { const x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) { f++; console.log('✗', msg, '\n  esperado', y, '\n  obtenido', x); } };
 eq(ctx.cn('2026-12-12', 'Sábado 12-12-2026'), { carpeta: 'Sábados', nombre: 'Sábado 12-12-2026' }, 'sábado');
 eq(ctx.cn('2026-12-13', 'Domingo 13-12-2026'), { carpeta: 'Domingos', nombre: 'Domingo 13-12-2026' }, 'domingo');
@@ -24,7 +24,7 @@ const par = (x, sz = 18) => `<w:p><w:pPr><w:keepNext/><w:spacing w:after="160" w
 const P = c => (c.match(/<w:p[ >][\s\S]*?<\/w:p>/g) || []).map(p => [(p.match(/<w:t[^>]*>([^<]*)/) || [])[1], +/w:before="(\d+)"/.exec(p)[1]]);
 const cuerpo = ['', 'Canción [C]', '', '', '[Intro]', '', '', '[Coro]', ' ', 'C      G', 'Le__tra_', '', ' ', 'Otra', '', '[Coro]', '', '[Final]', '', 'C'].map(x => par(x)).join('');
 const lim = ctx.limpiar(cuerpo + '<w:p/><w:p><w:r><w:br w:type="page"/></w:r></w:p>', '');
-eq(P(lim), [['Canción [C]', 0], ['[Intro]', 120], ['[Coro]', 120], ['C      G', 0], ['Le  tra ', 0], ['Otra', 120], ['[Coro]', 120], ['[Final]', 120]], 'el mismo hueco antes de cada título y "_"');
+eq(P(lim), [['Canción [C]', 0], ['[Intro]', 120], ['[Coro]', 120], ['C  G', 0], ['Letra', 0], ['Otra', 120], ['[Coro]', 120], ['[Final]', 120]], 'el mismo hueco antes de cada título y "_"');
 eq(/w:after="160"|atLeast|w:type="page"/.test(lim), false, 'espacio después, renglón con alto fijo y salto de página');
 eq(/<w:keepNext\/><w:spacing [^>]*\/><w:jc /.test(lim), true, 'el espaciado va en su lugar');
 // Sin tamaño escrito: sale del estilo del Word (con lo que hereda), antes de lang.
@@ -68,8 +68,21 @@ eq(ctx.hoja(ctx.limpiar(par('T', 32) + par('x'.repeat(9) + ' '.repeat(3), 18).re
   eq(S.map(tx).map(t => t.replace(/\s+/g, ' ').trim()), ['[Inter]', 'C D', 'E B', '[Melodía] E, Eb, B, A &lt;&lt;&lt; suave', '[Coro]', 'Letra', '[Melodía] E, D'], 'dos renglones, texto al final y melodía sola');
   const sg = { m: { id: 'm', titulo: 'M', tono: 'E', lineas: [{ t: 'sec', v: 'Intro x2', tono: 'E' }, { t: 'ch', v: 'E  B2', lado: true }, { t: 'mix', v: 'Melody: E, Eb, B', cols: [0, 2] }, { t: 'blank' }, { t: 'sec', v: 'Intro', tono: 'E' }, { t: 'blank' }] } };
   const a = (x, mus) => ctx.armar('M [E]', { id: 'm', tono: 'F', arr: [{ src: 0, label: 'Intro x2' }, { src: 1, label: 'Intro' }, { src: 0, label: 'Intro x2' }], ...x }, sg, mus).texto.split('\n').map(t => t.replace(/\s+/g, ' ').trim()).filter(Boolean);
-  eq(a({}, true), ['M [E]', '[Intro x2]', 'F C2', 'Melody: F, E, C', '[Intro]', '[Intro x2]', 'F C2', 'Melody: F, E, C'], 'armada con las partes: transportada y también al repetirse (la vacía la llena pdfTitulos_)');
+  eq(a({}, true), ['M [E]', '[Intro x2]', 'F C2', 'Melody: F, E, C', '[Intro]', 'F C2', 'Melody: F, E, C', '[Intro x2]', 'F C2', 'Melody: F, E, C'], 'armada con las partes: transportada, también al repetirse y en la vacía');
   eq(a({}, false).some(t => /Melod/.test(t)), false, 'en Cantante no va'); }
+// v363: la letra nunca se parte (si un acorde no entra, se corre él) y las Intro o Inter vacías llevan lo mismo que en la pantalla.
+{ const B = x => par(x, 20).replace('<w:rPr>', '<w:rPr><w:b/>'), R = (...x) => (ctx.limpiar(par('T [C]', 32) + x.map(y => y.startsWith('<') ? y : par(y, 20)).join(''), '').match(/<w:p[ >][\s\S]*?<\/w:p>/g) || []).slice(1).map(p => (p.match(/<w:t[ >][^<]*/g) || []).map(t => t.replace(/^[^>]*>/, '')).join(''));
+  const ancho = (t, n) => [...t].reduce((a, c) => a + ctx.ancho(c, n), 0), xs = t => [...t.matchAll(/\S+/g)].map(m => ancho(t.slice(0, m.index), true));
+  { const [a, l] = R(B('C        G             F'), 'Le____tra in_ventada __acá'); eq(l, 'Letra inventada acá', 'sin los "_" del Word');
+    const q = [0, 2].map(k => ancho(l.slice(0, k), false)); eq([Math.abs(xs(a)[0] - q[0]) <= 130, Math.abs(xs(a)[1] - q[1]) <= 130], [true, true], 'los acordes, sobre la misma letra: ' + a); }
+  { const [a, l] = R(B('Cmaj7    G7sus4'), 'L______etra'); eq([a, l], ['Cmaj7 G7sus4', 'Letra'], 'no entra: se corre el segundo'); }
+  { const w = ctx.palabras([{ t: 'pair', segs: [['F#sus4', 'E'], ['C#sus4', 'l cen'], ['B', 'tro']] }, { t: 'pair', segs: [['C', 'Otra '], ['G', 'letra']] }], false, true).texto.split('\n');
+    eq([w[1], w[3], w[0].replace(/\s+/g, ' ')], ['El centro', 'Otra letra', 'F#sus4 C#sus4 B'], 'transportada o armada: la letra, entera'); eq(ctx.palabras([{ t: 'pair', segs: [['F#sus4', 'E'], ['C#sus4', 'l cen']] }]).texto.includes('_'), true, 'en el Word se sigue estirando: el conversor lo necesita'); }
+  eq(R('[Inter x2] C  G', '[Coro]', B('C'), 'Letra', '[Inter]', '[Coro]', '[Inter] x2', '[Intro]'), ['[Inter] x2 C  G', '[Coro]', 'C', 'Letra', '[Inter] C  G', '[Coro]', '[Inter] x2 C  G', '[Intro]'], 'vacía: los acordes que están al lado del título');
+  eq(R('[Inter] C  G', B('F  G'), '[Coro]', 'Letra', '[Inter]', '[Coro]'), ['[Inter] C  G', 'F  G', '[Coro]', 'Letra', '[Inter] C  G', 'F  G', '[Coro]'], 'el de al lado y el de abajo');
+  eq(R('[Solo]', B('A  D'), '', B('G'), 'con letra', '[Solo]'), ['[Solo]', 'A  D', 'G', 'con letra', '[Solo] A  D'], 'solo los renglones de acordes, no los de la letra');
+  eq(R('[Inter] ( C - G )', '[Coro] [Inter] [Coro] [Inter]', '[Inter] (suave)').map(t => t.replace(/\s+/g, ' ').trim()), ['[Inter] ( C - G )', '[Coro] [Inter] ( C - G ) [Coro] [Inter] ( C - G )', '[Inter] (suave)'], 'varios títulos en un renglón; con una aclaración no está vacía');
+  eq(R('Intro: C - G', '', 'Estrofa', 'Letra', '', 'Intro', 'Estrofa').map(t => t.trim()), ['Intro: C - G', 'Estrofa', 'Letra', 'Intro C - G', 'Estrofa'], 'títulos sin corchetes'); }
 const pdf = x => ({ getDataAsString: () => x });
 eq([ctx.hojas(pdf('<</Type /Pages\n/Count 7\n/Kids [1 0 R]>> <</Type /Page>> <</Type /Outlines /Count 9>>')), ctx.hojas(pdf('nada'))], [7, 0], 'cuenta las hojas del PDF');
 // v322: lo que la reunión cambia y el modo Cantante. Canción inventada: Intro, Estrofa, Coro, Instrumental, Coro en D.

@@ -1,6 +1,6 @@
 # Pendientes
 
-Al 01-01-2027: alpha v353, se ve "v1.0.0" (rama `main`, ESTABLE @4, planilla real) y beta v362 (repo `alabanza-ibsi-beta/cancionero-beta`, PRUEBA @219).
+Al 01-01-2027: alpha v353, se ve "v1.0.0" (rama `main`, ESTABLE @4, planilla real) y beta v363 (repo `alabanza-ibsi-beta/cancionero-beta`, PRUEBA @220).
 
 Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.md` §0; el detalle largo que tenía este archivo, en el historial de git (commit `8297e8c`).
 
@@ -16,9 +16,9 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 - [ ] Ver en el celular los renglones de solo acordes (beta v354 y v355): Cara a cara [Eb-E] baja en el "|"; Al que es digno [D], sin "|", queda entero y se desliza.
 - [ ] Actualización sola al abrir (v359: hasta 20 s, aunque se toque): la v360 (01-01-2027) no cambia nada de la app, es solo para probar esto. En un celular que ya diga v359 en Ajustes, con la app cerrada del todo: abrir la beta y usarla normal; tiene que recargarse sola en la misma pantalla y decir v360 en Ajustes. Android e iPhone, sin probar.
 - [ ] Beta v361: Mi vida eres Tú [E] en Músico: "[Melodía]" como una parte más en las tres Intro que la llevan, cada acorde sobre su nota, también transpuesta. En el Word, la última [Intro] tiene B2, A2 y B2 corridos una nota respecto de la primera: lo revisa el Dueño.
-- [ ] Llevar a la alpha las beta v361 y v362, cuando el Dueño lo diga (sigue "v1.0.0"; ESTABLE necesita el conversor 24 y reimportar para alinear los acordes con la melodía).
+- [ ] Llevar a la alpha las beta v361 a v363, cuando el Dueño lo diga (sigue "v1.0.0"; ESTABLE necesita el conversor 24 y reimportar para alinear los acordes con la melodía).
 - [ ] Beta v362: imprimir Mi vida eres Tú [E] en Músico, sola y dentro de una reunión: "[Melodía]" en las cuatro Intro.
-- [ ] Decidir (el Dueño), vistos al hacer la v362, sin tocar: en el PDF de una canción transportada (o que la reunión cambió), la letra puede salir partida donde cae un acorde que no entra ("E l centro", "h ijo"); y las Intro/Inter vacías de las canciones sin melodía cuya primera tiene los acordes al lado del título salen vacías en el PDF (37 Word), aunque en la pantalla los llevan.
+- [ ] Beta v363: el PDF de una reunión con una canción transportada (la letra entera, los acordes sobre su sílaba) y con una Intro vacía, por ejemplo Digno de adorar [D].
 - [ ] Beta v359: pegar "Intro C Am F G x2" (queda "[Intro] x2  C Am F G"); Digno de gloria con el x2 junto a su acorde; aprobar una canción corregida que esté en una reunión y abrirla desde ahí, y en otro celular con Actualizar.
 - [ ] Beta v358: en Buscar, "digno de g"; Este es mi deseo en C#; la Intro de Mi vida eres Tú [E] con su melodía, transpuesta y en Cantante; el PDF de una reunión con una canción anotada en C#.
 - [ ] Beta v356: comparar con su Word Digno de gloria [G], Mi vida eres Tú [E], las Con mis manos levantadas y Alabaré al Señor (Anástasis) [A].
