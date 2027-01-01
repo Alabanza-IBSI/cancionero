@@ -120,6 +120,7 @@ function pdfArmar_(titulo, it, songs, mus) {
   const R = [titulo], negrita = new Set(), extras = {}, vistas = {}, acInter = {}; let ant = null;
   const propio = (t, din) => { R.push('', ''); extras[R.length - 1] = { t, din, propio: true }; };
   const esAc = l => l.t === 'ch' || (l.t === 'mix' && l.at == null && !melodia_(l.v)), blanco = l => l.t === 'blank';
+  const esIn = l => esAc(l) || (l.t === 'mix' && melodia_(l.v));   // v362: una Intro o Inter repetida lleva también la melodía, como en la pantalla
   pdfPartes_(it, songs).forEach(o => {
     const e = o.e; pdfDins_(e.dinAntes).forEach(t => propio('▸ ' + t, true));
     if (it.tipo === 'medley' && o.id !== ant) { propio(o.s.titulo, false); ant = o.id; }
@@ -129,9 +130,9 @@ function pdfArmar_(titulo, it, songs, mus) {
     if (b && solo(b)) { b = o.B.slice(0, b.id).reverse().find(x => x.base === o.b.base && x.has && !solo(x)) || b; if (b !== o.b && b.sec && b.sec.tono) o = Object.assign({}, o, { escrito: b.sec.tono, sh: intervalo_(b.sec.tono, o.tono) }); }
     const base = e.lineas || (b && b.lines), rep = e.rep || repLabel_(e.label), nom = e.label == null ? '' : baseLabel_(e.label) + (rep > 1 ? ' x' + rep : ''), instr = PDF_INSTR_.test(nom);
     const clave = o.id + '#' + (b ? b.id : e.src) + (e.lineas ? JSON.stringify(e.lineas) : '') + '@' + (tonoPc_(o.tono) || {}).pc, vista = !!vistas[clave], ya = mus && vista;
-    let L = !base ? [] : !ya ? base : instr ? base.filter(esAc) : [];
+    let L = !base ? [] : !ya ? base : instr ? base.filter(esIn) : [];
     if (base) vistas[clave] = 1;
-    if (mus && instr) { const k = o.id + '|' + nom.toLowerCase(); if (L.some(esAc)) acInter[k] = acInter[k] || L.filter(esAc); else if (acInter[k] && L.every(blanco)) L = acInter[k]; }
+    if (mus && instr) { const k = o.id + '|' + nom.toLowerCase(); if (L.some(esIn)) acInter[k] = acInter[k] || L.filter(esIn); else if (acInter[k] && L.every(blanco)) L = acInter[k]; }
     L = L.filter(l => !(l.t === 'ly' && PDF_SUBA_.test(l.v.trim())));
     if (mus) L = pdfLineasParte_(o, L);
     else {
@@ -275,20 +276,75 @@ function pdfVeces_(p) {
   const n = m[2] || m[3] || m[4] || m[5];
   return pdfCambiar_(p, m[1].length, m[0].length, '] x' + n);
 }
+// ---- La melodía como en la app (v362, el Dueño): "[Melodía]" con el formato de los títulos y sus notas con el de los acordes ----
+const pdfEsMel_ = p => melodia_(pdfTexto_(p).replace(/&\w+;/g, e => PDF_ENT_[e] || 'a')), pdfRpr_ = r => (/<w:rPr>[\s\S]*?<\/w:rPr>/.exec(r || '') || [''])[0];
+/** Un párrafo por letras: { t: texto, X: dónde empieza cada letra (en Times, sin el tamaño, como el conversor), fin: el ancho, R: su pedazo }. */
+function pdfMedir_(p) {
+  const R = p.match(PDF_R_) || [], o = { t: '', X: [], R: [], fin: 0 }; let x = 0;
+  pdfRenglones_(p).forEach(l => l.R.forEach((r, k) => { const n = /<w:b(?: w:val="(?:1|true|on)")?\/>/.test(R[k]); for (const c of r.x.normalize('NFC')) { o.t += c; o.X.push(x); o.R.push(R[k]); x += ancho_(c, n); o.fin += ancho_(c, n) * r.sz; } }));
+  return o;
+}
+/** Los renglones de una parte con melodía: los de melodía, con sus acordes de arriba (los del título o los del renglón anterior) y la nota que tiene debajo cada uno. */
+function pdfLeerMel_(tit, L, crudo) {   // crudo: el título antes de pdfVeces_, que le saca espacios y corre los acordes
+  const out = [], toks = (m, de) => [...m.t.slice(de).matchAll(/\S+/g)].map(x => ({ c: x[0], x: m.X[de + x.index], r: m.R[de + x.index] }));
+  const mt = tit && pdfMedir_(tit), fin = mt ? /^\s*\[[^\]]+\](?: x\d+)?/.exec(mt.t)[0].length : 0, alLado = mt && pdfSoloAc_(mt.t.slice(fin)) ? toks(mt, fin) : null;
+  if (alLado) toks(pdfMedir_(crudo), 0).slice(-alLado.length).forEach((c, k) => { alLado[k].x = c.x; });
+  L.forEach((p, k) => {
+    if (!pdfEsMel_(p)) { out.push({ p }); return; }
+    const m = pdfMedir_(p), N = notasMel_(m.t), de = MEL_RE_.exec(m.t)[0].length, u = N[N.length - 1], z = u ? u.i + u.t.length : de, sep = s => s.replace(/\s+/g, ' ').trim();
+    const o = { p, rot: '[Melodía]' + (u && sep(m.t.slice(de, N[0].i)) ? ' ' + sep(m.t.slice(de, N[0].i)) : ''), notas: N.map((n, i) => sep(m.t.slice(n.i, N[i + 1] ? N[i + 1].i : z))), resto: m.t.slice(z).trim(), rResto: m.R[z] || m.R[0], ac: [] };
+    const a = out[out.length - 1];
+    if (u && a && a.p && !a.notas && pdfSoloAc_(pdfTexto_(a.p))) { o.ac = toks(pdfMedir_(a.p), 0); o.pAc = a.p; out.pop(); o.lado = !out.length && !!mt && !mt.t.slice(fin).trim(); }
+    else if (u && !k && alLado) { o.ac = alLado; o.lado = true; }
+    if (o.ac.length) { const X = N.map(n => m.X[n.i]); o.cols = o.ac.map(c => cercana_(X, c.x)); }
+    out.push(o);
+  });
+  return out;
+}
+/** Los escribe debajo del título: cada acorde sobre su nota, con espacios. F: el formato de un título y el de un acorde, si la parte no los tiene. */
+function pdfEscribirMel_(tit, F0, filas) {
+  const x = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'), run = (rp, t) => '<w:r>' + rp + '<w:t xml:space="preserve">' + x(t) + '</w:t></w:r>';
+  const con = (p, rs) => '<w:p>' + (/<w:pPr>[\s\S]*?<\/w:pPr>/.exec(p) || [''])[0] + rs + '</w:p>';
+  const out = tit ? [tit] : [];
+  filas.forEach(o => {
+    if (!o.notas) { out.push(o.p); return; }
+    const rT = pdfRpr_(tit && (tit.match(PDF_R_) || [])[0]) || F0.tit || pdfRpr_(o.rResto), rA = pdfRpr_(o.ac.length && o.ac[0].r) || F0.ac || pdfRpr_(o.rResto);
+    const ancho = (rp, t) => pdfMedir_(con('', run(rp, t))).fin, ESP = ancho(rA, ' ');
+    let base = '', cx = 0;
+    if (o.lado) { const m = pdfMedir_(tit), fin = /^\s*\[[^\]]+\](?: x\d+)?/.exec(m.t)[0].length; base = pdfCambiar_(tit, fin, pdfTexto_(tit).length, ''); cx = pdfMedir_(base).fin; }
+    let mx = ancho(rT, o.rot), q = 0, fila = '', notas = '';
+    o.notas.forEach((n, i) => {
+      let e = 1; if (o.ac[q] && o.cols[q] === i) while (mx + e * ESP < cx + (cx ? ESP : 0)) e++;   // el acorde no entra: la nota se corre
+      mx += e * ESP; notas += ' '.repeat(e) + n;
+      for (let uno = true; o.ac[q] && o.cols[q] === i; q++, uno = false) {
+        const s = Math.max(cx ? 1 : 0, uno ? Math.round((mx - cx) / ESP) : 1);
+        fila += ' '.repeat(s) + o.ac[q].c; cx += s * ESP + ancho(rA, o.ac[q].c); }
+      mx += ancho(rA, n);
+    });
+    if (o.lado) out[0] = base.replace(/<\/w:p>$/, () => run(rA, fila) + '</w:p>'); else if (fila) out.push(con(o.pAc, run(rA, fila)));
+    out.push(con(o.p, run(rT, o.rot) + (notas ? run(rA, notas) : '') + (o.resto ? run(pdfRpr_(o.rResto), '  ' + o.resto) : '')));
+  });
+  return out;
+}
 /**
  * Títulos como en la app: las veces afuera del corchete, y una parte que es un solo renglón de acordes (Intro, Inter, Final…) los lleva
  * al lado del título. Una Intro o Inter repetida sin nada escrito lleva los de la primera vez (v205). Con dos renglones de acordes o más, abajo.
  */
 function pdfTitulos_(P) {
-  const out = [], vistos = {};
+  const out = [], vistos = {}, conMel = {};
+  const F0 = { tit: '', ac: '' }; if (P.some(pdfEsMel_)) P.slice(1).forEach(p => { const tx = pdfTexto_(p); if (!F0.tit && pdfTit_(tx)) F0.tit = pdfRpr_((p.match(PDF_R_) || [])[0]); if (!F0.ac && pdfSoloAc_(tx)) F0.ac = pdfRpr_((p.match(PDF_R_) || [])[0]); });
   const sinPpr = p => p.replace(/^<w:p(?: [^>]*)?>(?:<w:pPr>[\s\S]*?<\/w:pPr>)?/, '').replace(/<\/w:p>$/, '');
   const pegar = (t, ac) => { const x = pdfTexto_(ac), n = x.length - x.replace(/^\s+/, '').length, q = n ? pdfCambiar_(ac, 0, n, '') : ac;
     const rp = (/<w:rPr>[\s\S]*?<\/w:rPr>/.exec(t.replace(/<w:pPr>[\s\S]*?<\/w:pPr>/, '')) || [''])[0];
     return t.replace(/<\/w:p>$/, () => '<w:r>' + rp + '<w:t xml:space="preserve"> </w:t></w:r>' + sinPpr(q).replace(/<w:tab\/>/g, '') + '</w:p>'); };
   for (let i = 0; i < P.length; i++) {
-    const t = i ? pdfTit_(pdfTexto_(P[i])) : null; if (!t) { out.push(P[i]); continue; }
+    const t = i ? pdfTit_(pdfTexto_(P[i])) : null; if (!t) {
+      if (i && pdfEsMel_(P[i])) { const a = out[out.length - 1]; out.push(...pdfEscribirMel_(null, F0, pdfLeerMel_(null, pdfSoloAc_(pdfTexto_(a)) ? [out.pop(), P[i]] : [P[i]]))); } else out.push(P[i]);
+      continue; }
     const p = pdfVeces_(P[i]), tx = pdfTexto_(p), solo = /^\s*\[[^\]]+\](?: x\d+)?\s*$/.test(tx), nom = pdfTit_(tx).nom.trim().toLowerCase();
     let j = i + 1; while (j < P.length && !pdfTit_(pdfTexto_(P[j])) && !P[j].startsWith(PDF_PROPIO_)) j++;
+    if (P.slice(i + 1, j).some(pdfEsMel_)) { const M = pdfLeerMel_(p, P.slice(i + 1, j), P[i]); if (PDF_INSTR_.test(nom)) conMel[nom] = conMel[nom] || M.filter(o => o.notas || pdfSoloAc_(pdfTexto_(o.p))); out.push(...pdfEscribirMel_(p, F0, M)); i = j - 1; continue; }
+    if (j === i + 1 && solo && conMel[nom]) { out.push(...pdfEscribirMel_(p, F0, conMel[nom])); continue; }
     let L = P.slice(i + 1, j); const ac = L.length > 0 && L.every(x => pdfSoloAc_(pdfTexto_(x)));
     if (PDF_INSTR_.test(nom)) { if (ac && solo) vistos[nom] = vistos[nom] || L; else if (!L.length && solo && vistos[nom]) L = vistos[nom]; }
     if (solo && L.length === 1 && (ac || vistos[nom] === L)) out.push(pegar(p, L[0])); else out.push(p, ...L);

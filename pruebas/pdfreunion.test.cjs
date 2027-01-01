@@ -5,7 +5,7 @@ const ctx = {}; vm.createContext(ctx);
 const m = f => fs.readFileSync(path.join(__dirname, '../motor', f), 'utf8');
 vm.runInContext("const DIAS_ = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];" + m('Tonos.js') +
   "\n" + m('Convertir.js') + "\n" + m('Editar.js') + "\n" + m('PdfReunion.js') +
-  ';this.cn = pdfCarpetaYNombre_; this.tr = pdfAcordes_; this.hoja = pdfEnUnaHoja_; this.limpiar = pdfLimpiar_; this.hojas = pdfHojas_; this.armar = pdfArmar_; this.propio = pdfPropio_; this.extras = pdfExtras_;', ctx);
+  ';this.cn = pdfCarpetaYNombre_; this.tr = pdfAcordes_; this.hoja = pdfEnUnaHoja_; this.limpiar = pdfLimpiar_; this.hojas = pdfHojas_; this.armar = pdfArmar_; this.propio = pdfPropio_; this.extras = pdfExtras_; this.ancho = ancho_;', ctx);
 let f = 0; const eq = (a, b, msg) => { const x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) { f++; console.log('✗', msg, '\n  esperado', y, '\n  obtenido', x); } };
 eq(ctx.cn('2026-12-12', 'Sábado 12-12-2026'), { carpeta: 'Sábados', nombre: 'Sábado 12-12-2026' }, 'sábado');
 eq(ctx.cn('2026-12-13', 'Domingo 13-12-2026'), { carpeta: 'Domingos', nombre: 'Domingo 13-12-2026' }, 'domingo');
@@ -51,6 +51,25 @@ eq(ctx.hoja(ctx.limpiar(par('T', 32) + par('x'.repeat(9) + ' '.repeat(3), 18).re
   eq(T('[Intro]', [ac('C F')], [ac('G C')], '[Intro]', '[Coro]', [ac('[C7] F')], 'Letra', '[Inter] (suave)', [ac('C')]), ['[Intro]', 'C F', 'G C', '[Intro]', 'C F', 'G C', '[Coro]', '[C7] F', 'Letra', '[Inter] (suave)', 'C'], 'dos renglones, abajo; "[C7] F" no es título');
   const c = ctx.limpiar(par('T', 32) + '<w:p>' + run('[Co', 18) + run('ro x', 18) + run('2]', 18) + '</w:p>' + par('[Intro]') + ac('C'), '');
   eq([c.includes('>[Co<'), c.includes('>ro] x2<'), /<w:b\/>[^§]*>C</.test(c)], [true, true, true], 'conserva el formato de cada pedazo'); }
+// v362: la melodía como en la app: "[Melodía]" con el formato del título y sus notas con el de los acordes, cada acorde sobre su nota; también en la Intro vacía.
+{ const rn = (x, ac, sz = 20) => `<w:r><w:rPr>${ac ? '<w:b w:val="1"/><w:color w:val="ed7d31"/>' : '<w:color w:val="000000"/>'}<w:sz w:val="${sz}"/></w:rPr><w:t xml:space="preserve">${x}</w:t></w:r>`, pp = (...r) => '<w:p>' + r.join('') + '</w:p>';
+  const limpio = (...x) => (ctx.limpiar(par('T [E]', 32) + x.join(''), '').match(/<w:p[ >][\s\S]*?<\/w:p>/g) || []).slice(1);
+  const rr = p => (p.match(/<w:r>[\s\S]*?<\/w:r>/g) || []).map(r => [/<w:t[^>]*>([^<]*)/.exec(r)[1], /<w:b[ \/]/.test(r)]), tx = p => rr(p).map(r => r[0]).join('');
+  // La nota que queda debajo de cada acorde, midiendo lo escrito.
+  const sobre = (a, m) => { const X = p => { let x = 0; const o = []; rr(p).forEach(([t, n]) => { for (const c of t) { o.push([c, x]); x += ctx.ancho(c, n); } }); return [...o.map(c => c[0]).join('').matchAll(/\S+/g)].map(k => [k[0], o[k.index][1]]); };
+    const N = X(m).slice(1); return X(a).filter(c => !/[\[\]]|^x\d/.test(c[0])).map(c => { const n = N.reduce((z, y) => Math.abs(y[1] - c[1]) < Math.abs(z[1] - c[1]) ? y : z); return [c[0], n[0], Math.abs(n[1] - c[1]) <= 130]; }); };
+  const M = pp(rn('Melody:   E.., Eb, Db, B, A, Ab, A, B, B'));
+  const L = limpio(pp(rn('[Intro] x2   '), rn('E             B2 A2        B2', 1)), M, par(''), par('[Coro]'), par('Letra'), par('[Intro]', 20), par(''), par('[Final]'));
+  const E4 = [['E', 'E..,', true], ['B2', 'B,', true], ['A2', 'A,', true], ['B2', 'A,', true]];
+  eq(L.map(tx).map(t => t.replace(/\s+/g, ' ')), ['[Intro] x2 E B2 A2 B2', '[Melodía] E.., Eb, Db, B, A, Ab, A, B, B', '[Coro]', 'Letra', '[Intro] E B2 A2 B2', '[Melodía] E.., Eb, Db, B, A, Ab, A, B, B', '[Final]'], 'melodía como parte y en la Intro vacía');
+  eq([sobre(L[0], L[1]), sobre(L[4], L[5])], [E4, E4], 'cada acorde sobre su nota');
+  eq(rr(L[1]).map(r => r[1]), [false, true], 'el título como los títulos y las notas como los acordes');
+  const S = limpio(par('[Inter]'), pp(rn('C D', 1)), pp(rn('E       B', 1)), pp(rn('Melodía: E, Eb, B, A &lt;&lt;&lt; suave')), par('[Coro]'), par('Letra'), par('[Melodía] E, D'));
+  eq(S.map(tx).map(t => t.replace(/\s+/g, ' ').trim()), ['[Inter]', 'C D', 'E B', '[Melodía] E, Eb, B, A &lt;&lt;&lt; suave', '[Coro]', 'Letra', '[Melodía] E, D'], 'dos renglones, texto al final y melodía sola');
+  const sg = { m: { id: 'm', titulo: 'M', tono: 'E', lineas: [{ t: 'sec', v: 'Intro x2', tono: 'E' }, { t: 'ch', v: 'E  B2', lado: true }, { t: 'mix', v: 'Melody: E, Eb, B', cols: [0, 2] }, { t: 'blank' }, { t: 'sec', v: 'Intro', tono: 'E' }, { t: 'blank' }] } };
+  const a = (x, mus) => ctx.armar('M [E]', { id: 'm', tono: 'F', arr: [{ src: 0, label: 'Intro x2' }, { src: 1, label: 'Intro' }, { src: 0, label: 'Intro x2' }], ...x }, sg, mus).texto.split('\n').map(t => t.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  eq(a({}, true), ['M [E]', '[Intro x2]', 'F C2', 'Melody: F, E, C', '[Intro]', '[Intro x2]', 'F C2', 'Melody: F, E, C'], 'armada con las partes: transportada y también al repetirse (la vacía la llena pdfTitulos_)');
+  eq(a({}, false).some(t => /Melod/.test(t)), false, 'en Cantante no va'); }
 const pdf = x => ({ getDataAsString: () => x });
 eq([ctx.hojas(pdf('<</Type /Pages\n/Count 7\n/Kids [1 0 R]>> <</Type /Page>> <</Type /Outlines /Count 9>>')), ctx.hojas(pdf('nada'))], [7, 0], 'cuenta las hojas del PDF');
 // v322: lo que la reunión cambia y el modo Cantante. Canción inventada: Intro, Estrofa, Coro, Instrumental, Coro en D.

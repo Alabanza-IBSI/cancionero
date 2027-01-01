@@ -4,6 +4,9 @@
 // Escrituras: requieren conexión; la clave se verifica en el servidor.
 import { ClaveError } from './datasource.js';
 
+// v362: el formato de datos que esta app entiende (motor: FORMATO_, en Api.js). Si llega uno más nuevo, sigue con su copia guardada hasta actualizarse:
+// no muestra nada mal, pero tampoco lo nuevo. Sin copia guardada, muestra lo que llega.
+const FORMATO = 1;
 const CLAVE_CODES = ['clave', 'bloqueo', 'formato', 'no-existe'];
 
 // Pedidos POST que no cambian canciones, reuniones, historial ni personas (v188): no cuentan como "escritura", así los
@@ -82,7 +85,7 @@ export class ApiDataSource {
   async getSongs(fresco) {
     if (this.songs) return this.songs;
     this.songs = await this._pieza('canciones', fresco);
-    if (this.online) { this.updatedAt = Date.now(); this._write('at', this.updatedAt); }
+    if (this.online && !(this.viejo && this.guardado())) { this.updatedAt = Date.now(); this._write('at', this.updatedAt); }
     return this.songs;
   }
   getRegistro() { return this._pieza('historial'); }
@@ -112,6 +115,7 @@ export class ApiDataSource {
     catch (e) { this.online = false; return 'sin-red'; }
     if (!j.ok) { if (j.code === 'accion') return null; throw Object.assign(new Error(j.error), { code: j.code, server: true }); }
     this.online = true;
+    const g0 = (this.viejo = j.data.formato > FORMATO) && this.guardado(); if (g0) return { info: this._read('info', j.data.info), ...g0 };
     (j.data.reuniones || []).forEach(r => { const g = this.guardadas.get(r.id); if (g && g.t >= t0) this._poner(r, g.r); });
     j.data.canciones = (j.data.canciones || []).map(s => { const g = this.corregidas.get(s.id); return g && g.t >= t0 ? g.c : s; });   // v359: una lectura que salió antes no trae de vuelta la canción sin corregir
     for (const k of ['info', 'canciones', 'historial', 'reuniones', 'personas']) {

@@ -120,6 +120,9 @@ const guardarCancion_ = (ig, fn) => conLock_(() => todoONada_(ig, fn));
 // v247: versión de la app que hizo el pedido ("v247", la pone doGet/doPost); se anota en la sesión cuando cambia.
 var APP_V_ = '';
 const versionDe_ = v => /^v\d{1,4}$/.test(String(v || '')) ? String(v) : '';
+// v362: número de formato de los datos que lee la app (a=todo). Se sube acá y en js/apidatasource.js (FORMATO) solo si una app anterior mostraría mal los
+// datos nuevos: esa app sigue con su copia guardada hasta actualizarse. Subirlo en la misma versión que cambia el formato, antes de reimportar.
+const FORMATO_ = 1;
 const info_ = ig => ({ nombre: ig.nombre, version: ig.version || '1', prueba: !!ig.prueba, actualizado: ig.importado || null,
   datosPend: datosPend_(ig) });
 function doGet(e) {
@@ -136,7 +139,7 @@ function doGet(e) {
       case 'personas': return personas_(ig);
       case 'reuniones': anotarPasadas_(ig); return reuniones_(ig);
       // Todo lo que la app lee al abrir, en un pedido (v181): antes eran 5 (cada uno ~1,3 s de arranque del motor).
-      case 'todo': if (p.fresco === '1') medir_('planilla-mod', () => revisarPlanilla_(ig)); anotarPasadas_(ig); return { info: info_(ig),
+      case 'todo': if (p.fresco === '1') medir_('planilla-mod', () => revisarPlanilla_(ig)); anotarPasadas_(ig); return { formato: FORMATO_, info: info_(ig),
         canciones: cancioneroConDatos_(ig), historial: registro_(ig), reuniones: reuniones_(ig), personas: personas_(ig) };
       default: throw apiError_('Acción desconocida.', 'accion');
     }
