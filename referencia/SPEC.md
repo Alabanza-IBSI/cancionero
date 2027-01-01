@@ -6,6 +6,9 @@ Todo lo definido con el Dueño durante el prototipo. La referencia visual y func
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2027-01-01 · **La alpha recibe la beta v364 a la v366, como chica (alpha v355, motor ESTABLE @6; el Dueño):** se sigue viendo "v1.0.0", sin cartel ni nota y con la misma bienvenida. ESTABLE queda con el mismo motor que PRUEBA @223 (conversor 26) y los tres activadores corren en la versión publicada. La pestaña "Reuniones (vista)" sigue solo en PRUEBA.
+  - **Lectura sin cuenta, comprobada en ESTABLE:** sin datos personales de cuentas: ni emails, ni quién cargó un dato, ni los códigos anteriores.
+  - **Reimportación** (respaldo antes, en `Datos/Respaldos`): 296 de 296; cambian 179 por los títulos y las sílabas, con los mismos acordes y la misma letra; en dos, "(x2)" o "(x4)" pasa de renglón suelto al título. La planilla, igual celda por celda. Sin Novedades nuevas: un conversor nuevo no las genera, solo un Word que cambió. En las reuniones, las partes armadas toman el título nuevo.
 - 2027-01-01 · **Lo que se lee sin cuenta (beta v366, chica, motor @223; el Dueño: "la lectura pública no tiene que incluir emails ni ningún dato personal"):**
   - **Siguen a la vista, sin cuenta, los nombres de quienes dirigen y tocan** (director, banda, lista de directores, Registro): la app sin cuenta sigue igual.
   - **Quién cargó un link o cambió un dato no se muestra a nadie** (reemplaza lo de la v126 a la v128: el nombre en el historial). El historial de la ficha queda con fecha, campo, qué cambió y "admin". El nombre sigue guardado en el Drive.

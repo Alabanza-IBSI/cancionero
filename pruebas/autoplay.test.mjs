@@ -20,6 +20,8 @@ const medir = () => ev(`new Promise(ok => { let y = scrollY, a = null, b = null,
 const mediana = async () => { const m = []; for (let i = 0; i < 5; i++) m.push(await medir()); return m.sort((a, b) => a - b); };
 const cpu = rate => cdp('Emulation.setCPUThrottlingRate', { rate }, S);
 const trabajo = () => ev(`(() => { const a = performance.now(); let x = 0; for (let i = 0; i < 2e7; i++) x += Math.sqrt(i); return performance.now() - a + (x < 0); })()`);
+// v355 alpha: el menor de 3; con otras pruebas al lado, una sola medida sin límite podía salir el doble de larga.
+const minimo = async () => Math.min(await trabajo(), await trabajo(), await trabajo());
 // v364: termina con la hoja al día (10 cuadros sin atrasos) y descuenta lo que corrió de más; cortando justo al segundo, un atraso de la máquina al final se contaba como perdido.
 // Traba la página ms una vez y mira 1 s más: cuánto bajó en total y cuánto en el cuadro que más bajó. oculta: como si la app no se viera.
 const trabar = (ms, oculta) => ev(`new Promise(ok => { const ver = h => { Object.defineProperty(document, 'hidden', { value: h, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); };
@@ -41,7 +43,7 @@ try {
       console.log(`${w} px · nivel ${k + 1}: ${med.toFixed(2)} px/s (esperado ${PXS[k]})`); ok(Math.abs(med - PXS[k]) <= PXS[k] * .05, `${w} nivel ${k + 1}: ${m.map(x => x.toFixed(2))}, esperado ${PXS[k]}`);
       await cpu(4); const c = await mediana(); await cpu(1); console.log(`${w} px · nivel ${k + 1} con el procesador a 1/4: ${c[2].toFixed(2)} px/s`); ok(Math.abs(c[2] - PXS[k]) <= PXS[k] * .03, `${w} nivel ${k + 1}, 4×: ${c.map(x => x.toFixed(2))}, esperado ${PXS[k]}`); }
     ok(await ev(`document.querySelector('[data-av="1"]').disabled`), `${w}: hay algo más rápido que el 5`);
-    paso = w + ' trabas'; const n1 = await trabajo(); await cpu(4); const n4 = await trabajo(); await cpu(1); ok(n4 > n1 * 2, `${w}: el límite del procesador no se aplicó (${n1} → ${n4} ms)`);
+    paso = w + ' trabas'; const n1 = await minimo(); await cpu(4); const n4 = await minimo(); await cpu(1); ok(n4 > n1 * 2, `${w}: el límite del procesador no se aplicó (${n1} → ${n4} ms)`);
     await ev(`window.__traba = setInterval(() => { const a = performance.now(); while (performance.now() - a < 250); }, 350); true`); const tr = await mediana(); await ev(`clearInterval(__traba); true`);
     console.log(`${w} px · nivel 5 con trabas de 250 ms: ${tr[2].toFixed(2)} px/s`); ok(Math.abs(tr[2] - 34) <= 34 * .03, `${w} con trabas: ${tr.map(x => x.toFixed(2))}, esperado 34`);
     const [b1, s1] = await trabar(600), [b2, s2] = await trabar(3000), [b3, s3] = await trabar(900, true); console.log(`${w} px · traba de 0,6 s: bajó ${b1} (paso ${s1}); de 3 s: ${b2} (paso ${s2}); 0,9 s oculta: ${b3} (paso ${s3})`);

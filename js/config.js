@@ -9,7 +9,7 @@ const PRUEBA = '1BjV_7ZrAKoO0IW6F92YGLj8bGyMfjDnc', IBSI = '1-UJSGbhH7vfbSYpiOoy
 export const CONFIG = {
   entorno: ESTABLE ? 'estable' : 'prueba',
   // Nombre visible de cada versión de la alpha. Por dentro sigue el número de sw.js (vNNN): con él se comparan las versiones.
-  visibles: ESTABLE ? { v345: 'v1.0.0', v348: 'v1.0.0', v351: 'v1.0.0', v352: 'v1.0.0', v353: 'v1.0.0', v354: 'v1.0.0' } : {},
+  visibles: ESTABLE ? { v345: 'v1.0.0', v348: 'v1.0.0', v351: 'v1.0.0', v352: 'v1.0.0', v353: 'v1.0.0', v354: 'v1.0.0', v355: 'v1.0.0' } : {},
   // Nota de cada versión grande de la alpha: { v400: ['Un párrafo.', 'Otro.'] }. Sale una vez, con esa versión ya abierta. El texto lo aprueba el Dueño.
   notas: {},
   motor: {
@@ -19,7 +19,7 @@ export const CONFIG = {
   // ID de cliente OAuth (público) para "Ingresar como administrador" en Ajustes. Vacío = sin ingreso.
   googleClientId: '926061150112-trehviof2ot7cs8bfbn2blnbck934cl5.apps.googleusercontent.com',
   // Versión desplegada del motor de cada entorno (se ve al final de Ajustes). Subirla al desplegar con clasp.
-  versionMotor: { prueba: '@223', estable: '@5' },
+  versionMotor: { prueba: '@223', estable: '@6' },
   // Notificaciones (fase 5): Firebase del proyecto "Cancionero". Todo público (la clave privada está solo en el motor).
   // La alpha y la beta, cada una con su app web (appId): con la misma, cada una anula las notificaciones de la otra en el celular.
   firebase: { apiKey: 'AIzaSyB_uCY_dZEgIBdsxkCUm2L1kyIKBbp5bHU', authDomain: 'cancionero-516004.firebaseapp.com', projectId: 'cancionero-516004',

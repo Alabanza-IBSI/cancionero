@@ -1,6 +1,6 @@
 # Pendientes
 
-Al 01-01-2027: alpha v354, se ve "v1.0.0" (rama `main`, ESTABLE @5, planilla real) y beta v366 (repo `alabanza-ibsi-beta/cancionero-beta`, PRUEBA @223).
+Al 01-01-2027: alpha v355, se ve "v1.0.0" (rama `main`, ESTABLE @6, planilla real) y beta v366 (repo `alabanza-ibsi-beta/cancionero-beta`, PRUEBA @223).
 
 Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.md` §0; el detalle largo que tenía este archivo, en el historial de git (commit `8297e8c`).
 
@@ -12,7 +12,7 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 
 **Primero, lo de la beta v353**
 - [ ] Beta v366: con una cuenta de Usuario, un link propio dice "Cambiar" y uno ajeno "Pedir cambio"; los tonos personales y la banda de una reunión siguen igual; el historial de una canción no dice nombres.
-- [ ] En el próximo pase a la alpha (con la v366): después de desplegar ESTABLE, bajar la lectura sin cuenta y comprobar lo mismo que en PRUEBA (SPEC §0, v366).
+- [x] Alpha v355 (beta v364 a v366), publicada el 01-01-2027 con ESTABLE @6 y reimportada: 296 de 296, sin Novedades nuevas; la lectura sin cuenta, comprobada.
 - [ ] Beta v365: títulos con su equivalencia (Estrofa, Coro, Inter…) en las canciones y en un PDF; aprobar y borrar una canción inventada; al día siguiente de una reunión con una canción que modula, el tono en el Registro ("F# - A").
 - [ ] Beta v364: Quiero llenar en Músico, transpuesta y en el PDF: "Subida a …" como indicación, en azul, y nada en Cantante. Cerrar sesión y volver a entrar con Google. Guardar una reunión y mirar la pestaña "Reuniones (vista)".
 - [ ] Dos editando la misma reunión: con dos cuentas, abrir Editar en los dos celulares y cambiar la lista de canciones en ambos. El segundo tiene que ver "Cambió mientras editabas". Si uno cambia el director y el otro las canciones, sin aviso y quedan los dos cambios.
@@ -29,7 +29,7 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 - [x] ESTABLE, `avisosEnsayo` corre en la versión publicada y no en Encabezado: hecho el 01-01-2027 con la @4 (Google no deja cambiar la implementación de un activador: se crea uno igual en la versión y se borra el viejo).
 - [ ] El Dueño agrega el "|" en el Word: Con mis manos levantadas (Simple) [E] y [G], [Intro].
 - [x] Llevar a la alpha las beta v353 a v360: hecho en la alpha v353, chica, con ESTABLE @4 y los Word reimportados (01-01-2027).
-- [ ] Alpha v354, en el celular: que entre la versión nueva (Ajustes: motor @5), y una canción y la reunión del domingo con los acordes como en el Word.
+- [ ] Alpha v355, en el celular: que entre la versión nueva (Ajustes: motor @6), y una canción y la reunión del domingo con los acordes como en el Word.
 
 **Lo de v313 a v339**
 - [ ] Pantalla libre (v337) en un Android y en un iPhone: entrar, tocar, deslizar entre canciones, el desplazamiento, y salir con el atrás o el gesto. En iPhone la barra de la hora queda.
