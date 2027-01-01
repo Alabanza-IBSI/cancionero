@@ -51,14 +51,14 @@ const carpeta = { getId: () => 'D', getFilesByName: n => { let u = false; return
   createFile: (n, s) => { JS[n] = s; } };
 const TOK = { due: 'due@x.com', adm: 'adm@x.com', flo: 'flo@x.com', cam: 'cam@x.com', mag: 'mag@x.com', nad: 'nad@x.com' };
 const NOMBRE_G = { 'due@x.com': 'Dueño', 'adm@x.com': 'Igor', 'flo@x.com': 'Feli', 'cam@x.com': 'Benito', 'mag@x.com': 'Magdalena', 'nad@x.com': 'Zoe' };
-const ctx = { console, Date, JSON, Math,
+const ctx = { console, PropertiesService: { getScriptProperties: () => ({ getProperty: () => 'secreto de prueba' }) }, Date, JSON, Math,
   SpreadsheetApp: { flush() {}, openById: () => ({ getSheetByName: n => H[n] || null }) },
   CacheService: { getScriptCache: () => ({ get: () => null, put() {}, putAll() {}, getAll: () => ({}), remove() {} }) },
   ContentService: { createTextOutput: s => ({ s, setMimeType() { return this; } }), MimeType: { JSON: 'json' } },
   Utilities: { formatDate: d => new Date(d).toISOString().slice(0, 10), DigestAlgorithm: {}, Charset: {},
     computeDigest: (a, s) => Array.from(require('crypto').createHash('sha256').update(s).digest()).map(x => x > 127 ? x - 256 : x) } };
 vm.createContext(ctx);
-for (const f of ['Store', 'Directores', 'Perfiles', 'Banda', 'Cuentas', 'Borrar', 'Seguridad', 'Push', 'Vinculos', 'Api'])
+for (const f of ['Store', 'Directores', 'Perfiles', 'Banda', 'Links', 'Cuentas', 'Borrar', 'Seguridad', 'Push', 'Vinculos', 'Api'])
   vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
 vm.runInContext(fs.readFileSync(M + 'Invitaciones.js', 'utf8') + '\nfunction exigirPerfil_() {}', ctx, { filename: 'Invitaciones' });   // v281: el perfil obligatorio se prueba en perfil-obligatorio.test.cjs
 // Después de cargar: lo que en Apps Script sale de Drive, caché, tokens de Google y el registro maestro.

@@ -36,9 +36,10 @@ ctx.Y1 = Y1; ctx.Y2 = Y2;
 t('sin cuenta no agrega', () => run(`editarDatos_(ig, 's1', { link: Y1 }, null, null)`), 'cuenta');
 t('link inválido', () => run(`editarDatos_(ig, 's1', { link: 'https://google.com' }, null, C)`), 'formato');
 let s = t('carlitos agrega', () => run(`editarDatos_(ig, 's1', { link: Y1 }, null, C)`));
-if (s.link !== Y1 || !s.linkDe || s.linkDe.link.n !== 'Carlitos') { bad++; console.log('FALLA linkDe', s); }
-const h = crypto.createHash('sha256').update('carlitos@x').digest('hex').slice(0, 12);
-if (s.linkDe.link.h !== h) { bad++; console.log('FALLA hash', s.linkDe.link.h, h); } else ok++;
+// v366: de quién es cada link no va en la canción (se lee sin cuenta): solo lo sabe esa cuenta.
+const mios = e => JSON.stringify(run(`misLinks_(ig, '${e}@x')`)), dueno = (n, e, x) => { if (mios(e) === JSON.stringify(x)) ok++; else { bad++; console.log('FALLA', n, mios(e)); } };
+const privada = (n, s) => { if (/carlitos|pedrito|@|linkDe|quien/i.test(JSON.stringify(s))) { bad++; console.log('FALLA dato personal', n, s); } else ok++; };
+if (s.link !== Y1 || s.datosCambios.length !== 1) { bad++; console.log('FALLA link', s); } privada('agregar', s); dueno('carlitos tiene el suyo', 'carlitos', ['s1|link']); dueno('pedrito, ninguno', 'pedrito', []);
 t('pedrito no cambia', () => run(`editarDatos_(ig, 's1', { link: Y2 }, null, P)`), 'ajeno');
 t('pedrito no borra', () => run(`editarDatos_(ig, 's1', { link: '' }, null, P)`), 'ajeno');
 t('carlitos cambia', () => run(`editarDatos_(ig, 's1', { link: Y2 }, null, C)`));
@@ -53,7 +54,7 @@ t('pedrito no ve pedidos ajenos', () => { if (run(`misPedidosLink_(ig, 'pedrito@
 ctx.pid = mis[0].id;
 t('otro no resuelve', () => run(`resolverPedidoLink_(ig, pid, { email: 'otro@x' }, true)`), 'admin');
 r = t('carlitos acepta', () => run(`resolverPedidoLink_(ig, pid, C, true)`));
-if (r.cancion.link !== Y2 || r.cancion.linkDe.link.n !== 'Pedrito') { bad++; console.log('FALLA aceptar', r.cancion); }
+if (r.cancion.link !== Y2 ) { bad++; console.log('FALLA aceptar', r.cancion); } privada('aceptar', r.cancion); dueno('ahora es de pedrito', 'pedrito', ['s1|link']); dueno('y no de carlitos', 'carlitos', []);
 t('ahora carlitos no puede', () => run(`editarDatos_(ig, 's1', { link: Y1 }, null, C)`), 'ajeno');
 t('admin sí puede', () => run(`editarDatos_(ig, 's1', { link: Y1 }, 'admin@x', A)`));
 // link de la planilla, sin dueño: solo admins

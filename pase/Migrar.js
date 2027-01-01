@@ -70,9 +70,9 @@ function sinDecidir_(I, D) { const F = [];
   I.registro.choques.forEach(x => { if (!v(decidido_(D, 'registro', x.k))) F.push('registro ' + x.k); }); I.personas.choques.forEach(x => { if (!v(decidido_(D, 'personas', x.k))) F.push('personas ' + x.k); });
   if (D.canciones !== 'todas') D.canciones.forEach(k => { if (!I.canciones.soloReal.some(x => x.k === k)) F.push('canción desconocida ' + k); }); return F; }
 
-// ---------- Cuentas: su código depende de la carpeta de la iglesia (cuentaId_) ----------
+// ---------- Cuentas: su código depende de la carpeta de la iglesia (cuentaVieja_; los de la v366, con "k", no se pasan: el pase ya se hizo) ----------
 /** Todos los emails de los textos → { código en PRUEBA: código en la nueva }. */
-function mapaCuentas_(textos, a, b) { const E = {}, M = {}; textos.forEach(s => (String(s).toLowerCase().match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g) || []).forEach(e => { E[e] = 1; })); Object.keys(E).forEach(e => { M[cuentaId_({ rootId: a }, e)] = cuentaId_({ rootId: b }, e); }); return M; }
+function mapaCuentas_(textos, a, b) { const E = {}, M = {}; textos.forEach(s => (String(s).toLowerCase().match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g) || []).forEach(e => { E[e] = 1; })); Object.keys(E).forEach(e => { M[cuentaVieja_({ rootId: a }, e)] = cuentaVieja_({ rootId: b }, e); }); return M; }
 const cambiarCuentas_ = (s, M) => String(s).replace(/(^|[^\w-])([0-9a-f]{12})(?![\w-])/g, (t, x, c) => x + (M[c] || c));
 /** Cómo tiene que quedar un archivo de Datos/. import-estado: sin las direcciones de los JSON de PRUEBA, o estable escribiría ahí. */
 function archivoMigrado_(nombre, s, M) { if (nombre === 'import-estado.json') { const e = JSON.parse(s); delete e.jsonIds; return JSON.stringify(e); } return /^import-/.test(nombre) || nombre === 'cancionero.json' ? s : cambiarCuentas_(s, M); }

@@ -59,10 +59,10 @@ const ctx = { console, Date, JSON, Math,
   SpreadsheetApp: { flush() {}, openById: () => ({ getSheetByName: n => H[n] || null }) },
   CacheService: { getScriptCache: () => ({ get: () => null, put() {}, putAll() {}, getAll: () => ({}), remove() {} }) },
   ContentService: { createTextOutput: s => ({ s, setMimeType() { return this; } }), MimeType: { JSON: 'json' } },
-  Utilities: { formatDate: d => new Date(d).toISOString().slice(0, 10), DigestAlgorithm: {}, Charset: {},
+  Utilities: { getUuid: () => 'uuid-de-prueba', formatDate: d => new Date(d).toISOString().slice(0, 10), DigestAlgorithm: {}, Charset: {},
     computeDigest: (a, s) => Array.from(require('crypto').createHash('sha256').update(s).digest()).map(x => x > 127 ? x - 256 : x) } };
 vm.createContext(ctx);
-for (const f of ['Store', 'Convertir', 'Tonos', 'Vista', 'Directores', 'Perfiles', 'Banda', 'Cuentas', 'Borrar', 'Seguridad', 'Push', 'Vinculos', 'Api'])
+for (const f of ['Store', 'Convertir', 'Tonos', 'Vista', 'Directores', 'Perfiles', 'Banda', 'Links', 'Cuentas', 'Borrar', 'Seguridad', 'Push', 'Vinculos', 'Api'])
   vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
 vm.runInContext(fs.readFileSync(M + 'Invitaciones.js', 'utf8'), ctx, { filename: 'Invitaciones' });   // v281: el perfil obligatorio se prueba en perfil-obligatorio.test.cjs
 vm.runInContext("function revisarPase_() {} function pase_() { return ''; }", ctx);   // el freno del pase se prueba en pase.test.cjs

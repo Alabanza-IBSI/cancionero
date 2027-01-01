@@ -28,4 +28,7 @@ manda(A, { cambios: { [K]: [5, H] } }); eq('después rige la hora, también desd
 cero(); manda(A, { movil: true, subir: { [K]: [1, H + 10] } }); manda(A, { movil: true, subir: { [K]: [2, H] } }); eq('dos móviles: el más nuevo', de(A), 1);
 manda(A, { movil: true, subir: { [K]: [3, 0] } }); eq('sin hora no gana a uno con hora', de(A), 1);
 cero(); manda(A, { cambios: { malo: [1, H], [K]: [9, H], 'r1|c2': ['1', H], 'r1|c3': [1.5, H], 'r1|c4': null, 'r1|c5': [2, H] } }); eq('lo que no es un tono se saltea', Object.keys(manda(A, {})), ['r1|c5']);
+// v366: los guardados con el código de antes se siguen viendo, y al escribir pasan al nuevo sin perder ninguno.
+{ cero(); const V = run(`cuentaVieja_(IG, '${A}')`), N = run(`cuentaId_(IG, '${A}')`); ctx.__t = JSON.stringify({ [V]: { [K]: [7, H, 1] } }); run("F['A/tonos.json'] = __t"); eq('guardados con el código de antes', de(A), 7);
+  manda(A, { cambios: { 'r1|c9': [1, H] } }); eq('al escribir pasan al nuevo', JSON.parse(run("F['A/tonos.json']")), { [N]: { [K]: [7, H, 1], 'r1|c9': [1, H, 0] } }); }
 fin('tonos-cuenta');

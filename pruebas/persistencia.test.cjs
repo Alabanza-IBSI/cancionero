@@ -17,7 +17,7 @@ function hoja(filas) {
 const VIEJA = [['id', 'nombre', 'fecha', 'director', 'clave (sal:hash)', 'canciones (JSON)', 'borrada', 'registrada', 'actualizada', 'historial admin (JSON)'],
   ['r1', 'Domingo', '2026-12-13', 'Ana', 'x', '[{"id":"lavado","tono":"B"}]', '', '', '', '[]']];
 let SH = hoja(VIEJA.map(f => f.slice()));
-const ctx = { console, CacheService, Utilities: { computeDigest: (a, s) => [...crypto.createHash('sha256').update(String(s)).digest()].map(x => x > 127 ? x - 256 : x), DigestAlgorithm: { SHA_256: 1 }, Charset: { UTF_8: 1 } },
+const ctx = { console, PropertiesService: { getScriptProperties: () => ({ getProperty: () => 'secreto de prueba' }) }, CacheService, Utilities: { computeDigest: (a, s) => [...crypto.createHash('sha256').update(String(s)).digest()].map(x => x > 127 ? x - 256 : x), DigestAlgorithm: { SHA_256: 1 }, Charset: { UTF_8: 1 } },
   SpreadsheetApp: { flush() {}, openById: () => ({ getSheetByName: n => n === 'Reuniones' ? SH : null }) },
   DriveApp: { getFileById: () => ({ getLastUpdated: () => new Date(MOD) }) } };
 let MOD = 1000;   // fecha de modificación de la planilla según Drive (falsa)

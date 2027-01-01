@@ -6,6 +6,13 @@ Todo lo definido con el Dueño durante el prototipo. La referencia visual y func
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2027-01-01 · **Lo que se lee sin cuenta (beta v366, chica, motor @223; el Dueño: "la lectura pública no tiene que incluir emails ni ningún dato personal"):**
+  - **Siguen a la vista, sin cuenta, los nombres de quienes dirigen y tocan** (director, banda, lista de directores, Registro): la app sin cuenta sigue igual.
+  - **Quién cargó un link o cambió un dato no se muestra a nadie** (reemplaza lo de la v126 a la v128: el nombre en el historial). El historial de la ficha queda con fecha, campo, qué cambió y "admin". El nombre sigue guardado en el Drive.
+  - **Links con dueño:** las reglas de la v127 no cambian. Cuáles son propios lo sabe solo esa cuenta (`a=cuenta`: `links`).
+  - **Código de cada cuenta en las bandas** (`cuentaId_`): ahora lleva el secreto del motor (Propiedades del script, `invSecreto`). La app recibe el suyo en `a=cuenta` (`c`). Los guardados con el código de antes (bandas, fotos, tonos personales) se reconocen al leer y pasan al nuevo cuando se guarda; no se pierde ninguno. Si `invSecreto` cambiara, los códigos cambian: no tocarlo.
+  - Una cuenta sin nombre se ve como "Alguien", nunca con una parte del email. Los avisos al celular del Dueño y los Administradores siguen igual.
+  - Comprobado por `motor-velocidad` (todas las lecturas sin cuenta) y `privado-app`: un campo nuevo que salga sin cuenta tiene que pasar por ahí.
 - 2027-01-01 · **Equivalencias en todos lados, tono del título en el Registro, bajos, sílabas y velocidad (beta v365, chica, motor @222, conversor 26; el Dueño):**
   - **Equivalencias de títulos en todos lados** (amplía la v330, que eran solo al Cargar y al Corregir): también lo que viene de los Word, en la pantalla, Cantante, Pantalla libre y PDF (también el que usa el Word original). Verso → Estrofa, Chorus/Estribillo → Coro, Interludio/Interlude → Inter, Bridge/Ponte → Puente, Outro → Final, Pre-Coro → PreCoro, etc.; romanos a decimales. Si dos partes distintas de la canción quedarían con el mismo título, las dos conservan lo escrito. Instrumental, Solo, Riff, Tag, Bis y Coda quedan. **Los archivos Word no se tocan.** Las reuniones guardadas con el título de antes se muestran con el nuevo.
   - **"(x2)" solo al lado del título** de un Word va a las veces de la parte ("Coro x2"), como al pegar. Así "Pegar todo" da igual que el conversor en los 296 Word.

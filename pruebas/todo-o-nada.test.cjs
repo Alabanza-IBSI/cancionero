@@ -28,7 +28,7 @@ ctx.Drive.Files.update = (m, i, b) => { ver(i).push({ id: 'v' + (VER[i].length +
 ctx.Drive.Revisions = { list: i => ({ revisions: ver(i).map(x => ({ id: x.id })) }) };
 ctx.UrlFetchApp.fetch = u => { const [, i, r] = /files\/(f\d+)\/revisions\/(\w+)/.exec(u); return { getBlob: () => ({ s: ver(i).find(x => x.id === r).s, setContentType() { return this; } }) }; };
 ctx.SpreadsheetApp.flush = () => {};
-for (const f of ['Convertir', 'Importar', 'Word', 'Links', 'Planilla']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
+for (const f of ['Convertir', 'Importar', 'Word']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
 run(`IG.letrasId = 'Letras'; IG.prueba = true; IG.admins = ['${ADM}']; function subcarpeta_(d, n) { return DriveApp.getFolderById(n); } function docxDe_(t, n) { return { n, s: t }; }
   var FILAS = [], FILA_MAL = false; function agregarFilaPlanilla_(ig, s, w) { if (FILA_MAL) throw new Error('planilla rota'); FILAS.push(w.nombre); }`);
 { const S = D('sesiones.json'); S.push(Object.assign({}, S[0], { h: require('crypto').createHash('sha256').update('s1.' + ADM).digest('hex'), email: ADM, nombre: 'Ada' })); ARCH[vivos('sesiones.json')[0]].s = J(S);
@@ -95,14 +95,14 @@ eq('corregir con falla: queda en el registro de ediciones', D('ediciones.json')[
 
 // 3b. La caché, en pocos viajes y sin copias viejas (v335).
 { const c = ctx.CacheService.getScriptCache(), viajes = f => { let n = 0; const O = {}; Object.keys(c).forEach(k => { O[k] = c[k]; c[k] = (...x) => { n++; return O[k](...x); }; }); try { f(); } finally { Object.assign(c, O); } return n; };
-  const vista = i => canciones().find(s => s.id === i), corr = (i, v) => post(DUE, 'editarCancion', { cancion: i, lineas: [{ t: 'ly', v }] }), PF = 'v7:A:planilla-filas', pone = () => c.put(PF, J({ m: '', d: { t: {}, f: [], marca: 1 } }), 900), marca = () => /marca/.test(c.get(PF) || '');
+  const vista = i => canciones().find(s => s.id === i), corr = (i, v) => post(DUE, 'editarCancion', { cancion: i, lineas: [{ t: 'ly', v }] }), PF = 'v8:A:planilla-filas', pone = () => c.put(PF, J({ m: '', d: { t: {}, f: [], marca: 1 } }), 900), marca = () => /marca/.test(c.get(PF) || '');
   const x = cargar('Prueba Viajes'); pone(); const N = [viajes(() => run(`IG.zz = 1; guardarCancion_(IG, () => aprobarCarga_(IG, '${x}', '${DUE}', {}))`))]; eq('aprobar: la planilla se vuelve a leer (hay Word nuevo)', marca(), false);
   pone(); N.push(viajes(() => run(`guardarCancion_(IG, () => renombrarCancion_(IG, '${DUE}', 'duenio', '${x}', 'Prueba Viajes B'))`))); eq('renombrar: no se vuelve a leer', marca(), true);
   N.push(viajes(() => run(`editarCancion_(IG, { email: '${DUE}' }, 'duenio', '${x}', [{ t: 'ly', v: 'viajes inventados' }], '', null)`))); eq('corregir: no se vuelve a leer', marca(), true); c.remove(PF);
   console.log('viajes a la caché: aprobar, renombrar, corregir = ' + N); eq('pocos viajes a la caché', N.every(n => n <= 45), true);
   eq('y la app ve lo nuevo', [vista(x).titulo, J(vista(x).lineas).includes('viajes inventados')], ['Prueba Viajes B', true]);
   // Otro pedido lee lo viejo y lo pone en la caché justo mientras se escribe: después se ve lo nuevo.
-  const f0 = ctx.UrlFetchApp.fetchAll, viejo = D('cancionero.json'); ctx.UrlFetchApp.fetchAll = L => { if (L.some(q => q.method === 'patch')) c.put('v7:A:cancionero', J(viejo), 900); return f0(L); };
+  const f0 = ctx.UrlFetchApp.fetchAll, viejo = D('cancionero.json'); ctx.UrlFetchApp.fetchAll = L => { if (L.some(q => q.method === 'patch')) c.put('v8:A:cancionero', J(viejo), 900); return f0(L); };
   corr(x, 'mientras otro leía'); ctx.UrlFetchApp.fetchAll = f0; eq('una lectura en el medio no deja la copia vieja', J(vista(x).lineas).includes('mientras otro leía'), true);
   // La caché no acepta todo junto: va de a uno y nunca queda el texto viejo.
   const p0 = c.putAll, g0 = c.put; c.putAll = (m, t) => { if (Object.keys(m).some(k => /^json:/.test(k))) throw new Error('muy grande'); return p0(m, t); };

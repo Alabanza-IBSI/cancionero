@@ -2,7 +2,7 @@
 // hacia la app, y lo que usan las fases 5 (quién está) y 7 (qué toca). Correr: node pruebas/banda.test.cjs
 const fs = require('fs'), vm = require('vm'), crypto = require('crypto');
 const M = require('path').join(__dirname, '..', 'motor') + '/';
-const ctx = { console,
+const ctx = { console, PropertiesService: { getScriptProperties: () => ({ getProperty: () => 'secreto de prueba' }) },
   Utilities: { computeDigest: (a, s) => [...crypto.createHash('sha256').update(String(s)).digest()].map(x => x > 127 ? x - 256 : x), DigestAlgorithm: { SHA_256: 1 }, Charset: { UTF_8: 1 } } };
 vm.createContext(ctx);
 vm.runInContext(`
@@ -39,7 +39,7 @@ eq('mismo nombre: sin email para los demás', JSON.stringify(run(`opcionesBanda_
 eq('opciones sin emails', JSON.stringify(O).includes('@'), false);
 eq('opciones con el perfil', O.find(x => x.nombre === 'Anita').instrumentos, ['Voz', 'Piano']);
 const cAna = O.find(x => x.nombre === 'Anita').c, cBeto = O.find(x => x.nombre === 'Beto').c;
-eq('id opaco de 12', /^[0-9a-f]{12}$/.test(cAna), true);
+eq('id opaco', /^k[0-9a-f]{12}$/.test(cAna), true);
 eq('id distinto en otra iglesia', run(`opcionesBanda_(B)`).find(x => x.nombre === 'Ana G').c !== cAna, true);
 ctx.cAna = cAna; ctx.cBeto = cBeto;
 

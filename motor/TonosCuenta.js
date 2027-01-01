@@ -4,7 +4,8 @@
 // Es privado: solo lo devuelven a=misTonos y a=cuenta, y siempre el de la cuenta que pregunta.
 const TONOS_MAX_ = 5000;   // por cuenta: quedan los más nuevos
 
-function misTonos_(ig, email) { return leerJson_(datos_(ig), 'tonos.json', {})[cuentaId_(ig, email)] || {}; }
+const tonosDe_ = (T, ig, email) => T[cuentaId_(ig, email)] || T[cuentaVieja_(ig, email)] || {};   // v366: los guardados con el id de antes
+function misTonos_(ig, email) { return tonosDe_(leerJson_(datos_(ig), 'tonos.json', {}), ig, email); }
 
 /**
  * b = { cambios, subir, movil, ahora }: cambios y subir = { clave: [d, t] }. ahora: la hora del aparato al mandar.
@@ -22,10 +23,10 @@ function guardarTonos_(ig, email, b) {
   if (S.length + C.length > TONOS_MAX_) throw apiError_('Demasiados tonos.', 'formato');
   if (!S.length && !C.length) return misTonos_(ig, email);
   return conLock_(() => {
-    const T = Object.assign({}, leerJson_(datos_(ig), 'tonos.json', {})), c = cuentaId_(ig, email), M = Object.assign({}, T[c]);
+    const T = Object.assign({}, leerJson_(datos_(ig), 'tonos.json', {})), c = cuentaId_(ig, email), M = Object.assign({}, tonosDe_(T, ig, email));
     S.forEach(([k, d, t]) => { const e = M[k]; if (!e || (movil !== e[2] ? movil : t >= e[1])) M[k] = [d, t, movil]; });
     C.forEach(([k, d, t]) => { const e = M[k]; if (!e || t >= e[1]) M[k] = [d, t, movil]; });
     const L = Object.keys(M); if (L.length > TONOS_MAX_) L.sort((x, y) => M[y][1] - M[x][1]).slice(TONOS_MAX_).forEach(k => { delete M[k]; });
-    T[c] = M; escribirJson_(datos_(ig), 'tonos.json', T); return M;
+    T[c] = M; delete T[cuentaVieja_(ig, email)]; escribirJson_(datos_(ig), 'tonos.json', T); return M;
   });
 }

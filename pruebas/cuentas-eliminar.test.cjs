@@ -21,7 +21,7 @@ class Hoja {
   }
 }
 const idDe = e => crypto.createHash('sha256').update('A:' + e).digest('hex').slice(0, 12);
-const DUE = 'due@x.com', ADM = 'adm@x.com', PAB = 'pablo@x.com', EVA = 'eva@x.com', C = idDe(PAB);
+const DUE = 'due@x.com', ADM = 'adm@x.com', PAB = 'pablo@x.com', EVA = 'eva@x.com'; let C = idDe(PAB);   // en la planilla, los códigos de antes (v366)
 const J = JSON.stringify, enBanda = (n, e, i) => ({ n, c: idDe(e), e, i });
 const reu = (id, nombre, fecha, director, o = {}) => [id, nombre, fecha, director, 's:h', J(o.canciones || []), o.borrada ? 'x' : '', o.foto ? 'sí' : '', 'ANTES', J(o.historial || []), o.banda ? J(o.banda) : '', '', o.foto ? J(o.foto) : ''];
 const H = {
@@ -64,12 +64,13 @@ const ctx = { PROPS, PropertiesService: { getUserProperties: () => ({ setPropert
   Session: { getScriptTimeZone: () => 'UTC' }, ContentService: { createTextOutput: s => ({ s, setMimeType() { return this; } }), MimeType: { JSON: 1 } },
   Utilities: { computeHmacSha256Signature: (v, k) => [...crypto.createHmac('sha256', k).update(v).digest()].map(x => x > 127 ? x - 256 : x), formatDate: d => new Date(d).toISOString().slice(0, 10), DigestAlgorithm: {}, Charset: {}, getUuid: () => crypto.randomUUID(), computeDigest: (a, s) => [...crypto.createHash('sha256').update(String(s)).digest()].map(x => x > 127 ? x - 256 : x) } };
 vm.createContext(ctx);
-for (const f of ['Store', 'Vista', 'Tonos', 'Directores', 'Perfiles', 'Banda', 'Cuentas', 'Cargas', 'Borrar', 'Avisos', 'Seguridad', 'Push', 'Sesiones', 'Vinculos', 'Invitaciones', 'Api']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
+for (const f of ['Store', 'Vista', 'Tonos', 'Directores', 'Perfiles', 'Banda', 'Links', 'Cuentas', 'Cargas', 'Borrar', 'Avisos', 'Seguridad', 'Push', 'Sesiones', 'Vinculos', 'Invitaciones', 'Api']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
 vm.runInContext(`function datos_() { return __carpeta; } function respaldar_() {} function iglesia_() { return IG; } function enviarPush_() {}
   function cancionero_() { return [{ id: 'a', titulo: 'Uno' }, { id: 'b', titulo: 'Dos' }]; } function itemAlDia_(x) { return x; } function anotarPasadas_() {}
   function buscarSubcarpeta_(p, n) { const it = p.getFoldersByName(n); return it.hasNext() ? it.next() : null; }
   function cuentaGoogle_(t) { if (!/^g:/.test(t || '')) throw apiError_('Entrá con Google.', 'cuenta'); return { email: t.slice(2), nombre: 'Pablo G' }; }
   function tokenInfo_(t) { return cuentaGoogle_(t); } const IG = { rootId: 'A', planillaId: 'P', duenio: 'due@x.com', admins: ['adm@x.com'] };`, ctx);
+C = vm.runInContext(`cuentaId_(IG, '${PAB}')`, ctx);
 const post = (quien, a, b = {}) => { const r = JSON.parse(ctx.doPost({ postData: { contents: J({ a, idToken: 'g:' + quien, ...b }) } }).s); return r.ok ? r.data : { code: r.code, error: r.error }; };
 let ok = 0, bad = 0; const eq = (n, a, b) => { if (J(a) === J(b)) ok++; else { bad++; console.log('FALLA', n, J(a), '≠', J(b)); } };
 const D = f => JSON.parse(F.Datos[f]), bandas = id => JSON.parse(H.Reuniones.v.find(r => r[0] === id)[10]);
@@ -113,7 +114,7 @@ if (!UNO) { eq('una sola lectura y una sola escritura juntas', N.juntas.map(x =>
 eq('responde que la eliminó', L, true); eq('otra vez: ya no está', post(DUE, 'eliminarCuenta', { c: C }).code, 'no-existe');
 eq('sale de la lista', post(DUE, 'cuentas').map(x => x.email).sort(), [ADM, DUE, EVA]);
 eq('banda: sin cuenta, mismo nombre e instrumentos', [bandas('r1')[0], bandas('r2')[0]], [{ n: 'Pablo Prueba', c: '', i: ['Voz'] }, { n: 'Pablo Prueba', c: '', i: ['Piano', 'Voz'] }]);
-eq('banda: los demás igual', [bandas('r1')[1], bandas('r2')[1], bandas('r3')], [enBanda('Eva', EVA, ['Bajo']), { n: 'Suelto', c: '', i: [] }, [enBanda('Eva', EVA, ['Voz'])]]);
+eq('banda: los demás igual', [bandas('r1')[1], bandas('r2')[1], bandas('r3')], [{ ...enBanda('Eva', EVA, ['Bajo']), c: vm.runInContext(`cuentaId_(IG, '${EVA}')`, ctx) }, { n: 'Suelto', c: '', i: [] }, [enBanda('Eva', EVA, ['Voz'])]]);
 eq('foto de la banda: el nombre de ese día, sin cuenta', JSON.parse(H.Reuniones.v[1][12]), [{ n: 'Pablito', c: '', i: ['Voz'] }]);
 eq('la reunión no figura como modificada', H.Reuniones.v[1][8], 'ANTES');
 eq('historial con el nombre', JSON.parse(H.Reuniones.v[1][9]), [{ ...hist[0], quien: 'Pablo Prueba' }]);

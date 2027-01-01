@@ -1,6 +1,6 @@
 # Pendientes
 
-Al 01-01-2027: alpha v354, se ve "v1.0.0" (rama `main`, ESTABLE @5, planilla real) y beta v365 (repo `alabanza-ibsi-beta/cancionero-beta`, PRUEBA @222).
+Al 01-01-2027: alpha v354, se ve "v1.0.0" (rama `main`, ESTABLE @5, planilla real) y beta v366 (repo `alabanza-ibsi-beta/cancionero-beta`, PRUEBA @223).
 
 Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.md` §0; el detalle largo que tenía este archivo, en el historial de git (commit `8297e8c`).
 
@@ -11,6 +11,8 @@ Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.
 Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales. En cada punto, entre paréntesis, la versión en que se hizo.
 
 **Primero, lo de la beta v353**
+- [ ] Beta v366: con una cuenta de Usuario, un link propio dice "Cambiar" y uno ajeno "Pedir cambio"; los tonos personales y la banda de una reunión siguen igual; el historial de una canción no dice nombres.
+- [ ] En el próximo pase a la alpha (con la v366): después de desplegar ESTABLE, bajar la lectura sin cuenta y comprobar lo mismo que en PRUEBA (SPEC §0, v366).
 - [ ] Beta v365: títulos con su equivalencia (Estrofa, Coro, Inter…) en las canciones y en un PDF; aprobar y borrar una canción inventada; al día siguiente de una reunión con una canción que modula, el tono en el Registro ("F# - A").
 - [ ] Beta v364: Quiero llenar en Músico, transpuesta y en el PDF: "Subida a …" como indicación, en azul, y nada en Cantante. Cerrar sesión y volver a entrar con Google. Guardar una reunión y mirar la pestaña "Reuniones (vista)".
 - [ ] Dos editando la misma reunión: con dos cuentas, abrir Editar en los dos celulares y cambiar la lista de canciones en ambos. El segundo tiene que ver "Cambió mientras editabas". Si uno cambia el director y el otro las canciones, sin aviso y quedan los dos cambios.

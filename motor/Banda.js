@@ -7,10 +7,34 @@
 const BANDA_MAX_ = 40;
 
 /** Id opaco y estable de una cuenta en esta iglesia (no deja adivinar el email). */
-function cuentaId_(ig, email) {
-  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, ig.rootId + ':' + String(email).toLowerCase(), Utilities.Charset.UTF_8)
-    .map(x => ((x + 256) % 256).toString(16).padStart(2, '0')).join('').slice(0, 12);
+// v366: sale en la lectura sin cuenta, así que lleva el secreto del motor: con el email y la carpeta no se puede averiguar de quién es. La app recibe el suyo
+// en a=cuenta. Los de antes (12 hex, sin la "k") siguen en la planilla y en tonos.json: se pasan al leer (cuentaNueva_).
+let SECRETO_ = '', CUENTA_ID_ = {}, CUENTA_VIEJA_ = {};
+/** El secreto del motor, en las Propiedades del script; se crea solo. */
+function secreto_() {
+  if (SECRETO_) return SECRETO_;
+  const P = PropertiesService.getScriptProperties(); let s = P.getProperty('invSecreto');
+  if (!s) {   // sin conLock_: también lo usan las lecturas, que no pasan por el freno de versiones (revisarPase_)
+    const L = LockService.getScriptLock(), tenia = L.hasLock();
+    if (!tenia && !L.tryLock(20000)) throw apiError_('El servidor está ocupado. Probá de nuevo en unos segundos.', 'ocupado');
+    try { s = P.getProperty('invSecreto'); if (!s) P.setProperty('invSecreto', s = Utilities.getUuid() + Utilities.getUuid()); } finally { if (!tenia) L.releaseLock(); }
+  }
+  return SECRETO_ = s;
 }
+const hex12_ = t => Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, t, Utilities.Charset.UTF_8).map(x => ((x + 256) % 256).toString(16).padStart(2, '0')).join('').slice(0, 12);
+const cuentaVieja_ = (ig, email) => { const t = ig.rootId + ':' + String(email).toLowerCase(); return CUENTA_VIEJA_[t] || (CUENTA_VIEJA_[t] = hex12_(t)); };
+function cuentaId_(ig, email) {
+  const t = ig.rootId + ':' + String(email).toLowerCase();
+  return CUENTA_ID_[t] || (CUENTA_ID_[t] = 'k' + hex12_(secreto_() + ':' + t));
+}
+/** El id de hoy de uno de antes ('' si no es de ninguna cuenta); los de hoy quedan igual. */
+function cuentaNueva_(ig, c) {
+  if (!/^[0-9a-f]{12}$/.test(String(c || ''))) return String(c || '');
+  const x = filasCuentas_(ig).map(y => y.email).concat(duenioDe_(ig), ig.admins || []).find(e => e && cuentaVieja_(ig, e) === c);
+  return x ? cuentaId_(ig, x) : '';
+}
+/** La banda guardada o la foto, con los ids de hoy. */
+const bandaAlDia_ = (ig, L) => (L || []).map(x => x && x.c ? Object.assign({}, x, { c: x.e ? cuentaId_(ig, x.e) : cuentaNueva_(ig, x.c) }) : x);
 
 /** Cuentas para elegir en la banda: [{ c, nombre, instrumentos, fuera? }] (sin emails). Las que entraron, más Dueño y Admins.
  *  v269: fuera = no disponible (lo apagó en Mi perfil) u oculta (Dueño): no se puede elegir; la app avisa si ya estaba. */
@@ -124,7 +148,7 @@ function choquesBanda_(actual, base, nueva) {
 function choqueReunion_(ig, r, c, pl, en, actor) {
   const V = versiones_(r), base = c.base || {}, BV = base.ver || {}, bp = base.playlist || {}, H = r.historial || [], S = [];
   const otro = k => !!V[k] && V[k] !== BV[k];
-  const quien = h => { const q = h && h.quien || ''; return { quien: /@/.test(q) ? quienAviso_(ig, q) : '', yo: !!actor && q === actor }; };
+  const quien = h => { const q = h && h.quien || ''; return { quien: /@/.test(q) ? quienAviso_(ig, q, 'Alguien') : '', yo: !!actor && q === actor }; };
   const de = k => quien(H.find(h => (h.c || {})[k] === V[k]));
   ['nombre', 'fecha', 'director'].forEach(k => { if (c[k] != null && String(c[k]).trim() !== r[k] && otro(k)) S.push(Object.assign({ campo: k }, de(k))); });
   if (en !== undefined && textoEnsayo0_(en) !== textoEnsayo0_(r.ensayo) && otro('ensayo')) S.push(Object.assign({ campo: 'ensayo' }, de('ensayo')));

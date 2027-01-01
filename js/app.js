@@ -146,7 +146,7 @@ function armarGrupos() {
   Object.values(GR).forEach(ids => { if (yaVisto.has(ids)) return; yaVisto.add(ids);
     ['interprete', 'tonoOriginal', 'bpm', 'link', 'spotify'].forEach(c => {
       const de = ids.map(songBy).find(x => x && x[c] && x[c] !== '-'); if (!de) return;
-      ids.forEach(id => { const x = songBy(id); if (x && !x[c]) { x[c] = de[c]; if ((c === 'link' || c === 'spotify') && de.linkDe && de.linkDe[c]) x.linkDe = { ...(x.linkDe || {}), [c]: de.linkDe[c] }; } });
+      ids.forEach(id => { const x = songBy(id); if (x && !x[c]) { x[c] = de[c]; if (c === 'link' || c === 'spotify') x.linkId = { ...(x.linkId || {}), [c]: de.verDe || de.id }; } });
     }); });
 }
 // "▶ Escuchar" (v92; Spotify v93): links de la columna Link de la planilla (el motor manda solo los válidos y los vuelve
@@ -205,18 +205,10 @@ function acordeEnLetras(t, kd) {
   return t.replace(/^([b#]?)(VII|VI|IV|V|III|II|I|vii|vi|iv|v|iii|ii|i)/, (m, a, d) => g(a, d) + (d === d.toLowerCase() ? 'm' : ''))
     .replace(/\/([b#]?)(VII|VI|IV|V|III|II|I)$/, (m, a, d) => '/' + g(a, d));
 }
-let MI_CUENTA = '';   // id de cuenta en la banda (como cuentaId_ del motor: SHA-256 de "iglesia:email", 12 hex)
-async function miCuenta() {
-  if (DEMO || !ADMIN || !ADMIN.email || !crypto.subtle || !ds.c) return '';
-  if (MI_CUENTA) return MI_CUENTA;
-  try { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ds.c + ':' + ADMIN.email.trim().toLowerCase()));
-    MI_CUENTA = [...new Uint8Array(d)].slice(0, 6).map(b => b.toString(16).padStart(2, '0')).join(''); } catch (e) {}
-  return MI_CUENTA;
-}
 const DIAG_K = 'cancionero-diagrama';
 async function instrumentoDiagrama(r) {
   try { const o = JSON.parse(localStorage.getItem(DIAG_K) || '{}')[r ? r.id : '']; if (o) return o; } catch (e) {}
-  const c = r && r.banda ? await miCuenta() : '';
+  const c = r && r.banda ? ctaMia().c : '';   // v366: el id de la cuenta en las bandas lo dice el motor
   const yo = c && r.banda.find(x => x.c === c);
   const de = L => (L || []).map(instrumentoDe).find(Boolean);
   return (yo && de(yo.i)) || de(CTA && CTA.perfil && CTA.perfil.instrumentos) || 'piano';
@@ -1296,14 +1288,16 @@ function pickMode(s) {
 // (sin nombre ni clave); si ya tiene valor, solo el admin con la sesión iniciada. Historial con fecha y hora. ----------
 // Links para "▶ Escuchar" (v126, pedido por el Dueño): YouTube (s.link) y Spotify (s.spotify).
 // v127 (el Dueño: "cualquiera puede agregar, no cualquiera puede modificar"): cargar un link pide la sesión de Google y queda a
-// nombre de esa cuenta (s.linkDe[c] = { h: hash corto del email, n: nombre }). Solo esa cuenta o un admin lo cambia;
+// nombre de esa cuenta. El motor le dice a cada cuenta cuáles son los suyos (CTA.links, v366). Solo esa cuenta o un admin lo cambia;
 // los demás tocan "Pedir cambio" y el pedido le llega a quien lo cargó (Ajustes) y a los admins (Revisiones pendientes).
-// v128: todo eso desde el botón "▶ Escuchar" / "+ Link" del encabezado; quién lo cargó se ve solo en el historial.
+// v128: todo eso desde el botón "▶ Escuchar" / "+ Link" del encabezado. v366: quién lo cargó no se muestra.
 const CAMPOS = { interprete: 'Intérprete', tonoOriginal: 'Tono original', bpm: 'BPM', link: 'YouTube', spotify: 'Spotify' };
 const ES_LINK = c => c === 'link' || c === 'spotify';
 const valorDato = (s, c) => c === 'interprete' ? interp(s) : s[c] == null ? '' : String(s[c]);
 const sesionG = () => DEMO || (!!ADMIN && ADMIN.exp * 1000 > Date.now() + 60000);
-const esMioLink = (s, c) => !!(s.linkDe && s.linkDe[c] && MI_H && s.linkDe[c].h === MI_H);
+const esMioLink = (s, c) => DEMO ? ((s.linkDe || {})[c] || {}).h === 'demo' : (ctaMia().links || []).includes(((s.linkId || {})[c] || rid(s)) + '|' + c);
+/** Un link que la cuenta acaba de cargar (si) o que dejó de ser suyo. */
+const ponerMioLink = (id, c, si) => { if (DEMO || !ctaMia().email) return; const k = id + '|' + c; CTA.links = (CTA.links || []).filter(x => x !== k).concat(si ? k : []); guardarCta(); };
 // Dato propio en Revisiones pendientes (05-12-2026): el Usuario lo puede corregir. AUTOR marca este dispositivo (sin cuenta).
 const AUTOR = (() => { try { let a = localStorage.getItem('cancionero-autor'); if (!a) localStorage.setItem('cancionero-autor', a = Math.random().toString(36).slice(2, 14)); return a; } catch (e) { return ''; } })();
 const MIS_PEND = (() => { try { return JSON.parse(localStorage.getItem('cancionero-mis-datos') || '{}'); } catch (e) { return {}; } })();
@@ -1322,7 +1316,7 @@ function fichaDatos(s) {
   return `<section class="datos" aria-label="Datos de la canción"><h3>Datos de la canción</h3><dl>${nw}${Object.entries(CAMPOS).filter(([c]) => !ES_LINK(c)).map(([c, n]) =>
     `<div class="dato"><dt>${n}</dt><dd>${valorDato(s, c) ? esc(valorDato(s, c)) : '<i>sin cargar</i>'}</dd>${botonDato(s, c, n)}</div>`).join('')}${s.medley ? '' : ['link', 'spotify'].map(c => { const v = valorDato(s, c), n = CAMPOS[c];
     return `<div class="dato"><dt>${n}</dt><dd class="dlink">${v ? `<a href="${esc(v)}" target="_blank" rel="noopener noreferrer">${esc(v)}</a>` : '<i>sin cargar</i>'}</dd><button type="button" class="edd" data-dlink="${c}" aria-haspopup="dialog" aria-label="${v ? (puedeLink(s, c) ? 'Cambiar' : 'Pedir cambio del') : 'Cargar'} link de ${n}" title="${v ? (puedeLink(s, c) ? 'Cambiar' : 'Pedir cambio') : 'Cargar'}">✎</button></div>`; }).join('')}</dl>
-    ${h.length ? `<details class="ach"><summary>Historial de cambios (${h.length})</summary><ul>${h.map(x => `<li>${esc(fechaHora(x.fecha))}${x.quien ? ' · ' + esc(x.quien) : ''}${x.admin ? ' · admin' : ''}:${esc(CAMPOS[x.campo] || (x.campo === 'word' ? 'Archivo de Word' : x.campo))} «${esc(x.antes ?? '') || '—'}» → «${esc(x.despues ?? '') || '—'}»</li>`).join('')}</ul></details>` : ''}</section>`;
+    ${h.length ? `<details class="ach"><summary>Historial de cambios (${h.length})</summary><ul>${h.map(x => `<li>${esc(fechaHora(x.fecha))}${x.admin ? ' · admin' : ''}:${esc(CAMPOS[x.campo] || (x.campo === 'word' ? 'Archivo de Word' : x.campo))} «${esc(x.antes ?? '') || '—'}» → «${esc(x.despues ?? '') || '—'}»</li>`).join('')}</ul></details>` : ''}</section>`;
 }
 function editarDato(s, c) {
   // Una versión de la planilla (mismo Word): sus datos están en su fila; los cambia el Dueño o un Admin y van ahí (05-12-2026).
@@ -1362,7 +1356,8 @@ function editarDato(s, c) {
     try {
       // Dueño/Admin siempre con su sesión: lo que guardan va también a la planilla (motor, Planilla.js).
       const x = await ds.editarDatos({ cancion: rid(s), campos: { [c]: c === 'bpm' ? (val ? +val : null) : val }, idToken: (antes || ES_LINK(c) || esAdmin()) && ADMIN ? ADMIN.token : undefined, version: s.verDe ? s.verI : undefined, autor: AUTOR });
-      const nuevo = s.verDe ? { [c]: c === 'bpm' ? (val ? +val : null) : val } : { interprete: x.interprete, tonoOriginal: x.tonoOriginal, bpm: x.bpm, link: x.link, spotify: x.spotify, linkDe: x.linkDe, datosCambios: x.datosCambios };
+      const nuevo = s.verDe ? { [c]: c === 'bpm' ? (val ? +val : null) : val } : { interprete: x.interprete, tonoOriginal: x.tonoOriginal, bpm: x.bpm, link: x.link, spotify: x.spotify, linkDe: x.linkDe, linkId: undefined, datosCambios: x.datosCambios };
+      if (ES_LINK(c)) ponerMioLink(rid(s), c, !!val);
       if (!esAdmin()) { MIS_PEND[s.id + '|' + c] = valorDato(Object.assign({}, s, nuevo), c); try { localStorage.setItem('cancionero-mis-datos', JSON.stringify(MIS_PEND)); } catch (e) {}
         if (INFO.datosPend) { INFO.datosPend.push(rid(s) + '|' + c); ds._write?.('info', INFO); } }
       Object.assign(s, nuevo); if (!s.verDe) recordarDatos(s.id, nuevo); else if (c === 'interprete') s.verI = val;
@@ -1408,7 +1403,7 @@ function renombrar(s) {
 
 /** "Pedir cambio" de un link que cargó otra persona: el link nuevo (o vacío = que lo quiten) y por qué. */
 function pedirCambioLink(s, c) {
-  const n = CAMPOS[c], de = s.linkDe && s.linkDe[c] ? s.linkDe[c].n : '';
+  const n = CAMPOS[c];
   const w = document.createElement('div'); w.className = 'tsheetw';
   w.innerHTML = `<div class="veil"></div><div class="tsheet" role="dialog" aria-modal="true" aria-labelledby="pc-t"><div class="bar"></div>
     <h3 id="pc-t">Pedir cambio del link de ${n}</h3>
@@ -3384,15 +3379,6 @@ let ADMIN = (() => { try { const a = JSON.parse(localStorage.getItem(ADM_KEY));
   // Con llave se queda adentro siempre (también sin conexión); el motor dice si se cerró (evento 'sesion-cerrada').
   if (!a || !a.llave) return null;
   a.exp = Math.floor((Date.now() + LLAVE_MS) / 1000); return a; } catch (e) { return null; } })();
-// Hash corto del email de la sesión (igual que hashCuenta_ del motor): para saber si un link es propio sin mandar emails.
-// En el modo demo, "demo" (los links que se cargan ahí quedan a nombre de "Vos").
-let MI_H = DEMO ? 'demo' : '';
-async function calcularMiHash() {
-  if (DEMO) return; if (!ADMIN || !ADMIN.email || !crypto.subtle) { MI_H = ''; return; }
-  try { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ADMIN.email.trim().toLowerCase()));
-    MI_H = [...new Uint8Array(d)].slice(0, 6).map(b => b.toString(16).padStart(2, '0')).join(''); } catch (e) { MI_H = ''; }
-}
-calcularMiHash();
 const guardarAdmin = () => { try { localStorage.setItem(ADM_KEY, JSON.stringify(ADMIN)); } catch (e) {} };
 // setAdmin(null) desde un error ('admin', 'cuenta'): con llave NO cierra (ese código también quiere decir "esta cuenta no
 // es admin"); la llave solo se pierde con 'sesion-cerrada' o "Cerrar sesión" (forzar = true).
@@ -3400,7 +3386,7 @@ const setAdmin = (_, forzar) => {
   if (ADMIN && !forzar) return;
   ADMIN = null; try { localStorage.removeItem(ADM_KEY); localStorage.removeItem('cancionero.cuentas'); localStorage.removeItem('cancionero.cuentasVincular'); localStorage.removeItem('cancionero.mias'); localStorage.removeItem(CTA_K); misClaves().filter(k => k.startsWith('cancionero.v:')).forEach(k => localStorage.removeItem(k)); } catch (e) {} CTA = {}; CTA_P = null;
   tonosPoner({}); NOTAS_M = null; NOTAS_T = 0; if (!DEMO) SES.forEach(r => { r.canciones = (r.canciones || []).filter(x => !x.priv); });
-  try { MIAS = []; MIAS_PEDIDAS = false; } catch (e) {} MI_H = '';   // las cargas propias se vuelven a pedir al ingresar
+  try { MIAS = []; MIAS_PEDIDAS = false; } catch (e) {}   // las cargas propias se vuelven a pedir al ingresar
 };
 const dispositivo = () => { const u = navigator.userAgent;
   const so = /iPhone|iPad|iPod/.test(u) ? 'iPhone' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'Mac' : 'Otro';
@@ -3410,7 +3396,7 @@ const dispositivo = () => { const u = navigator.userAgent;
 async function canjearGoogle(cred) {
   const x = await ds.entrar(cred, dispositivo(), invPend());
   ADMIN = { token: x.llave, llave: true, sid: x.sid || '', email: x.email, nombre: x.nombre || '', rol: x.rol, perfilOk: x.perfilOk !== false, exp: Math.floor((Date.now() + LLAVE_MS) / 1000) };
-  guardarAdmin(); calcularMiHash(); NOTAS_T = 0; tonosSync(); pedirNotas(); despuesDeEntrar(x);
+  guardarAdmin(); NOTAS_T = 0; tonosSync(); pedirNotas(); despuesDeEntrar(x);
 }
 // v281: con el link, 'ya' = la cuenta ya existía (no se suma; abre la reunión si existe); 'invalida' = el link no sirve.
 // Sin Mi perfil completo (cuenta nueva), lo primero es completarlo.
@@ -3456,7 +3442,7 @@ function datosCuenta(fuerza) {
     if (x.tonos && nTonos === TONOS_N && ADMIN.email === yo) tonosPoner(x.tonos);   // v326: si mientras tanto se cambió o se mandó alguno, este ya es viejo
     x.rolCambio = ADMIN.rol !== x.rol;
     ADMIN.rol = x.rol; ADMIN.email = x.email || ADMIN.email; if (x.sid) ADMIN.sid = x.sid; if (x.perfil) { ADMIN.nombre = x.perfil.nombre; ADMIN.perfilOk = x.perfil.ok !== false; } guardarAdmin();
-    CTA = { email: ADMIN.email, perfil: x.perfil, avisos: x.avisos, sesiones: x.sesiones, celulares: x.celulares }; guardarCta(); avisoPush();
+    CTA = { email: ADMIN.email, c: x.c, links: x.links, perfil: x.perfil, avisos: x.avisos, sesiones: x.sesiones, celulares: x.celulares }; guardarCta(); avisoPush();
     // v237: las revisiones de la cuenta quedan guardadas para que Revisiones pendientes abra al instante (misma clave que alInstante).
     if (x.revisiones) try { localStorage.setItem('cancionero.v:revisiones:' + ADMIN.email, JSON.stringify(x.revisiones)); } catch (e) {}
     if (x.borradores) ponerBorradores(x.borradores);
@@ -4465,7 +4451,7 @@ function revisiones() {
     // Datos cargados por un Usuario (05-12-2026): Aprobar → van a la planilla; Rechazar → se borran de la app.
     $$('[data-da],[data-dr]').forEach(b => b.onclick = async () => { const acepta = !!b.dataset.da; b.disabled = true;
       try { const x = await ds.resolverPedidoDato(ADMIN.token, b.dataset.da || b.dataset.dr, acepta);
-        if (x && x.cancion) { const s = songBy(x.cancion.id); if (s) { const nuevo = { interprete: x.cancion.interprete, tonoOriginal: x.cancion.tonoOriginal, bpm: x.cancion.bpm, link: x.cancion.link, spotify: x.cancion.spotify, linkDe: x.cancion.linkDe, datosCambios: x.cancion.datosCambios };
+        if (x && x.cancion) { const s = songBy(x.cancion.id); if (s) { const nuevo = { interprete: x.cancion.interprete, tonoOriginal: x.cancion.tonoOriginal, bpm: x.cancion.bpm, link: x.cancion.link, spotify: x.cancion.spotify, datosCambios: x.cancion.datosCambios };
           Object.assign(s, nuevo); recordarDatos(s.id, nuevo); armarGrupos(); } }
         toast(acepta ? 'Dato aprobado.' : 'Dato rechazado: se borró de la app.'); recargar(); }
       catch (x) { b.disabled = false; err(x.message); } });
@@ -4543,7 +4529,8 @@ const pedidoLinkHTML = (p, attr) => `<li class="nuevo"><div class="ctan">
 function activarPedidosLink(root, attr, L, recargar, err) {
   const resolver = async (b, acepta) => { b.disabled = true;
     try { const r = await ds.resolverPedidoLink(ADMIN.token, b.dataset[attr + (acepta ? 'a' : 'd')], acepta);
-      if (r && r.cancion) { const s = songBy(r.cancion.id); if (s) Object.assign(s, { link: r.cancion.link, spotify: r.cancion.spotify, linkDe: r.cancion.linkDe, datosCambios: r.cancion.datosCambios }); }
+      if (r && r.cancion) { const s = songBy(r.cancion.id); if (s) Object.assign(s, { link: r.cancion.link, spotify: r.cancion.spotify, datosCambios: r.cancion.datosCambios });
+        const p = L.find(x => x.id === b.dataset[attr + 'a']); if (p) ponerMioLink(r.cancion.id, p.campo, false); }   // aceptado: queda a nombre de quien lo pidió
       toast(acepta ? 'Link cambiado.' : 'Pedido descartado.'); recargar(); }
     catch (x) { b.disabled = false; err(x.message); } };
   root.querySelectorAll(`[data-${attr}a]`).forEach(b => b.onclick = () => resolver(b, true));

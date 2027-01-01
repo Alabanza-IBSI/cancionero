@@ -25,17 +25,15 @@ function agregarInvitacion_(ig, x, L) {
 function pasarInvitaciones_(ig) { if (invNuevas_(ig).length) conLock_(() => { if (invNuevas_(ig).length) guardarInvitaciones_(ig, invitaciones_(ig)); }); }
 const hashInv_ = t => Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'inv:' + String(t), Utilities.Charset.UTF_8)
   .map(x => ((x + 256) % 256).toString(16).padStart(2, '0')).join('');
-/** v304: el token de una invitación, siempre el mismo para su id. El secreto vive en las Propiedades del script; se crea solo. */
+/** v304: el token de una invitación, siempre el mismo para su id. */
 function tokenInv_(id) {
-  const P = PropertiesService.getScriptProperties(); let s = P.getProperty('invSecreto');
-  if (!s) conLock_(() => { s = P.getProperty('invSecreto'); if (!s) P.setProperty('invSecreto', s = Utilities.getUuid() + Utilities.getUuid()); });
-  return Utilities.computeHmacSha256Signature(String(id), s).map(x => ((x + 256) % 256).toString(16).padStart(2, '0')).join('').slice(0, 24);
+  return Utilities.computeHmacSha256Signature(String(id), secreto_()).map(x => ((x + 256) % 256).toString(16).padStart(2, '0')).join('').slice(0, 24);
 }
 const hoyInv_ = () => Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
-/** Nombre para mostrar: el del perfil, o el de Google (pestaña Cuentas), o el principio del email. */
+/** Nombre para mostrar: el del perfil, o el de Google (pestaña Cuentas). Nunca un pedazo del email (v366: sale sin cuenta). */
 function nombreInv_(ig, email) { if (!String(email || '').includes('@')) return String(email || '');   // v295: cuenta eliminada: ya es el nombre
   email = String(email).toLowerCase(); const p = perfiles_(ig)[email] || {};
-  return p.nombre || ((filasCuentas_(ig).find(x => x.email === email) || {}).nombre) || email.split('@')[0]; }
+  return p.nombre || ((filasCuentas_(ig).find(x => x.email === email) || {}).nombre) || 'Alguien'; }
 const invViva_ = (x, ahora) => !x.anulada && Date.parse(x.vence) > ahora;
 /** La reunión de la invitación, si todavía sirve para sumarse (existe, no se borró, no pasó). */
 function reunionInv_(ig, x) {

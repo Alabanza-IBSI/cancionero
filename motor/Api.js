@@ -156,6 +156,9 @@ function doPost(e) {
       return r;
     };
     precargar_(ig, b.a);   // v302: los archivos que va a usar, juntos
+    // v366: una app que tenía los ids de cuenta de antes.
+    if (typeof b.c === 'string') b.c = cuentaNueva_(ig, b.c) || b.c;
+    if (b.cambios) ['banda', 'bandaBase'].forEach(k => { if (Array.isArray(b.cambios[k])) b.cambios[k] = b.cambios[k].map(x => x && x.c ? Object.assign({}, x, { c: cuentaNueva_(ig, x.c) || x.c }) : x); });
     exigirPerfil_(ig, b);   // v281: sin Mi perfil completo, las acciones con cuenta que escriben responden 'perfil' (Invitaciones.js)
     switch (b.a) {
       case 'crearReunion': return conLock_(() => {
@@ -282,6 +285,7 @@ function doPost(e) {
         // v302: el candado, solo si hay algo para escribir (la última vez, cada 10 minutos, o la pregunta de los parecidos).
         const ver = () => perfilVista_(ig, t.email, g.nombre), escribe = !cuentaAnotada_(ig, t.email) || (perfiles_(ig)[t.email] || {}).preguntar;
         const r = { email: t.email, rol, perfil: escribe ? conLock_(() => { anotarCuenta_(ig, t.email, t.nombre); return ver(); }) : ver() };
+        r.c = cuentaId_(ig, t.email); r.links = misLinks_(ig, t.email);   // v366: su id en las bandas y sus links
         if (esLlave_(b.idToken)) r.sid = hashLlave_(b.idToken).slice(0, 12);
         if (adm) r.celulares = (leerJson_(datos_(ig), 'push.json', {})[t.email] || []).length;   // v292: 0 → la app avisa que no le llegan
         if (adm && que.includes('revisiones')) r.revisiones = { cargas: conNombres_(ig, revisiones_(ig)), pedidos: conNombres_(ig, pedidos_(ig).filter(p => !p.resuelto), 'quien'), sugerencias: conNombres_(ig, sugerenciasPendientes_(ig)) };

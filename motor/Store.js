@@ -54,7 +54,7 @@ function cacheDel_(claves, sola) {
   medir_('cache', () => { const c = CacheService.getScriptCache(); c.putAll(G, CACHE_TTL); c.removeAll(L); });
 }
 // Subirla si cambia la forma de lo que se guarda: descarta lo viejo y reinstala el activador de calentarCache.
-const CACHE_V_ = 'v7';   // v6 (v216): reuniones con partes viejas · v7 (v302): planilla-filas con la fecha de la planilla
+const CACHE_V_ = 'v8';   // v8 (v366): reuniones con el id nuevo de cada cuenta · v6 (v216): reuniones con partes viejas · v7 (v302): planilla-filas con la fecha de la planilla
 const ck_ = (ig, what) => CACHE_V_ + ':' + ig.rootId + ':' + what;
 
 // ---------- Datos/ ----------
@@ -389,6 +389,7 @@ function reunionesTodas_(ig) { return medir_('planilla', () => {
   const sh = hojaReuniones_(planilla_(ig), false);
   if (!sh || sh.getLastRow() < 2) return [];
   const R = sh.getRange(2, 1, sh.getLastRow() - 1, REU_HEAD.length).getValues().map(filaAReunion_).filter(r => r.id);
+  R.forEach(r => ['banda', 'bandaFoto'].forEach(k => { if (r[k]) r[k] = bandaAlDia_(ig, r[k]); }));   // v366
   return R;
 }); }
 // Notas "Solo para mí" (v209): { pid, nota, priv: true, de: email }. La lista pública no las lleva; la de su autor (email), sí (sin "de").
@@ -498,7 +499,7 @@ function registrarUso_(ig, r) {
  *  la cuenta (para encontrarla aunque después cambie de nombre) e instrumentos. Va en la misma fila de Reuniones
  *  ("banda registrada (JSON)"): se escribe junto con "registrada" y nadie la edita después. */
 function fotoBanda_(ig, r) {
-  return (r.banda || []).map(x => ({ n: x.e ? (nombreInv_(ig, x.e) || x.n) : x.n, c: x.c || '', i: (x.i || []).slice() }));
+  return (r.banda || []).map(x => ({ n: x.e ? (n => n === 'Alguien' ? x.n || n : n)(nombreInv_(ig, x.e)) : x.n, c: x.c || '', i: (x.i || []).slice() }));
 }
 function marcarRegistrada_(ig, r) { r.registrada = true; if (!r.bandaFoto) r.bandaFoto = fotoBanda_(ig, r); guardarReunion_(ig, r); }
 /** v286, una sola vez por iglesia: las reuniones ya registradas sin foto la toman de la banda que tienen hoy. Antes, copia
@@ -704,9 +705,8 @@ function conDatos_(s, d) {
   const x = d && d[s.id]; if (!x) return s;
   const o = Object.assign({}, s);
   CAMPOS_DATOS_.forEach(c => { if (x[c] !== undefined) o[c] = x[c]; });
-  o.datosCambios = x.cambios || [];
-  // Dueño de cada link (Links.js): a la app va un hash corto, nunca el email.
-  if (x.duenos) { const L = {}; Object.keys(x.duenos).forEach(c => { const u = x.duenos[c]; if (u && u.e) L[c] = { h: hashCuenta_(u.e), n: u.n || '' }; }); if (Object.keys(L).length) o.linkDe = L; }
+  // v366: sale sin cuenta. Qué cambió y cuándo; de quién, solo si fue un admin, sin nombre ni email. El dueño de cada link, solo a esa cuenta (misLinks_).
+  o.datosCambios = (x.cambios || []).map(y => ({ campo: y.campo, antes: y.antes, despues: y.despues, fecha: y.fecha, admin: y.admin ? true : null }));
   return o;
 }
 // "Actualizar" (fresco) vuelve a leer también los datos de la app (datos-canciones.json), no solo la planilla.

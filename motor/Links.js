@@ -3,16 +3,16 @@
 // - Solo esa cuenta, el Dueño o un Administrador lo cambian o lo borran. Un link que vino de la planilla (sin dueño): solo admins.
 // - Los demás piden el cambio: va a Datos/pedidos.json (tipo 'link'); lo ven quien cargó el link (Ajustes) y los admins
 //   (Revisiones pendientes). Al aceptarlo, el link nuevo queda a nombre de quien lo pidió.
-// En datos-canciones.json: x.duenos = { link: { e: email, n: nombre }, spotify: {…} }. A la app solo va un hash corto
-// del email (no el email): x.linkDe = { link: { h, n } }.
+// En datos-canciones.json: x.duenos = { link: { e: email, n: nombre }, spotify: {…} }. La lectura sin
+// cuenta no dice de quién es cada uno (v366): a=cuenta le manda a cada cuenta cuáles son los suyos (misLinks_).
 
 const CAMPOS_LINK_ = ['link', 'spotify'];
 const esCampoLink_ = c => CAMPOS_LINK_.indexOf(c) >= 0;
 
-/** Hash corto del email (12 hex de SHA-256 del email en minúsculas): la app compara con el suyo para saber si el link es propio. */
-function hashCuenta_(email) {
-  const b = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(email || '').trim().toLowerCase(), Utilities.Charset.UTF_8);
-  return b.slice(0, 6).map(x => ('0' + ((x + 256) % 256).toString(16)).slice(-2)).join('');
+/** Los links de una cuenta: ["<canción>|<campo>"]. */
+function misLinks_(ig, email) {
+  const d = datosCanciones_(ig);
+  return [].concat(...Object.keys(d).map(id => Object.keys(d[id].duenos || {}).filter(c => (d[id].duenos[c] || {}).e === email).map(c => id + '|' + c)));
 }
 
 /** Link válido para ese campo, '' si viene vacío. Si no es válido, error. */

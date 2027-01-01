@@ -44,7 +44,7 @@ const ctx = { console: { ...console, error: (...a) => { ERR.push(a.join(' ')); }
   Session: { getScriptTimeZone: () => 'UTC' }, ContentService: { createTextOutput: s => ({ s, setMimeType() { return this; } }), MimeType: { JSON: 1 } },
   Utilities: { computeHmacSha256Signature: (v, k) => [...crypto.createHmac('sha256', k).update(v).digest()].map(x => x > 127 ? x - 256 : x), formatDate: d => new Date(d).toISOString().slice(0, 10), DigestAlgorithm: {}, Charset: {}, getUuid: () => crypto.randomUUID(), computeDigest: (a, s) => [...crypto.createHash('sha256').update(String(s)).digest()].map(x => x > 127 ? x - 256 : x) } };
 const ERR = [], MED = {}; vm.createContext(ctx);
-for (const f of ['Store', 'Vista', 'Tonos', 'Directores', 'Perfiles', 'Banda', 'Cuentas', 'Cargas', 'Borrar', 'Avisos', 'Seguridad', 'Push', 'Sesiones', 'Vinculos', 'Invitaciones', 'Editar', 'PdfReunion', 'Api']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
+for (const f of ['Store', 'Vista', 'Tonos', 'Directores', 'Perfiles', 'Banda', 'Links', 'Cuentas', 'Cargas', 'Borrar', 'Avisos', 'Seguridad', 'Push', 'Sesiones', 'Vinculos', 'Invitaciones', 'Editar', 'Planilla', 'PdfReunion', 'Api']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
 vm.runInContext(fs.readFileSync(M + 'Config.js', 'utf8').match(/const PASE_MIN_V_[\s\S]*?\n}\r?\n/)[0], ctx);   // el freno del pase, el de verdad (pase.test.cjs)
 vm.runInContext(`const IG = { rootId: 'A', planillaId: 'P', datosId: 'Datos', duenio: 'due@x.com', admins: [] }; function respaldar_() {} function iglesias_() { return { A: IG }; } function iglesia_() { return IG; } function tokenFcm_() { return 'tk'; }`, ctx);
 // Cada pedido es otra ejecución: GEN_LEIDA_ arranca vacío; lo demás lo limpia responder_.
@@ -101,7 +101,7 @@ delete ARCH[vivos('avisos.json')[0]]; eq('borrado: archivo nuevo', escribir([3])
 eq('si fn falla, lo que ya había escrito se guarda', run(`(() => { try { juntar_(datos_(IG), () => { escribirJson_(datos_(IG), 'avisos.json', [5]); throw 1; }); } catch (e) {} return leerJson_(datos_(IG), 'avisos.json', 0); })()`), [5]); eq('y está en el Drive', D('avisos.json'), [5]);
 
 // 6. Lo que otro guardó mientras se esperaba el candado no se pisa (ni lo leído antes, ni lo recordado en el pedido).
-C.clear(); AL_ESPERAR = () => { const P = D('perfiles.json'); P[EVA].nombre = 'Eva Cambió'; ARCH[vivos('perfiles.json')[0]].s = J(P); poner('json:Datos:perfiles.json', J(P), 900); C.delete('v7:A:perfiles'); poner('v7:A:perfiles:gen', 'otro', 900); };
+C.clear(); AL_ESPERAR = () => { const P = D('perfiles.json'); P[EVA].nombre = 'Eva Cambió'; ARCH[vivos('perfiles.json')[0]].s = J(P); poner('json:Datos:perfiles.json', J(P), 900); C.delete('v8:A:perfiles'); poner('v8:A:perfiles:gen', 'otro', 900); };
 post(DUE, 'guardarPerfil', { nombre: 'Dora', instrumentos: ['Piano'] }); eq('dos perfiles a la vez: quedan los dos', [D('perfiles.json')[EVA].nombre, D('perfiles.json')[DUE].instrumentos], ['Eva Cambió', ['Piano']]);
 
 // 7. calentarCache: a las 5 h renueva todo sin cambiar nada; a las 10 h abrir sigue sin leer el Drive.
@@ -124,6 +124,18 @@ C.clear(); eq('invitación: guardada aunque se borre la caché', post(DUE, 'verI
   // Justo entre que un pedido mira un lado y el otro, el activador la pasa: se ve igual.
   const I2 = post(EVA, 'crearInvitacion', {}); C.clear(); run(`var __l = leerJson_; leerJson_ = (d, n, x) => { if (n === 'invitaciones.json') { leerJson_ = __l; pasarInvitaciones_(IG); } return __l(d, n, x); };`); eq('pasando de un lado al otro: el link sirve', post(DUE, 'verInvitacion', { token: I2.token }).de, 'Eva Cambió'); }
 // La caché de un Word nuevo: al cambiar el cancionero se olvida también lo armado con él.
-run(`cacheDel_(ck_(IG, 'cancionero'))`); eq('cancionero nuevo: planilla-filas y word-ids se rearman', [viva('v7:A:planilla-filas'), viva('v7:A:word-ids')], [null, null]);
+run(`cacheDel_(ck_(IG, 'cancionero'))`); eq('cancionero nuevo: planilla-filas y word-ids se rearman', [viva('v8:A:planilla-filas'), viva('v8:A:word-ids')], [null, null]);
+// v366: lo que se lee sin cuenta no lleva emails, ni quién cargó o cambió un dato, ni códigos que salgan del email. Lo guardado antes sigue sirviendo.
+{ const sha = t => crypto.createHash('sha256').update(t).digest('hex').slice(0, 12), viejo = id(EVA), a = D('datos-canciones.json'), foto = J([{ n: 'Eva', c: viejo, i: ['Voz'] }, { n: 'Se fue', c: sha('A:nadie@x.com'), i: ['Bajo'] }]);
+  a.a = { ...a.a, link: 'https://youtu.be/AAAAAAAAAAA', duenos: { link: { e: EVA, n: 'Eva Secreta' } }, cambios: [{ campo: 'bpm', antes: '', despues: 72, fecha: 'f1', admin: DUE, quien: 'Eva Secreta' }, { campo: 'link', antes: '', despues: 'x', fecha: 'f0', admin: null, quien: 'Eva Secreta', cuenta: EVA }] };
+  ARCH[vivos('datos-canciones.json')[0]].s = J(a); fila()[10] = J(banda); fila()[12] = foto; fila()[6] = ''; C.clear();
+  const todo = get(), L = { todo, fresco: get({ fresco: '1' }) }; for (const x of ['info', 'historial', 'personas', 'reuniones', 'canciones']) L[x] = get({ a: x }); L.cancion = get({ a: 'cancion', id: 'a' }); L.guardar = post(EVA, 'editarDatos', { cancion: 'a', campos: { spotify: 'https://open.spotify.com/track/' + 'a'.repeat(22) } });
+  const malo = [/@/, /Secreta/, /linkDe|"quien":"Eva Secreta"|duenos/, new RegExp([DUE, EVA, BEA].flatMap(e => [sha(e), sha('A:' + e)]).join('|'))];
+  for (const k in L) eq('sin cuenta, ' + k + ': sin error ni datos personales', [L[k].code, malo.filter(r => r.test(J(L[k]))).map(String)], [undefined, []]);
+  const s = todo.canciones.find(x => x.id === 'a'), r = todo.reuniones.find(x => x.id === 'r1'), c = run(`cuentaId_(IG, '${EVA}')`);
+  eq('el historial sigue, con "admin"', s.datosCambios, [{ campo: 'bpm', antes: '', despues: 72, fecha: 'f1', admin: true }, { campo: 'link', antes: '', despues: 'x', fecha: 'f0', admin: null }]);
+  eq('la banda y la foto de antes, con el código nuevo; el de nadie, sin código', [r.banda[0].c, r.bandaFoto.map(x => x.c)], [c, [c, '']]); eq('el código nuevo no es el de antes', /^k[0-9a-f]{12}$/.test(c), true);
+  const q = post(EVA, 'cuenta', { que: [] }); eq('cada cuenta sabe cuáles son los suyos', [q.c, q.links.sort(), post(BEA.replace('bea', 'due'), 'cuenta', { que: [] }).links], [c, ['a|link', 'a|spotify'], []]);
+  eq('un código de antes que manda la app', [run(`cuentaNueva_(IG, '${viejo}')`), run(`cuentaNueva_(IG, '${c}')`), run(`cuentaNueva_(IG, 'r1')`)], [c, c, 'r1']); }
 eq('sin errores en el motor', ERR, []);
 console.log(`motor-velocidad: ${ok} bien, ${bad} mal`); if (bad) process.exit(1);
