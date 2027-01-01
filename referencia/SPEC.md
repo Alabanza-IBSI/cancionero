@@ -6,6 +6,12 @@ Todo lo definido con el Dueño durante el prototipo. La referencia visual y func
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2027-01-01 · **La melodía es una parte más (beta v361, chica, motor @218, conversor 24; el Dueño; reemplaza "se ve como indicación" de la v358):** se muestra "[Melodía]" en naranja y sus notas en azul al lado, del tamaño de los acordes, diga lo que diga el Word ("Melody:", "Melodía -", "[Melodía]"… y ahora también con flechas adelante, ">>>Melody:"). Va adentro de otra parte o sola; las notas se transponen; en Cantante no aparece.
+  - **Acordes encima:** cada uno sobre la nota que tiene debajo en el Word (`cols` del renglón de melodía: número de nota), también al transponer, al editar y al volver a leer el Word. Si no entra, la melodía baja de a una nota, con su acorde. Un texto al final ("<<< Esto se repite") queda chico, como las indicaciones.
+  - **Intro e Inter repetidas:** llevan también la melodía de la primera (antes, solo los acordes). De los 296 Word, hoy solo Mi vida eres Tú tiene melodía.
+  - **El PDF no cambió.** La impresión de respaldo del navegador, sí: igual que la pantalla.
+  - **App vieja con datos nuevos (comprobado con la alpha v352):** desde la v356 la letra se guarda partida en el lugar exacto del acorde; las anteriores separan la letra para que entre el acorde ("E l centro de mi vi da"). Le pasa a cualquiera hasta que entra la versión nueva. Cómo evitarlo en el futuro: sin decidir.
+  - Pruebas: `melodia`, `melodia-app`, `tono-ficha`.
 - 2027-01-01 · **La alpha recibe la beta v353 a la v360, como chica (alpha v353, motor ESTABLE @4; el Dueño):** se sigue viendo "v1.0.0", sin cartel ni nota y con la misma bienvenida. ESTABLE queda con el mismo motor que PRUEBA @217 (conversor 23, lector 2), y `avisosEnsayo` corre en la versión publicada. Antes, respaldo de la planilla en `Datos/Respaldos`.
   - **Novedades al reimportar:** solo las de un Word que cambió de verdad. "Mi vida eres Tú" sale de nuevo; "Al estar aquí" conserva la que tenía: en su Word solo se acomodaron renglones y ya se había anunciado.
 - 2026-12-31 · **Repeticiones, melodía, reuniones al aprobar y actualización al abrir (beta v359, chica, motor @217, conversor 23; el Dueño):**

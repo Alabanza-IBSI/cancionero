@@ -5,7 +5,7 @@ import { ApiDataSource } from './apidatasource.js';
 import { CONFIG } from './config.js';
 import { demoSeed, demoNovedades } from './demo.js';
 import { KEYS, keyAt, shiftTo, keyOption, showKey, transposer, tonosDelItem, tonoMas, intervalo, enTonos, tituloTransportado, sugerirTono, CHORD, simple } from './music.js';
-import { lineasATexto, textoALineas, chordy, juntarAcordes, cambiosAlGuardar, indicacion, conNotas, melodia, vecesDeParte } from './texto.js';
+import { lineasATexto, textoALineas, chordy, juntarAcordes, cambiosAlGuardar, indicacion, conNotas, melodia, notasMel, rotuloMel, vecesDeParte } from './texto.js';
 import { prepare, blocksOf, contenidoDe, SUBA, SUBE_SOLO, conAcordes, defArr, mismoOrden, ordenCambiado, mismaEstructura, variantesDe, blockText, norm, base, rOf, labOf, summary, historyOf, search, fmt, isoOf } from './songs.js';
 import { CONSERVA, OCULTAS, TITULOS } from './grupos.js';
 import { VISTA_CANCIONES, VISTA_REUNION } from './vista-tema.js';
@@ -264,7 +264,7 @@ const dentro = (e, R) => { const mx = Math.min(8, Math.max(0, (44 - R.width) / 2
 const SEP_AC = /[^\s|\-–()[\]{},]+/g;
 function acordeTocado(e) {
   // Sobre la letra (.pair): solo los <b> (el <b> mide 0 de ancho: se mide el texto). Tocar la letra nunca abre nada.
-  const pr = e.target.closest('.pair'), d = !pr && e.target.closest('.ch, .mix, .ind:not(.mel)');
+  const pr = e.target.closest('.pair'), d = !pr && e.target.closest('.ch, .mix, .ind');
   const nodos = (pr ? [...pr.querySelectorAll('.sg > b')] : d ? [d] : []).flatMap(x => { const w = document.createTreeWalker(x, NodeFilter.SHOW_TEXT), L = []; let n; while ((n = w.nextNode())) L.push(n); return L; });
   const kd = keyAt(view.song, view.shift); let mejor = '', dm = 1e9;
   nodos.forEach(n => { if (!n || n.nodeType !== 3) return; let m; SEP_AC.lastIndex = 0;
@@ -743,7 +743,7 @@ function transition(fn) {
 // Fundido de opacidad solo en los elementos que se ven (no en los cientos de acordes de la hoja: cada elemento animado
 // es una capa más para la placa de video). Devuelve las animaciones.
 const fundirVisibles = (els, kf, o) => els.filter(enPantalla).map(el => el.animate(kf, { duration: T.fundido, easing: EASE, ...o }));
-const ACORDES = '.lines .sg > b:not(:empty), .lines .ch, .lines .mix, .lines .ind';
+const ACORDES = '.lines .sg > b:not(:empty), .lines .melo .sg > span,.lines .ch, .lines .mix, .lines .ind';
 
 // Cantante ⇄ Músico en una canción: los acordes se funden y la letra se acomoda suave (FLIP: cada renglón de letra y
 // cada título de parte sale de donde estaba, solo con transform). El renglón de arriba de todo queda en su lugar.
@@ -1489,6 +1489,7 @@ function sheetRows(item, mus, vari, ed, imp) {   // imp: para la copia impresa
   const TR = (tono, sh) => transposer({ tono: tono || item.tono || 'C' }, sh || 0, P.not, nm);
   const p0 = R.partes.find(p => !p.transicion), kd = showKey(nm(((k) => !medley && menorRel(songs[item.id]) ? enMenor(k) : k)(p0 ? TR(p0.escrito, p0.sh).key : item.tono)), P.not);
   const acSolo = l => l.t === 'ch' || (l.t === 'mix' && l.at == null && !melodia(l.v));
+  const acMel = l => acSolo(l) || (l.t === 'mix' && melodia(l.v));   // v361: la melodía de una Intro o Inter también se repite
   const seen = new Set(), info = [], acInter = {}; let antCancion = null;
 
   const rows = R.partes.map((p, k) => dlH(R.arr[k] && R.arr[k].dinAntes) + ((p, k) => {
@@ -1508,14 +1509,14 @@ function sheetRows(item, mus, vari, ed, imp) {   // imp: para la copia impresa
     const clave = p.cancion + '#' + (b ? b.id : e.src) + (e.lineas ? '~' + JSON.stringify(e.lineas) : '') + '@' + tonoMas(p.tono, 0);
     let ls = base_ && !(mus && seen.has(clave)) ? base_ : [];
     // v205: Intro o Inter (y Solo, Instrumental, Riff) repetido: al lado del título, sus acordes de la primera vez (solo vista).
-    if (mus && base_ && seen.has(clave) && INTRO_INTER.test(labOf(e) || '')) ls = base_.filter(acSolo);
+    if (mus && base_ && seen.has(clave) && INTRO_INTER.test(labOf(e) || '')) ls = base_.filter(acMel);
     // El "(x4)" es de la parte que lo tiene escrito: su repetición (Cantante) lleva la letra, no esas veces.
     if (!mus && base_ && seen.has(clave)) { const iv = ls.findIndex(l => l.t !== 'blank'); if (iv >= 0 && ls[iv].t === 'ly' && /^\(\s*(?:[x×]\s*\d+|\d+\s*[x×])\s*\)$/i.test(String(ls[iv].v).trim())) ls = ls.filter((l, i) => i !== iv); }
     if (base_) seen.add(clave);
     // v214: si igual queda sin acordes (la reunión la guarda como otra parte vacía), los de la primera con el mismo nombre.
     if (mus && INTRO_INTER.test(labOf(e) || '')) {
       const kI = p.cancion + '|' + String(labOf(e)).trim().toLowerCase(), ac = acSolo;
-      if (ls.some(ac)) acInter[kI] = acInter[kI] || ls.filter(ac); else if (acInter[kI] && !ls.some(l => l.t !== 'blank')) ls = acInter[kI];
+      if (ls.some(ac)) acInter[kI] = acInter[kI] || ls.filter(acMel); else if (acInter[kI] && !ls.some(l => l.t !== 'blank')) ls = acInter[kI];
     }
     info[k] = { escr, sh: shT, tono: p.tono, lines: base_ || [] };
     ls = ls.filter(l => (mus || (l.t !== 'ch' && l.t !== 'mix')) && !(l.t === 'ly' && SUBA.test(l.v.trim())));
@@ -1559,8 +1560,21 @@ function sheetRows(item, mus, vari, ed, imp) {   // imp: para la copia impresa
     const bajos = new Set(), barras = t => (t || '').replace(/^\s*\/\/ +| +\/\/\s*$/g, m => m.replace(/ /g, '\u00a0'));   // "//" suelto: con espacio que no corta
     const abajo = (l, nx) => { if (!mus || !nx || nx.t !== 'ch' || !Array.isArray(nx.cols)) return null;
       const tk = textoCh(nx).split(/\s+/).filter(Boolean); if (tk.length !== nx.cols.length) return null; bajos.add(nx); return tk.map((c, n) => [nx.cols[n], c]); };
-    const line = (l, nx) => {
+    // v361: la melodía, como una parte más: "[Melodía]" y sus notas al lado. Los acordes del renglón de arriba (ac), cada uno sobre su nota;
+    // tit: el título de la parte, a la altura de esos acordes.
+    const sobreMel = (ch, m) => { if (!ch || !m || !acSolo(ch) || indicacion(ch.v) || m.t !== 'mix' || !melodia(m.v) || !Array.isArray(m.cols)) return null;
+      const x = textoCh(ch), tk = x.split(/\s+/).filter(Boolean), n = notasMel(m.v).length; return !/[\u0001-\u0006]/.test(x) && tk.length && tk.length === m.cols.length && m.cols.every(c => c < n) ? tk : null; };
+    const melH = (l, ac, tit = '') => {
+      const v = String(l.v).normalize('NFC'), N = notasMel(v), d = rotuloMel(v).length;
+      const ws = [...v.slice(d).matchAll(/(\S+)(\s*)/g)].map(([, x, e], q) => { const k = N.findIndex(o => o.i === d + [...v.slice(d).matchAll(/\S+/g)][q].index), c = ac ? ac.filter((a, j) => l.cols[j] === k).join(' ') : '';
+        const t = k >= 0 ? esc(x.replace(/[^\s()[\]{},;:–\-|/]+/g, y => CHORD.test(y) ? T.chord(y) : y)) : /[A-Za-zÀ-ÿ<>]/.test(x) ? `<span class="nota">${esc(x)}</span>` : esc(x);
+        return `<span class="w"><span class="sg">${ac ? `<b>${esc(c)}</b>` : ''}<span>${t}${e}</span></span></span>`; });
+      return `<div class="melo"><span class="mt">${ac ? `<b>${tit}</b>` : ''}<span>[Melodía]</span></span><div class="pair">${ws.join('')}</div></div>`;
+    };
+    const line = (l, nx, pv) => {
       if (l.t === 'blank') return '<div class="gap"></div>';
+      if (sobreMel(l, nx)) return '';
+      if (l.t === 'mix' && melodia(l.v)) return melH(l, sobreMel(pv, l));
       if (l.t === 'pair') {
         if (!mus) return `<div${dl(l)}>${esc(barras(l.segs.map(x => x[1]).join('').trim()))}</div>`;
         const g = l.puente || l.modula || l.repite ? gruposAcordes(l.segs.map(x => x[0]), l.puente) : [];
@@ -1593,13 +1607,13 @@ function sheetRows(item, mus, vari, ed, imp) {   // imp: para la copia impresa
       }
       if (l.t === 'ch' && bajos.has(l)) return '';
       if (l.t === 'ch') { const v = textoCh(l); return v.trim() ? `<div class="ch">${conSube(esc(v))}</div>` : ''; }
-      if (l.t === 'mix' && indicacion(l.v)) return `<div class="ind${melodia(l.v) ? ' mel' : ''}"${l.at != null ? ` data-anchor="${esc(l.at)}"` : ''}>${conSube(esc(nota(l.v)))}</div>`;
+      if (l.t === 'mix' && indicacion(l.v)) return `<div class="ind"${l.at != null ? ` data-anchor="${esc(l.at)}"` : ''}>${conSube(esc(nota(l.v)))}</div>`;
       if (l.t === 'mix') { const v = textoCh(l); return v.trim() ? `<div class="mix${l.at != null ? ' at' : ''}"${l.at != null ? ` data-anchor="${esc(l.at)}"` : ''}>${conSube(esc(v))}</div>` : ''; }
       return `<div${l.t === 'ly' ? ' class="ly"' + dl(l) : ''}>${esc(barras(mus ? l.v : l.v.trim()))}</div>`;
     };
     // Aclaración del título ("(Primera vez menos acordes)", primer renglón de la parte): va en el renglón del título.
     const iA = ls.findIndex(l => l.t !== 'blank'), acl0 = iA >= 0 && ls[iA].t === 'ly' && /^\(.*\)$/.test(String(ls[iA].v).trim()) && labOf(e) ? String(ls[iA].v).trim() : '';
-    const L = ls.filter((l, i) => !acl0 || i !== iA).map((l, i, a) => line(l, a[i + 1])).filter(Boolean);
+    const L = ls.filter((l, i) => !acl0 || i !== iA).map((l, i, a) => line(l, a[i + 1], a[i - 1])).filter(Boolean);
     // Indicador en el renglón del título: "Coro  ↑ A (+1½)".
     const ind = mus && p.indicador ? `<span class="modi">${p.indicador.dir} ${esc(showKey(T.key, P.not))} (${enTonos(p.indicador.dif)})</span>` : '';
     // Un título que nombra un tono ("Inter para subir a A") lo transporta igual que los acordes.
@@ -1621,11 +1635,14 @@ function sheetRows(item, mus, vari, ed, imp) {   // imp: para la copia impresa
     // Una parte de un solo renglón de acordes (Intro, Inter, Final) los muestra al lado del título; con 2 o más, abajo.
     // Con la flecha de cambio de tono no: los acordes van abajo, para no mezclarse con "↑ E (+½)" (pedido por el Dueño, v117).
     // v356: con 2 o más, si en el Word el primero va al lado del título (lado), también: los demás, debajo del primer acorde. La impresión no cambia.
-    const juntos = ls.length === 1 && L.length === 1 || !imp && ls.length > 1 && !!ls[0].lado;
-    // v358: los renglones de melodía van debajo, aparte.
-    const lsA = ls.filter(l => !melodia(l.v));
-    if (label && !ind && juntos && lsA.length && lsA.every(l => (l.t === 'ch' || (l.t === 'mix' && l.at == null)) && !indicacion(l.v)))
-      return `${sep}${sec}<div class="sec inl"><span>${corch(label)}</span>${ind}<span class="${lsA.some(l => l.t === 'mix') ? 'mix' : 'ch'}">${lsA.map(l => conSube(esc(textoCh(l)))).filter(Boolean).join('\n')}</span></div>${dinB}${tag}${ls.filter(l => !lsA.includes(l)).map(l => line(l)).join('')}</section>`;
+    // v361: los renglones de melodía no cuentan; van debajo, desde el primero en adelante (resto), con sus acordes encima.
+    const lsA = ls.filter(l => !melodia(l.v)), juntos = lsA.length === 1 && (ls.length > 1 || L.length === 1) || !imp && ls.length > 1 && !!ls[0].lado;
+    if (label && !ind && juntos && lsA.length && !melodia(ls[0].v) && lsA.every(l => (l.t === 'ch' || (l.t === 'mix' && l.at == null)) && !indicacion(l.v))) {
+      const k = ls.findIndex(l => melodia(l.v)), z = k < 0 ? ls.length : k, ac = k > 0 && sobreMel(ls[k - 1], ls[k]), al = ls.slice(0, ac ? z - 1 : z), resto = ls.slice(z);
+      const cab = al.length ? `<div class="sec inl"><span>${corch(label)}</span>${ind}<span class="${al.some(l => l.t === 'mix') ? 'mix' : 'ch'}">${al.map(l => conSube(esc(textoCh(l)))).filter(Boolean).join('\n')}</span></div>` : '';
+      const [m1, ...mas] = resto.map((l, i, a) => i ? line(l, a[i + 1], a[i - 1]) : melH(l, ac, al.length ? '' : corch(label)));
+      return `${sep}${sec}${cab || m1}${dinB}${tag}${cab && m1 || ''}${mas.join('')}</section>`;
+    }
     // Variantes (Músico, en una reunión): el nombre de la parte es un chip para elegir otra ("es el Coro 2"). No en modo edición.
     const nv = vari && !ed && e.src != null && !e.nueva ? variantesDe(s, e.src).length : 0;
     const nomP = nv ? `<button type="button" class="varc" data-var="${k}" aria-haspopup="dialog" aria-label="${esc(label || 'Parte')}: elegir otra variante (hay ${nv})">${label ? corch(label) : 'Parte'} <span class="vart" aria-hidden="true">▾</span></button>` : label ? `<span>${corch(label)}</span>` : '';

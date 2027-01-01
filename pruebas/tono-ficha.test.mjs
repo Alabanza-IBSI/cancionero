@@ -1,5 +1,5 @@
 // v358, a 375 px, con canciones inventadas: el tono anotado en la ficha manda en todos lados (C#, no Db), también en los acordes y en los
-// selectores; la melodía se ve como indicación (no en Cantante); una sola novedad por canción; "//" nunca queda solo. CAPTURAS=<carpeta>.
+// selectores; la melodía se ve como una parte más, "[Melodía]" y sus notas (v361; no en Cantante); una sola novedad por canción; "//" nunca queda solo. CAPTURAS=<carpeta>.
 // Correr: node pruebas/tono-ficha.test.mjs
 import { arrancar } from './app-comun.mjs';
 const se = (v, tono = 'G') => ({ t: 'sec', v, tono }), bl = { t: 'blank' }, ch = (v, m) => ({ t: 'ch', v, ...m }), mix = v => ({ t: 'mix', v }), par = (...segs) => ({ t: 'pair', segs });
@@ -30,11 +30,11 @@ try {
   await abrir('#/cancion/x/m'); await hasta(`document.querySelectorAll('.lines .pair').length > 5`, 15000); await pausa(400); await foto('v358-hoja');
   igual([await t('.stamp-k'), await t('#now')], ['C#', 'C#'], 'cuadrado y tono actual');
   igual(await t('.lines .sec.inl'), '[Intro] x2 C# G#/C', 'acordes al lado del título');
-  igual([await t('.lines .ind.mel'), (await txt('.lines .ind.mel .nac'))], ['[Melodía] A#.., A, G#', ['A#..', 'A', 'G#']], 'melodía');
+  igual([await t('.lines .melo .mt'), await t('.lines .melo .pair')], ['[Melodía]', 'A#.., A, G#'], 'melodía');
   igual(await ev(`[...document.querySelectorAll('.lines .pair b')].map(b => b.textContent).filter(Boolean).slice(0, 2)`), ['C#', 'E#m7'.replace('E#', 'F')], 'acordes con sostenidos');
   igual((await txt('.lines .sec')).some(x => x.includes('Inter para subir a D#') || x.includes('Inter para subir a Eb')), true, 'título con tono');
   const SOLA = `[...document.querySelectorAll('.lines .w')].filter(w => w.innerText.replace(/[^\\/]/g, '') === '//' && !/amén/.test(w.innerText)).length`;
-  igual(await ev(SOLA), 0, '"//" separado de su palabra'); igual(await ev(`[...document.querySelectorAll('.lines .pair')].slice(1).every(p => /amén\\.\\s+\\/\\/$/.test(p.textContent.trim()))`), true, 'la letra con "//" completa');
+  igual(await ev(SOLA), 0, '"//" separado de su palabra'); igual(await ev(`[...document.querySelectorAll('.lines .parte > .pair')].slice(1).every(p => /amén\\.\\s+\\/\\/$/.test(p.textContent.trim()))`), true, 'la letra con "//" completa');
   await ev(`document.querySelector('#up').click(), true`); await pausa(300); igual(await t('#now'), 'D', 'transportada');
   await abrir('#/cancion/x/c'); await hasta(`!!document.querySelector('.lines.singer')`, 15000); await pausa(300); igual(await ev(`/Melod/.test(document.querySelector('.lines').innerText)`), false, 'Cantante');
   await ev(`localStorage.setItem('cancionero.prefs', JSON.stringify({ ...JSON.parse(localStorage.getItem('cancionero.prefs') || '{}'), modos: { r: 'm' } })), true`);

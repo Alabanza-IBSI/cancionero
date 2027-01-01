@@ -1,11 +1,11 @@
 # Retomar (01-01-2027)
 
 ## Estado
-- **App:** alpha v353 y beta v360, con lo mismo desde el 01-01-2027 (cada una con su contador), en dos direcciones desde el 28-12. **Alpha** (la de la banda, se ve "v1.0.0"): https://alabanza-ibsi.github.io/cancionero/, rama `main`, motor ESTABLE @4, planilla real. **Beta** ("Versión beta", v360): https://alabanza-ibsi-beta.github.io/cancionero-beta/, repo `alabanza-ibsi-beta/cancionero-beta` (desde el 30-12; en la dirección vieja, repo `Alabanza-IBSI/cancionero-beta`, está solo el aviso de `mudanza-beta/`), motor de PRUEBA @217, planilla de PRUEBA y su propia copia de los Word.
-- **Motores:** PRUEBA @217 y ESTABLE @4 tienen el mismo código, y sus HEAD son iguales a `motor/`. Tres activadores en cada uno, sin errores; en ESTABLE, `calentarCache` y `avisosEnsayo` corren en la versión publicada y `anotarReunionesPasadas` en Encabezado. PRUEBA no deja guardar a las apps anteriores a la v345.
-- **Conversor:** `CONV_V` 23 y `LECTOR_V` 2 en los dos.
+- **App:** alpha v353 y beta v361 (la beta tiene de más la melodía como una parte; cada una con su contador), en dos direcciones desde el 28-12. **Alpha** (la de la banda, se ve "v1.0.0"): https://alabanza-ibsi.github.io/cancionero/, rama `main`, motor ESTABLE @4, planilla real. **Beta** ("Versión beta", v361): https://alabanza-ibsi-beta.github.io/cancionero-beta/, repo `alabanza-ibsi-beta/cancionero-beta` (desde el 30-12; en la dirección vieja, repo `Alabanza-IBSI/cancionero-beta`, está solo el aviso de `mudanza-beta/`), motor de PRUEBA @218, planilla de PRUEBA y su propia copia de los Word.
+- **Motores:** PRUEBA @218 y su HEAD son iguales a `motor/`; ESTABLE @4 y su HEAD, al `motor/` de `main` (igual a PRUEBA @217). Tres activadores en cada uno, sin errores; en ESTABLE, `calentarCache` y `avisosEnsayo` corren en la versión publicada y `anotarReunionesPasadas` en Encabezado. PRUEBA no deja guardar a las apps anteriores a la v345.
+- **Conversor:** `CONV_V` 24 en PRUEBA y 23 en ESTABLE; `LECTOR_V` 2 en los dos.
 - **Pruebas:** 122 (`pruebas/`); la suite completa se corrió el 01-01-2027 con la alpha v353: 122 de 122. El 31-12, con la beta v359: 119 bien; `revaviso` y `borradores` (su motor simulado no tenía la función nueva) y `choque-app` (medía la ventana durante su animación) se arreglaron en la prueba y pasaron solas. En `pase-estable` son 108: la completa, el 28-12 con la bienvenida; fallaron 2 (`alpha-beta`, que no cerraba la tarjeta, y `usuarios-app`, que medía con otras al lado), arregladas y corridas de nuevo con las relacionadas, todas bien. Las que fallaron antes alguna vez sin causa confirmada (`posicion-412-claro`, `ensayo`, `usuarios-app`, `fechas`) siguen anotadas en PENDIENTES.
-- **Versiones del motor:** hay 32 de 200; en uso 2, 4 y 217. La regla está en `CLAUDE.md`.
+- **Versiones del motor:** hay 32 de 200; en uso 2, 4 y 218. La regla está en `CLAUDE.md`.
 - **Rama local `pase-estable`:** ya está entera en `main` y `desarrollo`.
 - **En `desarrollo`, nada a medias en el código.** Lo único sin commit es `.claude/launch.json`: no es de esta tarea, no se sube.
 

@@ -317,6 +317,14 @@ fe-cha { white-space: nowrap; }
 .lines .sec .acl { font-family: var(--f-renglon); font-weight: 400; font-size: .74em; color: var(--ink); white-space: pre-wrap; min-width: 0; }
 /* Indicación para los músicos (v356): como la aclaración del título; sus acordes, en azul. .ind: renglón entero; .nota: entre acordes. */
 .lines .ind, .lines .nota { font-family: var(--f-renglon); font-size: calc(var(--sec-em) * .74); font-weight: 400; color: var(--ink); white-space: pre-wrap; }
+/* Melodía (v361): una parte más, "[Melodía]" y sus notas al lado; los acordes de arriba, cada uno sobre su nota. Siempre baja entera por nota. */
+.lines .melo { display: flex; align-items: flex-start; gap: .85em; margin-top: .1em; line-height: 1.4em; }
+.lines .mt { display: inline-flex; flex-direction: column; flex: none; white-space: nowrap; }
+.lines .mt > * { font-family: var(--f-sec); font-weight: var(--w-sec); font-style: var(--sec-style); text-transform: var(--sec-tt); letter-spacing: var(--sec-ls); color: var(--sec); font-size: var(--sec-em); }
+.lines .mt > b:empty { height: calc(1.4em / .85); }
+.lines .melo .pair { flex: 1 1 0; min-width: 0; flex-wrap: wrap !important; margin: 0; color: var(--ch); font-family: var(--f-renglon); font-weight: var(--w-acorde); }
+.lines .melo .sg > b { width: auto; margin-right: 7px; min-height: 1.4em; font-family: inherit; font-size: 1em; line-height: inherit; }
+.lines .melo .sg > span { min-height: 0; line-height: inherit; }
 /* Sobre la letra no empuja: en un renglón, salvo que fixChords la haga seguir abajo. */
 .lines .sg .nota { white-space: inherit; }
 .lines .nac { color: var(--ch); font-weight: var(--w-acorde); }
@@ -792,6 +800,8 @@ body.imprimiendo #print { display: block; width: 210mm; max-width: none; margin:
 /* La hoja impresa conserva su formato: la indicación, como el renglón en el que está (v356). */
 #print .lines .ind { font-size: 1em; color: var(--print-ink); }
 #print .lines .nota, #print .lines .nac { font: inherit; color: inherit; }
+#print .lines .mt > * { color: var(--print-ink); font-weight: 400; }
+#print .lines .melo .pair { color: var(--print-ch); }
 #print .lines .ch[data-orig] { white-space: pre; }
 #print .parte { break-inside: avoid; page-break-inside: avoid; }
 #print .medsep { color: var(--print-ink); break-after: avoid; page-break-after: avoid; }
@@ -802,6 +812,9 @@ body.imprimiendo #print { display: block; width: 210mm; max-width: none; margin:
 #print .lines .pair { margin-bottom: 0; }
 #print .lines .sg b { min-height: 1.1em; line-height: 1.1; }
 #print .lines .sg > span { min-height: 1.15em; }
+#print .lines .melo { line-height: 1.15em; }
+#print .lines .melo .sg > b, #print .lines .mt > b:empty { min-height: 1.15em; height: auto; line-height: inherit; }
+#print .lines .melo .pair { font-weight: 700; }
 #print .lines .sec { margin-top: 0; }
 #print .parte + .parte { margin-top: .7em; }
 #print .parte.solo + .parte { margin-top: 0; }

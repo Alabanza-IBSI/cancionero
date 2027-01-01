@@ -70,11 +70,17 @@ function parenLista_(arr) {
 const parentesis_ = t => parenLista_([t])[0];
 // "[(2da vez A/B – B)]" es una indicación, no un título (v356).
 const LAB_RE = /^\s*((?:\[(?!\s*(?:\(|[Mm][Ee][Ll][Oo][Dd](?:[IiÍí][Aa]|[Yy])\s*\]))[^\]]+\]:?\s*(?:[xX×]\d+)?\s*)+)/;
-// Renglón con notas de melodía (v358, el Dueño): "[Melodía] E.., Eb" o "Melody: E.., Eb". No es título ni letra: queda en su parte, como indicación.
+// Renglón con notas de melodía (v358, el Dueño): "[Melodía] E.., Eb" o "Melody: E.., Eb". No es título ni letra: queda en su parte; la app lo muestra como "[Melodía]" (v361).
 // v359: también "Melodía - E, Eb" y "Melodía E, Eb"; sin dos puntos ni corchetes, solo si lo demás son todas notas.
-const MEL_RE_ = /^\s*(?:(\[\s*(?:melod[ií]a|melody)\s*\]\s*[:\-–—]?)|(?:melod[ií]a|melody)(\s*:|\s*[\-–—]|(?=\s)))/i;
+const MEL_RE_ = /^\s*(?:[<>]{2,}\s*)?(?:(\[\s*(?:melod[ií]a|melody)\s*\]\s*[:\-–—]?)|(?:melod[ií]a|melody)(\s*:|\s*[\-–—]|(?=\s)))/i;
 const melodia_ = t => { t = String(t).normalize('NFC'); const m = MEL_RE_.exec(t), r = m && t.slice(m[0].length); if (!m || m[1]) return !!m;
   return m[2].includes(':') ? /(?:^|[\s,.\-–|(])[A-G][#b]?(?=[\s,.\-–|)]|$)/.test(r) : /^(?:[\s,.\-–|()/]*[A-G][#b]?(?=[\s,.\-–|()/]|$))+[\s,.\-–|()/]*$/.test(r); };
+/** v361: las notas de un renglón de melodía, en orden: [{ i: dónde empieza, t }]. "cols" de ese renglón dice sobre qué nota (número) va cada acorde de arriba. */
+const notasMel_ = v => { v = String(v).normalize('NFC'); const m = MEL_RE_.exec(v), d = m ? m[0].length : 0;
+  return [...v.slice(d).matchAll(/\S+/g)].map(x => ({ i: d + x.index, t: x[0] }))
+    .filter(x => /^[([{\/\-–|.,]*[A-G][#b]?(?![A-Za-zÀ-ÿ#])/.test(x.t) && !(/^[AE]$/.test(x.t) && /^\s+(?![yeo]\s)[a-zà-ÿ]/.test(v.slice(x.i + 1)))); };
+/** La nota más cercana a la posición x; X: dónde empieza cada nota. */
+const cercana_ = (X, x) => X.reduce((a, q, n) => Math.abs(q - x) < Math.abs(X[a] - x) ? n : a, 0);
 
 // ---------- Lectura del .docx ----------
 /** Devuelve [{ runs: [{ text, bold }] }] por párrafo del cuerpo. */
@@ -253,6 +259,8 @@ function vecesTitulo_(L) {
     const l = L[R[0]], g = l.t === 'pair' ? l.segs.map(x => x[0]).reduce((a, c, i) => c ? i : a, -1) : -1;
     const v = l.t === 'pair' ? g >= 0 && vecesBorde_(l.segs[g][0]) : (l.t === 'ch' || l.t === 'mix') && !melodia_(l.v) && vecesBorde_(l.v); if (!v) return;
     s.v += ' x' + v.n;
+    const me = L[R[0] + 1], nt = t => t.trim().split(/\s+/).length;   // v361: las veces que se van dejan de contar como acorde sobre la melodía
+    if (l.t === 'ch' || l.t === 'mix') if (me && me.cols && me.cols.length === nt(l.v)) { const q = nt(v.resto); me.cols = /^\s/.test(v.resto) ? me.cols.slice(-q) : me.cols.slice(0, q); }
     if (l.t === 'pair') l.segs[g][0] = v.resto; else { l.v = v.resto.trim(); l.t = chordy_(l.v) ? 'ch' : 'mix'; }
   });
   return L;
@@ -289,7 +297,16 @@ function convertirParrafos_(ps) {
     // m[0]: el título con los espacios de adelante ("  [Estrofa 1]"); lab no los tiene (CONV 14).
     const rest = m ? t.slice(m[0].length) : t;
     if (m && !rest.trim()) { secs(lab); i++; continue; }
-    if (melodia_(rest)) { if (lab) secs(lab); L.push({ t: 'mix', v: rest.normalize('NFC').trim() }); i++; continue; }
+    if (melodia_(rest)) {
+      const o = { t: 'mix', v: rest.normalize('NFC').trim() }, a = L[L.length - 1];
+      // v361: los acordes de arriba, cada uno sobre la nota que tiene debajo en el Word (cols: número de nota).
+      if (!lab && a && (a.t === 'ch' || a.t === 'mix') && !melodia_(a.v)) {
+        const at = texto_(ps[i - 1]).replace(/\s+$/, ''), ax = xs_(ps[i - 1]), mx = xs_(p), X = notasMel_(t).map(q => mx[q.i]);
+        const st = [...at.matchAll(/\S+/g)].map(q => ax[q.index]), n = a.v.trim().split(/\s+/).length;
+        if (X.length && st.length >= n) o.cols = st.slice(-n).map(x => cercana_(X, x));
+      }
+      if (lab) secs(lab); L.push(o); i++; continue;
+    }
     if (!m) {
       const tl = tituloLibre_(s) || tituloSuelto_(s, ultima_(L));
       if (tl) { secs('[' + tl.v + ']'); if (tl.ch) L.push({ t: chordy_(tl.ch) ? 'ch' : 'mix', v: tl.ch, lado: true }); i++; continue; }

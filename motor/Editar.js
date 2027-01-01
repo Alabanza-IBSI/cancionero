@@ -28,8 +28,24 @@ function textoWordDeLineas_(lineas, conLado) {   // conLado: los acordes que en 
     const x = w(ch.slice(0, pos[j]).join(''), false), e = ancho_(' ', true);
     return ' '.repeat(Math.max(0, Math.round(x / e)));
   };
-  (lineas || []).forEach(l => {
+  let melEsp = null;   // v361: el renglón de melodía ya ubicado con sus acordes
+  (lineas || []).forEach((l, n, A) => {
     const xp = xsPar; xsPar = null;
+    if (melEsp != null) { out.push(melEsp); melEsp = null; return; }
+    // v361: acordes sobre las notas de la melodía de abajo, medidos en Times (el conversor los lee igual), también al lado del título.
+    const sig = A[n + 1], tm = (l.t === 'ch' || (l.t === 'mix' && l.at == null && !indicacion_(l.v))) && sig && sig.t === 'mix' && colsValidas_(sig.cols) && melodia_(sig.v) ? String(l.v).split(/\s+/).filter(Boolean) : [];
+    if (tm.length && tm.length === sig.cols.length && sig.cols.every(c => c < notasMel_(sig.v).length)) {
+      const lado = conLado && l.lado && /^\s*(?:\(\w+\) )?\[/.test(out[out.length - 1] || '');
+      let v = String(sig.v).normalize('NFC'), fila = lado ? out.pop() : '', an = w(fila, false);
+      tm.forEach((c, q) => { const x = () => w(v.slice(0, notasMel_(v)[sig.cols[q]].i), false), min = fila ? an + ESP : 0;
+        if (sig.cols[q] !== sig.cols[q - 1]) while (x() < min) { const i = notasMel_(v)[sig.cols[q]].i; v = v.slice(0, i) + ' ' + v.slice(i); }   // no entra: la melodía se estira
+        let e = fila ? 1 : 0; while (an + (e + 1) * ESP <= x() + ESP / 2) e++;
+        fila += ' '.repeat(e); an += e * ESP;
+        for (;;) { const N = notasMel_(v), s = N[sig.cols[q] + 1]; if (!s || w(v.slice(0, s.i), false) - an > an - x() + ESP / 2) break; v = v.slice(0, s.i) + ' ' + v.slice(s.i); }   // dos acordes en una nota: la siguiente, más lejos
+        fila += c; an += w(c, true); });
+      if (lado) out.push(fila); else ac(fila);
+      melEsp = v; return;
+    }
     // v250: renglón de solo acordes debajo de una letra, cada acorde debajo de su letra (el conversor lo lee igual).
     if (l.t === 'ch' && xp && colsValidas_(l.cols)) {
       const tk = String(l.v).split(/\s+/).filter(Boolean);
@@ -89,7 +105,7 @@ function lineasValidas_(L) {
     if (l.t === 'blank') return { t: 'blank' };
     if (l.t === 'sec') return Object.assign({ t: 'sec', v: s(l.v).replace(/[\r\n\[\]]/g, ' ').trim() }, /^[A-Za-zÁÉÍÓÚáéíóú ]{2,12}$/.test(l.mod || '') ? { mod: l.mod } : {});
     if (l.t === 'ly' || l.t === 'ch' || l.t === 'mix') return Object.assign({ t: l.t, v: s(l.v).replace(/[\r\n]/g, ' ') },
-      l.t === 'mix' && l.at ? { at: s(l.at).replace(/[\r\n]/g, ' ').slice(0, 40) } : {}, l.t === 'ch' && colsValidas_(l.cols) ? { cols: l.cols.slice() } : {}, l.t !== 'ly' && l.lado ? { lado: true } : {});   // v221: dónde va el mixto (bajo qué frase)
+      l.t === 'mix' && l.at ? { at: s(l.at).replace(/[\r\n]/g, ' ').slice(0, 40) } : {}, l.t !== 'ly' && colsValidas_(l.cols) ? { cols: l.cols.slice() } : {}, l.t !== 'ly' && l.lado ? { lado: true } : {});   // v221: dónde va el mixto (bajo qué frase)
     if (l.t === 'pair' && Array.isArray(l.segs)) return { t: 'pair', segs: l.segs.slice(0, 60).map(x => [s(x && x[0]).replace(/\s+/g, ' ').trim(), s(x && x[1]).replace(/[\r\n]/g, ' ')]) };
     throw apiError_('Formato inválido.', 'formato');
   });

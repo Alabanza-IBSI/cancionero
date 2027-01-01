@@ -88,9 +88,16 @@ export function vecesDeParte(texto) {
 const INDICA_RE = /\b\d+\s?(?:ra|da|ta|era|°|ª)\b|\b(?:primer|segund|tercer|cuart|[uú]ltim)[ao]? (?:vez|vuelta)\b|\bveces\b|\brepit|\brepet|\bacordes?\b|\b(?:intro|inter|interludio|estrofa|puente)\b|^\(\s*(?:sub|baj)\S*\s+(?:de tono|medio tono|un tono|½|\+)|\b(?:mutea|empalma)/i;
 // v358: renglón con notas de melodía ("[Melodía] E.., Eb", "Melody: E.., Eb"): no es título ni letra; sus notas se transponen. Como melodia_ del motor.
 // v359: también "Melodía - E, Eb" y "Melodía E, Eb"; sin dos puntos ni corchetes, solo si lo demás son todas notas.
-const MEL_RE = /^\s*(?:(\[\s*(?:melod[ií]a|melody)\s*\]\s*[:\-–—]?)|(?:melod[ií]a|melody)(\s*:|\s*[\-–—]|(?=\s)))/i;
+const MEL_RE = /^\s*(?:[<>]{2,}\s*)?(?:(\[\s*(?:melod[ií]a|melody)\s*\]\s*[:\-–—]?)|(?:melod[ií]a|melody)(\s*:|\s*[\-–—]|(?=\s)))/i;
 export const melodia = t => { t = String(t).normalize('NFC'); const m = MEL_RE.exec(t), r = m && t.slice(m[0].length); if (!m || m[1]) return !!m;
   return m[2].includes(':') ? /(?:^|[\s,.\-–|(])[A-G][#b]?(?=[\s,.\-–|)]|$)/.test(r) : /^(?:[\s,.\-–|()/]*[A-G][#b]?(?=[\s,.\-–|()/]|$))+[\s,.\-–|()/]*$/.test(r); };
+/** v361: las notas de un renglón de melodía, en orden: [{ i: dónde empieza, t }]. "cols" de ese renglón dice sobre qué nota (número) va cada acorde de arriba. */
+export const notasMel = v => { v = String(v).normalize('NFC'); const m = MEL_RE.exec(v), d = m ? m[0].length : 0;
+  return [...v.slice(d).matchAll(/\S+/g)].map(x => ({ i: d + x.index, t: x[0] }))
+    .filter(x => /^[([{\/\-–|.,]*[A-G][#b]?(?![A-Za-zÀ-ÿ#])/.test(x.t) && !(/^[AE]$/.test(x.t) && /^\s+(?![yeo]\s)[a-zà-ÿ]/.test(v.slice(x.i + 1)))); };
+/** La nota más cercana a la posición x; X: dónde empieza cada nota. */
+const cercana = (X, x) => X.reduce((a, q, n) => Math.abs(q - x) < Math.abs(X[a] - x) ? n : a, 0);
+export const rotuloMel = v => (MEL_RE.exec(String(v).normalize('NFC')) || [''])[0];
 export function indicacion(t) {
   if (melodia(t)) return true;
   const s = String(t).trim(), g = s.match(NOTA_RE);
@@ -113,8 +120,22 @@ export function lineasATexto(L, chord, line) {
     for (let k = 0; k < ult.length; k++) { const c = ult[k]; if (c === '_') continue; pos.push(k); pl += c; }
     const j = pl.lastIndexOf(at); return j >= 0 ? pos[j] : 0;
   };
-  (L || []).forEach(l => {
+  let melEsp = null;   // v361: el renglón de melodía ya ubicado con sus acordes
+  (L || []).forEach((l, n, A) => {
     const m = mapa; mapa = null;
+    if (melEsp != null) { out.push(melEsp); melEsp = null; return; }
+    const sig = A[n + 1];
+    if ((l.t === 'ch' || (l.t === 'mix' && l.at == null && !indicacion(l.v))) && sig && sig.t === 'mix' && Array.isArray(sig.cols) && melodia(sig.v)) {   // cada acorde, en la columna de su nota
+      const tk = line(l.v, l.t === 'mix').split(/\s+/).filter(Boolean); let v = line(String(sig.v).normalize('NFC'), true), f = '';
+      if (tk.length === sig.cols.length && sig.cols.every(c => c < notasMel(v).length)) {
+        tk.forEach((c, k) => { const x = notasMel(v)[sig.cols[k]].i, min = f ? f.length + 1 : 0;
+          if (x < min && sig.cols[k] !== sig.cols[k - 1]) v = v.slice(0, x) + ' '.repeat(min - x) + v.slice(x);   // no entra: la melodía se estira
+          f = f.padEnd(Math.max(x, min)); const N = notasMel(v), s = N[sig.cols[k] + 1], a = N[sig.cols[k]].i;
+          if (s && s.i - f.length <= f.length - a) v = v.slice(0, s.i) + ' '.repeat(2 * f.length - a - s.i + 1) + v.slice(s.i);   // dos acordes en una nota: la siguiente, más lejos
+          f += c; });
+        out.push(f); melEsp = v; return;
+      }
+    }
     if (l.t === 'ch' && m && Array.isArray(l.cols)) {
       const tk = line(l.v, false).split(/\s+/).filter(Boolean);
       if (tk.length === l.cols.length) { let f = ''; tk.forEach((x, n) => { const c = m[Math.min(m.length - 1, l.cols[n])]; f = (f ? f.padEnd(Math.max(c, f.length + 1)) : ' '.repeat(c)) + x; }); out.push(f); return; }
@@ -193,7 +214,11 @@ export function textoALineas(texto, chord, line, conPuente, exacto) {
   for (let i = 0; i < R.length; i++) {
     const t = R[i], s = t.trim(), n = i + 1;
     if (!s) { L.push({ t: 'blank' }); continue; }
-    if (melodia(s)) { L.push({ t: 'mix', v: line(s, true) }); continue; }
+    if (melodia(s)) {
+      const o = { t: 'mix', v: line(s.normalize('NFC'), true) }, a = L[L.length - 1], X = notasMel(t).map(q => q.i), st = [...(R[i - 1] || '').matchAll(/\S+/g)].map(q => q.index);
+      if (a && (a.t === 'ch' || a.t === 'mix') && !melodia(a.v) && X.length && st.length === a.v.split(/\s+/).filter(Boolean).length) o.cols = st.map(x => cercana(X, x));
+      L.push(o); continue;
+    }
     if (/^\[(?!\s*\()[^\]]+\]$/.test(s) && !chordy(s)) { avisos.push(`Renglón ${n}: “${s}” parece un título de parte; acá no se cambian los títulos, quedó como letra.`); L.push({ t: 'ly', v: s }); continue; }
     const conNota = !chordy(t) && chordyNota(t);
     if (chordy(t) || conNota) {
