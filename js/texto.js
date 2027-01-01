@@ -98,8 +98,12 @@ export const notasMel = v => { v = String(v).normalize('NFC'); const m = MEL_RE.
 /** La nota más cercana a la posición x; X: dónde empieza cada nota. */
 const cercana = (X, x) => X.reduce((a, q, n) => Math.abs(q - x) < Math.abs(X[a] - x) ? n : a, 0);
 export const rotuloMel = v => (MEL_RE.exec(String(v).normalize('NFC')) || [''])[0];
+/** v364: indicación con palabras y dos acordes o más, no toda entre paréntesis: "Subida a F: (Bb/C C)", "(para volver a empezar) : C - G".
+ *  "A" y "E" no cuentan: también son palabras. */
+const sueltas = t => String(t).split(/[\s–\-,:;()|]+/).filter(Boolean);
+const indAcordes = t => !!String(t).replace(NOTA_RE, '').trim() && !soloAcordes(t) && sueltas(t).filter(x => CH_RE.test(x) && !/^[AE]$/.test(x)).length >= 2 && sueltas(t).some(x => /[A-Za-zÀ-ÿ]{3,}/.test(x) && !CH_RE.test(x));
 export function indicacion(t) {
-  if (melodia(t)) return true;
+  if (melodia(t) || indAcordes(t)) return true;
   const s = String(t).trim(), g = s.match(NOTA_RE);
   if (!g || s.replace(NOTA_RE, '').trim() || !g.some(esNota)) return false;
   return INDICA_RE.test(s) || s.split(/[\s–\-,:;()[\]|]+/).some(x => /^[A-G]/.test(x) && !/^[AE]$/.test(x) && CH_RE.test(x));
@@ -263,7 +267,7 @@ export function textoALineas(texto, chord, line, conPuente, exacto) {
         L.push(o); continue;
       }
     }
-    const nota = soloAcordes(t) || (L.some(l => l.t !== 'blank') && indicacion(t));
+    const nota = soloAcordes(t) || (L.some(l => l.t !== 'blank') && indicacion(t)) || indAcordes(t);
     if (!nota) casi(t, n);
     // v220: "      (Eb) (la 4ta vez se mutea)": empieza con un acorde y sigue texto → mixto (el acorde se transporta). Con
     // espacios adelante, queda anclado a la letra de arriba en esa columna (at: la letra desde ahí).

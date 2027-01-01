@@ -171,8 +171,12 @@ function vecesBorde_(t) {
 /** Renglón que es solo una indicación para los músicos, entre paréntesis (v356): "(1ra vez Intro) (2da vez F – Eb – F e Inter)",
  *  "[(2da vez A/B – B)]", "(Repite completa)". Letra entre paréntesis ("(Este es mi testimonio)") no: tiene que nombrar acordes o dar una orden. */
 const INDICA_RE = /\b\d+\s?(?:ra|da|ta|era|°|ª)\b|\b(?:primer|segund|tercer|cuart|[uú]ltim)[ao]? (?:vez|vuelta)\b|\bveces\b|\brepit|\brepet|\bacordes?\b|\b(?:intro|inter|interludio|estrofa|puente)\b|^\(\s*(?:sub|baj)\S*\s+(?:de tono|medio tono|un tono|½|\+)|\b(?:mutea|empalma)/i;
+/** v364: indicación con palabras y dos acordes o más, no toda entre paréntesis: "Subida a F: (Bb/C C)", "(para volver a empezar) : C - G".
+ *  "A" y "E" no cuentan: también son palabras. */
+const sueltas_ = t => String(t).split(/[\s–\-,:;()|]+/).filter(Boolean), dosAcordes_ = t => sueltas_(t).filter(x => CH_RE.test(x) && !/^[AE]$/.test(x)).length >= 2;
+const indAcordes_ = t => !!String(t).replace(NOTA_RE, '').trim() && !soloAcordes_(t) && dosAcordes_(t) && sueltas_(t).some(x => /[A-Za-zÀ-ÿ]{3,}/.test(x) && !CH_RE.test(x));
 function indicacion_(t) {
-  if (melodia_(t)) return true;
+  if (melodia_(t) || indAcordes_(t)) return true;
   const s = String(t).trim(), g = s.match(NOTA_RE);
   if (!g || s.replace(NOTA_RE, '').trim() || !g.some(esNota_)) return false;
   return INDICA_RE.test(s) || s.split(/[\s–\-,:;()[\]|]+/).some(x => /^[A-G]/.test(x) && !/^[AE]$/.test(x) && CH_RE.test(x));
@@ -368,11 +372,11 @@ function convertirParrafos_(ps) {
         L.push({ t: 'ch', v: rest.trim(), ...(lab ? { lado: true } : {}) }); i++; continue;
       }
     }
-    const nota = soloAcordes_(rest) || (suelto(lab) && indicacion_(rest));
+    const nota = soloAcordes_(rest) || (suelto(lab) && indicacion_(rest)) || indAcordes_(rest);
     if (lab) secs(lab);
     // CONV 20: empieza con un acorde y sigue texto ("(Eb) (la 4ta vez se mutea)") → mixto; con espacios adelante,
     // anclado a la letra del renglón de arriba en esa posición (at), como se ve en el Word.
-    const ini = /^\S+/.exec(rest.trim()), conAc = !lab && ini && CH_RE.test(ini[0].replace(/[{}[\]]/g, '')) && /\s\S/.test(rest.trim());
+    const ini = /^\S+/.exec(rest.trim()), conAc = ini && CH_RE.test(ini[0].replace(/[{}[\]]/g, '')) && /\s\S/.test(rest.trim()) && (!lab || dosAcordes_(rest));   // al lado del título (v364): "[Coro] A Dios…" es letra
     if (nota || conAc || (/\(?[A-G][#b]?\d/.test(rest) && /\b[A-G][#b]?(m|\d|\/)/.test(rest))) {
       const o = { t: 'mix', v: rest.trim(), ...(lab ? { lado: true } : {}) }, lead = rest.length - rest.replace(/^\s+/, '').length, pp = ps[i - 1], pt = pp ? texto_(pp).replace(/\s+$/, '') : '';
       if (!lab && lead && pt.trim() && !chordyNota_(pt) && !LAB_RE.test(pt)) {

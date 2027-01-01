@@ -216,7 +216,7 @@ Generado de los comentarios de sección (`// ---------- … ----------`) y de ca
 | Banda de la reunión (fase 4, v182) | `BANDA_OPC`, `playlistEd`, `bandaEd`, `avisoDeshacer`, `hojaDatos`, `esAdmin`, `editSes` |
 | Arrastre de grupos | `deslizar`, `arrastrar` |
 | Partes | `parts` |
-| Ajustes (cuenta de Google y administración) | `ADM_KEY`, `jwtDe`, `ADMIN`, `MI_H`, `calcularMiHash`, `guardarAdmin`, `setAdmin`, `dispositivo`, `canjearGoogle`, `migrarSesion`, `alInstante` |
+| Ajustes (cuenta de Google y administración) | `ADM_KEY`, `ADMIN`, `MI_H`, `calcularMiHash`, `guardarAdmin`, `setAdmin`, `dispositivo`, `canjearGoogle`, `alInstante` |
 | Datos de la cuenta (v180) | `INSTRUMENTOS`, `CTA_K`, `CTA`, `guardarCta`, `ctaMia`, `datosCuenta`, `revisarSesion`, `cerrarSesionMia`, `ROLES`, `GLOG_HTML`, `botonGoogle`, `pedirRol`, `GSI`, `loadGsi`, `PEDIR_INSTALAR`, `comoApp` |
 | Notificaciones (fase 5, v185) | `PUSH_K`, `pushSoporta`, `esIOS`, `FB_M`, `fbMessaging`, `pushPrender`, `pushApagar`, `notifUI`, `seccionInstalar`, `activarInstalar`, `versionApp`, `settings`, `perfilUI`, `IMP`, `importarEnFondo` |
 | Borrar canción (01-12-2026, SPEC §13.1) | `MIAS_KEY`, `MIAS`, `guardarMias`, `esMia`, `zonaBorrar`, `quitarCancion`, `activarBorrar` |

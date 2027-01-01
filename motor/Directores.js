@@ -130,5 +130,6 @@ function renombrarDirector_(ig, nombre, nuevo, unir) {
     if (cta && !dest.cuenta) ponerCuenta_(sh, dest.fila, cta); }   // v269: la cuenta pasa al que queda
   else filas.forEach((p, i) => i ? sh.getRange(p.fila, 2).setValue(new Date()) : sh.getRange(p.fila, 1).setNumberFormat('@').setValue(nuevo));
   ['personas', 'reuniones', 'registro'].forEach(x => cacheDel_(ck_(ig, x)));
+  vistaReuniones_(ig);
   return directores_(ig);
 }

@@ -8,7 +8,7 @@ import { readdirSync, readFileSync, writeFileSync, mkdirSync, rmSync } from 'nod
 import { join, dirname } from 'node:path';
 import { tmpdir, freemem } from 'node:os';
 import { fileURLToPath } from 'node:url';
-const AQUI = dirname(fileURLToPath(import.meta.url)), A = +process.env.A || 6, MEM = 1.2 * 2 ** 30, T0 = Date.now(), CORTE = 285000, UNA = 280000;
+const AQUI = dirname(fileURLToPath(import.meta.url)), A = +process.env.A || 6, MEM = .6 * 2 ** 30, T0 = Date.now(), CORTE = 285000, UNA = 280000;
 const args = process.argv.slice(2), quiero = args.filter(x => !x.startsWith('--')), base = join(tmpdir(), 'cancionero-pruebas'), ESTADO = join(base, 'estado.json'), TIEMPOS = join(base, 'tiempos.json');
 mkdirSync(base, { recursive: true });
 const leer = (f, d) => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return d; } }, tiempos = leer(TIEMPOS, {});
@@ -19,6 +19,9 @@ let E = leer(ESTADO, null); if (!E || E.id !== id || E.fin || args.includes('--n
 const SOLA = /^usuarios-app\./; let ocupada = false;
 const dura = f => tiempos[f] || (f.endsWith('.cjs') ? 5000 : 120000);
 const faltan = L.filter(f => !E.hechas[f]).sort((a, b) => dura(b) - dura(a)); let corren = 0, minimo = freemem();
+// v364: cada prueba ocupa unos 0,7 GB, pero recién a los segundos: sin contar lo que falta de las recién lanzadas salían seis juntas con 1,2 GB libres,
+// la máquina quedaba en 0,1 y alguna se colgaba o se caía. Cada lanzada reserva lo suyo 15 s; las .cjs no abren Chrome.
+const PESO = .75 * 2 ** 30, lanzadas = [], libre = () => freemem() - lanzadas.filter(t => Date.now() - t < 15000).length * PESO;
 const una = f => new Promise(ok => { const t = Date.now(), tmp = join(base, f); mkdirSync(tmp, { recursive: true }); let s = '', cortada = false;
   const p = spawn(process.execPath, [join(AQUI, f)], { cwd: join(AQUI, '..'), env: { ...process.env, TEMP: tmp, TMP: tmp, FUENTES: join(tmpdir(), 'cancionero-fuentes') } });
   const suma = d => { s = (s + d).slice(-6000); }; p.stdout.on('data', suma); p.stderr.on('data', suma);
@@ -26,12 +29,12 @@ const una = f => new Promise(ok => { const t = Date.now(), tmp = join(base, f); 
   p.on('exit', c => { clearTimeout(tope); minimo = Math.min(minimo, freemem()); ok({ f, ms: Date.now() - t, c: cortada ? 124 : c, s, sola: t - T0 < 5000 }); }); });
 await new Promise(fin => { const seguir = () => {
   // Una que no entra en lo que queda del comando espera al siguiente (salvo que recién empiece).
-  for (let k = 0; k < faltan.length && corren < A && !ocupada;) { const f = faltan[k]; if (corren && SOLA.test(f)) { k++; continue; } if (corren && freemem() < MEM) break;   // sin memoria, Chrome se cae: espera a que termine otra
+  for (let k = 0; k < faltan.length && corren < A && !ocupada;) { const f = faltan[k]; if (corren && SOLA.test(f)) { k++; continue; } if (corren && libre() < MEM + PESO) break;   // sin memoria, Chrome se cae: espera a que termine otra
     if (Date.now() - T0 > 5000 && Date.now() - T0 + dura(f) * 1.2 > CORTE) { k++; continue; }
-    faltan.splice(k, 1); corren++; ocupada = SOLA.test(f); una(f).then(r => { corren--; ocupada = false; if (r.c === 124 && !r.sola) { tiempos[f] = Math.max(dura(f) * 1.5, r.ms); }   // no le alcanzó lo que quedaba: va primera en el próximo
+    faltan.splice(k, 1); corren++; if (!f.endsWith('.cjs')) lanzadas.push(Date.now()); ocupada = SOLA.test(f); una(f).then(r => { corren--; ocupada = false; if (r.c === 124 && !r.sola) { tiempos[f] = Math.max(dura(f) * 1.5, r.ms); }   // no le alcanzó lo que quedaba: va primera en el próximo
       else { E.hechas[f] = { c: r.c, ms: r.ms }; if (r.c !== 124) tiempos[f] = r.ms; if (r.c) console.log(`FALLA ${f} (${r.c})\n${r.s.slice(-1500)}`); }
       writeFileSync(TIEMPOS, JSON.stringify(tiempos)); writeFileSync(ESTADO, JSON.stringify(E)); seguir(); }); }
-  if (!corren) fin(); }; seguir(); });
+  if (!corren) { clearInterval(reloj); fin(); } }, reloj = setInterval(() => seguir(), 3000); seguir(); });
 // Chrome sin ventana que hayan quedado: solo los de estas pruebas (su perfil está en la carpeta temporal de acá).
 spawnSync('powershell', ['-NoProfile', '-Command', "Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\" | ? { $_.CommandLine -like '*cancionero-pruebas*' } | % { Stop-Process -Id $_.ProcessId -Force -EA SilentlyContinue }"]);
 L.forEach(f => { try { rmSync(join(base, f), { recursive: true, force: true }); } catch {} });

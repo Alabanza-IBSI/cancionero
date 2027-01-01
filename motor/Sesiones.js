@@ -3,7 +3,6 @@
 // app guarda y manda en lugar del token de Google. Dura 60 días desde el último uso, con tope de 1 año desde que se
 // creó. El rol NO se guarda en la sesión: sale del registro maestro en cada pedido, como siempre (rolDe_).
 // Se guarda solo el hash de la llave, en Datos/sesiones.json de cada iglesia (una llave de una iglesia no sirve en otra).
-// Transición: el motor sigue aceptando también el token de Google (tokenInfo_ decide por el prefijo).
 
 const SES_DIAS = 60, SES_TOPE_DIAS = 365, SES_USO_CADA_MS = 24 * 3600 * 1000, DIA_MS = 24 * 3600 * 1000;
 const SES_PREF = 's1.';

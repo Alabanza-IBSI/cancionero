@@ -64,7 +64,7 @@ const ctx = { PROPS, PropertiesService: { getUserProperties: () => ({ setPropert
   Session: { getScriptTimeZone: () => 'UTC' }, ContentService: { createTextOutput: s => ({ s, setMimeType() { return this; } }), MimeType: { JSON: 1 } },
   Utilities: { computeHmacSha256Signature: (v, k) => [...crypto.createHmac('sha256', k).update(v).digest()].map(x => x > 127 ? x - 256 : x), formatDate: d => new Date(d).toISOString().slice(0, 10), DigestAlgorithm: {}, Charset: {}, getUuid: () => crypto.randomUUID(), computeDigest: (a, s) => [...crypto.createHash('sha256').update(String(s)).digest()].map(x => x > 127 ? x - 256 : x) } };
 vm.createContext(ctx);
-for (const f of ['Store', 'Tonos', 'Directores', 'Perfiles', 'Banda', 'Cuentas', 'Cargas', 'Borrar', 'Avisos', 'Seguridad', 'Push', 'Sesiones', 'Vinculos', 'Invitaciones', 'Api']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
+for (const f of ['Store', 'Vista', 'Tonos', 'Directores', 'Perfiles', 'Banda', 'Cuentas', 'Cargas', 'Borrar', 'Avisos', 'Seguridad', 'Push', 'Sesiones', 'Vinculos', 'Invitaciones', 'Api']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
 vm.runInContext(`function datos_() { return __carpeta; } function respaldar_() {} function iglesia_() { return IG; } function enviarPush_() {}
   function cancionero_() { return [{ id: 'a', titulo: 'Uno' }, { id: 'b', titulo: 'Dos' }]; } function itemAlDia_(x) { return x; } function anotarPasadas_() {}
   function buscarSubcarpeta_(p, n) { const it = p.getFoldersByName(n); return it.hasNext() ? it.next() : null; }

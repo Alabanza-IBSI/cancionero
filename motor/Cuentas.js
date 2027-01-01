@@ -167,6 +167,7 @@ function eliminarCuenta_(ig, quien, c) {
   if (N['invitaciones.json']) PropertiesService.getScriptProperties().deleteProperty(invNuevasK_(ig));
   medir_('planilla', () => { enCuentas.reverse().forEach(n => hc.deleteRow(n)); SpreadsheetApp.flush(); });
   ['cuentas', 'perfiles', 'personas', 'reuniones', 'cargas', 'datos-canciones', 'sesiones'].forEach(k => cacheDel_(ck_(ig, k)));
+  if (R.length) vistaReuniones_(ig);
   CacheService.getScriptCache().remove('cta:' + ig.rootId + ':' + e);   // si vuelve a entrar enseguida, cuenta como nueva
   return true;   // la app la saca de su lista y la vuelve a pedir por detrás
 }

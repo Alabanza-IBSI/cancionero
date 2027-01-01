@@ -178,5 +178,30 @@ Cumple Señor`);
   igual(leerDocx_({ setContentType: () => null }).map(q => q.runs.map(r => r.text).join('')), ['G  C', 'Letra sigue'], 'Shift+Enter es un renglón nuevo');
 }
 
+// v364 (conversor 25): indicación con palabras y dos acordes o más, no toda entre paréntesis, por los dos caminos; y "Pegar todo" como el conversor.
+{
+  const L = t => convertirParrafos_(word('Inventada [G]\n' + t)).lineas.map(l => [l.t, l.v || l.segs]), X = await import('../js/texto.js'), P = await import('../js/pegar.js');
+  const c4 = { c: null }; vm.createContext(c4); vm.runInContext(['Convertir', 'Tonos', 'Editar', 'Word'].map(f => fs.readFileSync(new URL(`../motor/${f}.js`, dir), 'utf8')).join('\n') + ';this.f = { textoWordDeLineas_, parrafosDe_, tonoWord_ };', c4);
+  const pega = t => P.partirCancion('Inventada [G]\n' + t).partes.flatMap(p => [...(p.sin ? [] : [['sec', p.nombre + (p.rep > 1 ? ' x' + p.rep : '')]]), ...X.textoALineas(p.texto, c => c, v => v).lineas.map(l => [l.t, l.v || l.segs])]).filter(l => l[0] !== 'blank');
+  const sb = l => l.filter(x => x[0] !== 'blank'), dos = (t, esp, n) => { igual(sb(L(t)), esp, 'Word: ' + n); igual(pega(t), esp, 'pegar: ' + n); };
+  const sub = 'Subida a F: (Bb/C C), Subida a F#: (C#/B C#)', par = ['pair', [['G', 'Letra inventada']]], tx = 'G\nLetra inventada';
+  dos(`[Coro]\n${tx}\n\n${sub}`, [['sec', 'Coro'], par, ['mix', sub]], 'subida en renglón propio');
+  dos(`[Inter] (para volver a empezar) : C - D/C - G`, [['sec', 'Inter'], ['mix', '(para volver a empezar) : C - D/C - G']], 'al lado del título');
+  dos('[Inter] (E  B/G#  B) (E/C#  B/D#m7)', [['sec', 'Inter'], ['mix', '(E  B/G#  B) (E/C#  B/D#m7)']], 'acordes con uno mal escrito, al lado del título');
+  ['Te digo: A Dios sea la gloria', 'Cantaré a Dios, mi Rey', 'Fa, Sol y Do', 'El Dios que adoramos'].forEach(v => dos(`[Coro]\n${tx}\n${v}`, [['sec', 'Coro'], par, ['ly', v]], 'sigue siendo letra: ' + v));
+  igual(sb(L('[Coro] A Dios sea la gloria')), [['sec', 'Coro'], ['ly', 'A Dios sea la gloria']], 'al lado del título, una letra que empieza con A');
+  igual([sub, 'G C D', 'G C (suave)', 'A Dios, E Dios'].map(X.indicacion), [true, false, false, false], 'indicación, en la app');
+  // Ida y vuelta por el Word y por el recuadro.
+  const A = convertirParrafos_(word(`Inventada [G]\n[Coro]\n${tx}\n${sub}`)).lineas, w = c4.f.textoWordDeLineas_(A, true);
+  igual(convertirParrafos_(c4.f.parrafosDe_('Inventada [G]\n' + w.texto, new Set(w.negrita.map(i => i + 1)))).lineas, A, 'subida: ida y vuelta por el Word');
+  igual(X.textoALineas(X.lineasATexto(A.slice(1), c => c, v => v), c => c, v => v).lineas, A.slice(1), 'subida: ida y vuelta por el recuadro');
+  // Acordes arriba de "[Coro] letra": van con esa letra, no con la parte de antes.
+  dos('[Estrofa]\nC\nUno\n\n         G\n[Coro]   Letra', [['sec', 'Estrofa'], ['pair', [['C', 'Uno']]], ['sec', 'Coro'], ['pair', [['G', 'Letra']]]], 'acordes arriba del título con letra');
+  dos('[Inter]\nC G\n[Coro] x2\nC\nUno', [['sec', 'Inter'], ['ch', 'C G'], ['sec', 'Coro x2'], ['pair', [['C', 'Uno']]]], 'arriba de un título solo, no');
+  igual((({ titulo, tono }) => [titulo, tono])(P.partirCancion('Una + Otra [F#] (-1)\n[Coro]\nC\nUno')), ['Una + Otra', 'F#'], 'pegar: "[F#] (-1)"');
+  // Tono del Word de una cargada que modula: cada tono una sola vez.
+  igual([['F#', 'A', 'F#', 'A', 'F#'], ['Eb', 'E'], ['C']].map(t => c4.f.tonoWord_({ tono: t[0], tonos: t })), ['F#-A', 'Eb-E', 'C'], 'tono del Word');
+}
+
 console.log(`${ok} pruebas bien, ${fallas} fallas`);
 process.exit(fallas ? 1 : 0);

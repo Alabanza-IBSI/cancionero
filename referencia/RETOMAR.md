@@ -1,11 +1,11 @@
 # Retomar (01-01-2027)
 
 ## Estado
-- **App:** alpha v354 y beta v363 (tienen lo mismo; cada una con su contador), en dos direcciones desde el 28-12. **Alpha** (la de la banda, se ve "v1.0.0"): https://alabanza-ibsi.github.io/cancionero/, rama `main`, motor ESTABLE @5, planilla real. **Beta** ("Versión beta", v363): https://alabanza-ibsi-beta.github.io/cancionero-beta/, repo `alabanza-ibsi-beta/cancionero-beta` (desde el 30-12; en la dirección vieja, repo `Alabanza-IBSI/cancionero-beta`, está solo el aviso de `mudanza-beta/`), motor de PRUEBA @220, planilla de PRUEBA y su propia copia de los Word.
-- **Motores:** PRUEBA @220 y su HEAD son iguales a `motor/`; ESTABLE @5 y su HEAD, también (igual a PRUEBA @220). Tres activadores en cada uno, sin errores; en ESTABLE los tres corren en la versión publicada. PRUEBA no deja guardar a las apps anteriores a la v345.
-- **Conversor:** `CONV_V` 24 en los dos; `LECTOR_V` 2 en los dos.
-- **Pruebas:** 124 (`pruebas/`); la suite completa se corrió el 01-01-2027 con la alpha v354: 124 de 124. El 31-12, con la beta v359: 119 bien; `revaviso` y `borradores` (su motor simulado no tenía la función nueva) y `choque-app` (medía la ventana durante su animación) se arreglaron en la prueba y pasaron solas. En `pase-estable` son 108: la completa, el 28-12 con la bienvenida; fallaron 2 (`alpha-beta`, que no cerraba la tarjeta, y `usuarios-app`, que medía con otras al lado), arregladas y corridas de nuevo con las relacionadas, todas bien. Las que fallaron antes alguna vez sin causa confirmada (`posicion-412-claro`, `ensayo`, `usuarios-app`, `fechas`) siguen anotadas en PENDIENTES.
-- **Versiones del motor:** hay 32 de 200; en uso 2, 4 y 220. La regla está en `CLAUDE.md`.
+- **App:** alpha v354 y beta v364 (la v364 está solo en la beta), en dos direcciones desde el 28-12. **Alpha** (la de la banda, se ve "v1.0.0"): https://alabanza-ibsi.github.io/cancionero/, rama `main`, motor ESTABLE @5, planilla real. **Beta** ("Versión beta", v364): https://alabanza-ibsi-beta.github.io/cancionero-beta/, repo `alabanza-ibsi-beta/cancionero-beta` (desde el 30-12; en la dirección vieja, repo `Alabanza-IBSI/cancionero-beta`, está solo el aviso de `mudanza-beta/`), motor de PRUEBA @221, planilla de PRUEBA y su propia copia de los Word.
+- **Motores:** PRUEBA @221 y su HEAD son iguales a `motor/`; ESTABLE @5 y su HEAD son iguales a PRUEBA @220. Tres activadores en cada uno, sin errores; en ESTABLE los tres corren en la versión publicada. PRUEBA no deja guardar a las apps anteriores a la v345.
+- **Conversor:** `CONV_V` 25 en PRUEBA y 24 en ESTABLE; `LECTOR_V` 2 en los dos.
+- **Pruebas:** 125 (`pruebas/`); la suite completa se corrió el 01-01-2027 con la beta v364: 123 bien; `vinculos` (su motor simulado no cargaba `Vista.js`) y `autoplay` (cortaba la medida antes de tiempo) se arreglaron en la prueba y pasaron. Con la alpha v354: 124 de 124. El 31-12, con la beta v359: 119 bien; `revaviso` y `borradores` (su motor simulado no tenía la función nueva) y `choque-app` (medía la ventana durante su animación) se arreglaron en la prueba y pasaron solas. En `pase-estable` son 108: la completa, el 28-12 con la bienvenida; fallaron 2 (`alpha-beta`, que no cerraba la tarjeta, y `usuarios-app`, que medía con otras al lado), arregladas y corridas de nuevo con las relacionadas, todas bien. Las que fallaban de a ratos tienen causa y arreglo desde la v364 (PENDIENTES §6).
+- **Versiones del motor:** hay 36 de 200; en uso 2, 4 y 221. La regla está en `CLAUDE.md`.
 - **Rama local `pase-estable`:** ya está entera en `main` y `desarrollo`.
 - **En `desarrollo`, nada a medias en el código.** Lo único sin commit es `.claude/launch.json`: no es de esta tarea, no se sube.
 
@@ -13,6 +13,7 @@
 **El pase a estable se hizo el 28-12-2026 a la noche.** Quedó sin confirmar la revisión de Activadores y Ejecuciones de los dos proyectos (era hasta el 30-12 a la noche). `main`, ESTABLE, la planilla real e IBSI son lo que usa la banda: no se tocan sin pedido explícito del Dueño en ese mismo mensaje. Lo que falta: PENDIENTES.
 
 **Esperando al Dueño:**
+- Dos decisiones de la v364: bajar el tiempo de aprobar y borrar, y el tono en el Registro (PENDIENTES §6).
 - Mirar la alpha v354 en su celular.
 - Mudanza de la beta: hecha y probada en su celular; falta que reinstalen las otras cuentas (al final, abrir la alpha y volver a activar las notificaciones si quedaron apagadas).
 - Probar en dos celulares los choques y los rechazos de la v353.

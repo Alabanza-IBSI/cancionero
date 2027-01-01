@@ -69,5 +69,5 @@ Los activadores y las propiedades son del proyecto: con dos proyectos no se pisa
 
 ## Cosas que no hay que olvidar
 
-- El corte del token de Google directo fue el **25-12-2026**: solo vale la llave del motor. Falta borrar el código de transición (`migrarSesion` en la app y el camino Google de `tokenInfo_`), después del pase (el Dueño, 28-12).
+- El corte del token de Google directo fue el **25-12-2026**: solo vale la llave del motor. El código de transición se sacó en la beta v364.
 - Subir motor y app juntos: una app nueva con un motor viejo pierde Mi perfil y Sesiones abiertas.

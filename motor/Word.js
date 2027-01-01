@@ -46,8 +46,8 @@ function docxDe_(texto, nombre, neg) {
   return z.setContentType(DOCX).setName(nombre);
 }
 
-/** Tono para el nombre y el primer renglón: "Eb" o, si modula, la secuencia como en los Word ("Eb-E"). */
-const tonoWord_ = s => (s.tonos && s.tonos.length > 1 ? s.tonos.join('-') : s.tono) || 'C';
+/** Tono para el nombre y el primer renglón: "Eb" o, si modula, sus tonos una sola vez, como en los Word ("Eb-E"; v364: no "F#-A-F#-A"). */
+const tonoWord_ = s => (s.tonos && s.tonos.length > 1 ? [...new Set(s.tonos)].join('-') : s.tono) || 'C';
 const INSTR_RE_ = /^\s*\[\s*(intro|introducci[oó]n|inter|interludio|instrumental|final|outro)\b[^\]]*\]\s*(?:[xX×]\d+)?\s*$/i;
 
 /**

@@ -4,7 +4,7 @@
 import { arrancar } from './app-comun.mjs';
 const se = (v, tono = 'G') => ({ t: 'sec', v, tono }), bl = { t: 'blank' }, ch = (v, m) => ({ t: 'ch', v, ...m }), mix = (v, m) => ({ t: 'mix', v, ...m });
 const LINEAS = [se('Intro'), mix('D4 {B-C F#-G} x2', { lado: true }), ch('G/E F/D D4/C'), ch('Em9 Am'), bl,
-  se('Coro'), { t: 'pair', segs: [['Gmaj7', 'Un'], ['D/F#', 'a l'], ['{F#-G}', 'etra   inventada'], ['C', '']] }, mix('(2da vez F – Eb y A la segunda)'), bl,
+  se('Coro'), { t: 'pair', segs: [['Gmaj7', 'Un'], ['D/F#', 'a l'], ['{F#-G}', 'etra   inventada'], ['C', '']] }, mix('(2da vez F – Eb y A la segunda)'), bl, mix('Subida a F: (Bb/C C), Subida a F#: (C#/B C#)'), bl,
   se('Estrofa'), { t: 'pair', segs: [['G', 'Palabra '], ['Bbaug/E', 'larga y '], ['Baug/C#', 'otra '], ['Gadd9/D#', 'fin']] }, bl,
   se('Inter 2'), ch('A  D  A  F#m | E4  E | //A/C#  D | F#m  D  E  A//'), bl, se('Inter 3', 'F'), mix('Dm/Bb – C/Bb | Bb/G – F/A – F/D – Aaug/B (Baja a F)'), bl,
   se('Final', 'F'), { t: 'pair', segs: [['G (suave y después más fuerte, todos juntos)', 'Fin de la letra']] }];
@@ -31,7 +31,11 @@ try {
   const ind = await ev(`(() => { const e = document.querySelector('.lines .ind'), c = x => getComputedStyle(x).color; return [e.textContent, [...e.querySelectorAll('.nac')].map(x => x.textContent), c(e) !== c(e.querySelector('.nac')), c(e.querySelector('.nac')) === c(document.querySelector('.lines .sg > b'))]; })()`);
   ok(JSON.stringify(ind) === JSON.stringify(['(2da vez F – Eb y A la segunda)', ['F', 'Eb'], true, true]), 'indicación ' + JSON.stringify(ind));
   ok(await ev(`document.querySelector('.lines').scrollWidth <= document.querySelector('.lines').clientWidth + 2`), 'se desliza al costado: ' + JSON.stringify(await ev(`(() => { const L = document.querySelector('.lines'), x = L.getBoundingClientRect().left + L.clientWidth; return [...L.querySelectorAll('*')].filter(e => e.getBoundingClientRect().right > x + 2).map(e => [e.className, e.textContent.slice(0, 40)]); })()`)));
+  // v364: indicación con palabras y acordes, no toda entre paréntesis: en azul, también los tonos nombrados, y se transpone con la canción.
+  const sub = () => ev(`(() => { const e = document.querySelectorAll('.lines .ind')[1]; return [e.textContent, [...e.querySelectorAll('.nac')].map(x => x.textContent).join(' ')]; })()`);
+  ok(JSON.stringify(await sub()) === JSON.stringify(['Subida a F: (Bb/C C), Subida a F#: (C#/B C#)', 'F Bb/C C F# C#/B C#']), 'subida ' + JSON.stringify(await sub()));
+  for (let i = 0; i < 3; i++) await ev(`document.querySelector('#up').click(), true`); await hasta(`document.querySelectorAll('.lines .ind')[1]?.textContent.includes('Ab')`, 15000); ok(JSON.stringify(await sub()) === JSON.stringify(['Subida a Ab: (Db/Eb Eb), Subida a A: (E/D E)', 'Ab Db/Eb Eb A E/D E']), 'subida +3 ' + JSON.stringify(await sub())); await foto('fiel-mas3');
   await abrir('#/cancion/x/c'); await hasta(`!!document.querySelector('.lines.singer')?.textContent.includes('Fin de la letra')`, 15000); await pausa(300); await foto('fiel-cantante');
-  ok(await ev(`!/2da vez|suave/.test(document.querySelector('.lines').innerText) && document.querySelector('.lines').textContent.includes('Una letra   inventada')`), 'Cantante ' + await ev(`document.querySelector('.lines').innerText`));
+  ok(await ev(`!/2da vez|suave|Subida/.test(document.querySelector('.lines').innerText) && document.querySelector('.lines').textContent.includes('Una letra   inventada')`), 'Cantante ' + await ev(`document.querySelector('.lines').innerText`));
 } catch (e) { fallas.push(String(e.stack || e)); }
 await fin(); console.log(`word-fiel: ${bien} bien, ${fallas.length} mal`); fallas.forEach(f => console.log('FALLA ' + f.slice(0, 600))); if (fallas.length) process.exit(1);

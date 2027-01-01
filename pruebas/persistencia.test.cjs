@@ -24,7 +24,7 @@ let MOD = 1000;   // fecha de modificación de la planilla según Drive (falsa)
 vm.createContext(ctx);
 vm.runInContext(`function apiError_(m, c) { const e = new Error(m); e.code = c; return e; } function medir_(k, f) { return f(); }
   function itemAlDia_(x) { return x; } function cancionero_() { return []; }`, ctx);
-for (const f of ['Store', 'Perfiles', 'Banda', 'Push']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
+for (const f of ['Store', 'Vista', 'Perfiles', 'Banda', 'Push']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
 vm.runInContext(`function nombreInv_(ig, e) { return ({ 'b@x': 'Beto', 'c@x': 'Caro' })[e] || ''; } respaldar_ = () => {}; var F = {}; datos_ = ig => ig.rootId; leerJson_ = (d, n, def) => F[d + '/' + n] ? JSON.parse(F[d + '/' + n]) : def;
   escribirJson_ = (d, n, v) => { F[d + '/' + n] = JSON.stringify(v); }; duenioDe_ = ig => ig.duenio;
   filasCuentas_ = ig => [{ email: 'b@x', nombre: 'Beto' }, { email: 'c@x', nombre: 'Caro' }];`, ctx);

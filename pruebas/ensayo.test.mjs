@@ -30,7 +30,9 @@ const R0 = q => `${H} [data-r="${q}"]`;
 const rueda = q => ev(`(() => { const e = document.querySelector('${R0(q)}'), r = e.getBoundingClientRect(), F = [...e.children].map(f => { const b = f.getBoundingClientRect(); return { t: f.textContent, d: Math.round(((b.top + b.bottom) / 2 - r.top - r.height / 2) / 56 * 100) / 100, a: b.height, o: +getComputedStyle(f).opacity }; }).filter(f => Math.abs(f.d) < 1.5);
   return { v: e.getAttribute('aria-valuetext'), top: e.scrollTop, F }; })()`);
 // Quieta de verdad: 400 ms seguidos sin moverse (un toque tarda un par de cuadros en arrancar).
-const encajada = async q => { await ev('window.__q = null; true'); await hasta(`(() => { const e = document.querySelector('${R0(q)}'), t = e.scrollTop, y = performance.now(); if (!window.__q || __q.t !== t) window.__q = { t, y }; return y - __q.y > 400; })()`); return rueda(q); };
+const encajada = async q => { await ev('window.__q = null; true'); await hasta(`(() => { const e = document.querySelector('${R0(q)}'), t = e.scrollTop, y = performance.now(); if (!window.__q || __q.t !== t) window.__q = { t, y }; return y - __q.y > 400; })()`);
+  // v364: Chrome avisa del movimiento recién al dibujar el cuadro siguiente; con la máquina cargada, en 400 ms podía no haber ninguno y se leía la hora de antes.
+  await ev('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))'); return rueda(q); };
 const bien = (x, m) => { const c = x.F.find(f => f.d === 0); ok(c && c.t === x.v && c.o === 1 && c.a > 50, `${m}: no encajó ${JSON.stringify(x)}`); ok(x.F.filter(f => f !== c).every(f => Math.abs(f.d) === 1 && f.o < .5 && f.a < 40), `${m}: los de los lados ${JSON.stringify(x.F)}`); };
 const T = (type, p) => cdp('Input.dispatchTouchEvent', { type, touchPoints: p ? [p] : [] }, S);
 // Deslizar dy píxeles, quedarse quieto y soltar: tiene que ir al más cercano de donde estaba.

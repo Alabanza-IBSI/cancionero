@@ -105,14 +105,18 @@ try {
   // de procesador de la página (threadTicks, sin contar el frenado: 300 ms a 6x son 50). El reloj queda solo con un tope amplio, por si espera algo.
   await cdp('Performance.enable', { timeDomain: 'threadTicks' }, S); const cpu = async () => (await cdp('Performance.getMetrics', {}, S)).result.metrics.find(m => m.name === 'TaskDuration').value * 1000;
   const abre = async (c, listo) => ev(`(async () => { const a = document.querySelector('a[href="#/ajustes/usuarios/${c}"]'), t = performance.now(); a.click(); while (!(${listo})) await new Promise(r => requestAnimationFrame(r)); await new Promise(r => requestAnimationFrame(() => setTimeout(r))); return Math.round(performance.now() - t); })()`);
-  for (const [w, osc] of [[375, false], [412, true]]) { reiniciar('duenio'); GRANDE = true; await limpio(); await pantalla(w, osc); await sesion('duenio', { email: 'due@x.com' }); await abrir('#/ajustes/usuarios'); await hasta(`document.querySelectorAll('.usrs li').length === 5`);
+  // v364: tres vueltas (app abierta de nuevo en cada una) y vale la menor: el código siempre da lo mismo, y lo que otro programa le saca al procesador
+  // (o una limpieza de memoria de Chrome justo ahí) solo puede sumar. Un detalle lento de verdad da de más en las tres.
+  const MED = {};
+  for (const [w, osc] of [[375, false], [412, true], [375, false], [412, true], [375, false], [412, true]]) { reiniciar('duenio'); GRANDE = true; await limpio(); await pantalla(w, osc); await sesion('duenio', { email: 'due@x.com' }); await abrir('#/ajustes/usuarios'); await hasta(`document.querySelectorAll('.usrs li').length === 5`);
     let soltar; FRENO = new Promise(r => { soltar = r; }); await cdp('Emulation.setCPUThrottlingRate', { rate: 6 }, S);
-    for (const c of ['cpab', 'clar', 'cnad']) { const c0 = await cpu(), ms = await abre(c, `document.querySelectorAll('.usd').length === 6`), tr = Math.round(await cpu() - c0); console.log(`  detalle ${c} a ${w} px: ${tr} ms de procesador (reloj, CPU 6x: ${ms} ms)`); ok(tr > 0 && tr < 50 && ms < 2000, `detalle ${c} ${w}: ${tr} ms de procesador, ${ms} de reloj`);
+    for (const c of ['cpab', 'clar', 'cnad']) { const c0 = await cpu(), ms = await abre(c, `document.querySelectorAll('.usd').length === 6`), tr = Math.round(await cpu() - c0); (MED[`${c} a ${w} px`] ||= []).push([tr, ms]);
       await clic('.back'); await hasta(`!!document.querySelector('.usrs')`); }
     // Lo nuevo llega con la pregunta abierta: no la cierra; al cancelar, se ve.
     await cdp('Emulation.setCPUThrottlingRate', { rate: 1 }, S); await clic('a[href="#/ajustes/usuarios/cpab"]'); await hasta(`!!document.querySelector('#usx')`); await clic('#usx'); await hasta(`!!document.querySelector('#usq #y')`);
     CTAS = CTAS.map(x => x.c === 'cpab' ? { ...x, instrumentos: ['Saxo'] } : x); soltar(); await hasta(`localStorage['cancionero.cuentas'].includes('Saxo')`);
     ok(await hay('#usq #y') && (await txt('#usp .ichip')).join() !== 'Saxo', `${w}: la pregunta sigue abierta`); await clic('#usq #n'); await hasta(`document.querySelector('#usp .ichip')?.textContent === 'Saxo' && !document.querySelector('#usq #y')`); }
+  for (const [q, L] of Object.entries(MED)) { const tr = Math.min(...L.map(x => x[0])), ms = Math.min(...L.map(x => x[1])), d = `detalle ${q}: ${tr} ms de procesador (${L.map(x => x[0]).join(', ')}); reloj, CPU 6x: ${ms} ms`; console.log('  ' + d); ok(L.length === 3 && tr > 0 && tr < 50 && ms < 2000, d); }
   // Con la lista guardada de antes (sin el detalle): al instante, instrumentos y resumen; después, el resto.
   reiniciar('duenio'); VIEJA = true; await limpio(); await pantalla(375, false); await sesion('duenio', { email: 'due@x.com' }); await abrir('#/ajustes/usuarios'); await hasta(`document.querySelectorAll('.usrs li').length === 5`);
   let soltar; FRENO = new Promise(r => { soltar = r; }); await clic('a[href="#/ajustes/usuarios/cpab"]'); await hasta(`document.querySelector('#us .ichip')?.textContent === 'Voz' && document.querySelector('#us').innerText.includes('En 2 bandas · cargó 1 canción')`); await foto('usuario-parcial-375');

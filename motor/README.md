@@ -13,7 +13,8 @@ Un solo motor multi-iglesia publicado como Web App. Cada iglesia se identifica p
 | `Api.js` | `doGet` / `doPost`: lista de acciones y formato `{ ok, data }` / `{ ok:false, error, code }` |
 | `Config.js` | Registro de iglesias, `crearIglesiaPrueba()`, `registrarIBSI()`, `configurarClientId()` |
 | `Store.js` | Datos/ (JSON), planilla, CacheService (lecturas) y LockService (escrituras) |
-| `Seguridad.js` | PIN de 4 dígitos con hash SHA‑256 + sal, bloqueo 10 min tras 5 intentos, verificación de admin con Google |
+| `Seguridad.js` | PIN de 4 dígitos con hash SHA‑256 + sal, bloqueo 10 min tras 5 intentos, roles y verificación de la llave (Google, solo para entrar) |
+| `Vista.js` | Pestaña "Reuniones (vista)" de la planilla de PRUEBA, solo para leer (v364) |
 | `Convertir.js` | Port de `referencia/archivo/convert.py`: lee el `.docx` como ZIP, sin archivos temporales |
 | `Tonos.js` | Tono por parte, transiciones, acordes puente, Modulante, correcciones del admin y tonos tocados por ítem de reunión (se puede probar con Node) |
 | `TonosCuenta.js` | Tono personal de cada cuenta en las canciones de una reunión (v326, `Datos/tonos.json`) |
@@ -80,6 +81,6 @@ Para volver atrás, repetir el último comando con el número de versión anteri
 
 ## Acciones de admin (Google Sign-In)
 
-`importar` verifica un ID token de Google (`tokeninfo`), que el `aud` sea el Client ID configurado con
-`configurarClientId('<client id>')` y que el email esté en `admins` de la iglesia. Falta crear el
-OAuth Client ID en Google Cloud y el botón de ingreso en Ajustes de la PWA.
+La persona entra con Google (`entrar`: se verifica el ID token con `tokeninfo` y que el `aud` sea el Client ID configurado con
+`configurarClientId('<client id>')`) y recibe una llave del motor. Todas las demás acciones, `importar` incluida, van con la llave;
+el rol sale de los `admins` de la iglesia.

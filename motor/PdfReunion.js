@@ -34,7 +34,7 @@ function pdfNota_(pc, key) {
 function pdfAcordes_(text, sh, key) {
   const nota = n => { const k = tonoPc_(n); return k ? pdfNota_((k.pc + sh + 120) % 12, key) : n; };
   const acorde = c => c.replace(/^([(\[{]*)([A-G][#b]?)/, (m, p, r) => p + nota(r)).replace(/\/(\(?)([A-G][#b]?)/, (m, p, r) => '/' + p + nota(r));
-  const pza = p => { const m = /^([(\[{\/]*)(.*?)([)\]}\/,.]*)$/.exec(p); return CH_RE.test(m[2]) || CH_RE.test(m[2].replace(/\/?\([^()]*\)?$/, '')) ? m[1] + acorde(m[2]) + m[3] : p; };
+  const pza = p => { const m = /^([(\[{\/]*)(.*?)([)\]}\/,.:]*)$/.exec(p); return CH_RE.test(m[2]) || CH_RE.test(m[2].replace(/\/?\([^()]*\)?$/, '')) ? m[1] + acorde(m[2]) + m[3] : p; };
   return String(text).replace(/\S+/g, tok => tok.split(/([-–|])/).map(pza).join(''));
 }
 /** El tono con el nombre anotado en la ficha (v358, igual que escrito() de js/app.js): "Db" → "C#" si la ficha dice C#; los demás, igual. */
@@ -491,7 +491,7 @@ function pdfConvertir_(docx, nombre, carpetaId) {
   if (carpetaId) meta.parents = [carpetaId];
   const g = Drive.Files.create(meta, docx, { fields: 'id', supportsAllDrives: true });
   try { return DriveApp.getFileById(g.id).getAs('application/pdf').setName(nombre + '.pdf'); }
-  finally { try { Drive.Files.remove(g.id, { supportsAllDrives: true }); } catch (e) { DriveApp.getFileById(g.id).setTrashed(true); } }
+  finally { try { Drive.Files.remove(g.id, { supportsAllDrives: true }); } catch (e) { try { DriveApp.getFileById(g.id).setTrashed(true); } catch (x) { console.warn('tmp pdf', x && x.message); } } }   // si tampoco se pudo, pdfBorrarTemporales_
 }
 /** Si Google cortó el motor a la mitad, el temporal no llegó a borrarse: se borran los marcados de hace más de 15 minutos (al armar
  *  otro PDF y en calentarCache). Solo ve los que creó el motor con esa marca. */

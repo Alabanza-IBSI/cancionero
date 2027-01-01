@@ -29,7 +29,8 @@ vm.runInContext(`function avisarRevision_() {} function quienAviso_() { return '
   function datos_(ig) { return ig.rootId; }
   function leerJson_(d, n, def) { return F[d + '/' + n] ? JSON.parse(F[d + '/' + n]) : def; }
   function escribirJson_(d, n, v) { F[d + '/' + n] = JSON.stringify(v); }
-  const GOOGLE_CLIENT_ID_ = 'cid';
+  const GOOGLE_CLIENT_ID_ = 'cid'; const medir_ = (n, f) => f(), revisarPase_ = () => {}; var MEM_ = {};
+  const LockService = { getScriptLock: () => ({ hasLock: () => false, tryLock: () => true, releaseLock() {} }) };
 `, ctx);
 for (const f of ['Seguridad', 'Sesiones', 'Perfiles', 'Avisos']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
 const run = s => vm.runInContext(s, ctx);
@@ -37,10 +38,12 @@ ctx.A = { rootId: 'A', duenio: 'duenio@x', admins: ['admin@x'] };
 run(`IG_PEDIDO_ = A`);
 let ok = 0, bad = 0;
 const eq = (n, a, b) => { if (JSON.stringify(a) === JSON.stringify(b)) ok++; else { bad++; console.log('FALLA', n, JSON.stringify(a), '≠', JSON.stringify(b)); } };
+// v364: cada pedido va con la llave de la cuenta (el token de Google solo sirve para entrar).
+const llave = t => t && run(`crearSesion_(A, cuentaGoogle_(${JSON.stringify(t)}, 'cuenta'), '')`);
 // Cada pedido arma todo de nuevo desde lo guardado (como el motor: Datos/avisos.json).
-const pedidoAvisos = tok => run(`avisosPara_(A, verificarAdmin_(A, ${JSON.stringify(tok)})).map(a => a.id + ':' + a.leido).join(',')`);
-const pedidoLeidos = tok => run(`avisosLeidos_(A, verificarAdmin_(A, ${JSON.stringify(tok)})).map(a => a.leido).join(',')`);
-const rechaza = tok => { try { run(`verificarAdmin_(A, ${JSON.stringify(tok)})`); return 'pasó'; } catch (e) { return e.code; } };
+const pedidoAvisos = tok => run(`avisosPara_(A, verificarAdmin_(A, ${JSON.stringify(llave(tok))})).map(a => a.id + ':' + a.leido).join(',')`);
+const pedidoLeidos = tok => run(`avisosLeidos_(A, verificarAdmin_(A, ${JSON.stringify(llave(tok))})).map(a => a.leido).join(',')`);
+const rechaza = tok => { try { run(`verificarAdmin_(A, ${JSON.stringify(llave(tok))})`); return 'pasó'; } catch (e) { return e.code; } };
 
 // Un aviso viejo, marcado leído con la regla de antes (global, del Dueño), y dos nuevos.
 ctx.F['A/avisos.json'] = JSON.stringify([{ id: 'v', fecha: '2026-12-01T00:00:00Z', quien: 'admin@x', que: 'campo', leido: true }]);

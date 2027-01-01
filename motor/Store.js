@@ -464,6 +464,7 @@ function guardarReunion_(ig, r) {
   SpreadsheetApp.flush();   // v291: antes de vaciar la caché (si no, una lectura guardaba la banda vieja como nueva)
   });
   cacheDel_(ck_(ig, 'reuniones'));
+  vistaReuniones_(ig);   // v364 (Vista.js)
 }
 
 /** Agrega al final de Registro una fila por canción de la reunión (origen "reunión"). */

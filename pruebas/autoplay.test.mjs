@@ -20,10 +20,12 @@ const medir = () => ev(`new Promise(ok => { let y = scrollY, a = null, b = null,
 const mediana = async () => { const m = []; for (let i = 0; i < 5; i++) m.push(await medir()); return m.sort((a, b) => a - b); };
 const cpu = rate => cdp('Emulation.setCPUThrottlingRate', { rate }, S);
 const trabajo = () => ev(`(() => { const a = performance.now(); let x = 0; for (let i = 0; i < 2e7; i++) x += Math.sqrt(i); return performance.now() - a + (x < 0); })()`);
+// v364: termina con la hoja al día (10 cuadros sin atrasos) y descuenta lo que corrió de más; cortando justo al segundo, un atraso de la máquina al final se contaba como perdido.
 // Traba la página ms una vez y mira 1 s más: cuánto bajó en total y cuánto en el cuadro que más bajó. oculta: como si la app no se viera.
 const trabar = (ms, oculta) => ev(`new Promise(ok => { const ver = h => { Object.defineProperty(document, 'hidden', { value: h, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); };
-  requestAnimationFrame(() => { const y0 = scrollY; let y = y0, max = 0; if (${!!oculta}) ver(true); const a = performance.now(); while (performance.now() - a < ${ms}); if (${!!oculta}) ver(false); const t0 = performance.now();
-    requestAnimationFrame(function f() { max = Math.max(max, scrollY - y); y = scrollY; performance.now() - t0 < 1000 ? requestAnimationFrame(f) : ok([y - y0, max]); }); }); })`);
+  requestAnimationFrame(() => { const y0 = scrollY; let y = y0, max = 0; if (${!!oculta}) ver(true); const a = performance.now(); while (performance.now() - a < ${ms}); if (${!!oculta}) ver(false); const t0 = performance.now(); let ant = t0, n = 0;
+    requestAnimationFrame(function f(t) { max = Math.max(max, scrollY - y); y = scrollY; n = t - ant < 50 ? n + 1 : 0; ant = t; const de = performance.now() - t0;
+      de < 1000 || n < 10 ? requestAnimationFrame(f) : ok([Math.round(y - y0 - ${PXS[4]} * (de - 1000) / 1000), max]); }); }); })`);
 const OTRAS = { 'cancionero:prefs': JSON.stringify({ tema: 'dark', nombre: 'Yo', tonos: { 'r1|s1': 2 }, modos: { r1: 'm' } }), 'cancionero.prueba-ajena': 'igual' };
 const leerOtras = () => ev(`(() => { const p = JSON.parse(localStorage.getItem('cancionero:prefs')); return JSON.stringify([p.tema, p.nombre, p.tonos, p.modos, localStorage.getItem('cancionero.prueba-ajena')]); })()`);
 let paso = '';

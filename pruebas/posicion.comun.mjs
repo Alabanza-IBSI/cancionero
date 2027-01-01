@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import { readFile, mkdtemp, rm } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { join, extname, dirname } from 'node:path';
-import { tmpdir } from 'node:os';
+import { tmpdir, freemem } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { leerSitio } from './fuentes.mjs';
 import assert from 'node:assert/strict';
@@ -25,8 +25,12 @@ const wsUrl = await new Promise((ok, mal) => { let t = ''; ch.stderr.on('data', 
 
 const ws = new WebSocket(wsUrl); await new Promise(ok => ws.onopen = ok);
 let id = 0; const esperan = new Map();
-ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id && esperan.has(m.id)) { esperan.get(m.id)(m); esperan.delete(m.id); } };
-const cdp = (method, params = {}, sessionId) => new Promise(ok => { const i = ++id; esperan.set(i, ok); ws.send(JSON.stringify({ id: i, method, params, sessionId })); });
+// v364: como app-comun.mjs: si Chrome o la página se caen o se traban, corta y lo dice; antes quedaba colgada hasta el tope, sin mensaje.
+let cerrando = false; const caida = q => { if (!cerrando) { console.log('SE CAYÓ O SE TRABÓ ' + q + ' · memoria libre ' + (freemem() / 2 ** 30).toFixed(1) + ' GB'); ch.kill(); process.exit(1); } };
+ws.onclose = () => caida('Chrome');
+ws.onmessage = e => { const m = JSON.parse(e.data); if (m.method === 'Inspector.targetCrashed') caida('la página'); if (m.id && esperan.has(m.id)) { esperan.get(m.id)(m); esperan.delete(m.id); } };
+const cdp = (method, params = {}, sessionId) => new Promise(ok => { const i = ++id, t = setTimeout(() => caida(method + ' sin respuesta en 60 s: ' + String(params.expression || params.url || '').slice(0, 160)), 60000).unref();
+  esperan.set(i, m => { clearTimeout(t); ok(m); }); ws.send(JSON.stringify({ id: i, method, params, sessionId })); });
 const { result: { targetId } } = await cdp('Target.createTarget', { url: 'about:blank' });
 const { result: { sessionId: S } } = await cdp('Target.attachToTarget', { targetId, flatten: true });
 const ev = async expr => { const r = await cdp('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }, S); if (r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || expr); return r.result.result.value; };
@@ -49,6 +53,7 @@ const motor = (a) => {
   if (a === 'miRol') return { email: 'd@x.com', rol: 'duenio' };
   return null;
 };
+await cdp('Inspector.enable', {}, S);
 await cdp('Fetch.enable', { patterns: [{ urlPattern: '*script.google.com*' }] }, S);
 ws.addEventListener('message', async e => { const m = JSON.parse(e.data); if (m.method !== 'Fetch.requestPaused') return;
   const q = m.params.request, u = new URL(q.url); let b = {}; try { b = q.postData ? JSON.parse(q.postData) : {}; } catch {}
@@ -144,7 +149,7 @@ try {
     }
     console.log(`${w} ${oscuro ? 'oscuro' : 'claro'}: ${Math.round((Date.now() - t0) / 1000)} s`);
   }
-} finally { ch.kill(); srv.close(); await pausa(300); await rm(perfil, { recursive: true, force: true }).catch(() => {}); }
+} finally { cerrando = true; ch.kill(); srv.close(); await pausa(300); await rm(perfil, { recursive: true, force: true }).catch(() => {}); }
 if (fallas.length) { console.log(`posicion ${cw} ${cm}: FALLA`, fallas); process.exit(1); }
 console.log(`posicion ${cw} ${cm}: ok (Canciones, Reuniones y Ajustes guardan siempre su posición, 0 incluido, tocando y deslizando; el caso del video con el dedo ×3; pestaña activa: arriba nada, abajo sube suave sin redibujar; nombre de Ajustes con ancho fijo; una combinación por archivo)`);
 process.exit(0);

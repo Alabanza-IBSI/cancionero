@@ -34,6 +34,9 @@ const tocar = async sel => {
   await cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }, S); await pausa(300);
 };
 const DLG = `!!document.querySelector('#av-t')`, esta = () => ev(DLG);
+// v364: se espera lo que tiene que pasar; con pausas fijas y la máquina cargada, se miraba antes.
+const sale = () => hasta(DLG).then(() => true, () => false), seFue = () => hasta('!' + DLG).then(() => true, () => false);
+const cumple = async (f, ms = 8000) => { for (const t = Date.now(); Date.now() - t < ms; await pausa(50)) if (f()) return true; return false; };
 const marcas = () => PEDIDOS.filter(p => p.a === 'avisosPreguntado').length;
 const celular = async (extra = {}) => { await limpio(); await sesion('usuario', { perfilOk: !NUEVA, ...extra }); };
 const inicio = async () => { await abrir('#/inicio'); await pausa(2600); };
@@ -55,15 +58,15 @@ try {
     ok(await renglones('#av-t') === 1 && await renglones('#av-d') === 1, `${n}: texto en más de un renglón`);
     ok(await ev(`[...document.querySelectorAll('.tsheet button')].every(b => { const r = b.getBoundingClientRect(); return r.height >= 44 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; })`), `${n}: botones chicos o afuera`);
     ok(await ev('__pidio') === 0, `${n}: pidió el permiso sin tocar Activar`); await foto(`preguntar-${n}`);
-    await tocar('#avno'); await pausa(400);
-    ok(!(await esta()) && await ev('__pidio') === 0 && !TOKEN, `${n}: "Ahora no" pidió algo`);
-    ok(PREG === false, `${n}: no quedó en el motor`);
+    await tocar('#avno');
+    ok(await seFue() && await ev('__pidio') === 0 && !TOKEN, `${n}: "Ahora no" pidió algo`);
+    ok(await cumple(() => PREG === false), `${n}: no quedó en el motor`);
     await inicio(); ok(!(await esta()), `${n}: volvió al reabrir`);
     await celular(); await inicio(); ok(!(await esta()), `${n}: volvió en otro celular`);
     // El interruptor de Ajustes sigue estando, y antes del permiso pasa por el diálogo.
     await abrir('#/ajustes/avisos'); await hasta(`!!document.querySelector('#ntsw')`, 15000); await pausa(1800);
     await tocar('#ntsw'); await hasta(DLG); await pausa(400); ok(await ev('__pidio') === 0, `${n}: el interruptor pidió el permiso directo`);
-    await tocar('#avno'); await pausa(400); ok(!(await ev(`document.querySelector('#ntsw').checked`)) && (await txt('#nth'))[0] === '', `${n}: "Ahora no" en Ajustes`);
+    await tocar('#avno'); await seFue(); await pausa(400); ok(!(await ev(`document.querySelector('#ntsw').checked`)) && (await txt('#nth'))[0] === '', `${n}: "Ahora no" en Ajustes`);
     await tocar('#ntsw'); await hasta(DLG); await pausa(400); await tocar('#avsi'); await hasta(`document.querySelector('#ntsw-d').textContent === 'Notificaciones activadas'`);
     ok(TOKEN && await ev('__pidio') === 1 && await ev('__conDialogo'), `${n}: Ajustes → Activar`);
     // ---- Cuenta nueva por invitación: Activar ----
@@ -73,12 +76,12 @@ try {
     ok(await toast() === 'Notificaciones activadas.' && TOKEN && await ev('__pidio') === 1, `${n}: activar → ${await toast()}`);
     // ---- Cuenta que ya existía sin token: al abrir, una vez; el sistema lo deniega ----
     PREG = true; NUEVA = INV = false; TOKEN = ''; await celular(); await ev(`localStorage.setItem('test.resp', 'denied'); true`); await inicio();
-    ok(await esta(), `${n}: cuenta existente, no preguntó`); await tocar('#avsi'); await hasta(`!document.querySelector('#toast').hidden`);
+    ok(await sale(), `${n}: cuenta existente, no preguntó`); await tocar('#avsi'); await hasta(`!document.querySelector('#toast').hidden`);
     ok(await toast() === 'Podés activarlas desde Ajustes.' && !TOKEN, `${n}: denegado → ${await toast()}`); await foto(`denegado-${n}`);
     await celular(); await inicio(); ok(!(await esta()), `${n}: cuenta existente, preguntó dos veces`);
     // Si no se pudo anotar en el motor, no vuelve a preguntar en este celular y al abrir se anota.
-    PREG = FALLA_MARCA = true; await celular(); await inicio(); ok(await esta(), `${n}: no preguntó (marca)`); await tocar('#avno'); ok(PREG, `${n}: la marca no falló`);
-    FALLA_MARCA = false; const m0 = marcas(); await inicio(); ok(!(await esta()) && marcas() > m0 && PREG === false, `${n}: la marca pendiente no se mandó`);
+    PREG = FALLA_MARCA = true; await celular(); await inicio(); ok(await sale(), `${n}: no preguntó (marca)`); await tocar('#avno'); ok(PREG, `${n}: la marca no falló`);
+    FALLA_MARCA = false; const m0 = marcas(); await inicio(); ok(await cumple(() => marcas() > m0 && PREG === false) && !(await esta()), `${n}: la marca pendiente no se mandó`);
     // Con token en el motor (no manda preguntarAvisos): nada.
     await celular(); await inicio(); ok(!(await esta()), `${n}: preguntó sin que el motor lo pida`);
     // ---- Recuadro de la banda ----

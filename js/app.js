@@ -3377,15 +3377,13 @@ function parts(r, i, abrirTono) {
 
 // ---------- Ajustes (cuenta de Google y administración) ----------
 // { token, email, exp, rol, llave }: rol = 'duenio' | 'admin' | 'usuario', lo dice el motor (miRol, SPEC §13.1).
-// Fase 1 de PLAN-usuarios.md (09-12-2026): con llave = true, token es la LLAVE del motor (60 días desde el último uso,
-// tope 1 año; la vence o cierra el motor, no la app). Sin llave (sesión de antes, o motor viejo): token de Google de ~1 h,
-// que se cambia por una llave apenas se puede (migrarSesion).
+// Fase 1 de PLAN-usuarios.md (09-12-2026): token es la LLAVE del motor (llave: true; 60 días desde el último uso,
+// tope 1 año; la vence o cierra el motor, no la app). Una sesión de antes, sin llave, no vale desde el 25-12-2026.
 const ADM_KEY = 'cancionero.admin', LLAVE_MS = 60 * 864e5;
-const jwtDe = t => { try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch (e) { return {}; } };
 let ADMIN = (() => { try { const a = JSON.parse(localStorage.getItem(ADM_KEY));
   // Con llave se queda adentro siempre (también sin conexión); el motor dice si se cerró (evento 'sesion-cerrada').
-  if (a && a.llave) { a.exp = Math.floor((Date.now() + LLAVE_MS) / 1000); return a; }
-  return a && a.exp * 1000 > Date.now() + 60000 ? a : null; } catch (e) { return null; } })();
+  if (!a || !a.llave) return null;
+  a.exp = Math.floor((Date.now() + LLAVE_MS) / 1000); return a; } catch (e) { return null; } })();
 // Hash corto del email de la sesión (igual que hashCuenta_ del motor): para saber si un link es propio sin mandar emails.
 // En el modo demo, "demo" (los links que se cargan ahí quedan a nombre de "Vos").
 let MI_H = DEMO ? 'demo' : '';
@@ -3398,25 +3396,21 @@ calcularMiHash();
 const guardarAdmin = () => { try { localStorage.setItem(ADM_KEY, JSON.stringify(ADMIN)); } catch (e) {} };
 // setAdmin(null) desde un error ('admin', 'cuenta'): con llave NO cierra (ese código también quiere decir "esta cuenta no
 // es admin"); la llave solo se pierde con 'sesion-cerrada' o "Cerrar sesión" (forzar = true).
-const setAdmin = (tok, forzar) => {
-  if (!tok) { if (ADMIN && ADMIN.llave && !forzar) return;
-    ADMIN = null; try { localStorage.removeItem(ADM_KEY); localStorage.removeItem('cancionero.cuentas'); localStorage.removeItem('cancionero.cuentasVincular'); localStorage.removeItem('cancionero.mias'); localStorage.removeItem(CTA_K); misClaves().filter(k => k.startsWith('cancionero.v:')).forEach(k => localStorage.removeItem(k)); } catch (e) {} CTA = {}; CTA_P = null;
-    tonosPoner({}); NOTAS_M = null; NOTAS_T = 0; if (!DEMO) SES.forEach(r => { r.canciones = (r.canciones || []).filter(x => !x.priv); });
-    try { MIAS = []; MIAS_PEDIDAS = false; } catch (e) {} MI_H = ''; return; }   // las cargas propias se vuelven a pedir al ingresar
-  const j = jwtDe(tok); ADMIN = { token: tok, email: j.email || '', exp: j.exp || 0 };
-  guardarAdmin(); calcularMiHash();
+const setAdmin = (_, forzar) => {
+  if (ADMIN && !forzar) return;
+  ADMIN = null; try { localStorage.removeItem(ADM_KEY); localStorage.removeItem('cancionero.cuentas'); localStorage.removeItem('cancionero.cuentasVincular'); localStorage.removeItem('cancionero.mias'); localStorage.removeItem(CTA_K); misClaves().filter(k => k.startsWith('cancionero.v:')).forEach(k => localStorage.removeItem(k)); } catch (e) {} CTA = {}; CTA_P = null;
+  tonosPoner({}); NOTAS_M = null; NOTAS_T = 0; if (!DEMO) SES.forEach(r => { r.canciones = (r.canciones || []).filter(x => !x.priv); });
+  try { MIAS = []; MIAS_PEDIDAS = false; } catch (e) {} MI_H = '';   // las cargas propias se vuelven a pedir al ingresar
 };
 const dispositivo = () => { const u = navigator.userAgent;
   const so = /iPhone|iPad|iPod/.test(u) ? 'iPhone' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'Mac' : 'Otro';
   const nav = /CriOS|Chrome/.test(u) && !/Edg/.test(u) ? 'Chrome' : /Edg/.test(u) ? 'Edge' : /Firefox|FxiOS/.test(u) ? 'Firefox' : /Safari/.test(u) ? 'Safari' : '';
   return so + (nav ? ' · ' + nav : '') + (matchMedia('(display-mode: standalone)').matches || navigator.standalone ? ' · app' : ''); };
-/** Cambia un ID token de Google (válido) por una llave del motor. Si el motor todavía no sabe (versión vieja), sigue con Google. */
+/** Cambia un ID token de Google (válido) por una llave del motor. */
 async function canjearGoogle(cred) {
-  if (!ds.entrar) { setAdmin(cred); return; }
-  try { const x = await ds.entrar(cred, dispositivo(), invPend());
-    ADMIN = { token: x.llave, llave: true, sid: x.sid || '', email: x.email, nombre: x.nombre || '', rol: x.rol, perfilOk: x.perfilOk !== false, exp: Math.floor((Date.now() + LLAVE_MS) / 1000) };
-    guardarAdmin(); calcularMiHash(); NOTAS_T = 0; tonosSync(); pedirNotas(); despuesDeEntrar(x); }
-  catch (e) { if (e.code === 'accion') setAdmin(cred); else throw e; }   // 'accion': motor sin a=entrar
+  const x = await ds.entrar(cred, dispositivo(), invPend());
+  ADMIN = { token: x.llave, llave: true, sid: x.sid || '', email: x.email, nombre: x.nombre || '', rol: x.rol, perfilOk: x.perfilOk !== false, exp: Math.floor((Date.now() + LLAVE_MS) / 1000) };
+  guardarAdmin(); calcularMiHash(); NOTAS_T = 0; tonosSync(); pedirNotas(); despuesDeEntrar(x);
 }
 // v281: con el link, 'ya' = la cuenta ya existía (no se suma; abre la reunión si existe); 'invalida' = el link no sirve.
 // Sin Mi perfil completo (cuenta nueva), lo primero es completarlo.
@@ -3429,12 +3423,8 @@ function despuesDeEntrar(x) {
 const faltaPerfil = () => !DEMO && !!ADMIN && ADMIN.perfilOk === false;
 // El motor frena una acción con la cuenta sin Mi perfil completo ('perfil'): se lleva a completarlo.
 addEventListener('perfil-falta', () => { if (!ADMIN) return; ADMIN.perfilOk = false; guardarAdmin(); toast('Primero completá tu perfil.'); if (location.hash !== '#/completar') go('#/completar'); });
-// Sesión de antes (token de Google todavía válido): se cambia sola por una llave. La llave vieja del motor queda igual.
-const migrarSesion = () => { if (DEMO || !ADMIN || ADMIN.llave || !navigator.onLine) return;
-  canjearGoogle(ADMIN.token).catch(() => {}); };
-migrarSesion();
 // El motor dice que la llave ya no vale (60 días sin usar, 1 año, o el Dueño la cerró): se sale y se avisa.
-addEventListener('sesion-cerrada', () => { if (!ADMIN || !ADMIN.llave) return; setAdmin(null, true);
+addEventListener('sesion-cerrada', () => { if (!ADMIN) return; setAdmin(null, true);
   toast(/*1r T*/'Sesión cerrada: entrá en Ajustes'); if (enAjustes()) pantalla(); });
 // Al abrir con conexión (y al volver la conexión) se revisa la sesión y el rol con el motor, sin esperar.
 // Lo guardado en el teléfono al instante y lo nuevo por detrás (v181): Revisiones, Mis canciones cargadas y pedidos de
@@ -3477,7 +3467,7 @@ function datosCuenta(fuerza) {
   }).catch(e => { if (CTA_P === p) CTA_P = null; if (e.code === 'cuenta' || e.code === 'sesion') setAdmin(null, e.code === 'sesion'); throw e; });
   return p;
 }
-const revisarSesion = () => { if (DEMO || !ADMIN || !ADMIN.llave || !navigator.onLine) return;
+const revisarSesion = () => { if (DEMO || !ADMIN || !navigator.onLine) return;
   datosCuenta().then(x => { if (x.rolCambio && enAjustes()) pantalla(); }).catch(() => {}); };
 addEventListener('online', revisarSesion);
 // ---------- Tono personal de la cuenta (v326) ----------
@@ -3527,7 +3517,7 @@ setTimeout(revisarSesion, 1500);
 // abrir la app y sin apuro; así la primera visita no recalcula la página. El service worker las guarda (andan sin conexión).
 addEventListener('load', () => (window.requestIdleCallback || setTimeout)(() => ['700 1em Inter', '500 1em "JetBrains Mono"'].forEach(f => document.fonts?.load(f).catch(() => {}))));
 /** Cerrar sesión: borra la llave en el motor (si hay red) y en el teléfono. */
-const cerrarSesionMia = () => { const a = ADMIN; if (a && a.llave && navigator.onLine) ds.salir?.(a.token).catch(() => {});
+const cerrarSesionMia = () => { const a = ADMIN; if (a && navigator.onLine) ds.salir?.(a.token).catch(() => {});
   pushApagar(a, true);
   setAdmin(null, true); window.google?.accounts?.id?.disableAutoSelect(); };
 /** Pregunta importante con el molde de diálogos (v313): no a la izquierda, sí en rojo. El no, el velo, Escape o el atrás no hacen nada. */
@@ -3877,7 +3867,7 @@ function ajustesSec(k) {
       <section class="adm"><div id="mcbox"><button type="button" class="rvbtn" data-ir="#/ajustes/registro">Mi registro</button>
         <button type="button" class="rvbtn" id="bob">Borradores (${n})</button>
         <button type="button" class="rvbtn" data-ir="#/ajustes/cargadas">Mis canciones cargadas</button></div>
-      <div class="sesion"><p class="hint">Ingresaste como <b>${esc(ADMIN.email)}</b> · ${esc(ROLES[ADMIN.rol] || ADMIN.rol)}</p><button type="button" id="out">Cerrar sesión</button>${ADMIN.llave ? `<a class="misdisp" href="#/ajustes/dispositivos">Mis dispositivos${misSes() ? ` (${misSes().length})` : ''}</a>` : ''}</div></section>`;
+      <div class="sesion"><p class="hint">Ingresaste como <b>${esc(ADMIN.email)}</b> · ${esc(ROLES[ADMIN.rol] || ADMIN.rol)}</p><button type="button" id="out">Cerrar sesión</button><a class="misdisp" href="#/ajustes/dispositivos">Mis dispositivos${misSes() ? ` (${misSes().length})` : ''}</a></div></section>`;
     perfilUI();
     $$('[data-ir]').forEach(b => b.onclick = () => go(b.dataset.ir));
     $('#bob').onclick = () => go('#/ajustes/borradores');   // v277: desde Mi perfil, y vuelve a Mi perfil
@@ -3890,7 +3880,7 @@ function ajustesSec(k) {
     <div id="res" role="status"></div>
     <button type="button" class="rvbtn" id="rvb">Revisiones pendientes${REV_N ? ` <span class="rvn">${REV_N}</span>` : ''}</button>
     <button type="button" class="rvbtn" id="usb">Usuarios</button>
-    ${ADMIN.rol === 'duenio' && ADMIN.llave ? '<button type="button" class="rvbtn" id="seb">Sesiones</button>' : ''}
+    ${ADMIN.rol === 'duenio' ? '<button type="button" class="rvbtn" id="seb">Sesiones</button>' : ''}
     <button type="button" class="rvbtn" id="drb">Directores</button>
     ${ADMIN.rol === 'duenio' ? '<button type="button" class="rvbtn" id="ivb">Invitaciones</button>' : ''}`;
   $('#ivb') && ($('#ivb').onclick = () => go('#/ajustes/invitaciones'));   // v281
@@ -4795,7 +4785,7 @@ const misSes = () => { const L = ctaMia().sesiones; return L ? L.filter(x => x.e
 function pantallaSesiones(mias) {
   setTabs(null); document.body.dataset.screen = 'sesiones';
   app.innerHTML = `${back()}<h2 class="title">${mias ? 'Mis dispositivos' : 'Sesiones'}</h2><p class="meta" data-1r>${mias ? 'Donde entraste con tu cuenta.' : 'Dispositivos abiertos, por persona'}</p><div id="sess"><p class="hint">Cargando…</p></div>`;
-  if (DEMO || !ADMIN || !ADMIN.llave || (!mias && ADMIN.rol !== 'duenio')) { $('#sess').innerHTML = `<p class="hint">${mias ? 'Entrá con tu cuenta en Ajustes.' : /*1r H*/'Solo las ve el Dueño'}</p>`; return; }
+  if (DEMO || !ADMIN || (!mias && ADMIN.rol !== 'duenio')) { $('#sess').innerHTML = `<p class="hint">${mias ? 'Entrá con tu cuenta en Ajustes.' : /*1r H*/'Solo las ve el Dueño'}</p>`; return; }
   sesionesDuenio(mias);
 }
 /** Sesiones abiertas (cada teléfono donde alguien entró) y botón para cerrar (PLAN-usuarios.md, fase 1). mias: solo las propias. */

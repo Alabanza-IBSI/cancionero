@@ -105,15 +105,15 @@ const ka = run(`crearSesion_(A, { email: 'admin@x' }, '')`); ctx.ka = ka;
 A.admins = [];
 t('admin quitado ya no es admin', () => run(`verificarAdmin_(A, ka)`), 'admin');
 
-// Transición: el token de Google sigue sirviendo (antes del corte del 25-12-2026).
-AHORA = Date.parse('2026-12-09T12:00:00Z');
-eq('token de Google', run(`tokenInfo_('g:vieja@x', 'cuenta').email`), 'vieja@x');
-t('token de Google inválido', () => run(`tokenInfo_('malo', 'cuenta')`), 'cuenta');
-const g0 = google; run(`tokenInfo_(kd)`); eq('la llave no llama a Google', google, g0);
-// Corte: desde el 25-12-2026 (hora de Argentina) el token de Google directo no sirve; para entrar, sí.
+// Desde el 25-12-2026 (v364: sin el código de la transición) el token de Google directo no sirve; para entrar, sí.
 const guardado = AHORA;
-AHORA = Date.parse('2026-12-24T23:59:00-03:00'); eq('24-12 a la noche todavía sirve', run(`tokenInfo_('g:tarde@x', 'cuenta').email`), 'tarde@x');
-AHORA = Date.parse('2026-12-25T00:00:00-03:00'); t('25-12 ya no sirve', () => run(`tokenInfo_('g:tarde2@x', 'cuenta')`), 'sesion');
+t('token de Google directo', () => run(`verificarCuenta_('g:vieja@x')`), 'sesion');
+t('token de Google directo, admin', () => run(`verificarAdmin_(A, 'g:due@x')`), 'sesion');
+t('token cualquiera', () => run(`tokenInfo_('malo')`), 'sesion');
+t('sin token', () => run(`verificarCuenta_('')`), 'cuenta');
+t('entrar con un token inválido', () => run(`cuentaGoogle_('malo', 'cuenta')`), 'cuenta');
+const g0 = google; run(`tokenInfo_(kd)`); eq('la llave no llama a Google', google, g0);
+AHORA = Date.parse('2026-12-25T00:00:00-03:00');
 eq('para entrar Google sigue sirviendo', run(`cuentaGoogle_('g:nueva@x', 'cuenta').email`), 'nueva@x');
 const kn = run(`crearSesion_(A, { email: 'nueva@x' }, '')`); ctx.kn = kn;
 eq('y la llave anda después del corte', run(`tokenInfo_(kn).email`), 'nueva@x');

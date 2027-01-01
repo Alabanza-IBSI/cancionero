@@ -3,7 +3,7 @@
 // "[Coro] x2", "[Coro][Repite final]", "Coro:", "CORO", "PRE-CORO", "Inter: G D Em", "INTERLUDIO(2x): G - D",
 // "Intro F# - C# x2", "(Coro)", "I)", "II)". pruebas/conversor.test.mjs compara estas funciones con las del motor.
 // El texto de cada parte queda tal cual (acordes arriba de la letra); lo convierte textoALineas (js/texto.js).
-import { chordy, limpiarPegado, melodia, vecesBorde, vecesDeParte, separarVeces } from './texto.js';
+import { chordy, limpiarPegado, indicacion, melodia, vecesBorde, vecesDeParte, separarVeces } from './texto.js';
 
 // Además de las del motor: los nombres que traen las páginas de acordes (Parte, Estribillo, Ponte, Refrão, "Primera
 // parte"…); al armar las partes se pasan a los nuestros (tipoDe, 01-12-2026).
@@ -132,13 +132,13 @@ export function partirCancion(texto) {
   const R = limpiarPegado(texto).replace(/\r/g, '').replace(/\t/g, '    ').replace(/♭/g, 'b').replace(/♯/g, '#').split('\n');
   let titulo = '', tono = '', i = 0;
   while (i < R.length && !R[i].trim()) i++;
-  const m0 = i < R.length && /^\s*([^[\]]*?[^\s[\]][^[\]]*?)\s*\[\s*([A-G][#b]?m?(?:\s*[-–/]\s*[A-G][#b]?m?)*)\s*\]\s*$/.exec(R[i]);
+  const m0 = i < R.length && /^\s*([^[\]]*?[^\s[\]][^[\]]*?)\s*\[\s*([A-G][#b]?m?(?:\s*[-–/]\s*[A-G][#b]?m?)*)\s*\]\s*(?:\([+-]?\d+\)\s*)?$/.exec(R[i]);   // "[F#] (-1)" (v364)
   if (m0 && !LAB_RE.test(R[i])) { titulo = m0[1].trim(); tono = m0[2].replace(/\s+/g, ''); i++; }
   const crudas = []; let cur = null;
   // v246: "(SUBE) [Coro]" / "(Baja) Inter": la indicación va al título que sigue, como en el conversor de Word (sec.mod).
   let mod = null;
   const nueva = (label, ch) => { cur = { label, lineas: ch ? [ch] : [] }; if (mod) { cur.mod = mod; mod = null; } crudas.push(cur); };
-  let prevTitulo = false;
+  let prevTitulo = false, arriba = null;   // arriba (v364): acordes escritos arriba de "[Coro] letra": van con esa letra, como en el conversor
   for (; i < R.length; i++) {
     let t = separarVeces(R[i].replace(/\s+$/, ''));
     const mm = /^\s*\((sube|baja|subida|bajada)\)\s*/i.exec(t), sinMod = mm && t.slice(mm[0].length);
@@ -151,6 +151,7 @@ export function partirCancion(texto) {
       const ini = m[0].length + (vf ? vf.largo : 0), rest = t.slice(ini);
       labs.forEach((l, k) => { const ta = tituloConAcordes(l); nueva(ta ? ta.v : l, ta ? ta.ch : null); if (k < labs.length - 1) cur.vacia = true; });
       if (vf) cur.vf = vf;
+      if (arriba != null) { cur.lineas.push(arriba); arriba = null; }
       if (rest.trim()) cur.lineas.push(' '.repeat(ini) + rest);
       prevTitulo = true; continue;
     }
@@ -161,6 +162,8 @@ export function partirCancion(texto) {
     // "(x2)" solo, justo debajo del título: así queda en los Word que escribe la app.
     const vb = prevTitulo && cur && !cur.vf && !cur.lineas.length && !/[xX×]\s*\d+\s*$/.test(cur.label) && vecesFuera(s);
     if (vb && vb.par && vb.largo === s.length) { cur.vf = vb; continue; }
+    const ms = chordy(s) && LAB_RE.exec(sig), rs = ms ? sig.slice(ms[0].length).trim() : '';
+    if (rs && !vecesFuera(rs) && !chordy(rs) && !indicacion(rs)) { arriba = t; continue; }
     if (!cur) { nueva('', null); cur.sin = true; }
     cur.lineas.push(t); prevTitulo = false;
   }

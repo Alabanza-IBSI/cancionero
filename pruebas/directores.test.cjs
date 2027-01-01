@@ -39,7 +39,7 @@ const ctx = { console, Date, JSON,
   SpreadsheetApp: { flush() {}, openById: () => ({ getSheetByName: n => H[n] || null }) },
   Utilities: { formatDate: d => new Date(d).toISOString().slice(0, 10) } };
 vm.createContext(ctx);
-for (const f of ['Store', 'Directores']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
+for (const f of ['Store', 'Vista', 'Directores']) vm.runInContext(fs.readFileSync(M + f + '.js', 'utf8'), ctx, { filename: f });
 vm.runInContext(`
   function apiError_(m, c) { const e = new Error(m); e.code = c; return e; } function medir_(k, fn) { return fn(); }
   function cacheGet_() { return null; } function cachePut_() {} function cacheDel_() {}

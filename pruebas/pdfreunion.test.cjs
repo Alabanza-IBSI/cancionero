@@ -18,6 +18,7 @@ eq([ctx.cn('2026-10-04', 'Domingo 4-10').nombre, ctx.cn('2026-10-04', 'Domingo 4
 eq(ctx.tr('G D/F# Em7 (C)', 1, 'Ab'), 'Ab Eb/G Fm7 (Db)', 'transporte G→Ab');
 eq(ctx.tr('A (la 4ta vez se mutea)', 2, 'B'), 'B (la 4ta vez se mutea)', 'palabras quedan');
 eq(ctx.tr('/B-E-F#/', -2, 'A'), '/A-D-E/', 'barras');
+eq(ctx.tr('Subida a F: (Bb/C C), Subida a F#: (C#/B C#)', 3, 'F'), 'Subida a Ab: (Db/Eb Eb), Subida a A: (E/D E)', 'v364: indicación con texto y acordes');
 // v26-12-2026: una hoja por canción. Se sacan los espacios de más; si no entra, baja la letra hasta 8 pt; si no, otra hoja.
 const run = (x, sz) => `<w:r><w:rPr>${sz ? `<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>` : ''}<w:lang w:val="es-AR"/></w:rPr><w:t xml:space="preserve">${x}</w:t></w:r>`;
 const par = (x, sz = 18) => `<w:p><w:pPr><w:keepNext/><w:spacing w:after="160" w:line="240" w:lineRule="atLeast"/><w:jc w:val="left"/></w:pPr>${x ? run(x, sz) : ''}</w:p>`;
@@ -138,5 +139,18 @@ eq([vm.runInContext("pdfAcordes_('Amaj(add2)', 8, 'F')", ctx), vm.runInContext("
   eq(de({ id: 'f', tono: 'G' }), ['wf'], 'en su tono, su Word');
   eq(de({ id: 'f', tono: 'Db' }, true).filter(l => l.trim()), ['Ficha [C#]', '[Intro]', '[Coro]', 'Letra'], 'Cantante: sin melodía');
   eq(de({ id: 'c', tono: 'C#' }).map(l => l.trim()), ['Sostenida [Db]', '[Coro]', 'Gb', 'Letra'], 'Word en C# y ficha Db'); }
+// v364: el Documento temporal se borra aunque la conversión falle a mitad; si no se puede borrar, va a la papelera, y si tampoco, queda para la limpieza de los 15 minutos.
+{ const D = {}; let falla = {}; ctx.DOC = D;
+  Object.assign(ctx, { console: { warn() {}, error() {} },
+    Drive: { Files: { create: m => { if (falla.crear) throw new Error('crear'); const id = 'd' + (Object.keys(D).length + 1); D[id] = { meta: m, t: Date.now() }; return { id }; }, remove: id => { if (falla.borrar) throw new Error('borrar'); delete D[id]; },
+      list: o => { ctx.Q_ = o.q; return { files: Object.keys(D).map(id => ({ id })) }; } } },
+    DriveApp: { getFileById: id => ({ getAs: () => { if (falla.pdf) throw new Error('convertir'); return { setName: n => n }; }, setTrashed: () => { if (falla.papelera) throw new Error('papelera'); D[id].papelera = true; } }) } });
+  const conv = x => { falla = x; try { return vm.runInContext(`pdfConvertir_('docx', 'Inventada', '')`, ctx); } catch (e) { return 'error ' + e.message; } }, hay = () => Object.values(D).map(d => !!d.papelera);
+  eq([conv({}), hay()], ['Inventada.pdf', []], 'bien: sin temporal');
+  eq([conv({ pdf: 1 }), hay()], ['error convertir', []], 'la conversión falla: se borra igual');
+  eq([conv({ crear: 1 }), hay()], ['error crear', []], 'no llegó a crearse');
+  eq([conv({ pdf: 1, borrar: 1 }), hay()], ['error convertir', [true]], 'no se pudo borrar: a la papelera');
+  delete D.d1; eq([conv({ borrar: 1, papelera: 1 }), hay(), D.d1.meta.appProperties], ['Inventada.pdf', [false], { cancioneroTmp: 'pdf' }], 'nada anduvo: el PDF sale igual y el temporal queda marcado');
+  falla = {}; vm.runInContext('pdfBorrarTemporales_()', ctx); eq([hay(), /cancioneroTmp.*trashed = false and createdTime < /.test(ctx.Q_)], [[], true], 'la limpieza lo borra'); }
 console.log(f ? f + ' fallas' : 'ok');
 process.exit(f ? 1 : 0);

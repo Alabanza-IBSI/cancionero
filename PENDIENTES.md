@@ -1,16 +1,17 @@
 # Pendientes
 
-Al 01-01-2027: alpha v354, se ve "v1.0.0" (rama `main`, ESTABLE @5, planilla real) y beta v363 (repo `alabanza-ibsi-beta/cancionero-beta`, PRUEBA @220).
+Al 01-01-2027: alpha v354, se ve "v1.0.0" (rama `main`, ESTABLE @5, planilla real) y beta v364 (repo `alabanza-ibsi-beta/cancionero-beta`, PRUEBA @221).
 
 Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.md` §0; el detalle largo que tenía este archivo, en el historial de git (commit `8297e8c`).
 
-**Orden para retomar (el Dueño, 28-12):** el pase ya está; quedan sus últimos controles (§8). Después, todo lo demás, incluidos el código viejo del ingreso con Google (§6), las pruebas en iPhone y el aviso de ensayo real (§3).
+**Orden para retomar (el Dueño, 28-12):** el pase ya está; quedan sus últimos controles (§8). Después, todo lo demás, incluidas las pruebas en iPhone y el aviso de ensayo real (§3).
 
 ## 3. Probar en el celular (el Dueño)
 
 Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales. En cada punto, entre paréntesis, la versión en que se hizo.
 
 **Primero, lo de la beta v353**
+- [ ] Beta v364: Quiero llenar en Músico, transpuesta y en el PDF: "Subida a …" como indicación, en azul, y nada en Cantante. Cerrar sesión y volver a entrar con Google. Guardar una reunión y mirar la pestaña "Reuniones (vista)".
 - [ ] Dos editando la misma reunión: con dos cuentas, abrir Editar en los dos celulares y cambiar la lista de canciones en ambos. El segundo tiene que ver "Cambió mientras editabas". Si uno cambia el director y el otro las canciones, sin aviso y quedan los dos cambios.
 - [ ] Sugerir un BPM, un link y una letra con una cuenta de Usuario, rechazarlos con otra, y que llegue el aviso.
 - [ ] Ver en el celular los renglones de solo acordes (beta v354 y v355): Cara a cara [Eb-E] baja en el "|"; Al que es digno [D], sin "|", queda entero y se desliza.
@@ -102,20 +103,15 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 
 ## 6. Código
 
-- **Sacar la transición del token de Google (después del pase, el Dueño, 28-12):** el corte fue el 25-12-2026; desde entonces solo vale la llave. Borrar `migrarSesion` (app) y el camino de Google en `tokenInfo_` (motor).
-- **Velocidad al guardar (después del pase):** en el celular, publicar y borrar tardan bastante (el Dueño, 28-12, v343; antes midió subir 8 s, aprobar 12 s, borrar 11 s). Después de la v335, lo que más pesa es subir el Word (~1 s) y escribir los archivos (~1,8 s). Bajarlo obliga a cambiar el todo o nada o a partir los archivos.
-- **Pruebas sensibles a la carga de la PC (26-12, v317 contra v318, 5 corridas de cada una; límites sin tocar):**
-  - `usuarios-app` fallaba 5 de 5 en v317 y v318 (59 a 64 ms contra un límite de 50). El 26-12, con el código de la v324, dio 22 ms y no se pudo repetir: por qué daba 60 queda sin confirmar. Lo que sí era lento, una cuenta con mucho historial, se corrigió en la v325 y ahora la prueba lo mide.
-  - `posicion-412-claro` quedó colgada una vez en la suite con v324 (cortada por el tope, sin mensaje, con 0,4 GB de memoria libre); sola pasó 2 de 2 en 90 s. Causa sin confirmar.
-  - `preguntar-avisos` quedó colgada igual una vez en la suite con v326, con 0,1 GB libres; sola pasó en 170 s (171 con la v325) y en la suite repetida también. Se comprobó que, si Chrome se cae por falta de memoria, la prueba queda colgada sin decir nada: es lo más probable en las dos, sin confirmar. Desde v326 las que usan `app-comun.mjs` lo informan y cortan ("SE CAYÓ la página"); `posicion` tiene su propio arnés y todavía no.
-  - `fechas` quedó colgada una vez en la suite con v333, con 0,1 GB libres; sola pasó 2 de 2, y con carga y en la suite repetida también. Causa sin confirmar. Desde v333 un pedido a Chrome sin respuesta en 60 s corta la prueba y dice cuál fue ("SE CAYÓ O SE TRABÓ", `app-comun.mjs`): si vuelve a pasar, se sabe dónde.
-  - `ensayo` falló una vez en la suite con v318 (la rueda de la hora quedó entre dos números) y no se repitió: 0 fallas de 5 en cada versión. Causa sin confirmar.
+- **Velocidad al aprobar y al borrar (medido el 01-01-2027 en PRUEBA, solo el motor; esperando al Dueño):** aprobar, 7 a 8,6 s (guardar los archivos 2,1, subir el Word 1,5, planilla 1,4, preparar las reuniones 1,2, cachés 0,7, leer 0,6 a 1,6); borrar, 8,3 s (tres guardados uno detrás de otro 4,6, planilla 1,3, leer avisos 0,8, cachés 0,65). El resto hasta 12 y 11 s es arranque del motor, red y avisos. Propuesta: borrar guardando todo junto (−3 s); aprobar sin releer lo que ya tiene y vaciando las cachés juntas (−1 a −1,5 s); en la app, no volver a pedir Revisiones después de aprobar.
+- **Tonos en el Registro (esperando al Dueño):** hoy anota todos los cambios (v358). Con el tono del título cambiarían, de acá en más, Al estar aqui (F#→A) y Te alabaré (C→D→Eb); ninguna fila ya escrita.
+- **Pruebas que fallaban de a ratos (v364):** con causa y arregladas. Las colgadas (`posicion-412-claro`, `preguntar-avisos`, `fechas`): el lanzador miraba la memoria antes de que las recién lanzadas la ocuparan (0,7 GB cada una) y largaba seis juntas con 1,2 GB libres; ahora reserva lo de cada una y deja 0,6 GB libres. `posicion` avisa si Chrome se cae. `ensayo`: leía la rueda antes de que Chrome dibujara el cuadro. `usuarios-app`: una sola medición de procesador, con el ruido de otros programas; ahora vale la menor de tres. `autoplay`: cortaba la medida justo al segundo, con la hoja todavía recuperando un atraso. `libre-tamano`: inercia del gesto simulado (arreglada en la v358). Si alguna vuelve a fallar, anotar acá el mensaje.
 - **Manual (`docs/manual/`):** sigue escrito sobre la v210, con partes al día (pase a estable, v312). Falta ponerlo al día antes de pasar a estable.
 - **Borrador de Corregir:** probado solo con el guardado simulado. No se prueba con guardado real mientras PRUEBA use la carpeta "Letra y Acordes" de IBSI (el Dueño, 26-12); haría falta una carpeta de Word solo de PRUEBA.
 - **Errores conocidos (del diagnóstico del 28-12; el Dueño: después del pase):**
-  - 16 de 280 Word dan distinto en "Pegar todo" que en el conversor (medido el 28-12): Al que está sentado en el trono [B], El Dios que adoramos [F] y [F#], Fidelidad [C], Ha nacido [A], No hay otro nombre [C-D], [C], [D] y [G], Roca firme [A], [Bb], [C] y [G], Tal como soy [D], Tu mirada + Temprano [F#], Ven ante Su trono [Eb].
+  - "Pegar todo" contra el conversor (01-01-2027, 296 Word): las 16 de antes ya dan igual. Quedan 6 con diferencias ya decididas ("(x2)" al lado del título en Desde mi interior [C] v2 y El nombre de Jesús [C#]; Inter por Interludio en las 3 Solo Cristo) o de una sílaba por la tipografía (Digno de gloria [G]).
   - Al volver a escribir el Word, 1 canción cambia un detalle (28-12): Al que está sentado en el trono [B]; un renglón de acordes entre paréntesis pasa de letra a acordes. Las 3 de antes ya no.
-  - Si Google corta un PDF a la mitad, el documento temporal lo borra el próximo PDF o `calentarCache` (v320); falta comprobarlo con un corte de verdad.
+  - PDF: si la conversión falla, el documento temporal se borra igual (comprobado en PRUEBA el 01-01-2027, v364). Si Google corta la ejecución entera, lo borra el próximo PDF o `calentarCache` a los 15 min (v320); eso no se puede provocar a propósito.
 - **Renombradas (v278):** las filas del Registro con un nombre intermedio quedan como texto y no abren la canción.
 
 ## 7. Canciones, Word y Drive (el Dueño)

@@ -845,7 +845,7 @@ Generado de los comentarios de sección (`// ---------- … ----------`) y de ca
 | Banda de la reunión (fase 4, v182) | `BANDA_OPC`, `playlistEd`, `bandaEd`, `avisoDeshacer`, `hojaDatos`, `esAdmin`, `editSes` |
 | Arrastre de grupos | `deslizar`, `arrastrar` |
 | Partes | `parts` |
-| Ajustes (cuenta de Google y administración) | `ADM_KEY`, `jwtDe`, `ADMIN`, `MI_H`, `calcularMiHash`, `guardarAdmin`, `setAdmin`, `dispositivo`, `canjearGoogle`, `migrarSesion`, `alInstante` |
+| Ajustes (cuenta de Google y administración) | `ADM_KEY`, `ADMIN`, `MI_H`, `calcularMiHash`, `guardarAdmin`, `setAdmin`, `dispositivo`, `canjearGoogle`, `alInstante` |
 | Datos de la cuenta (v180) | `INSTRUMENTOS`, `CTA_K`, `CTA`, `guardarCta`, `ctaMia`, `datosCuenta`, `revisarSesion`, `cerrarSesionMia`, `ROLES`, `GLOG_HTML`, `botonGoogle`, `pedirRol`, `GSI`, `loadGsi`, `PEDIR_INSTALAR`, `comoApp` |
 | Notificaciones (fase 5, v185) | `PUSH_K`, `pushSoporta`, `esIOS`, `FB_M`, `fbMessaging`, `pushPrender`, `pushApagar`, `notifUI`, `seccionInstalar`, `activarInstalar`, `versionApp`, `settings`, `perfilUI`, `IMP`, `importarEnFondo` |
 | Borrar canción (01-12-2026, SPEC §13.1) | `MIAS_KEY`, `MIAS`, `guardarMias`, `esMia`, `zonaBorrar`, `quitarCancion`, `activarBorrar` |
@@ -871,7 +871,7 @@ El motor es un proyecto de **Google Apps Script** (runtime V8) en `motor/`, publ
 |---|---|---|
 | `Api.js` | `doGet` / `doPost`, `responder_` (formato y tiempos), `apiError_`, `medir_` | todos |
 | `Config.js` | Registro de iglesias (`iglesias_`, `iglesia_`, `registrarIglesia_`), `HASH_ESTABLE_`, `enEstable_`, `pase_`, `revisarPase_`, `IBSI`, `GOOGLE_CLIENT_ID_`; funciones manuales `crearIglesiaPrueba`, `registrarIBSI`, `configurarClientId`, `nombrarDuenio`, `verIglesias`; disparador diario `anotarReunionesPasadas`, `activarRegistroDiario` | Store |
-| `Seguridad.js` | Clave de 4 números (`hashPin_`, `nuevaClave_`, `verificarPin_`, bloqueo), `autorizar_`, `anotarAdmin_`, roles (`duenioDe_`, `rolDe_`), tokens (`verificarCuenta_`, `cuentaSinPerfil_`, `verificarAdmin_`, `verificarDuenio_`, `emailDeToken_`, `tokenInfo_`, `cuentaGoogle_`, `tokenInfoGoogle_`), `IG_PEDIDO_`, `FIN_TOKEN_GOOGLE_` | Sesiones, Perfiles |
+| `Seguridad.js` | Clave de 4 números (`hashPin_`, `nuevaClave_`, `verificarPin_`, bloqueo), `autorizar_`, `anotarAdmin_`, roles (`duenioDe_`, `rolDe_`), tokens (`verificarCuenta_`, `cuentaSinPerfil_`, `verificarAdmin_`, `verificarDuenio_`, `tokenInfo_`, `cuentaGoogle_`, `tokenInfoGoogle_`), `IG_PEDIDO_` | Sesiones, Perfiles |
 | `Sesiones.js` | Llave de 60 días: `crearSesion_`, `cuentaDeLlave_`, `cerrarSesion_`, `sesionesLista_`, `cerrarSesionDe_`, `conLockSes_` | Store |
 | `Store.js` | Caché, `Datos/`, cancionero, planilla (Registro, Personas, Reuniones), `conLock_`, respaldo, ítems de reunión, datos de canciones, novedades, planilla de datos, playlist, notas privadas | Tonos, Cargas, Links, Planilla, Banda, Push |
 | `Tonos.js` | Tonos por parte, Modulante, partes al día (`itemAlDia_`, `arrAlDia_`), correcciones, `tonosTocados_` | — (puro) |
@@ -1061,7 +1061,7 @@ Desde el pase a estable el candado es por proyecto. En `iglesia_()`: el proyecto
 ## 5.11 Otros detalles
 
 - **Sesiones** (`Sesiones.js`): `entrar` verifica el token de Google y crea una llave `s1.` + 64 hex. Se guarda solo su hash SHA-256 en `Datos/sesiones.json`. Dura 60 días desde el último uso (se renueva una vez por día) con tope de 1 año. `sid` = primeros 12 del hash. Una llave de una iglesia no sirve en otra.
-- **Corte del token de Google**: `FIN_TOKEN_GOOGLE_ = 2026-12-25 00:00 (-03:00)`. Desde ahí, mandar el token de Google directo responde `sesion`; Google sirve solo para `entrar`. Después del corte, borrar el código de transición (`migrarSesion` en la app y el camino Google de `tokenInfo_`; PENDIENTES.md).
+- **Corte del token de Google** (25-12-2026): mandar el token de Google directo responde `sesion`; Google sirve solo para `entrar`. El código de transición se sacó en la v364.
 - **Verificación del token de Google**: `tokeninfo`, `aud` igual al ID de cliente, `email_verified`.
 - **Respaldo**: antes de la primera escritura en la planilla se copia a `Datos/Respaldos/` (`respaldar_`); la iglesia de prueba tiene `respaldada: true` (no se respalda).
 - **Reuniones guardadas** en la pestaña Reuniones; `limpiarItem_` valida cada ítem, conserva `pid`, variantes y acordes de los músicos; `notasPrivadas_` mantiene las notas privadas ajenas.
@@ -1087,7 +1087,7 @@ Todas las funciones y constantes de primer nivel, por archivo (renglones del com
 | `Perfiles.js` | `INSTRUMENTOS_`, `perfiles_`, `perfilDe_`, `guardarPerfil_`, `conPerfil_`, `conNombres_` |
 | `Planilla.js` | `COL_PLANILLA_`, `COL_LINK_`, `hojaCanciones_`, `filaDe_`, `celdaLinks_`, `escribirEnPlanilla_`, `alimentarPlanilla_`, `agregarFilaPlanilla_`, `datoARevisar_`, `resolverPedidoDato_` |
 | `Push.js` | `FCM_PROYECTO_`, `TOKENS_POR_CUENTA_`, `guardarTokenPush_`, `cambiosReunion_`, `ORDEN_CAMBIOS_`, `textoCambios_`, `planAvisos_`, `ESPERA_MIN_`, `vencidos_`, `avisarReunion_`, `programarAvisos_`, `avisosPendientes`, `momentoAviso_`, `avisosQueTocan_`, `textoEnsayo_`, `cuentaDirector_`, `avisosEnsayo`, `activarEnsayos_`, `enviarPush_`, `tokenFcm_` |
-| `Seguridad.js` | `MAX_INTENTOS`, `hashPin_`, `nuevaClave_`, `verificarPin_`, `autorizar_`, `anotarAdmin_`, `duenioDe_`, `rolDe_`, `verificarCuenta_`, `cuentaSinPerfil_`, `verificarAdmin_`, `verificarDuenio_`, `emailDeToken_`, `IG_PEDIDO_`, `FIN_TOKEN_GOOGLE_`, `tokenInfo_`, `cuentaGoogle_`, `tokenInfoGoogle_` |
+| `Seguridad.js` | `MAX_INTENTOS`, `hashPin_`, `nuevaClave_`, `verificarPin_`, `autorizar_`, `anotarAdmin_`, `duenioDe_`, `rolDe_`, `verificarCuenta_`, `cuentaSinPerfil_`, `verificarAdmin_`, `verificarDuenio_`, `IG_PEDIDO_`, `tokenInfo_`, `cuentaGoogle_`, `tokenInfoGoogle_` |
 | `Sesiones.js` | `SES_DIAS`, `SES_PREF`, `hashLlave_`, `esLlave_`, `sidDe_`, `sesionesLeer_`, `sesionesGuardar_`, `vencida_`, `conLockSes_`, `crearSesion_`, `cuentaDeLlave_`, `cerrarSesion_`, `sesionesLista_`, `cerrarSesionDe_` |
 | `Store.js` | `CACHE_TTL`, `FRESCO_`, `genDe_`, `cacheGet_`, `cachePut_`, `cacheDel_`, `ck_`, `precargar_`, `juntar_`, `escribirJuntos_`, `calentarCache`, `activarCalentar_`, `datos_`, `subcarpeta_`, `leerJson_`, `escribirJson_`, `cancionero_`, `planilla_`, `norm_`, `col_`, `DIAS_`, `nombreDeFecha_`, `isoDe_`, `tabla_`, `idPorTitulo_`, `registro_`, `personas_`, `REU_HEAD`, `hojaReuniones_`, `filaAReunion_`, `reunionesTodas_`, `conPrivadas_`, `publica_`, `reuniones_`, `conLock_`, `respaldar_`, `agregarPersonas_`, `guardarReunion_`, `registrarUso_`, `anotarPasadas_`, `anotarPasadas0_`, `LIM_ACORDES_`, `nuevoPid_`, `TIPOS_LINEA_`, `limpiarLineas_`, `renglonesDin_`, `limpiarItem_`, `partesPorPid_`, `editarAcordes_`, `elegirVariante_`, `itemsPlanos_`, `CAMPOS_DATOS_`, `datosCanciones_`, `conDatos_`, `cancioneroConDatos_`, `NOV_DIAS_`, `novedadesLista_`, `novedades_`, `anotarNovedad_`, `filasCanciones_`, `PLANILLA_TTL_`, `TONO_ORIG_`, `CLAVES_PLANILLA_`, `revisarPlanilla_`, `datosPlanilla_`, `linkYoutubePlaylist_`, `limpiarPlaylist_`, `textoDePlaylist_`, `playlistDeTexto_`, `linkSpotify_`, `linkYoutube_`, `conPlanilla_`, `editarDatos_`, `propioPendiente_`, `notasPrivadas_`, `misNotas_` |
 | `Tonos.js` | `NOTA_PC_`, `NOMBRE_MAY_`, `NOMBRE_MEN_`, `TONO_RE_`, `tonoPc_`, `tonoMas_`, `intervalo_`, `secuenciaTitulo_`, `sinRepetidos_`, `bloques_`, `baseLabel_`, `repLabel_`, `arrBase_`, `nombreParte_`, `distancia_`, `partesNombre_`, `mismoNombre_`, `firmaArr_`, `alWord_`, `arrAlDia_`, `itemAlDia_`, `ACORDE_RE_`, `textoAcordes_`, `sinGrupos_`, `acordesDe_`, `puntaje_`, `PISTA_RE_`, `EN_TONO_RE_`, `TRANS_RE_`, `analizarTonos_`, `completarTonos_`, `aplicarCorreccion_`, `tonosTocados_` |
@@ -1385,7 +1385,7 @@ Pantallas `sesList`, `newSes`, `openSes`, `openSesSong`, `editSes`, `parts`, `hi
 
 ## Sesión, perfil, usuarios y sesiones abiertas
 
-- **Iniciar sesión**: sin sesión, la fila Mi perfil de Ajustes abre Google directo (`perfilGoogle`, v305); en Cargar canción y al abrir una invitación, botón propio "Iniciar sesión" (`botonGoogle`, `loadGsi`, `GLOG_HTML`) → token de Google → `canjearGoogle` → `a=entrar` → **llave** de 60 días guardada en `cancionero.admin`. `migrarSesion` pasa a llave las sesiones viejas (transición hasta el 24-12-2026). `revisarSesion`, `cerrarSesionMia`, evento `sesion-cerrada`.
+- **Iniciar sesión**: sin sesión, la fila Mi perfil de Ajustes abre Google directo (`perfilGoogle`, v305); en Cargar canción y al abrir una invitación, botón propio "Iniciar sesión" (`botonGoogle`, `loadGsi`, `GLOG_HTML`) → token de Google → `canjearGoogle` → `a=entrar` → **llave** de 60 días guardada en `cancionero.admin`. `revisarSesion`, `cerrarSesionMia`, evento `sesion-cerrada`.
 - **Rol**: `pedirRol`, `ROLES`, `esAdmin`; un pedido `a=cuenta` trae rol, perfil, revisiones, avisos y sesiones (`datosCuenta`, `guardarCta`).
 - **Perfil** (Ajustes → Mi perfil): nombre e instrumentos (`perfilUI` → `guardarPerfil_`). Lista de instrumentos: `INSTRUMENTOS_` (Voz, Piano, Teclado, Guitarra acústica, Guitarra eléctrica, Bajo, Batería, Saxo, Trompeta, Otro).
 - **Usuarios** (`#/ajustes/usuarios`, Dueño y Admin): `usuarios` → `cuentas`; el Dueño además marca Administrador (`nombrarAdmin`) y oculta. Detalle (`usuario`, v295) → `cuentaDetalle`; solo el Dueño edita el nombre y los instrumentos ("Editar perfil", `editarPerfil`, v332: gana el último guardado y `piso` avisa si reemplazó otro cambio) o elimina la cuenta (`eliminarCuenta`: respaldo, la persona queda en las bandas sin cuenta; no la propia, ni la del Dueño, ni la de un Admin sin destildarlo antes). La persona tiene que haber iniciado sesión una vez.
@@ -1734,7 +1734,7 @@ Los activadores y las propiedades son del proyecto: con dos proyectos no se pisa
 
 ## Cosas que no hay que olvidar
 
-- El corte del token de Google directo fue el **25-12-2026**: solo vale la llave del motor. Falta borrar el código de transición (`migrarSesion` en la app y el camino Google de `tokenInfo_`), mejor antes del pase.
+- El corte del token de Google directo fue el **25-12-2026**: solo vale la llave del motor. El código de transición se sacó en la beta v364.
 - Subir motor y app juntos: una app nueva con un motor viejo pierde Mi perfil y Sesiones abiertas.
 
 ---
