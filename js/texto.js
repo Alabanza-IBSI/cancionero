@@ -57,7 +57,8 @@ export const cambiosAlGuardar = L => (L || []).flatMap((l, i) =>
   : l.t === 'ch' && !chordy(l.v) ? [`«${l.v}» se leería como letra, no como acordes.`]
   : l.t === 'ch' && L[i + 1] && L[i + 1].t === 'ly' ? [`«${String(l.v).replace(/\s+/g, ' ')}» quedaría como acordes de «${L[i + 1].v}».`] : []);
 // Marcas que no son acordes ni letra y no impiden que el renglón sea de acordes (v356): las veces ("x2", "(2x)") y las flechas ("{>>>}").
-const MARCA_RE = /(^|\s)(?:\(?(?:[xX×]\d+|\d+[xX×])\)?|[({[]?[<>]{2,}[)}\]]?)(?=\s|$)/g;
+const REP = '\\(?\\s*(?:[xX×]\\s*\\d{1,2}|\\d{1,2}\\s*[xX×])\\s*\\)?';   // v359: "x2", "(x2)", "2x", "(2x)", "(x 2)"
+const MARCA_RE = new RegExp('(^|\\s)(?:' + REP + '|[({[]?[<>]{2,}[)}\\]]?)(?=\\s|$)', 'g');
 const NOTA_RE = /[[{]?\([^()]*\)[\]}]?/g;
 function esNota(m) {
   const x = m.replace(/^[[{]?\(|\)[\]}]?$/g, '').trim();
@@ -69,10 +70,27 @@ const chordyNota = t => { if (chordy(t)) return true; const s = sinNotas(t).repl
 // v356, como en el motor: acordes con "(Baja a F)", y renglones que son solo una indicación para los músicos.
 const SUBE_A_RE = /\(\s*(?:sube|baja|subida|bajada|pasa|modula)\s+(?:a|al)\s+[A-G][#b]?m?\s*\)/gi;
 const soloAcordes = t => chordyNota(String(t).replace(SUBE_A_RE, ' '));
+/** v359: las veces al final (o al principio) de un renglón de acordes ("C Am F x2", "(2x) C Am") → { n, resto }, o null. El resto conserva sus columnas. */
+export function vecesBorde(t) {
+  const f = new RegExp('^(.*\\S)\\s+' + REP + '\\s*$').exec(t), i = !f && new RegExp('^\\s*' + REP + '(?=\\s)').exec(t); if (!f && !i) return null;
+  const resto = f ? f[1] : ' '.repeat(i[0].length) + t.slice(i[0].length), n = +/\d+/.exec(f ? t.slice(f[1].length) : i[0])[0];
+  return n > 1 && soloAcordes(resto) ? { n, resto } : null;
+}
+/** Las veces pegadas al último acorde se separan: "Fsus2(x2)" → "Fsus2 (x2)". */
+export const separarVeces = t => { const s = String(t).replace(/(\S)(\(\s*(?:[xX×]\s*\d+|\d+\s*[xX×])\s*\)\s*)$/, '$1 $2'); return s !== t && !chordyNota(t) && chordyNota(s.replace(/^\s*\[[^\]]*\]/, '')) ? s : t; };
+/** v359 (el Dueño): texto de una parte con un solo renglón de acordes (con o sin su letra; el de melodía no cuenta) y veces al borde → { n, texto } sin ellas, para el título; si no, null. */
+export function vecesDeParte(texto) {
+  const R = String(texto || '').split('\n').map(separarVeces), K = R.map((l, i) => l.trim() && !melodia(l) ? i : -1).filter(i => i >= 0), [a, b] = K;
+  if (!K.length || K.length > 2 || (K.length === 2 && (b !== a + 1 || soloAcordes(R[b]) || indicacion(R[b])))) return null;
+  const v = vecesBorde(R[a]); if (!v) return null;
+  R[a] = v.resto; return { n: v.n, texto: R.join('\n') };
+}
 const INDICA_RE = /\b\d+\s?(?:ra|da|ta|era|°|ª)\b|\b(?:primer|segund|tercer|cuart|[uú]ltim)[ao]? (?:vez|vuelta)\b|\bveces\b|\brepit|\brepet|\bacordes?\b|\b(?:intro|inter|interludio|estrofa|puente)\b|^\(\s*(?:sub|baj)\S*\s+(?:de tono|medio tono|un tono|½|\+)|\b(?:mutea|empalma)/i;
 // v358: renglón con notas de melodía ("[Melodía] E.., Eb", "Melody: E.., Eb"): no es título ni letra; sus notas se transponen. Como melodia_ del motor.
-const MEL_RE = /^\s*(?:(\[\s*(?:melod[ií]a|melody)\s*\]\s*:?)|(?:melod[ií]a|melody)\s*:)/i;
-export const melodia = t => { t = String(t).normalize('NFC'); const m = MEL_RE.exec(t); return !!m && (!!m[1] || /(?:^|[\s,.\-–|(])[A-G][#b]?(?=[\s,.\-–|)]|$)/.test(t.slice(m[0].length))); };
+// v359: también "Melodía - E, Eb" y "Melodía E, Eb"; sin dos puntos ni corchetes, solo si lo demás son todas notas.
+const MEL_RE = /^\s*(?:(\[\s*(?:melod[ií]a|melody)\s*\]\s*[:\-–—]?)|(?:melod[ií]a|melody)(\s*:|\s*[\-–—]|(?=\s)))/i;
+export const melodia = t => { t = String(t).normalize('NFC'); const m = MEL_RE.exec(t), r = m && t.slice(m[0].length); if (!m || m[1]) return !!m;
+  return m[2].includes(':') ? /(?:^|[\s,.\-–|(])[A-G][#b]?(?=[\s,.\-–|)]|$)/.test(r) : /^(?:[\s,.\-–|()/]*[A-G][#b]?(?=[\s,.\-–|()/]|$))+[\s,.\-–|()/]*$/.test(r); };
 export function indicacion(t) {
   if (melodia(t)) return true;
   const s = String(t).trim(), g = s.match(NOTA_RE);
@@ -163,12 +181,12 @@ export function juntarAcordes(texto) {
 // exacto (v246, cargadas desde la app): cada acorde en su columna aunque esté después de la última letra (la letra se
 // completa con espacios). Sin exacto (Word), va al final de la letra. La letra queda como está escrita, menos los "_" (v356).
 export function textoALineas(texto, chord, line, conPuente, exacto) {
-  const R = limpiarPegado(texto).replace(/\r/g, '').replace(/♭/g, 'b').replace(/♯/g, '#').replace(/\t/g, '    ').split('\n').map(x => x.replace(/\s+$/, ''));
+  const R = limpiarPegado(texto).replace(/\r/g, '').replace(/♭/g, 'b').replace(/♯/g, '#').replace(/\t/g, '    ').split('\n').map(x => separarVeces(x.replace(/\s+$/, '')));
   const L = [], avisos = [];
   let ultPar = null;   // v250: último par acordes/letra (para anclar a su letra un renglón de solo acordes de abajo)
   const ac = c => /\s|^\([^()]*[-–]/.test(c) ? c.split(/([-–|\s])/).map(p => CH_RE.test(p.replace(/[{}()[\]]/g, '')) ? chord(p) : p).join('') : chord(c);
   const casi = (t, n) => {                            // casi todo acordes: avisa qué no se pudo leer
-    const k = tokens(sinNotas(t)), malos = k.filter(x => !CH_RE.test(x));
+    const k = tokens(sinNotas(t).replace(MARCA_RE, '$1')), malos = k.filter(x => !CH_RE.test(x));
     if (k.length >= 2 && malos.length && malos.length * 2 <= k.length)
       avisos.push(`Renglón ${n}: no reconozco “${malos.join(' ')}” como acorde; quedó como letra.`);
   };
@@ -185,9 +203,12 @@ export function textoALineas(texto, chord, line, conPuente, exacto) {
         const lead = nt.length - nt.replace(/^\s+/, '').length, pos = [];
         let lyr = nt.trim();
         const notas = conNota ? [...t.matchAll(NOTA_RE)].filter(m => esNota(m[0])).map(m => [m.index, m.index + m[0].length]) : [];
-        let k = 0;
+        // Las veces ("x2") van con el acorde de su izquierda, nunca sobre una letra; al principio, con el último (v359).
+        let k = 0, v0 = ''; const VEZ = new RegExp('^' + REP + '(?=\\s|$)');
         while (k < t.length) {
           if (/\s/.test(t[k])) { k++; continue; }
+          const vz = VEZ.exec(t.slice(k));
+          if (vz) { if (pos.length) pos[pos.length - 1][3] = (pos[pos.length - 1][3] || '') + ' ' + vz[0].trim(); else v0 += ' ' + vz[0].trim(); k += vz[0].length; continue; }
           const st = k, nn = notas.find(x => x[0] === st);
           if (nn) k = nn[1]; else while (k < t.length && !/\s/.test(t[k])) k++;
           let gr = esGrupo(t.slice(st, k));
@@ -197,6 +218,8 @@ export function textoALineas(texto, chord, line, conPuente, exacto) {
         }
         // Un paréntesis puede abarcar varios acordes del renglón: la regla se aplica al renglón entero (las notas no cuentan).
         { const q = pos.filter(x => x[2]), v = parenLista(q.map(x => x[1])); q.forEach((x, n) => { x[1] = v[n]; }); }
+        if (v0 && pos.length) pos[pos.length - 1][3] = (pos[pos.length - 1][3] || '') + v0;
+        pos.forEach(x => { if (x[3]) x[1] += x[3]; });
         const segs = [];
         if (exacto && pos.length) lyr = lyr.padEnd(pos[pos.length - 1][0]);
         if (!pos.length || pos[0][0] > 0) segs.push(['', pos.length ? lyr.slice(0, pos[0][0]) : lyr]);

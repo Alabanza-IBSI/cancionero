@@ -3,7 +3,7 @@
 // "[Coro] x2", "[Coro][Repite final]", "Coro:", "CORO", "PRE-CORO", "Inter: G D Em", "INTERLUDIO(2x): G - D",
 // "Intro F# - C# x2", "(Coro)", "I)", "II)". pruebas/conversor.test.mjs compara estas funciones con las del motor.
 // El texto de cada parte queda tal cual (acordes arriba de la letra); lo convierte textoALineas (js/texto.js).
-import { chordy, limpiarPegado, melodia } from './texto.js';
+import { chordy, limpiarPegado, melodia, vecesBorde, vecesDeParte, separarVeces } from './texto.js';
 
 // Además de las del motor: los nombres que traen las páginas de acordes (Parte, Estribillo, Ponte, Refrão, "Primera
 // parte"…); al armar las partes se pasan a los nuestros (tipoDe, 01-12-2026).
@@ -11,7 +11,7 @@ const ORDINAL = 'primera|primeira|primer|primero|segunda|segundo|tercera|terceir
 const PARTES = '(?:' + ORDINAL + ')\\s+(?:parte|estrofa|verso)|pre[- ]?estribillo|pre[- ]?coro|precoro|post[- ]?coro|interludio|instrumental|estrofa|verso|estribillo|coro|' +
   'pr[eé][- ]?refr[aã]o|interlude|solo|riff|refr[aã]o|refrain|puente|ponte|introducci[oó]n|introdu[cç][aã]o|intro|inter|final|parte|tag|chorus|verse|bridge|outro';
 const LIBRE_RE = new RegExp('^((?:' + PARTES + ')(?:\\s*(?:\\d+|[IVX]+)\\b)?)\\b\\s*(.*)$', 'i');
-const VECES_RE = /^(?:[xX×]\s*(\d+)|\(\s*(\d+)\s*[xX×]\s*\)|\(\s*[xX×]\s*(\d+)\s*\))\s*/;
+const VECES_RE = /^(?:[xX×]\s*\d+|\(\s*(?:\d+\s*[xX×]|[xX×]\s*\d+)\s*\)|\d+\s*[xX×](?![^\s:]))\s*/, nVeces = v => /\d+/.exec(v[0])[0];
 const LAB_RE = /^\s*((?:\[(?!\s*(?:\(|[Mm][Ee][Ll][Oo][Dd](?:[IiÍí][Aa]|[Yy])\s*\]))[^\]]+\]:?\s*(?:[xX×]\d+)?\s*)+)/;
 const ROMANOS = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8, IX: 9, X: 10 };
 
@@ -28,23 +28,22 @@ function acordesSueltos(t) {
   const x = t.replace(/(^|[\s\-–])\/+/g, '$1 ').replace(/\/+(?=$|[\s\-–])/g, ' ');
   return /\S/.test(x) && chordy(x);
 }
-/** Título con acordes y las veces al final: "Intro F# - C# x2" → { v: "Intro x2", ch } (titAcordes_ del motor). */
+/** Título con acordes y las veces al final: "Intro F# - C# x2" → { v: "Intro", ch: "F# - C# x2" } (titAcordes_ del motor). */
 export function tituloConAcordes(v) {
   const m = LIBRE_RE.exec(v.trim()); if (!m) return null;
-  let head = m[1].replace(/\s+/g, ' '); const r = m[2].trim();
-  const vf = /\s+(?:[xX×]\s*(\d+)|\(\s*(\d+)\s*[xX×]\s*\)|\(\s*[xX×]\s*(\d+)\s*\))$/.exec(r); if (!vf) return null;
-  const ch = r.slice(0, vf.index).trim();
-  if (!acordesSueltos(ch) || ch.replace(/[()[\]{}]/g, '').split(/[\s\-–|/]+/).filter(Boolean).length < 2) return null;
+  let head = m[1].replace(/\s+/g, ' '); const r = m[2].trim().replace(/^:\s*/, ''), dos = /^:/.test(m[2]);
+  const vf = vecesBorde(r), ch = vf && vf.resto.trim(); if (!vf) return null;
+  if (!acordesSueltos(ch) || !dos && ch.replace(/[()[\]{}]/g, '').split(/[\s\-–|/]+/).filter(Boolean).length < 2) return null;
   if (head === head.toUpperCase()) head = head.charAt(0) + head.slice(1).toLowerCase();
-  return { v: head + ' x' + (vf[1] || vf[2] || vf[3]), ch };
+  return { v: head, ch: r };
 }
 /** Título sin corchetes ("Coro:", "CORO", "Inter: G D"): { v, ch? } o null (tituloLibre_ del motor). */
 export function tituloLibre(s) {
   const m = LIBRE_RE.exec(s.trim()); if (!m) return null;
   let head = m[1].replace(/\s+/g, ' '), r = m[2].trim(), veces = '';
-  const v0 = VECES_RE.exec(r); if (v0) { veces = v0[1] || v0[2] || v0[3]; r = r.slice(v0[0].length).trim(); }
+  const v0 = VECES_RE.exec(r); if (v0) { veces = nVeces(v0); r = r.slice(v0[0].length).trim(); }
   const dos = r.startsWith(':'); if (dos) r = r.slice(1).trim();
-  const v1 = VECES_RE.exec(r); if (v1) { veces = v1[1] || v1[2] || v1[3]; r = r.slice(v1[0].length).trim(); }
+  const v1 = VECES_RE.exec(r); if (v1) { veces = nVeces(v1); r = r.slice(v1[0].length).trim(); }
   if (head === head.toUpperCase()) head = head.charAt(0) + head.slice(1).toLowerCase();
   const nombre = head + (veces ? ' x' + veces : '');
   if (!r) return { v: nombre };
@@ -54,7 +53,7 @@ export function tituloLibre(s) {
   return null;
 }
 // v352: solo en lo pegado (el motor, igual que antes): el título, veces, ":" o "-", los acordes y veces al final.
-const VECES = '(?:[xX×]\\s*\\d+|\\(\\s*(?:\\d+\\s*[xX×]|[xX×]\\s*\\d+)\\s*\\))';
+const VECES = '(?:[xX×]\\s*\\d+|\\(\\s*(?:\\d+\\s*[xX×]|[xX×]\\s*\\d+)\\s*\\)|\\d+\\s*[xX×](?![^\\s:]))';
 const PEGADO_RE = new RegExp('^((?:pr[eé][- ]?chorus|' + PARTES + ')(?:\\s*(?:\\d+|[IVX]+)\\b)?)\\b\\s*(' + VECES + ')?[\\s:–—-]*(' + VECES + ')?\\s*(.*?)\\s*(' + VECES + ')?$', 'i');
 /** tituloLibre, y además "Intro - C F", "Inter: C F (x2)", "Solo Am x2" y "Pre-Chorus C F": título solo si lo demás son todos acordes. */
 export function tituloPegado(s) {
@@ -62,7 +61,7 @@ export function tituloPegado(s) {
   if (!m || v.length > 1 || !acordesSueltos(m[4])) return tituloLibre(s);
   let head = m[1].replace(/\s+/g, ' ');
   if (head === head.toUpperCase()) head = head.charAt(0) + head.slice(1).toLowerCase();
-  return { v: head + (v.length ? ' x' + /\d+/.exec(v[0])[0] : ''), ch: m[4] };
+  return { v: head + (v.length && !m[5] ? ' x' + /\d+/.exec(v[0])[0] : ''), ch: m[4] + (m[5] ? ' ' + m[5] : '') };   // v359: las del final, al título solo si es el único renglón
 }
 /** "(Coro)" solo en un renglón, o "I)", "II)" (tituloSuelto_ del motor). prevTitulo: el renglón anterior era un título. */
 export function tituloSuelto(s, prevTitulo) {
@@ -114,8 +113,8 @@ function tipoDe(label, choca) {
 }
 /** Veces escritas después del corchete: "(x2)", "(2x)", "x2" → { n, par: con paréntesis, largo }, o null. */
 function vecesFuera(t) {
-  const m = /^\s*(?:\(\s*(?:[xX×]\s*(\d+)|(\d+)\s*[xX×])\s*\)|[xX×]\s*(\d+))(?=\s|$)/.exec(t);
-  return m && { n: Math.max(1, Math.min(99, +(m[1] || m[2] || m[3]))), par: !m[3], largo: m[0].length };
+  const m = /^\s*(?:\(\s*(?:[xX×]\s*\d+|\d+\s*[xX×])\s*\)|[xX×]\s*\d+|\d+\s*[xX×])(?=\s|$)/.exec(t);
+  return m && { n: Math.max(1, Math.min(99, +nVeces(m))), par: m[0].includes('('), largo: m[0].length };
 }
 // Dos partes son la misma si tienen la misma letra Y los mismos acordes, en orden. No cuentan los espacios, las
 // mayúsculas ni los signos ("Día"/"día"). Misma letra con otros acordes es otra parte (Coro 1, Coro 2) (08-12-2026).
@@ -141,7 +140,7 @@ export function partirCancion(texto) {
   const nueva = (label, ch) => { cur = { label, lineas: ch ? [ch] : [] }; if (mod) { cur.mod = mod; mod = null; } crudas.push(cur); };
   let prevTitulo = false;
   for (; i < R.length; i++) {
-    let t = R[i].replace(/\s+$/, '');
+    let t = separarVeces(R[i].replace(/\s+$/, ''));
     const mm = /^\s*\((sube|baja|subida|bajada)\)\s*/i.exec(t), sinMod = mm && t.slice(mm[0].length);
     if (mm && (LAB_RE.test(sinMod) || tituloPegado(sinMod.trim()) || tituloSuelto(sinMod.trim(), true))) { mod = mm[1].toUpperCase(); t = sinMod; }
     const s = t.trim();
@@ -168,6 +167,8 @@ export function partirCancion(texto) {
   const partes = [];
   // v245: los renglones vacíos del principio de la parte se conservan (como en lo pegado); los del final, no.
   crudas.forEach(c => { while (c.lineas.length && !c.lineas[c.lineas.length - 1].trim()) c.lineas.pop(); });
+  // v359: "x2" al borde del único renglón de acordes de la parte: al título.
+  crudas.forEach(c => { const v = !c.sin && !c.vf && !/[xX×]\s*\d+\s*$/.test(c.label) && vecesDeParte(c.lineas.join('\n')); if (v) { c.label += ' x' + v.n; c.lineas = v.texto.split('\n'); } });
   const choca = queChocan(crudas.map(c => ({ label: c.label, texto: c.lineas.join('\n') })));
   crudas.forEach(c => {
     const tx = c.lineas.join('\n'), td = tipoDe(c.label, choca);

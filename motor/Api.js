@@ -305,13 +305,13 @@ function doPost(e) {
       case 'editarCancion': { let t = null, rol = '';   // v248: cada pedido queda en Datos/ediciones.json con su resultado
         try { t = verificarCuenta_(b.idToken); rol = rolDe_(ig, t.email);
           const r = editarCancion_(ig, t, rol, String(b.cancion || ''), b.lineas, b.nota, b.pegado);
-          if (!r.guardada) registrarEdicion_(ig, b, t, rol, 'sugerencia'); return r; }
+          if (!r.guardada) registrarEdicion_(ig, b, t, rol, 'sugerencia'); return conReuniones_(ig, r); }
         catch (e) { registrarEdicion_(ig, b, t, rol, 'error', e); throw e; } }   // v204: el candado, solo en lo que escribe JSON
       case 'renombrarCancion': { const t = verificarCuenta_(b.idToken), rol = rolDe_(ig, t.email);
         if (rol !== 'duenio' && rol !== 'admin') throw apiError_('Solo el dueño o un administrador pueden cambiar el nombre.', 'admin');
-        return guardarCancion_(ig, () => renombrarCancion_(ig, t.email, rol, String(b.cancion || ''), b.nombre)); }
-      case 'resolverSugerencia': { const e = verificarAdmin_(ig, b.idToken); return guardarCancion_(ig, () => resolverSugerencia_(ig, String(b.sid || ''), e, !!b.acepta, b.motivo)); }
-      case 'aprobarCarga': { const e = verificarAdmin_(ig, b.idToken); return guardarCancion_(ig, () => aprobarCarga_(ig, String(b.id || ''), e, b)); }
+        return conReuniones_(ig, guardarCancion_(ig, () => renombrarCancion_(ig, t.email, rol, String(b.cancion || ''), b.nombre))); }
+      case 'resolverSugerencia': { const e = verificarAdmin_(ig, b.idToken); return conReuniones_(ig, guardarCancion_(ig, () => resolverSugerencia_(ig, String(b.sid || ''), e, !!b.acepta, b.motivo))); }
+      case 'aprobarCarga': { const e = verificarAdmin_(ig, b.idToken); return conReuniones_(ig, guardarCancion_(ig, () => aprobarCarga_(ig, String(b.id || ''), e, b))); }
       case 'rechazarCarga': { const e = verificarAdmin_(ig, b.idToken); return conLock_(() => rechazarCarga_(ig, String(b.id || ''), e, b.motivo)); }
       case 'publicar': { const t = verificarCuenta_(b.idToken), rol = rolDe_(ig, t.email); const f = () => publicarCarga_(ig, t.email, t.nombre, rol, b);
         return rol === 'duenio' || rol === 'admin' ? guardarCancion_(ig, f) : conLock_(f); }

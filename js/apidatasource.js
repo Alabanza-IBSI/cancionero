@@ -17,6 +17,7 @@ export class ApiDataSource {
   constructor({ url, iglesia }) {
     this.url = url; this.c = iglesia; this.P = 'cancionero:api:' + iglesia + ':';
     this.songs = null; this.updatedAt = this._read('at', null); this.online = navigator.onLine;
+    this.corregidas = new Map();   // v359: id → { t, c } de cada canción recién guardada
     this.guardadas = new Map();   // v291 (la banda), v305 (toda la reunión): id → { t, r } de lo último guardado
     this.cambio = false; this.escrituras = 0;   // escrituras: guardados pedidos desde que se abrió la app
   }
@@ -112,6 +113,7 @@ export class ApiDataSource {
     if (!j.ok) { if (j.code === 'accion') return null; throw Object.assign(new Error(j.error), { code: j.code, server: true }); }
     this.online = true;
     (j.data.reuniones || []).forEach(r => { const g = this.guardadas.get(r.id); if (g && g.t >= t0) this._poner(r, g.r); });
+    j.data.canciones = (j.data.canciones || []).map(s => { const g = this.corregidas.get(s.id); return g && g.t >= t0 ? g.c : s; });   // v359: una lectura que salió antes no trae de vuelta la canción sin corregir
     for (const k of ['info', 'canciones', 'historial', 'reuniones', 'personas']) {
       const s = JSON.stringify(j.data[k]);
       try { if (localStorage.getItem(this.P + k) !== s) { this.cambio = true; localStorage.setItem(this.P + k, s); } } catch (x) { this.cambio = true; }
@@ -137,6 +139,12 @@ export class ApiDataSource {
     this.guardadas.set(id, { t: Date.now(), r: g });
     const L = this._read('reuniones', null), r = L && L.find(x => x.id === id);
     if (r) { this._poner(r, g); this._write('reuniones', L); }
+  }
+  /** v359: canción recién guardada, y las reuniones que la usan, en la copia del celular. */
+  cancionDe(c, R) {
+    this.corregidas.set(c.id, { t: Date.now(), c: structuredClone(c) });
+    const L = this._read('canciones', null); if (L) this._write('canciones', L.map(s => s.id === c.id ? c : s));
+    (R || []).forEach(r => this._reunionDe(r.id, r));
   }
   _poner(r, g) { Object.assign(r, structuredClone(g)); if (!g.playlist) delete r.playlist; if (!g.ensayo) delete r.ensayo; if (!g.banda) delete r.banda; }
   /** Mis notas "Solo para mí" (v209) → { rid: [{ pid, nota, priv, tras }] }. */

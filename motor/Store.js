@@ -405,6 +405,13 @@ function reuniones_(ig) {
   cachePut_(k, out); return out;
 }
 
+/** v359: con la canción que cambió van las reuniones que la usan, con sus partes al día: la app las muestra en el momento, sin esperar otra lectura. */
+function conReuniones_(ig, r) {
+  const id = r && r.cancion && r.cancion.id; if (!id) return r;
+  try { return Object.assign({}, r, { reuniones: reuniones_(ig).filter(x => (x.canciones || []).some(c => c.id === id || (c.canciones || []).some(k => k.id === id))) }); }
+  catch (e) { console.error('conReuniones_: ' + (e && e.message)); return r; }   // ya está guardada: la app las recibe en la lectura siguiente
+}
+
 // ---------- Escrituras (siempre dentro de un lock) ----------
 function conLock_(fn) {
   const lock = LockService.getScriptLock();

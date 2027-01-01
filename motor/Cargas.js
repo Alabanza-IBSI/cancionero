@@ -87,7 +87,7 @@ function convertirCarga_(id, datos, texto, lineas, pegado) {
       if (datos.tono) song.tonoOriginal = datos.tono;
       if (datos.link) song.link = datos.link;
       const L = lineasApp_(lineas);
-      if (L) { song.lineas = L; song.deTexto = true; if (pegado) { song.pegado = String(pegado); song.pegadoDe = firmaLineas_(L); } }   // v249: firmado con sus líneas
+      if (L) { song.lineas = vecesTitulo_(L); song.deTexto = true; if (pegado) { song.pegado = String(pegado); song.pegadoDe = firmaLineas_(L); } }   // v249: firmado con sus líneas
       if (!conAcordes) { song.sinAcordes = true; carga.motivo = 'No se reconocieron los acordes.'; }
       else try { analizarTonos_(song, song.tono); } catch (e) { /* sin análisis de tonos: se publica igual */ }
       carga.song = song; carga.estado = conAcordes ? 'publicada' : 'solo-letra';

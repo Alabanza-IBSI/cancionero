@@ -55,7 +55,7 @@ function textoWordDeLineas_(lineas, conLado) {   // conLado: los acordes que en 
         if (c0) {
           // "D (F#m)" / "(F#m) A9" se escriben pegados: el conversor los vuelve a separar igual. Una nota con palabras, como está.
           const nota = (String(c0).match(NOTA_RE) || []).some(esNota_);
-          const c = !nota ? c0.replace(/\s+(?=\()/g, '').replace(/\)\s+(?=[A-G])/g, ')') : c0;
+          const c = !nota ? c0.replace(/\s+(?=\([A-G])/g, '').replace(/\)\s+(?=[A-G])/g, ')') : c0;
           const min = fila ? anchoFila + ESP : 0;           // al menos un espacio después del acorde anterior
           if (l.segs.slice(n0).some(z => z[1])) while (w(letra, false) < min) letra += '_';   // después de la última letra no hace falta
           const x = w(letra, false);
@@ -120,6 +120,7 @@ function guardarEnWord_(ig, id, lineas, nombreNuevo, pegado, ademas) {   // adem
   const viejo = estado.canciones && estado.canciones[id];
   const tono = (/\[([^\]]+)\]\s*(?:\.docx)?$/i.exec(nombre) || [])[1] || (viejo && viejo.tono) || 'C';
   const titulo = nombre.replace(/\.docx$/i, '').replace(/\s*\[[^\]]*\]\s*$/, '').trim();
+  lineas = vecesTitulo_(JSON.parse(JSON.stringify(lineas)));   // v359
   const tw = textoWordDeLineas_(lineas, true), neg = new Set(tw.negrita.map(i => i + 1));
   const texto = titulo + ' [' + tono + ']\n' + tw.texto;
   // Antes de tocar el Drive: el texto se vuelve a convertir; si no queda con letra, no se guarda nada.

@@ -12,9 +12,9 @@ const eq = (n, a, b) => { if (JSON.stringify(a) === JSON.stringify(b)) ok++; els
 // ---- App: las funciones reales de Cargar (sacadas de app.js) ----
 const APP = fs.readFileSync(path.join(R, 'js/app.js'), 'utf8').replace(/\r/g, '');
 const fn = n => { const i = APP.indexOf('\nfunction ' + n + '('); if (i < 0) throw new Error('falta ' + n); return APP.slice(i, APP.indexOf('\n}\n', i) + 3); };
-const app = new Function('juntarAcordes', 'textoALineas', 'sugerirTono', 'intervalo', 'tonoMas', 'partirCancion',
-  ['nombresPartes', 'conTitulos', 'tonoSugerido', 'armarCancion', 'textoCanonico', 'cargaParaMotor'].map(fn).join('\n') + '\nreturn { nombresPartes, conTitulos, armarCancion, textoCanonico, cargaParaMotor };')(
-  T.juntarAcordes, T.textoALineas, Mu.sugerirTono, Mu.intervalo, Mu.tonoMas, P.partirCancion);
+const app = new Function('juntarAcordes', 'textoALineas', 'sugerirTono', 'intervalo', 'tonoMas', 'partirCancion', 'vecesDeParte',
+  ['nombresPartes', 'conVeces', 'conTitulos', 'tonoSugerido', 'armarCancion', 'textoCanonico', 'cargaParaMotor'].map(fn).join('\n') + '\nreturn { nombresPartes, conTitulos, armarCancion, textoCanonico, cargaParaMotor };')(
+  T.juntarAcordes, T.textoALineas, Mu.sugerirTono, Mu.intervalo, Mu.tonoMas, P.partirCancion, T.vecesDeParte);
 let nid = 0;
 /** Lo que hace la app al tocar Reconocer con el cuadro (reconocer() en app.js). */
 function cargaDe(pegado, datos) {

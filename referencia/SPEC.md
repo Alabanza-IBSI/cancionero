@@ -6,6 +6,13 @@ Todo lo definido con el Dueño durante el prototipo. La referencia visual y func
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2026-12-31 · **Repeticiones, melodía, reuniones al aprobar y actualización al abrir (beta v359, chica, motor @217, conversor 23; el Dueño):**
+  - **Repeticiones** ("x2", "(x2)", "2x", "(2x)", "(x 2)"; 2, 3, 4…; al pegar y en los Word): al final o al principio de un renglón de acordes, se repite todo ese renglón. Si la parte tiene un solo renglón, van al título ("Intro C Am F G x2" → "[Intro] x2  C Am F G"); con varios, quedan en su renglón. Un renglón de melodía es una indicación: no cuenta como otro. "// … //" es distinto: se repite solo lo de adentro y queda tal cual. Las veces nunca se enganchan a la letra como acorde. De los 296 Word cambia uno (Digno de gloria).
+  - **Melodía:** también "Melodía - …" y sin signo ("Melodía E, Eb"); sin dos puntos, solo si el resto del renglón son notas.
+  - **Aprobar, corregir o renombrar:** el motor devuelve también las reuniones que usan la canción, al día, y la app las muestra en el momento. Una lectura que había salido antes no trae de vuelta la versión anterior. Si una respuesta se descarta, Actualizar igual pone en la pantalla lo que ya había llegado al teléfono (antes quedaba la vieja hasta reabrir).
+  - **Una chica se aplica al abrir hasta 20 segundos después, aunque se haya tocado** (cambia la v357: 10 s y sin tocar), en la misma pantalla y a la misma altura, una sola vez. Nunca escribiendo, editando, guardando, con una ventana o un menú abiertos, con el dedo apoyado o con el tono de una canción suelta cambiado a mano: espera a que termine, y si pasan los 20 s queda para la próxima apertura.
+  - Técnico: la orden de activar sale con la página y las letras cargadas y medio segundo sin pedidos. Si al sw.js viejo le piden algo justo cuando Chrome lo apaga, vuelve a arrancar y el cambio queda trabado; repetir la orden no lo destraba. Antes de recargar se vuelve a mirar que no haya nada a medio hacer.
+  - Pruebas: `repeticiones`, `melodia`, `aprobar-reunion`, `chicas-al-abrir` (la parte 5 de `chicas-grandes`).
 - 2026-12-31 · **Búsqueda, tono de la ficha, melodía, Novedades y "//" (beta v358, chica, motor @216, conversor 22; el Dueño):**
   - **Búsqueda:** las palabras coinciden en orden y enteras; la última, como comienzo de palabra. Puede haber otras en el medio. Arriba de la línea, título e intérprete; abajo, la letra (un renglón, o la frase seguida que cruza al siguiente). Desordenadas, o mitad en el título y mitad en la letra, ya no coinciden.
   - **Tono:** manda el nombre anotado en la ficha en todos lados (lista, ficha, cuadrado, selectores, Inicio, reunión, avisos, impresión y PDF), y los acordes van con él: C# con sostenidos, Db con bemoles, aunque el Word lo tenga con el otro nombre (cambia v149 y "sin transporte, tal como están escritos"). E#, B#, Fb y Cb se ven siempre F, C, E y B. Los medleys y lo guardado (Registro) no cambian.
@@ -15,7 +22,7 @@ Una línea por decisión. Lo que está acá ya se decidió: no volver a pregunta
   - **Título del PDF de la reunión:** en su tono, el del nombre del Word ("[F# - A]"), no la secuencia de todas las partes, y así usa el Word original. El Registro sigue anotando todos los cambios (§7).
   - **Alabaré al Señor (Anástasis) [C]:** estaba solo en la beta (su Word real fue a la papelera el 31-12); se sacó también de la beta.
   - Pruebas: `busqueda`, `melodia`, `tono-ficha`, `pegado`, `pdfreunion`.
-- 2026-12-31 · **Una versión chica se aplica al abrir la app (beta v357, chica; el Dueño; excepción a "nunca se recarga con alguien usándola" del 29-12):** la app cerrada no se entera de una versión nueva: la bajaba al abrir y recién la aplicaba en la apertura siguiente.
+- 2026-12-31 · **Una versión chica se aplica al abrir la app (beta v357, chica; desde la v359, hasta 20 s y aunque se haya tocado; el Dueño; excepción a "nunca se recarga con alguien usándola" del 29-12):** la app cerrada no se entera de una versión nueva: la bajaba al abrir y recién la aplicaba en la apertura siguiente.
   - **Al abrir:** abre al instante con lo guardado y busca enseguida. Si es chica, termina de bajar en los primeros 10 segundos y nadie tocó la pantalla (ni teclado ni rueda), se recarga sola, una sola vez.
   - **Si ya la tocaron, o tarda más:** no se recarga; queda para la próxima apertura, como antes.
   - **Las grandes:** igual que siempre, con cartel.

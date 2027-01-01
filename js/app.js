@@ -5,7 +5,7 @@ import { ApiDataSource } from './apidatasource.js';
 import { CONFIG } from './config.js';
 import { demoSeed, demoNovedades } from './demo.js';
 import { KEYS, keyAt, shiftTo, keyOption, showKey, transposer, tonosDelItem, tonoMas, intervalo, enTonos, tituloTransportado, sugerirTono, CHORD, simple } from './music.js';
-import { lineasATexto, textoALineas, chordy, juntarAcordes, cambiosAlGuardar, indicacion, conNotas, melodia } from './texto.js';
+import { lineasATexto, textoALineas, chordy, juntarAcordes, cambiosAlGuardar, indicacion, conNotas, melodia, vecesDeParte } from './texto.js';
 import { prepare, blocksOf, contenidoDe, SUBA, SUBE_SOLO, conAcordes, defArr, mismoOrden, ordenCambiado, mismaEstructura, variantesDe, blockText, norm, base, rOf, labOf, summary, historyOf, search, fmt, isoOf } from './songs.js';
 import { CONSERVA, OCULTAS, TITULOS } from './grupos.js';
 import { VISTA_CANCIONES, VISTA_REUNION } from './vista-tema.js';
@@ -28,8 +28,6 @@ const ds = DEMO ? new LocalDataSource({ seedFn: demoSeed, novFn: demoNovedades }
 // v247: cada pedido lleva la versión de la app ("v247"); el motor la anota en la sesión y Sesiones la muestra.
 if (!DEMO) ds.vP = versionApp().then(v => { ds.v = v; }, () => {});
 if (!DEMO) medidorIniciar({ version: () => nombreV(ds.v || ''), vuelo: () => ds.vuelo || 0, motor: () => ds.mediciones(ADMIN.token) });   // medidor TEMPORAL (v253)
-let TOCADA = false;   // v357: alguien ya usó la app desde que abrió (tocar, teclado o rueda)
-for (const x of ['pointerdown', 'keydown', 'wheel']) addEventListener(x, () => { TOCADA = true; }, { capture: true, once: true, passive: true });
 // v248: escrituras al motor en vuelo (ds.vuelo, apidatasource.js): la recarga por versión nueva las espera, y cerrar o
 // recargar la pestaña mientras tanto pide confirmación (v305: también con cambios sin guardar en Editar reunión).
 const sinVuelo = () => ds.vuelo ? new Promise(ok => addEventListener('sin-vuelo', ok, { once: true })) : Promise.resolve();
@@ -1108,7 +1106,7 @@ function paintStatus() {
   // Actualizar: datos del motor al momento (la planilla también) y, si hay una versión nueva de la app, la trae ya:
   // el service worker nuevo toma el control y la página se recarga sola en la misma pantalla.
   // v192: por detrás, como al abrir: la app se sigue usando y lo nuevo entra apenas llega (o al cerrar lo que esté a medio hacer).
-  if (b) b.onclick = () => { if (INSTALAR) return INSTALAR(); SWREG && SWREG.update().catch(() => {}); NUEVOS = null; CARGA++; ds.cambio = false; actualizando(Promise.all([porDetras(true), tonosSync()])); };
+  if (b) b.onclick = () => { if (INSTALAR) return INSTALAR(); SWREG && SWREG.update().catch(() => {}); NUEVOS = null; CARGA++; FALTA = FALTA || ds.cambio; ds.cambio = false; actualizando(Promise.all([porDetras(true), tonosSync()])); };
 }
 /** "Actualizando…" en la barra de estado mientras dura el pedido. */
 function actualizando(p) { ACTUALIZANDO = true; paintStatus(); return p.finally(() => { ACTUALIZANDO = false; paintStatus(); }); }
@@ -1403,7 +1401,7 @@ function renombrar(s) {
     w.querySelectorAll('button,input').forEach(b => b.disabled = true); ok.textContent = 'Guardando…';
     try {
       const r = await ds.renombrarCancion(ADMIN.token, rid(s), val);
-      cerrar(); actualizarCancion(r.cancion); pickMode(songBy(s.id) || s); toast('Nombre cambiado.'); listo();
+      cerrar(); actualizarCancion(r); pickMode(songBy(s.id) || s); toast('Nombre cambiado.'); listo();
     } catch (x) { w.querySelectorAll('button,input').forEach(b => b.disabled = false); ok.textContent = 'Guardar'; if (x.code === 'admin') setAdmin(null); fallo(x.message || 'No se pudo cambiar el nombre.'); }
   };
 }
@@ -2072,7 +2070,7 @@ function guardarEdicion(s) {
     try {
       const r = await ds.editarCancion(ADMIN.token, rid(s), lineasConCambios(s, view.edW), adm ? '' : ($('#sgn')?.value || ''), s.pegado !== undefined ? null : undefined);   // v245: ya no es lo pegado
       const hecho = confirmada(r); view.editAc = null; view.edW = null;
-      if (hecho === 'word') { actualizarCancion(r.cancion); view.song = songBy(s.id) || s; toast('Guardado en el Word.'); }
+      if (hecho === 'word') { actualizarCancion(r); view.song = songBy(s.id) || s; toast('Guardado en el Word.'); }
       else toast(/*1r T*/'Sugerencia enviada');
       const y = scrollY; drawSheet(); scrollTo(0, y); listo();
     } catch (x) { bt.disabled = false; bt.textContent = t0; if (x.code === 'admin') setAdmin(null); err(x.message || 'No se pudo guardar.'); }
@@ -4432,7 +4430,7 @@ function revisiones() {
     });
     $$('[data-apr]').forEach(b => b.onclick = async () => {
       b.disabled = true; err('');
-      try { const r2 = await ds.aprobarCarga(ADMIN.token, b.dataset.apr); actualizarCancion(r2.cancion); toast(r2.word ? 'Aprobada. Word: ' + r2.word : 'Aprobada.'); recargar(); }
+      try { const r2 = await ds.aprobarCarga(ADMIN.token, b.dataset.apr); actualizarCancion(r2); toast(r2.word ? 'Aprobada. Word: ' + r2.word : 'Aprobada.'); recargar(); }
       catch (x) { b.disabled = false; if (x.code === 'admin') setAdmin(null); err(x.message); }
     });
     $$('[data-rec]').forEach(b => b.onclick = () => {
@@ -4467,7 +4465,7 @@ function revisiones() {
     $$('[data-gv]').forEach(b => b.onclick = () => { const s = songBy(b.dataset.gv); if (s) { desdeRev(s.id); go('#/cancion/' + s.id); } else err('Esa canción ya no está.'); });
     $$('[data-ga]').forEach(b => b.onclick = async () => {
       b.disabled = true; b.textContent = 'Guardando…'; err('');
-      try { const r2 = await ds.resolverSugerencia(ADMIN.token, b.dataset.ga, true); actualizarCancion(r2.cancion); toast('Guardado en el Word.'); recargar(); }
+      try { const r2 = await ds.resolverSugerencia(ADMIN.token, b.dataset.ga, true); actualizarCancion(r2); toast('Guardado en el Word.'); recargar(); }
       catch (x) { b.disabled = false; b.textContent = 'Aceptar'; if (x.code === 'admin') setAdmin(null); err(x.message); }
     });
     $$('[data-gr]').forEach(b => b.onclick = () => {
@@ -4509,12 +4507,13 @@ function difSugerencia(g) {
   return `<pre class="dif">${html}</pre>`;
 }
 /** Canción aprobada o corregida: reemplaza a la de la lista (sin la marca "Nueva"). */
-function actualizarCancion(c) {
+function actualizarCancion({ cancion: c, reuniones: R }) {
   if (!c) return;
-  aplicar([...SONGS.filter(s => s.id !== c.id), c], REG, SES, PERS);
   // También en el teléfono: si se recarga antes de que vuelva el refresh, no reaparece la versión vieja.
-  const g = ds._read && ds._read('canciones', null); if (g) ds._write('canciones', g.map(s => s.id === c.id ? c : s));
-  ds.refresh && ds.refresh().catch(() => {});
+  ds.cancionDe && ds.cancionDe(c, R);
+  // v359: y las reuniones que la usan (sus partes cambian con la canción).
+  aplicar([...SONGS.filter(s => s.id !== c.id), c], REG, SES.map(r => structuredClone((R || []).find(x => x.id === r.id)) || r), PERS);
+  porDetras(true).catch(() => {});   // v359: lo que vuelve también va a la pantalla (antes solo al teléfono)
 }
 // "Mis canciones cargadas" (Usuario, en Ajustes → Cuenta): estado de cada una y, si la rechazaron, el motivo.
 const ESTADO_MIA = { publicada: 'Sin revisar', 'solo-letra': 'Sin revisar (solo la letra)', guardada: /*1r N*/'No publicada: en revisión', aprobada: 'Aprobada', rechazada: 'Rechazada' };
@@ -5026,16 +5025,21 @@ function guardarEditada(C, b, out) {
     try {
       const r = await ds.editarCancion(ADMIN.token, rid(s), lineas, adm ? '' : (out.querySelector('#sgn')?.value || ''), s.pegado !== undefined ? cargaParaMotor(C).original : undefined);
       const hecho = confirmada(r); borrarCorrige(C); CORRIGE = null;
-      if (hecho === 'word') { actualizarCancion(r.cancion); toast('Guardado en el Word.'); } else toast(/*1r T*/'Sugerencia enviada');
+      if (hecho === 'word') { actualizarCancion(r); toast('Guardado en el Word.'); } else toast(/*1r T*/'Sugerencia enviada');
       go('#/cancion/' + encodeURIComponent(s.id));
     } catch (x) { bt.disabled = b.disabled = false; bt.textContent = t0; if (x.code === 'admin') setAdmin(null);
       out.insertAdjacentHTML('beforeend', `<p class="err" role="alert">${esc(x.message || 'No se pudo guardar.')}</p>`); }
   };
 }
 
+/** v359: las partes como se guardan: "x2" al borde del único renglón de acordes de una parte con título pasa a ser las veces de la parte. */
+function conVeces(C, nom) {
+  return C.partes.map(p => { const v = !p.de && nom[p.id] !== '' && (p.rep || 1) === 1 && vecesDeParte(p.texto); return v ? { ...p, texto: v.texto, rep: v.n, px: false } : p; });
+}
 /** Canción armada (mismo formato que las importadas) y avisos de lo que no se pudo leer. */
 function armarCancion(C) {
   const nom = nombresPartes(C.partes), lineas = [], avisos = [];
+  C = { ...C, partes: conVeces(C, nom) };
   const tono0 = C.datos.tono.trim() || tonoSugerido(C) || 'C';
   // Tono de cada parte (canción que modula): el detectado, corrido si el Tono escrito es otro. Una repetición va en el
   // tono de su original. Con más de un tono la canción es Modulante y el título que cambia muestra "↑ Eb (+½)".
@@ -5071,7 +5075,7 @@ function textoCanonico(C) {
   const sg = tonoSugerido(C, true), dif = sg && t0 ? intervalo(sg.tono, t0) : 0;
   const tono = sg && sg.secuencia.length > 1 ? sg.secuencia.map(k => tonoMas(k, dif)).join(' - ') : t0;
   const out = [(d.titulo.trim() || 'Canción nueva') + (tono ? ' [' + tono + ']' : '')];
-  C.partes.forEach(p => {
+  conVeces(C, nom).forEach(p => {
     if (nom[p.id] === '') out.push('', ...(p.rep > 1 ? [`(x${p.rep})`] : [])); else out.push('', (p.mod ? '(' + p.mod + ') ' : '') + '[' + nom[p.id] + ']' + (p.rep > 1 ? (p.px ? ` (x${p.rep})` : ' x' + p.rep) : ''));
     if (!p.de) { const t = juntarAcordes(p.texto).replace(/\r/g, '').replace(/\s+$/, ''); if (t.trim()) out.push(t); }   // v245: sin borrar los renglones vacíos del principio
   });
@@ -5454,7 +5458,7 @@ function cargar() {
     if (rev) {
       b.disabled = true; b.textContent = 'Guardando…'; out.innerHTML = '';
       try { const m = cargaParaMotor(C); const r = await ds.aprobarCarga(ADMIN.token, C.revisa, { datos: { ...d }, texto: m.texto, original: m.original, lineas: m.lineas });
-        actualizarCancion(r.cancion); borrarCorrige(C); CORRIGE = null; REV_AT = 0; toast(r.word ? 'Corregida y aprobada. Word: ' + r.word : 'Corregida y aprobada.'); go('#/ajustes/revisiones'); }
+        actualizarCancion(r); borrarCorrige(C); CORRIGE = null; REV_AT = 0; toast(r.word ? 'Corregida y aprobada. Word: ' + r.word : 'Corregida y aprobada.'); go('#/ajustes/revisiones'); }
       catch (x) { b.disabled = false; b.textContent = 'Guardar y aprobar'; if (x.code === 'admin') { setAdmin(null); } out.innerHTML = `<p class="err">${esc(x.message)}</p>`; }
       return;
     }
@@ -5886,7 +5890,7 @@ document.addEventListener('touchcancel', () => { const g = PG; if (g) { PG = nul
 const ESQ_LISTA = `<div class="esq" aria-busy="true" aria-label="Cargando"><span class="esq-back"></span><span class="esq-tit"></span><span class="esq-buscar"></span>${'<span class="esq-fila"><i></i><i></i><b></b></span>'.repeat(9)}</div>`;
 /** Devuelve true si mostró lo guardado (y hay que pedir lo nuevo por detrás). */
 async function load(force) {
-  NUEVOS = null; CARGA++; ds.cambio = false;
+  NUEVOS = null; CARGA++; FALTA = ds.cambio = false;
   const g = !force && !DEMO && ds.guardado ? ds.guardado() : null;
   if (g) { aplicar(g.canciones, g.historial, g.reuniones, g.personas); return true; }
   if (CARGA === 1 && /^#\/(canciones|reuniones|historial)$/.test(location.hash)) app.innerHTML = ESQ_LISTA;
@@ -5896,14 +5900,17 @@ async function load(force) {
 
 // Datos nuevos que llegaron por detrás. Se descartan si mientras tanto se guardó algo (lo de la pantalla es más nuevo).
 // También se descartan si mientras tanto se tocó "Actualizar" (CARGA cambia): lo de esa carga es más nuevo.
-let NUEVOS = null, MANTENER = null, CARGA = 0;
+// FALTA (v359): llegó algo nuevo al teléfono que la pantalla todavía no tiene (la respuesta se descartó). Sin esto, la lectura siguiente venía
+// "igual a lo guardado" y Actualizar no cambiaba nada hasta volver a abrir la app.
+let NUEVOS = null, MANTENER = null, CARGA = 0, FALTA = false;
 async function porDetras(fresco) {
   // ds.cambio se pone en false en load(), antes de mostrar lo guardado: si el pedido que salió antes (info) ya trajo
   // algo distinto, cuenta igual (v188).
   const n = ds.escrituras, c = CARGA;
   let d; try { d = await traer(fresco); } catch (e) { paintStatus(); return; }
   paintStatus();
-  if (!ds.cambio || ds.escrituras !== n || CARGA !== c) return;
+  FALTA = FALTA || ds.cambio;
+  if (!FALTA || ds.escrituras !== n || CARGA !== c) return;
   NUEVOS = { d, n }; redibujar();
 }
 /** Pasa los datos nuevos a la app. Fuera de render(), solo si no hay nada a medio hacer en la pantalla. */
@@ -5911,7 +5918,7 @@ function aplicarNuevos(enRender) {
   if (!NUEVOS) return false;
   if (ds.escrituras !== NUEVOS.n) { NUEVOS = null; return false; }
   if (!enRender && ocupada()) return false;
-  aplicar(...NUEVOS.d); NUEVOS = null; return true;
+  aplicar(...NUEVOS.d); NUEVOS = null; FALTA = false; return true;
 }
 // A medio hacer: escribiendo, con una hoja o pregunta abierta, editando (reunión, partes, acordes),
 // guardando o con la copia para imprimir (Ajustes no: v224, ahí los cambios y sugerencias entran al llegar). Ahí se espera: los datos nuevos entran al salir o al cerrar la hoja.
@@ -5920,6 +5927,11 @@ const ocupada = () => { const a = document.activeElement;
     || !!ED && edDe(location.hash) || location.hash === '#/reuniones/nueva' || !!view.editAc || !!$('#gbtn > *')   // v305: Google abierto desde Ajustes: redibujar cortaría el ingreso
     || document.body.classList.contains('pcopia')
     || !!document.querySelector('#pfg:not([hidden]), #iopc:not([hidden])'); };   // v225: Mi perfil a medio editar
+/** v359: para no recargar sola al abrir: algo escrito, a medio editar, una ventana o un menú abiertos, o el dedo en la pantalla. */
+let DEDO = false; for (const x of ['pointerdown', 'pointerup', 'pointercancel']) addEventListener(x, () => { DEDO = x === 'pointerdown'; }, { capture: true, passive: true });
+const enUso = () => DEDO || ocupada() || campoSucio() || cargaSucia() || corrigeSucio() || edSucio() || !!(NUEVA && NUEVA.cambios()) || !!cerrarPop
+  || /^#\/cancion\/[^/]+\/[cm]/.test(location.hash) && !!view.song && view.shift !== shOrig(view.song)   // el tono cambiado a mano no se guarda
+  || /\/(nueva|cargar|corregir|completar|editar)\b/.test(location.hash) || [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].some(e => e.getClientRects().length);
 const claveVista = (s, ctx) => ctx ? (ctx.item.pid || ctx.item.id || '') + '|' + ctx.item.tono : s.id;
 // v225: Ajustes recibe datos nuevos al llegar; se conservan las secciones abiertas y lo escrito (por orden en la pantalla).
 function estadoPantalla() {
@@ -5964,6 +5976,8 @@ if (ds.info) {
   // Desde una notificación, a una reunión que no está en lo guardado (recién creada o cambiada): se esperan los datos nuevos.
   if (guardado && ABRIR_R && !sesBy(ABRIR_R)) { try { aplicar(...await traer()); guardado = false; } catch (e) {} }
   navInit(); SEG_ABRE = location.hash.replace(/^(#\/reunion\/[^/]+)\/editar.*/, '$1'); paintStatus(); render(); prepararNota(habia);
+  // v359: después de aplicarse sola una versión chica, a la misma altura de la pantalla.
+  try { const [h, y] = JSON.parse(sessionStorage.getItem('cancionero.y')) || []; sessionStorage.removeItem('cancionero.y'); if (h === location.hash) scrollTo(0, y); } catch (e) {}
   // F5 (v188): primero lo normal (rápido) y después lo último del motor sin su caché (fresco, tarda más).
   // F5 (v192): un solo pedido fresco, que ya es rápido (el motor relee la planilla solo si cambió); mientras, "Actualizando…".
   if (guardado) actualizando(porDetras(esRecarga()));
@@ -5985,27 +5999,34 @@ if (ds.info) {
     // v349: el aviso sale solo si la versión abierta es anterior a la última grande (GRANDE, sw.js); una chica espera callada.
     let pedida = false;
     navigator.serviceWorker.addEventListener('controllerchange', async () => {
-      if (!pedida) return; pedida = false;
+      if (!pedida) return; const sola = pedida === 'sola'; pedida = false;
+      if (sola && !await libre()) return;   // v359: tardó en activarse y ya se está usando: no se recarga, entra en la próxima apertura
       await sinVuelo();   // v248: lo que se está mandando (Guardando…, publicar, borradores, datos)
+      if (sola) try { sessionStorage.setItem('cancionero.y', JSON.stringify([location.hash, scrollY])); } catch (e) {}
       location.reload();
     });
+    // v359: espera, dentro de los primeros 20 s de abrir la app, a que no haya nada a medio hacer y a que la página y las letras terminen de cargar: si le
+    // piden un archivo al sw.js viejo justo cuando Chrome lo apaga para pasar al nuevo, vuelve a arrancar y el cambio queda trabado medio minuto o más.
+    const quieta = () => document.readyState === 'complete' && document.fonts.status === 'loaded' && performance.getEntriesByType('resource').every(r => r.responseEnd < performance.now() - 500);
+    const libre = async () => { while (performance.now() < 20000) { if (quieta() && !ds.vuelo && !enUso()) return true; await new Promise(ok => setTimeout(ok, 250)); } return false; };
     const llego = async w => {
       const [g, v] = await Promise.all([pedirSW(w, 'grande', 2000), versionApp()]); if (w.state === 'redundant') return;   // la reemplazó otra más nueva
       const chica = g !== null && numV(v) >= g; avisarNueva(w, chica);
-      // v357: una chica que termina de bajar en los primeros 10 s de abrir la app, sin que nadie la haya tocado, se aplica ya, una sola vez
-      // (después es una recarga). Si no, queda para la próxima apertura.
-      if (chica && !esRecarga()) { await sinVuelo(); if (INSTALAR && !TOCADA && performance.now() < 10000) INSTALAR(); }
+      // v359 (antes v357): una chica que termina de bajar en los primeros 20 s de abrir la app se aplica ya, en la misma pantalla y una sola vez
+      // (después es una recarga), aunque se haya tocado; nunca con algo a medio hacer. Si en esos 20 s no se pudo, queda para la próxima apertura.
+      if (!chica || esRecarga()) return;
+      if (await libre() && INSTALAR) INSTALAR('sola');
     };
     const avisarNueva = (w, chica) => { VER_NUEVA = chica ? null : () => avisarNueva(w);
       const t = document.getElementById('toast');
       if (!chica) { verToast(t, '', 0); t.innerHTML = '<p>Hay una nueva versión disponible</p><div class="cbtn"><button type="button" class="tok neutro">Ahora no</button><button type="button" class="tac primary">Actualizar</button></div>';   // v350
         t.querySelector('.tok').onclick = cerrarToast; t.dataset.ver = '1'; ubicarToast(); }
-      const activar = () => { VER_NUEVA = INSTALAR = null; t.hidden = true; pedida = true; w.postMessage('activar'); };
-      INSTALAR = () => { const reu = edSucio() ? ED.guarda : NUEVA && NUEVA.cambios() ? NUEVA : null, corr = corrigeSucio(), carga = !corr && cargaSucia();
-        if (!reu && !corr && !carga && !campoSucio()) return activar();
+      const activar = como => { VER_NUEVA = INSTALAR = null; t.hidden = true; pedida = como; w.postMessage('activar'); };
+      INSTALAR = como => { como = como === 'sola' ? como : true; const reu = edSucio() ? ED.guarda : NUEVA && NUEVA.cambios() ? NUEVA : null, corr = corrigeSucio(), carga = !corr && cargaSucia();
+        if (!reu && !corr && !carga && !campoSucio()) return activar(como);
         if (document.querySelector('#cs-t')) return;
         t.hidden = true;   // el cartel taparía los botones; vuelve si sigue editando
-        preguntarHoja('Tenés cambios sin guardar', 'Seguir editando', 'Actualizar igual', () => (reu ? reu.paso() : corr ? asegurarCorrige() : !carga || asegurarCarga()) ? activar() : toastError(`No se pudo guardar el borrador: guardá la ${reu ? 'reunión' : 'canción'} antes de actualizar.`), () => VER_NUEVA?.()); };
+        preguntarHoja('Tenés cambios sin guardar', 'Seguir editando', 'Actualizar igual', () => (reu ? reu.paso() : corr ? asegurarCorrige() : !carga || asegurarCarga()) ? activar(true) : toastError(`No se pudo guardar el borrador: guardá la ${reu ? 'reunión' : 'canción'} antes de actualizar.`), () => VER_NUEVA?.()); };
       if (!chica) t.querySelector('.tac').onclick = INSTALAR;
     };
     const vigilar = reg => {

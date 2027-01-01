@@ -79,6 +79,11 @@ eq('corregir con falla: queda en el registro de ediciones', D('ediciones.json')[
   ctx.LockService.getScriptLock = () => Object.assign(g(), { tryLock: () => false }); const r = post(DUE, 'editarCancion', { cancion: a, lineas }); ctx.LockService.getScriptLock = g;
   eq('corregir con el motor ocupado: el Word vuelve', [r.code, ARCH[w].s], ['ocupado', antes]); }
 
+// 3a. v359: con la canción van las reuniones que la usan (suelta o en un medley); si leerlas falla, el guardado queda igual.
+{ const r0 = ctx.reuniones_, c = { cancion: { id: 'x' } }; ctx.reuniones_ = () => [{ id: 'r1', canciones: [{ id: 'x' }] }, { id: 'r2', canciones: [{ nota: 'n' }, { canciones: [{ id: 'x' }] }] }, { id: 'r3', canciones: [{ id: 'y' }] }];
+  eq('las reuniones de la canción', J(ctx.conReuniones_('A', c).reuniones.map(r => r.id)), J(['r1', 'r2'])); eq('sin canción, nada', ctx.conReuniones_('A', { guardada: false }).reuniones, undefined);
+  ctx.reuniones_ = () => { throw new Error('Drive'); }; eq('si falla, el guardado queda', ctx.conReuniones_('A', c), c); ctx.reuniones_ = r0; eq('editarCancion la manda', Array.isArray(ed.reuniones), true); }
+
 // 3b. La caché, en pocos viajes y sin copias viejas (v335).
 { const c = ctx.CacheService.getScriptCache(), viajes = f => { let n = 0; const O = {}; Object.keys(c).forEach(k => { O[k] = c[k]; c[k] = (...x) => { n++; return O[k](...x); }; }); try { f(); } finally { Object.assign(c, O); } return n; };
   const vista = i => canciones().find(s => s.id === i), corr = (i, v) => post(DUE, 'editarCancion', { cancion: i, lineas: [{ t: 'ly', v }] }), PF = 'v7:A:planilla-filas', pone = () => c.put(PF, J({ m: '', d: { t: {}, f: [], marca: 1 } }), 900), marca = () => /marca/.test(c.get(PF) || '');
@@ -104,5 +109,5 @@ run(`T_ = { 'candado-espera': 4000, candado: 9000, planilla: 2000, drive: 5000, 
 const LM = post(DUE, 'mediciones'); eq('quedan 300, y el lento no se pierde', [LM.filter(m => m.a === 'todo').length, LM.filter(m => m.ms > 10000).map(({ f, ...m }) => m)], [300, [{ a: 'editarReunion', ms: 23000, e: 4000, c: 9000, p: 2000, d: 5000, n: 700, k: 1500, l: 1100, v: 'v335' }]]);
 eq('con su hora', Math.abs(LM[0].f - run('Date.now()')) < 1000, true);
 eq('las lee solo el Dueño', post(ADM, 'mediciones').code, 'duenio');
-const esperados = /guardarTodo_|QUEDÓ A MEDIAS|roto/; eq('sin errores inesperados en el motor', ERR.filter(x => !esperados.test(x)), []);
+const esperados = /guardarTodo_|QUEDÓ A MEDIAS|roto|conReuniones_: Drive/; eq('sin errores inesperados en el motor', ERR.filter(x => !esperados.test(x)), []);
 const [ok, bad] = K.cuenta(); console.log(`todo-o-nada: ${ok} ok, ${bad} fallas`); process.exit(bad ? 1 : 0);

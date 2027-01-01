@@ -11,7 +11,7 @@ vm.runInContext(['Convertir', 'Tonos', 'Editar', 'Word'].map(f => fs.readFileSyn
 const { convertirParrafos_, melodia_, analizarTonos_, textoWordDeLineas_, parrafosDe_ } = ctx.f, J = x => JSON.parse(JSON.stringify(x));
 const word = s => s.split('\n').map(x => ({ runs: x ? [{ text: x }] : [] })), L = t => J(convertirParrafos_(word('Inventada [E]\n' + t)).lineas);
 const se = v => ({ t: 'sec', v }), mix = v => ({ t: 'mix', v }), id = x => x;
-for (const M of ['[Melodía] E.., Eb, Db', '[melodia] E.., Eb', '[MELODÍA]: E', '[Melody] E, D', 'Melody:   E.., Eb, Db, B', 'Melodía: E - D', '[Melodía]']) {
+for (const M of ['[Melodía] E.., Eb, Db', '[melodia] E.., Eb', '[MELODÍA]: E', '[Melody] E, D', 'Melody:   E.., Eb, Db, B', 'Melodía: E - D', '[Melodía]', 'Melody : E, D', 'Melodia: E', 'Melodía - E.., Eb', 'MELODÍA – E Eb', 'Melodía E.., Eb, Db', 'melody E D', '[Melody] - E, D']) {
   assert.ok(melodia(M) && melodia_(M), M);
   assert.deepEqual(L('[Intro] x2   E  B2\n' + M), [se('Intro x2'), { t: 'ch', v: 'E  B2', lado: true }, mix(M)], M);          // debajo de acordes, no es su letra
   assert.deepEqual(L('[Intro]\n' + M + '\n[Coro]\nE\nLetra'), [se('Intro'), mix(M), se('Coro'), { t: 'pair', segs: [['E', 'Letra']] }], M);
@@ -24,7 +24,7 @@ for (const M of ['[Melodía] E.., Eb, Db', '[melodia] E.., Eb', '[MELODÍA]: E',
   assert.deepEqual(J(convertirParrafos_(parrafosDe_('Inventada [E]\n' + w.texto, new Set(w.negrita.map(i => i + 1)))).lineas), l, M);
   assert.ok(!w.negrita.includes(2), M);
 }
-for (const M of ['Melodía: canta mi corazón', 'La melodía E', 'Melodías nuevas']) assert.ok(!melodia(M) && !melodia_(M), M);
+for (const M of ['Melodía: canta mi corazón', 'La melodía E', 'Melodías nuevas', 'Melodía - canta mi corazón', 'Melodía - A Dios', 'Melodía A Dios canto', 'Melodía', 'Melody -']) assert.ok(!melodia(M) && !melodia_(M), M);
 assert.equal(L('[Melodía final]\nE  B2')[0].t, 'sec');   // otro título que empieza parecido sigue siendo título
 // Las notas de la melodía no cuentan para el tono de la parte.
 { const s = { tono: 'E', lineas: L('[Intro]\nE  B2\n[Melodía] Eb Db Bb Ab Eb Db Bb Ab') }; analizarTonos_(s, 'E'); assert.deepEqual(J(s.tonos), ['E']); assert.ok(!s.lineas.some(l => l.modula)); }

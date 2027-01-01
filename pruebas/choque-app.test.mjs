@@ -25,6 +25,8 @@ const click = s => ev(`document.querySelector(${JSON.stringify(s)}).click(); tru
 const editar = async () => { R = copia(R0); RESP = []; await limpio(); await sesion('admin', { perfilOk: true }); await ev(`localStorage.setItem('cancionero:prefs', JSON.stringify({ modos: { r1: 'm' } })); true`); await abrir('#/reunion/r1'); await hasta(`!!document.querySelector('#ed')`, 15000); await click('#ed'); await hasta(`document.querySelectorAll('.ajidx [data-re]').length === 4`); PEDIDOS.length = 0; };
 const poner = (sel, v) => ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); e.value = ${JSON.stringify(v)}; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
 const nombre = async v => { await click('[data-re="datos"]'); await hasta(`!!document.querySelector('#drn')`); await poner('#drn', v); await click('#edsi'); await hasta(`document.querySelectorAll('.ajidx [data-re]').length === 4`); };
+// La ventana sube con una animación: se mide cuando terminó (una espera fija fallaba con la máquina cargada).
+const quieto = () => hasta(`document.getAnimations().every(a => a.playState !== 'running' || a.effect.getComputedTiming().iterations === Infinity)`);
 const entra = () => ev(`(() => { const s = document.querySelector('.tsheetw:not(.cierra) #cssi').closest('.tsheet'), r = s.getBoundingClientRect(), b = document.querySelector('.tsheetw:not(.cierra) #cssi').getBoundingClientRect(); return r.top >= 0 && r.right <= innerWidth && s.scrollWidth <= s.clientWidth && b.bottom <= innerHeight && b.height >= 40; })()`);
 try {
   for (const [w, osc] of [[375, false], [412, false], [375, true], [412, true]]) {
@@ -32,7 +34,7 @@ try {
     const D = { ...copia(R0), nombre: 'El de Ana', director: 'Benito', banda: [{ n: 'Darío', c: '', i: ['Piano'] }], ver: { canciones: 'v2', nombre: 'v2' }, canciones: [{ ...it('b', 'c1', 'E') }, { ...it('a', 'c0', 'G'), quien: 'Benito' }, it('z', 'c2', 'A')] };
     const base = { ver: { canciones: 'v2', nombre: 'v2' }, playlist: null };
     RESP = [{ choque: [{ campo: 'nombre', quien: 'Ana', yo: false }, { campo: 'canciones', quien: 'Ana', yo: false }, { campo: 'banda', quien: '', yo: false, personas: ['n:darío'] }], base, reunion: D }];
-    await click('#edsi'); await hasta(hayAviso); await pausa(350);
+    await click('#edsi'); await hasta(hayAviso); await quieto();
     igual(mandados('editarReunion').map(b => b.cambios), [{ nombre: 'Otro nombre', base: { ver: { canciones: 'v1' }, playlist: null } }], n + ': manda solo lo cambiado, con la base');
     igual([(await txt('.tsheet h3'))[0], await txt('.chq li'), await txt('.tsheet .cbtn button')], ['Cambió mientras editabas',
       ['Ana nombre: Culto → El de Ana sumó Canción C sacó una nota Canción B: D → E Canción A: dirige Benito cambió el orden', 'Alguien con la clave Darío: Piano'], ['Cancelar', 'Sobrescribir']], n + ': quién y qué');
@@ -46,7 +48,7 @@ try {
     await editar(); await click('#edno'); await hasta(`location.hash === '#/reunion/r1'`); await click('[data-o="0"]'); await hasta(`!!document.querySelector('#edm')`); await click('#edm'); await hasta(`!!document.querySelector('[data-ac]')`);
     const parte = v => ({ src: 0, label: 'x', rep: 1, pid: 'ap0', lineas: [{ t: 'ch', v: 'F G Am' }, { t: 'ly', v: 'letra que dejó la otra' }], v });
     const hoja = async () => { await ev(`(() => { const t = document.querySelector('#ac-t'); t.value += '\\nG'; t.dispatchEvent(new Event('input')); return true; })()`); await click('#ac-ok'); await hasta(`document.querySelector('#ac-ok').textContent === 'Guardar'`); await click('#ac-ok'); };
-    await click('[data-ac]'); await hasta(`!!document.querySelector('#ac-t')`); RESP = [{ choque: true, parte: parte('v9'), v: 'v9' }]; await hoja(); await hasta(hayAviso); await pausa(350);
+    await click('[data-ac]'); await hasta(`!!document.querySelector('#ac-t')`); RESP = [{ choque: true, parte: parte('v9'), v: 'v9' }]; await hoja(); await hasta(hayAviso); await quieto();
     ok((await txt('.tsheetw:not(.cierra) #cs-t'))[0] === 'Alguien cambió estos acordes' && (await ev(`document.querySelector('body > .tsheetw .acpv').innerText`)).includes('letra que dejó la otra'), n + ': muestra cómo quedaron'); ok(await entra(), n + ': el aviso de acordes entra'); await foto('acordes-' + n);
     await click('#csno'); await hasta(`!document.querySelector('#cssi')`); igual(await ev(`[!!document.querySelector('#ac-t'), document.querySelector('#ac-ok').disabled, document.querySelector('#ac-t').value.endsWith('G')]`), [true, false, true], n + ': Cancelar sigue en la hoja con lo escrito');
     RESP = [{ choque: true, parte: parte('v9'), v: 'v9' }, ...Array(9).fill(b => ({ ...parte('v10'), lineas: b.lineas, cambios: [], editado: { fecha: 'v10' } }))]; await click('#ac-ok'); await hasta(hayAviso); await click('#cssi'); await hasta(`!document.querySelector('.tsheetw')`);

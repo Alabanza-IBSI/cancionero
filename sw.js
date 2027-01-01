@@ -3,10 +3,10 @@
 // archivos frescos del servidor y espera: toma el control en la próxima apertura o al tocar "Actualizar" en el aviso (js/app.js).
 // Beta v351: la alpha y la beta son dos apps, cada una con su contador; se sube solo el de la que se publica (CLAUDE.md, "Versiones").
 // La de la beta va primero y las dos con esta forma: así las lee la app cuando no hay service worker, también las anteriores a esta.
-let VERSION = 'v358-2026-12-31';   // beta (y cualquier copia de prueba)
+let VERSION = 'v359-2026-12-31';   // beta (y cualquier copia de prueba)
 if (self.registration.scope.includes('/cancionero/')) VERSION = 'v352-2026-12-30';   // alpha
 // v349: número de la última versión GRANDE de cada app (0: ninguna todavía). Quien usa una anterior ve "Hay una nueva versión disponible";
-// las demás son chicas: sin cartel, se aplican solas al abrir (en los primeros 10 s, si nadie tocó la app) o en la apertura siguiente. Reglas: CLAUDE.md, "Versiones".
+// las demás son chicas: sin cartel, se aplican solas al abrir (en los primeros 20 s, si no hay nada a medio hacer) o en la apertura siguiente. Reglas: CLAUDE.md, "Versiones".
 // La de la alpha la decide el Dueño.
 const GRANDES = { beta: 0, alpha: 0 };
 // La copia de prueba (alabanza-ibsi.github.io/cancionero-prueba/) comparte el dominio con la app real: sus cachés llevan
