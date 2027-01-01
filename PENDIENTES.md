@@ -16,7 +16,7 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 - [ ] Ver en el celular los renglones de solo acordes (beta v354 y v355): Cara a cara [Eb-E] baja en el "|"; Al que es digno [D], sin "|", queda entero y se desliza.
 - [ ] Actualización sola al abrir (v359: hasta 20 s, aunque se toque): la v360 (01-01-2027) no cambia nada de la app, es solo para probar esto. En un celular que ya diga v359 en Ajustes, con la app cerrada del todo: abrir la beta y usarla normal; tiene que recargarse sola en la misma pantalla y decir v360 en Ajustes. Android e iPhone, sin probar.
 - [ ] Beta v361: Mi vida eres Tú [E] en Músico: "[Melodía]" como una parte más en las tres Intro que la llevan, cada acorde sobre su nota, también transpuesta. En el Word, la última [Intro] tiene B2, A2 y B2 corridos una nota respecto de la primera: lo revisa el Dueño.
-- [ ] Alpha v354 (beta v361 a v363), publicada el 01-01-2027 con ESTABLE @5. Falta reimportar en la alpha: espera el OK del Dueño. En la simulación cambia solo Mi vida eres Tú y no hay Novedades nuevas.
+- [x] Alpha v354 (beta v361 a v363), publicada el 01-01-2027 con ESTABLE @5. Reimportada el mismo día con el OK del Dueño: 296 de 296, cambió solo Mi vida eres Tú, sin Novedades nuevas.
 - [ ] Beta v362: imprimir Mi vida eres Tú [E] en Músico, sola y dentro de una reunión: "[Melodía]" en las cuatro Intro.
 - [ ] Beta v363: el PDF de una reunión con una canción transportada (la letra entera, los acordes sobre su sílaba) y con una Intro vacía, por ejemplo Digno de adorar [D].
 - [ ] Beta v359: pegar "Intro C Am F G x2" (queda "[Intro] x2  C Am F G"); Digno de gloria con el x2 junto a su acorde; aprobar una canción corregida que esté en una reunión y abrirla desde ahí, y en otro celular con Actualizar.
