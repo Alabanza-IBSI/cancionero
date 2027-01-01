@@ -30,10 +30,16 @@ function pdfNota_(pc, key) {
   const n = acc === 0 ? PDF_LET_[L] : acc === 1 ? PDF_LET_[L] + '#' : acc === -1 ? PDF_LET_[L] + 'b' : null;
   return !n || /^(E#|B#|Cb|Fb)$/.test(n) ? (NOMBRE_MAY_[pc].length === 1 ? NOMBRE_MAY_[pc] : (acc > 0 ? PDF_SH_[pc] : PDF_FL_[pc])) : n;
 }
-/** Texto de acordes transportado sh semitonos al tono key; las palabras ("(la 4ta vez)") quedan como están. */
+/** El bajo de un acorde, con el nombre que le toca según la raíz (v365, el Dueño): "E/Gb" → "E/F#", "C#/Eb" → "C#/D#". Sin cambio (null) si es el
+ *  semitono de arriba, la quinta de un aumentado o si quedaría E#, B#, Cb, Fb o una doble alteración. Igual en bajoDe de js/music.js. */
+function pdfBajo_(raiz, pc, resto) {
+  const t = (tonoPc_(raiz) || {}).pc, d = (pc - t + 12) % 12, L = (PDF_LET_.indexOf(raiz[0]) + (d === 6 && /dim|º|°|b5/.test(resto) ? 4 : PDF_PASO_[d])) % 7, a = ((pc - PDF_LPC_[L]) % 12 + 18) % 12 - 6, n = PDF_LET_[L] + (a === 1 ? '#' : a === -1 ? 'b' : '');
+  return t == null || d === 1 || (d === 8 && /aug|\+|#5/.test(resto)) || Math.abs(a) > 1 || /^(E#|B#|Cb|Fb)$/.test(n) ? null : n;
+}
+/** Texto de acordes transportado sh semitonos al tono key (sin key: tal como está escrito, solo el bajo); las palabras ("(la 4ta vez)") quedan como están. */
 function pdfAcordes_(text, sh, key) {
-  const nota = n => { const k = tonoPc_(n); return k ? pdfNota_((k.pc + sh + 120) % 12, key) : n; };
-  const acorde = c => c.replace(/^([(\[{]*)([A-G][#b]?)/, (m, p, r) => p + nota(r)).replace(/\/(\(?)([A-G][#b]?)/, (m, p, r) => '/' + p + nota(r));
+  const nota = n => { const k = tonoPc_(n); return k && key ? pdfNota_((k.pc + sh + 120) % 12, key) : n; };
+  const acorde = c => { let raiz = ''; return c.replace(/^([(\[{]*)([A-G][#b]?)/, (m, p, r) => p + (raiz = nota(r))).replace(/\/(\(?)([A-G][#b]?)/, (m, p, r) => '/' + p + (raiz && pdfBajo_(raiz, (tonoPc_(r).pc + sh + 120) % 12, c) || nota(r))); };
   const pza = p => { const m = /^([(\[{\/]*)(.*?)([)\]}\/,.:]*)$/.exec(p); return CH_RE.test(m[2]) || CH_RE.test(m[2].replace(/\/?\([^()]*\)?$/, '')) ? m[1] + acorde(m[2]) + m[3] : p; };
   return String(text).replace(/\S+/g, tok => tok.split(/([-–|])/).map(pza).join(''));
 }
@@ -44,7 +50,7 @@ function pdfEscrito_(s, t) {
 }
 /** de: el tono en que están escritas; si key es el mismo con otro nombre, se nombran los acordes de nuevo. */
 function pdfLineasEn_(lineas, sh, key, de) {
-  if (!sh && (!de || key === de)) return lineas;
+  if (!sh && (!de || key === de)) key = '';   // v365: queda como está escrita, menos el bajo de "E/Gb"
   return lineas.map(l => l.t === 'pair' ? Object.assign({}, l, { segs: l.segs.map(([c, t]) => [c ? pdfAcordes_(c, sh, key) : c, t]) })
     : l.t === 'ch' || l.t === 'mix' ? Object.assign({}, l, { v: pdfAcordes_(l.v, sh, key) }) : l);
 }
@@ -196,7 +202,7 @@ function pdfDocxs_(ig, r, cantante) {
     // "Agnus Dei", con otra letra).
     const w = W.find(y => y.id === s.id && (sh ? pdfTonoNombre_(y.nombre) === quiere : tt === deW)) ||
       W.find(y => songs[y.id] && norm_(partesNombreWord_(y.nombre).base) === norm_(base) && pdfTonoNombre_(y.nombre) === quiere && interp(y.id) === interp(s.id));
-    if (w) { try { const f = DriveApp.getFileById(w.fid); if (!f.isTrashed()) { out.push({ blob: f.getBlob(), original: true, extra: x.extra }); return; } } catch (e) {} }
+    if (w) { try { const f = DriveApp.getFileById(w.fid); if (!f.isTrashed()) { out.push({ blob: f.getBlob(), original: true, extra: x.extra, hay: titulosDe_(songs[w.id] && songs[w.id].lineas) }); return; } } catch (e) {} }
     const key = pdfEscrito_(s, sh ? tonoMas_(s.tono, sh) : s.tono), tw = textoWordDeLineas_(pdfLineasEn_(s.lineas, sh, key, s.tono), false, true);
     out.push({ blob: docxDe_(base + ' [' + tt + ']\n' + tw.texto, base + '.docx', new Set(tw.negrita.map(i => i + 1))), original: false, extra: x.extra });
   });
@@ -218,7 +224,7 @@ function pdfUnir_(docs, res) {
     return '<w:r>' + rp + '<w:t xml:space="preserve"> (' + String(x).replace(/[<>&]/g, '') + ')</w:t></w:r>' + m; });
   const estilos = files => { const e = files.find(f => f.getName() === 'word/styles.xml'); return e ? e.getDataAsString('UTF-8') : ''; };
   let hojas = 0;
-  const todo = Z.map((f, k) => { const h = pdfEnUnaHoja_(conExtra(pdfLimpiar_(pdfExtras_(cuerpo(xmlDe(f)), docs[k].extras), estilos(f)), docs[k].extra), res); hojas += h.hojas; return k ? hojaNueva(h.cuerpo) : h.cuerpo; }).join('');
+  const todo = Z.map((f, k) => { const h = pdfEnUnaHoja_(conExtra(pdfLimpiar_(pdfExtras_(pdfEquiv_(cuerpo(xmlDe(f)), docs[k].hay), docs[k].extras), estilos(f)), docs[k].extra), res); hojas += h.hojas; return k ? hojaNueva(h.cuerpo) : h.cuerpo; }).join('');
   const a = base.indexOf('>', base.indexOf('<w:body')) + 1, z = base.lastIndexOf('</w:body>');
   // Los prefijos (w14:, wp14:…) que usa cada Word, declarados en la raíz: si la base es un Word que armó la app (solo w:)
   // y otro es de Word, Google rechazaba el documento ("Bad Request"; v233).
@@ -267,6 +273,17 @@ function pdfCambiar_(p, a, b, nuevo) {
     const de = i, z = i += x.length; if (z < a || de > b || (puesto && de >= b)) return m;
     const n = puesto ? '' : nuevo; puesto = true;
     return '<w:t xml:space="preserve">' + x.slice(0, Math.max(0, a - de)) + n + x.slice(Math.max(0, b - de)); });
+}
+/** v365 (el Dueño): los títulos del Word original con su equivalencia, como en la pantalla (el Word no se toca). hay: los títulos de la canción. */
+function pdfEquiv_(cuerpo, hay) {
+  let n = -1; if (!hay) return cuerpo;
+  return cuerpo.replace(PDF_P_, p => {
+    const tx = pdfTexto_(p); if (!tx.trim() || !++n) return p;   // el primero es el nombre de la canción
+    const cambia = (q, a, v) => { const o = tituloVisto_(v, hay); return o === v ? q : pdfCambiar_(q, a, a + v.length, o); };
+    if (pdfTit_(tx.replace(/^\s*\((?:sube|baja|subida|bajada)\)\s*/i, ''))) return [...tx.matchAll(/\[([^\]]+)\]/g)].filter(m => !chordy_(m[1])).reverse().reduce((q, m) => cambia(q, m.index + 1, m[1].trimEnd()), p);
+    const s = tx.trim(), m = tituloLibre_(s) ? LIBRE_RE.exec(s) : tituloSuelto_(s, null) && /^\((\s*[^()]*?)\s*\)$/.exec(s);
+    return m ? cambia(p, tx.indexOf(s) + s.indexOf(m[1]), m[1]) : p;
+  });
 }
 /** "[Coro x2]", "[Coro (x2)]", "[Coro] (x2)" y "[Coro] [x2]" → "[Coro] x2". */
 function pdfVeces_(p) {

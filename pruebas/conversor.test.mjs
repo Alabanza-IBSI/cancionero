@@ -203,5 +203,24 @@ Cumple Señor`);
   igual([['F#', 'A', 'F#', 'A', 'F#'], ['Eb', 'E'], ['C']].map(t => c4.f.tonoWord_({ tono: t[0], tonos: t })), ['F#-A', 'Eb-E', 'C'], 'tono del Word');
 }
 
+// v365: los títulos de los Word con su equivalencia, igual que al pegar; "(x2)" al título; la sílaba casi en el medio.
+{
+  const P = await import('../js/pegar.js'), c5 = vm.createContext({});
+  vm.runInContext(fs.readFileSync(new URL('../motor/Convertir.js', dir), 'utf8') + ';this.e = equivalente_; this.v = (l, h) => tituloVisto_(l, new Set(h));', c5);
+  ['Verso', 'VERSO 2', 'Verso1', 'Verse I', 'Verso ii', 'Coro II', 'Chorus 2', 'Estribillo', 'Estribillo Final', 'Refrain', 'Refrão', 'Pre-Coro', 'pre coro 2', 'Pre-Chorus', 'Pré-Refrão', 'Interludio', 'Interlude 2', 'Bridge', 'Ponte (2)', 'Outro',
+    'Introducción', 'Primera Parte', 'Segunda Estrofa (bis)', 'Parte 3', 'Parte Final', 'Parte D', 'Instrumental', 'Solo', 'Riff', 'Tag', 'Bis', 'Coda', 'Coro 1 (y 2)', 'Verso 1 y 2', 'Inter para subir a A']
+    .forEach(t => igual(c5.e(t), P.equivalente(t), 'equivalencia, motor = pegar: ' + t));
+  const secs = s => convertirParrafos_(word('Inventada [G]\n' + s)).lineas.filter(l => l.t === 'sec').map(l => l.v);
+  const los2 = (s, q) => { igual(secs(s), q, 'títulos del Word: ' + s.replace(/\n/g, ' / ')); igual(P.partirCancion(s).partes.map(p => p.nombre + (p.rep > 1 ? ' x' + p.rep : '')), q, 'títulos al pegar: ' + s.replace(/\n/g, ' / ')); };
+  los2('[Verso I]\nG\nuno\n[Interludio x2] ( Am F )\n[Chorus]\nC\ndos\n[Outro] x3', ['Estrofa 1', 'Inter x2', 'Coro', 'Final x3']);
+  los2('[Coro]\nG\nuno\n[Refrain]\nC\ndos\n[Coro]\n[Refrain]', ['Coro', 'Refrain', 'Coro', 'Refrain']);
+  los2('[Tag X3]\nG\nuno', ['Tag x3']);
+  los2('[Estribillo]\nG\nuno\n[Coro]\nG\nuno', ['Coro', 'Coro']);
+  los2('[Coro]\nG\nuno\n[Coro] (x2)\n[Puente] (x4)\nC\ndos', ['Coro', 'Coro x2', 'Puente x4']);
+  igual([c5.v('Verso 1 x2', ['Estrofa 1']), c5.v('Refrain', ['Coro', 'Refrain']), c5.v('CORO', ['Coro'])], ['Estrofa 1 x2', 'Refrain', 'Coro'], 'título visto');
+  const pares = s => convertirParrafos_(word('Inventada [G]\n' + s)).lineas.filter(l => l.t === 'pair')[0].segs;
+  igual(pares('               G\nAleluya Dios mío')[1], ['G', 'Dios mío'], 'sílaba: casi en el medio de "D" e "i", al comienzo');
+}
+
 console.log(`${ok} pruebas bien, ${fallas} fallas`);
 process.exit(fallas ? 1 : 0);

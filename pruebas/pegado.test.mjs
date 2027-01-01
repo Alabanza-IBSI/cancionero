@@ -344,8 +344,8 @@ E  B  C#m  A
   eq('títulos: guardar sin cambios deja los mismos títulos y (xN), con sus equivalencias', tit(L), tit(s.lineas).map(EQ));
   const w = JSON.parse(JSON.stringify(run(`textoWordDeLineas_(${JSON.stringify(L)})`))).texto;
   eq('títulos: el Word que se escribe, leído otra vez, igual', tit(conv('Títulos [C]\n' + w).lineas), tit(L));
-  eq('títulos: el texto que se publica', app.textoCanonico(C).split('\n').filter(l => /\[/.test(l)).slice(1), ['[Intro] x2', '[Estrofa 1]', '[Coro 1 (y 2)]', '[Instrumental 1] x2', '[Coro 2] (x4)', '[Instrumental 1]', '[Coro 2]',
-    '[Instrumental 1]', '[Coro 2] (x2)', '(SUBE) [PreCoro]', '[Coro 3]', '[Puente 1] x3']);
+  eq('títulos: el texto que se publica', app.textoCanonico(C).split('\n').filter(l => /\[/.test(l)).slice(1), ['[Intro] x2', '[Estrofa 1]', '[Coro 1 (y 2)]', '[Instrumental 1] x2', '[Coro 2] x4', '[Instrumental 1]', '[Coro 2]',
+    '[Instrumental 1]', '[Coro 2] x2', '(SUBE) [PreCoro]', '[Coro 3]', '[Puente 1] x3']);
   // "(x2)" y "x2" en el mismo renglón, y con contenido abajo.
   const v = t => P.partirCancion(t).partes.map(p => [p.nombre, p.rep, p.texto]);
   eq('veces: (x2), (2x), x2 y dentro del corchete', v('[A] (x2)\nG\nuno\n[B] (3x)\nG\ndos\n[C] x4\nG\ntres\n[D x5]\nG\ncuatro'), [['A', 2, 'G\nuno'], ['B', 3, 'G\ndos'], ['C', 4, 'G\ntres'], ['D', 5, 'G\ncuatro']]);

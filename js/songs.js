@@ -169,7 +169,18 @@ export function tonosTocados(item, songById) {
   return ids.map(id => ({ id, quien: quienDe(id), tonos: sinRep(por[id] || []).length ? sinRep(por[id]) : [item.tono || ''] }));
 }
 
-/** Ítems de una reunión como lista plana { id, tono: 'G→Ab→A', quien }: cada canción de un medley por separado. */
+/** Los tonos de una canción en una reunión, como van al Registro: los del título del Word en el tono de la reunión ("F# - A"); en un medley, o
+ *  con tonos propios, los que se tocaron ("G→Ab"). Igual que tonoRegistro_ de motor/Tonos.js (v365). */
+export function tonoRegistro(item, t, songById) {
+  const T = t.tonos.filter(Boolean), s = songById(t.id), real = T.join('→');
+  if (T.length < 2 || !s || item.tipo === 'medley' || (item.arr || []).some(p => p.tono)) return real;
+  const w = ((/\[([^\]]+)\]\s*(?:\([^()]*\)\s*)?(?:\.docx)?$/i.exec(s.fuente || '') || [])[1] || '').split(/\s*[-–,→/]\s*|\s+/).filter(Boolean);
+  if (w.length < 2 || !w.every(tpc)) return real;
+  const n = tint(w[0], T[0]), S = n ? w.map(k => tmas(k, n)) : w, pcs = L => [...new Set(L.map(k => (tpc(k) || {}).pc))].sort().join();
+  return pcs(S) === pcs(T) ? S.join(' - ') : real;
+}
+
+/** Ítems de una reunión como lista plana { id, tono: 'G - Ab - A', quien }: cada canción de un medley por separado. */
 // v258: memoria por reunión: el Inicio y la lista de Canciones calculan el historial de cada canción recorriendo todas las
 // reuniones, y esto se repetía por cada fila. Se recalcula si cambia la reunión (se edita en el lugar) o sus canciones.
 // shortcut: la firma de cada canción es tono + modulante + cantidad de renglones; un cambio de tono de una parte que no
@@ -183,7 +194,7 @@ export function itemsPlanos(r, songById = () => null) {
 }
 function itemsPlanos0(r, songById) {
   const out = [];
-  (r.canciones || []).forEach(x => tonosTocados(x, songById).forEach(t => out.push({ id: t.id, tono: t.tonos.filter(Boolean).join('→'), quien: t.quien })));
+  (r.canciones || []).forEach(x => tonosTocados(x, songById).forEach(t => out.push({ id: t.id, tono: tonoRegistro(x, t, songById), quien: t.quien })));
   return out;
 }
 

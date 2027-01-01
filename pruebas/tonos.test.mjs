@@ -197,6 +197,18 @@ if (process.argv[2]) {
 // Tono sugerido al cargar una canción (sugerirTono, js/music.js): con todos los acordes, no solo el primero.
 {
   const { sugerirTono } = await import('../js/music.js');
+  // v365: lo que va al Registro, igual en el motor y en la app.
+  const { itemsPlanos } = await import('../js/songs.js'), c6 = vm.createContext({});
+  vm.runInContext(fs.readFileSync(new URL('../motor/Tonos.js', dir), 'utf8') + ';this.f = (it, S) => tonosTocados_(it, S).map(t => tonoRegistro_(it, t, S));', c6);
+  const L = ['F#', 'A', 'F#', 'A', 'F#'].map((tono, i) => [{ t: 'sec', v: 'Parte ' + i, tono }, { t: 'ly', v: 'letra ' + i }]).flat(), Sg = { a: { id: 'a', tono: 'F#', modulante: true, fuente: 'Una [F# - A].docx', lineas: L }, b: { id: 'b', tono: 'C', fuente: 'Dos [C].docx', lineas: [{ t: 'ly', v: 'x' }] }, c: { id: 'c', tono: 'F#', modulante: true, fuente: 'carga', lineas: L } };
+  const arr = defArr(Sg.a), reg = (it, q, n) => { igual(Array.from(c6.f(it, Sg)), q, 'Registro, motor: ' + n); igual(itemsPlanos({ canciones: [it] }, i => Sg[i]).map(x => x.tono), q, 'Registro, app: ' + n); };
+  reg({ id: 'a' }, ['F# - A'], 'los tonos del título'); reg({ id: 'a', tono: 'G' }, ['G - Bb'], 'en otro tono'); reg({ id: 'a', modulante: false }, ['F#'], 'sin modular');
+  reg({ id: 'a', arr: arr.map((p, i) => i === 1 ? { ...p, tono: 'G' } : p) }, ['F#→G→E→G→E'], 'con un tono propio, los que se tocaron'); reg({ id: 'a', arr: [arr[0], arr[2]] }, ['F#'], 'sin las partes que suben');
+  reg({ id: 'b', tono: 'D' }, ['D'], 'un solo tono'); reg({ id: 'c' }, ['F#→A→F#→A→F#'], 'sin Word');
+  reg({ tipo: 'medley', tono: 'F#', canciones: [{ id: 'a' }, { id: 'b' }] }, ['F#→A→F#→A→F#', 'F#'], 'medley, como siempre');
+  // v365: el bajo, con el nombre que le toca según la raíz.
+  igual(['E/Gb', 'C#/Eb', 'B/Eb', 'Cdim/Gb', 'D/F#', 'C#/F', 'Faug/C#', 'A/Bb', 'G/B'].map(transposer({ tono: 'C' }, 0, 0).chord), ['E/F#', 'C#/D#', 'B/D#', 'Cdim/Gb', 'D/F#', 'C#/F', 'Faug/C#', 'A/Bb', 'G/B'], 'bajo, en el tono original');
+  igual([transposer({ tono: 'Ab' }, 3, 0).chord('Db/Eb'), transposer({ tono: 'F' }, 0, 1).chord('E/Gb')], ['E/F#', 'Mi/Fa#'], 'bajo, al transponer y en Do Re Mi');
   const sug = p => { const r = sugerirTono(p); return r && r.secuencia.join('→'); };
   igual(sug(['Em  C  G  D', 'C  D  G  Em', 'C  D  G']), 'G', 'sugerido: arranca en Em, está en G');
   igual(sug(['Am  F  C  G', 'F  G  C']), 'C', 'sugerido: vi-IV-I-V termina en C');
@@ -242,7 +254,10 @@ for (const s of Object.values(SONGS).filter(x => defArr(x).length > 1).slice(0, 
 
 // v206: "orden modificado" solo a propósito; la reunión se adapta al Word nuevo (motor arrAlDia_).
 {
-  const c3 = vm.createContext({}); vm.runInContext(fs.readFileSync(new URL('../motor/Tonos.js', dir), 'utf8') + ';this.f = arrAlDia_;', c3);
+  { const c = vm.createContext({}); vm.runInContext(fs.readFileSync(new URL('../motor/Convertir.js', dir), 'utf8') + '\n' + fs.readFileSync(new URL('../motor/Tonos.js', dir), 'utf8') + ';this.f = arrAlDia_;', c);
+    const s = { lineas: [{ t: 'sec', v: 'Estrofa 1' }, { t: 'ly', v: 'a' }, { t: 'sec', v: 'Coro' }, { t: 'ly', v: 'b' }] };   // v365: reunión de antes, con orden propio y una parte nueva
+    igual(c.f(s, [{ src: 1, label: 'Coro', rep: 2 }, { src: 0, label: 'Verso 1', rep: 1 }, { nueva: true, label: 'Interludio' }], true), [{ src: 1, label: 'Coro', rep: 2 }, { src: 0, label: 'Estrofa 1', rep: 1 }, { nueva: true, label: 'Inter' }], 'reunión de antes: títulos con su equivalencia, cada parte en su lugar'); }
+  const c3 = vm.createContext({}); vm.runInContext(fs.readFileSync(new URL('../motor/Convertir.js', dir), 'utf8') + '\n' + fs.readFileSync(new URL('../motor/Tonos.js', dir), 'utf8') + ';this.f = arrAlDia_;', c3);
   const AL = (song, arr, propio) => JSON.parse(JSON.stringify(c3.f(song, arr, propio)));
   const W = secs => ({ id: 'w', lineas: [].concat(...secs.map(x => x.endsWith('*') ? [{ t: 'sec', v: x.slice(0, -1) }] : [{ t: 'sec', v: x }, { t: 'ch', v: 'C G' }])) });
   const viejo = W(['Intro', 'Verso 1', 'Coro', 'Inter', 'Verso 2', 'Coro*', 'Inter*']);

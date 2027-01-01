@@ -86,6 +86,8 @@ function alWord_(A, D) {
 }
 function arrAlDia_(song, arr, propio) {
   if (!song || !arr || !arr.length) return arr;
+  // v365: una reunión de antes dice "Verso 1" donde la canción ya dice "Estrofa 1" (también las partes nuevas).
+  const hay = titulosDe_(song.lineas); arr = arr.map(p => { const l = p.label && tituloVisto_(p.label, hay); return l === p.label || !l ? p : Object.assign({}, p, { label: l }); });
   // propio: true = orden cambiado en la reunión; false = no; undefined (reuniones de antes) = si la estructura es la del Word.
   // v216: en reuniones de antes también sigue al Word si las partes son las mismas en el mismo orden (por tipo, sin números
   // ni veces): corregir el Word ("Inter" → "Inter 1", "Coro" → "Coro x2") no cuenta como orden propio.
@@ -305,6 +307,18 @@ function aplicarCorreccion_(song, c) {
 }
 
 // ---------- Tonos tocados en un ítem de reunión ----------
+/**
+ * v365 (el Dueño): lo que se anota en el Registro si la canción modula: los tonos del título del Word, en el tono de la reunión ("F# - A"), y no
+ * uno por parte ("F#→A→F#→A→F#"). En un medley, o si la reunión cambió los tonos a las partes, los que se tocaron, en orden ("G→Ab").
+ * t: lo que da tonosTocados_ para esa canción. Igual que tonoRegistro de js/songs.js.
+ */
+function tonoRegistro_(item, t, songs) {
+  const T = t.tonos.filter(Boolean), s = songs[t.id], real = T.join('→');
+  if (T.length < 2 || !s || item.tipo === 'medley' || (item.arr || []).some(p => p.tono)) return real;
+  const w = secuenciaTitulo_((/\[([^\]]+)\]\s*(?:\([^()]*\)\s*)?(?:\.docx)?$/i.exec(s.fuente || '') || [])[1]), n = w.length && intervalo_(w[0], T[0]), S = n ? w.map(k => tonoMas_(k, n)) : w;
+  const pcs = L => L.map(k => (tonoPc_(k) || {}).pc).filter((x, i, a) => a.indexOf(x) === i).sort().join();
+  return S.length > 1 && pcs(S) === pcs(T) ? S.join(' - ') : real;
+}
 /**
  * Secuencia de tonos tocados por canción en un ítem (canción o medley), sin repetidos consecutivos.
  * songs: { id → canción }. Devuelve [{ id, quien, tonos: [...] }].

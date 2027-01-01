@@ -20,9 +20,8 @@ const igual = (s, tit, rep, filas) => {
 };
 for (const n of [2, 3, 4, 12]) for (const v of [`x${n}`, `(x${n})`, `${n}x`, `(${n}x)`, `(x ${n})`, `x ${n}`, `X${n}`, `(${n} X)`, `×${n}`]) {
   for (const s of [`[Intro] C Am F G ${v}`, `[Intro]\nC Am F G ${v}`, `[Intro]\n${v} C Am F G`, `Intro C Am F G ${v}`, `Intro: C Am F G ${v}`]) igual(s, 'Intro', n, ['C Am F G']);
-  // Solas al lado del título, las veces de la parte. "(x2)" entre paréntesis en un Word sigue como estaba: un renglón que la app ya muestra en el título.
-  if (!v.startsWith('(')) igual(`[Intro] ${v}\nC Am\nF G`, 'Intro', n, ['C Am', 'F G']);
-  else { assert.equal(pega(`[Intro] ${v}\nC Am\nF G`)[0].rep, n); assert.deepEqual(word(`[Intro] ${v}\nC Am\nF G`).slice(0, 2), [{ t: 'sec', v: 'Intro' }, { t: 'ly', v }]); }
+  // Solas al lado del título, las veces de la parte; "(x2)" entre paréntesis, también en los Word (v365).
+  igual(`[Intro] ${v}\nC Am\nF G`, 'Intro', n, ['C Am', 'F G']);
 }
 // Pegadas al último acorde, y un solo acorde.
 igual('[Intro] C C/E Fsus2(x2)', 'Intro', 2, ['C C/E Fsus2']); igual('Intro: C x2', 'Intro', 2, ['C']);

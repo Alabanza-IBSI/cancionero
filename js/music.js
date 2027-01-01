@@ -41,6 +41,13 @@ function nombreEnTono(pc, key) {
   return !n || /^(E#|B#|Cb|Fb)$/.test(n) ? (TONO_MAY[pc].length === 1 ? TONO_MAY[pc] : (acc > 0 ? SH[pc] : FL[pc])) : n;
 }
 
+/** El bajo de un acorde, con el nombre que le toca según la raíz (v365, el Dueño): "E/Gb" → "E/F#", "C#/Eb" → "C#/D#". Sin cambio (null) si es el
+ *  semitono de arriba, la quinta de un aumentado o si quedaría E#, B#, Cb, Fb o una doble alteración. Igual en pdfBajo_ de motor/PdfReunion.js. */
+function bajoDe(raiz, pc, resto) {
+  const t = idx(raiz), d = (pc - t + 12) % 12, L = (LETRAS.indexOf(raiz[0]) + (d === 6 && /dim|º|°|b5/.test(resto) ? 4 : PASO[d])) % 7, a = ((pc - LETRA_PC[L]) % 12 + 18) % 12 - 6, n = LETRAS[L] + (a === 1 ? '#' : a === -1 ? 'b' : '');
+  return t < 0 || d === 1 || (d === 8 && /aug|\+|#5/.test(resto)) || Math.abs(a) > 1 || /^(E#|B#|Cb|Fb)$/.test(n) ? null : n;
+}
+
 /** Semitonos (−5…+6) para llevar la canción al tono `target`. */
 export function shiftTo(song, target) {
   const sh = (idx(target.replace(/m$/, '')) - idx(baseKey(song).replace(/m$/, '')) + 12) % 12;
@@ -66,12 +73,7 @@ const degOf = (n, tonic) => { const i = idx(n); return i < 0 ? n : DEG[(i - toni
  */
 export function transposer(song, sh, not, nom = k => k) {
   const key = nom(keyAt(song, sh)), igual = (sh % 12 + 12) % 12 === 0 && key === baseKey(song), tonic = idx(key.replace(/m$/, ''));
-  const note = n => {
-    const i = idx(n); if (i < 0) return n;
-    let o = igual ? simple(n) : nombreEnTono((i + sh + 120) % 12, key);
-    if (not === 1) o = LAT[o[0]] + o.slice(1);
-    return o;
-  };
+  const nombre = n => { const i = idx(n); return i < 0 ? n : igual ? simple(n) : nombreEnTono((i + sh + 120) % 12, key); }, cif = o => not === 1 && idx(o) >= 0 ? LAT[o[0]] + o.slice(1) : o;
   const uno = c => {
     if (not === 2) {
       return c.replace(/^([(\[{]*)([A-G][#b]?)([^/\])}]*)/, (m, p, r, q) => {
@@ -80,7 +82,8 @@ export function transposer(song, sh, not, nom = k => k) {
         return p + d + q;
       }).replace(/\/(\(?)([A-G][#b]?)/, (m, p, r) => '/' + p + degOf(FL[(idx(r) + sh + 120) % 12], tonic));
     }
-    return c.replace(/^([(\[{]*)([A-G][#b]?)/, (m, p, r) => p + note(r)).replace(/\/(\(?)([A-G][#b]?)/, (m, p, r) => '/' + p + note(r));
+    let raiz = '';
+    return c.replace(/^([(\[{]*)([A-G][#b]?)/, (m, p, r) => p + cif(raiz = nombre(r))).replace(/\/(\(?)([A-G][#b]?)/, (m, p, r) => '/' + p + cif(raiz && bajoDe(raiz, (idx(r) + sh + 120) % 12, c) || nombre(r)));
   };
   // Mismo criterio que pdfAcordes_ de motor/PdfReunion.js (v323): se separa por guiones y barras, y de cada pieza se transporta lo que
   // es un acorde, con sus paréntesis, corchetes o barras alrededor ("(G-A)", "C/A-D7/Ab", "|F", "A9/(C#)"). Lo demás ("(FIGURA)") queda.

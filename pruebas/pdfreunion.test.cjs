@@ -5,7 +5,7 @@ const ctx = {}; vm.createContext(ctx);
 const m = f => fs.readFileSync(path.join(__dirname, '../motor', f), 'utf8');
 vm.runInContext("const DIAS_ = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];" + m('Tonos.js') +
   "\n" + m('Convertir.js') + "\n" + m('Editar.js') + "\n" + m('PdfReunion.js') +
-  ';this.cn = pdfCarpetaYNombre_; this.tr = pdfAcordes_; this.hoja = pdfEnUnaHoja_; this.limpiar = pdfLimpiar_; this.hojas = pdfHojas_; this.armar = pdfArmar_; this.propio = pdfPropio_; this.extras = pdfExtras_; this.ancho = ancho_; this.palabras = textoWordDeLineas_;', ctx);
+  ';this.cn = pdfCarpetaYNombre_; this.tr = pdfAcordes_; this.hoja = pdfEnUnaHoja_; this.limpiar = pdfLimpiar_; this.hojas = pdfHojas_; this.armar = pdfArmar_; this.propio = pdfPropio_; this.extras = pdfExtras_; this.ancho = ancho_; this.palabras = textoWordDeLineas_; this.equiv = (c, h) => pdfEquiv_(c, h && new Set(h)); this.lineasEn = pdfLineasEn_;', ctx);
 let f = 0; const eq = (a, b, msg) => { const x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) { f++; console.log('✗', msg, '\n  esperado', y, '\n  obtenido', x); } };
 eq(ctx.cn('2026-12-12', 'Sábado 12-12-2026'), { carpeta: 'Sábados', nombre: 'Sábado 12-12-2026' }, 'sábado');
 eq(ctx.cn('2026-12-13', 'Domingo 13-12-2026'), { carpeta: 'Domingos', nombre: 'Domingo 13-12-2026' }, 'domingo');
@@ -19,6 +19,14 @@ eq(ctx.tr('G D/F# Em7 (C)', 1, 'Ab'), 'Ab Eb/G Fm7 (Db)', 'transporte G→Ab');
 eq(ctx.tr('A (la 4ta vez se mutea)', 2, 'B'), 'B (la 4ta vez se mutea)', 'palabras quedan');
 eq(ctx.tr('/B-E-F#/', -2, 'A'), '/A-D-E/', 'barras');
 eq(ctx.tr('Subida a F: (Bb/C C), Subida a F#: (C#/B C#)', 3, 'F'), 'Subida a Ab: (Db/Eb Eb), Subida a A: (E/D E)', 'v364: indicación con texto y acordes');
+// v365: el bajo con el nombre que le toca según la raíz, también en el tono original; los acordes sueltos no cambian.
+eq(ctx.tr('Subida a F: (Bb/C C), Subida a F#: (C#/B C#)', 6, 'Ab').split(' (')[1], 'E/F# Gb), Subida a C:', 'v365: bajo al transponer');
+eq(ctx.lineasEn([{ t: 'ch', v: 'B/Eb F#/Bb Db/F A#m' }, { t: 'pair', segs: [['E/Ab', 'le'], ['', 'tra']] }], 0, 'F#', 'F#'), [{ t: 'ch', v: 'B/D# F#/A# Db/F A#m' }, { t: 'pair', segs: [['E/G#', 'le'], ['', 'tra']] }], 'v365: bajo en el tono original');
+// v365: los títulos del Word original, con su equivalencia (salvo los que la canción conserva); ni el nombre ni la letra cambian.
+{ const p = (...r) => '<w:p>' + r.map(t => '<w:r><w:rPr><w:b/></w:rPr><w:t>' + t + '</w:t></w:r>').join('') + '</w:p>', ren = c => c.match(/<w:p>[\s\S]*?<\/w:p>/g).map(x => (x.match(/<w:t[^>]*>[^<]*/g) || []).map(t => t.replace(/^[^>]*>/, '')).join(''));
+  const W = p('Verso [G]') + p('') + p('[Ver', 'so I] x2') + p('Verso de prueba') + p('(SUBE) [Interludio] Am F') + p('[Coro][Interludio x2]') + p('INTERLUDIO(2x): G - D') + p('(Verso)') + p('[Refrain]') + p('[C7] F');
+  eq(ren(ctx.equiv(W, ['Estrofa 1', 'Inter', 'Coro', 'Refrain'])), ['Verso [G]', '', '[Estrofa 1] x2', 'Verso de prueba', '(SUBE) [Inter] Am F', '[Coro][Inter x2]', 'Inter(2x): G - D', '(Estrofa)', '[Refrain]', '[C7] F'], 'v365: títulos del Word original');
+  eq(ctx.equiv(W), W, 'v365: la armada por la app no se toca'); }
 // v26-12-2026: una hoja por canción. Se sacan los espacios de más; si no entra, baja la letra hasta 8 pt; si no, otra hoja.
 const run = (x, sz) => `<w:r><w:rPr>${sz ? `<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>` : ''}<w:lang w:val="es-AR"/></w:rPr><w:t xml:space="preserve">${x}</w:t></w:r>`;
 const par = (x, sz = 18) => `<w:p><w:pPr><w:keepNext/><w:spacing w:after="160" w:line="240" w:lineRule="atLeast"/><w:jc w:val="left"/></w:pPr>${x ? run(x, sz) : ''}</w:p>`;

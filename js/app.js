@@ -3452,6 +3452,7 @@ function datosCuenta(fuerza) {
   CTA_T = Date.now(); const nTonos = TONOS_N, yo = ADMIN.email;
   const p = CTA_P = ds.cuenta(ADMIN.token, ['revisiones', 'avisos', 'sesiones', 'notas', 'borradores', 'tonos']).then(x => {
     if (!ADMIN) return x;
+    if (x.revisiones) x.revisiones = sinAprobadas(x.revisiones);   // v365
     if (x.tonos && nTonos === TONOS_N && ADMIN.email === yo) tonosPoner(x.tonos);   // v326: si mientras tanto se cambió o se mandó alguno, este ya es viejo
     x.rolCambio = ADMIN.rol !== x.rol;
     ADMIN.rol = x.rol; ADMIN.email = x.email || ADMIN.email; if (x.sid) ADMIN.sid = x.sid; if (x.perfil) { ADMIN.nombre = x.perfil.nombre; ADMIN.perfilOk = x.perfil.ok !== false; } guardarAdmin();
@@ -4356,6 +4357,14 @@ function activarBorrar(s) {
 // (motivo opcional, que ve quien la cargó). Aprobar saca "Nueva · sin revisar"; rechazar la saca de la app.
 // El numerito (cuántas hay) va en la pestaña Ajustes de la barra de abajo y en Ajustes.
 let REV_N = 0, REV_AT = 0, CORRIGE = null;
+// v365: después de aprobar no se vuelven a pedir las revisiones: la aprobada sale de la lista, de la copia guardada y de
+// cualquier respuesta que haya salido antes. REV_YA: se vuelve a Revisiones recién corregida y aprobada.
+let REV_YA = false; const APROBADAS = new Set(), sinAprobadas = r => r && r.cargas ? { ...r, cargas: r.cargas.filter(c => !APROBADAS.has(c.id)) } : r;
+const revGuardadas = () => { try { return JSON.parse(localStorage.getItem('cancionero.v:revisiones:' + ADMIN.email)); } catch (e) { return null; } };
+function revAprobada(id) {
+  APROBADAS.add(id); const r = sinAprobadas(revGuardadas());
+  if (r) try { localStorage.setItem('cancionero.v:revisiones:' + ADMIN.email, JSON.stringify(r)); } catch (e) {}
+}
 const ESTADO_CARGA = { publicada: 'Publicada', 'solo-letra': 'Publicada solo con la letra', guardada: 'No publicada (no se leyó la letra)' };
 function pintarNumerito() {
   const g = document.querySelector('[data-tab="ajustes"]'); if (!g) return;   // v160: en la pestaña Ajustes de la barra (antes, el engranaje)
@@ -4388,8 +4397,8 @@ function revisiones() {
   app.innerHTML = `${back()}<h2 class="title">Revisiones pendientes</h2><div id="rvs"><p class="hint">Cargando…</p></div>`;
   if (DEMO || !esAdmin() || !ADMIN || ADMIN.exp * 1000 < Date.now() + 60000) { $('#rvs').innerHTML = '<p class="hint">Iniciá sesión como administrador en Ajustes.</p>'; return; }
   const box = $('#rvs');
-  const pintar = r => {
-    const Sg = r.sugerencias || [];
+  const pintar = r0 => {
+    const r = sinAprobadas(r0), Sg = r.sugerencias || [];
     REV_N = r.cargas.length + r.pedidos.length + Sg.length; REV_AT = Date.now(); pintarNumerito();
     const C = r.cargas, Pd = r.pedidos.filter(p => !['link', 'dato', 'soy'].includes(p.tipo)), Pl = r.pedidos.filter(p => p.tipo === 'link'), Pdt = r.pedidos.filter(p => p.tipo === 'dato');
     const Ps = r.pedidos.filter(p => p.tipo === 'soy');   // v269: "Felicitas dice que es Feli": aprobar vincula
@@ -4437,7 +4446,7 @@ function revisiones() {
     });
     $$('[data-apr]').forEach(b => b.onclick = async () => {
       b.disabled = true; err('');
-      try { const r2 = await ds.aprobarCarga(ADMIN.token, b.dataset.apr); actualizarCancion(r2); toast(r2.word ? 'Aprobada. Word: ' + r2.word : 'Aprobada.'); recargar(); }
+      try { const r2 = await ds.aprobarCarga(ADMIN.token, b.dataset.apr); actualizarCancion(r2); toast(r2.word ? 'Aprobada. Word: ' + r2.word : 'Aprobada.'); revAprobada(b.dataset.apr); if (document.body.dataset.screen === 'revisiones') pintar(r); }
       catch (x) { b.disabled = false; if (x.code === 'admin') setAdmin(null); err(x.message); }
     });
     $$('[data-rec]').forEach(b => b.onclick = () => {
@@ -4491,7 +4500,8 @@ function revisiones() {
   let abierta = true;
   const recargar = () => alInstante('revisiones', () => abierta ? datosCuenta().then(x => { abierta = false; return x.revisiones || ds.revisiones(ADMIN.token); }) : ds.revisiones(ADMIN.token), r => { if (document.body.dataset.screen === 'revisiones') pintar(r); },
     x => { if (x.code === 'admin') setAdmin(null); box.innerHTML = `<p class="err">${esc(x.message)}</p>`; });
-  recargar();
+  const ya = REV_YA && revGuardadas(); REV_YA = false;
+  if (ya) pintar(ya); else recargar();
 }
 /** Qué cambia una sugerencia: el texto de la canción (como en el Word) renglón por renglón; lo quitado tachado, lo nuevo resaltado. */
 function difSugerencia(g) {
@@ -5465,7 +5475,7 @@ function cargar() {
     if (rev) {
       b.disabled = true; b.textContent = 'Guardando…'; out.innerHTML = '';
       try { const m = cargaParaMotor(C); const r = await ds.aprobarCarga(ADMIN.token, C.revisa, { datos: { ...d }, texto: m.texto, original: m.original, lineas: m.lineas });
-        actualizarCancion(r); borrarCorrige(C); CORRIGE = null; REV_AT = 0; toast(r.word ? 'Corregida y aprobada. Word: ' + r.word : 'Corregida y aprobada.'); go('#/ajustes/revisiones'); }
+        actualizarCancion(r); borrarCorrige(C); CORRIGE = null; revAprobada(C.revisa); REV_YA = true; toast(r.word ? 'Corregida y aprobada. Word: ' + r.word : 'Corregida y aprobada.'); go('#/ajustes/revisiones'); }
       catch (x) { b.disabled = false; b.textContent = 'Guardar y aprobar'; if (x.code === 'admin') { setAdmin(null); } out.innerHTML = `<p class="err">${esc(x.message)}</p>`; }
       return;
     }

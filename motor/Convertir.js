@@ -201,11 +201,11 @@ const PARTES_ = 'pre[- ]?coro|precoro|post[- ]?coro|interludio|instrumental|estr
 const LIBRE_RE = new RegExp('^((?:' + PARTES_ + ')(?:\\s*(?:\\d+|[IVX]+)\\b)?)\\b\\s*(.*)$', 'i');
 const VECES_RE = /^(?:[xX×]\s*\d+|\(\s*(?:\d+\s*[xX×]|[xX×]\s*\d+)\s*\)|\d+\s*[xX×](?![^\s:]))\s*/, nVeces_ = v => /\d+/.exec(v[0])[0];
 /** Título entre corchetes al principio del renglón → [con qué empieza, el título con sus veces]. Las veces de al lado ("[Coro] 2x", "[Inter] (x2) C F") son
- *  del título (v359); "(x2)" sin acordes detrás sigue como está: la app ya lo muestra al lado. */
+ *  del título (v359); "(x2)" solo, también (v365); con otra cosa detrás que no son acordes, queda como está. */
 function lab_(t) {
   const m = LAB_RE.exec(t); if (!m) return null;
   const r = t.slice(m[0].length), v = !/[xX×]\s*\d+\s*\]?\s*$/.test(m[1]) && VECES_RE.exec(r);
-  return v && (v[0][0] !== '(' || soloAcordes_(r.slice(v[0].length))) ? [m[0] + v[0], m[1].trimEnd() + ' x' + nVeces_(v)] : [m[0], m[1]];
+  return v && (v[0][0] !== '(' || !r.slice(v[0].length).trim() || soloAcordes_(r.slice(v[0].length))) ? [m[0] + v[0], m[1].trimEnd() + ' x' + nVeces_(v)] : [m[0], m[1]];
 }
 /** Acordes con barras de compás sueltas ("/B-E-F#/", "B / / /", "//A - D//"). */
 function acordesSueltos_(t) {
@@ -267,6 +267,41 @@ function vecesTitulo_(L) {
     if (l.t === 'ch' || l.t === 'mix') if (me && me.cols && me.cols.length === nt(l.v)) { const q = nt(v.resto); me.cols = /^\s/.test(v.resto) ? me.cols.slice(-q) : me.cols.slice(0, q); }
     if (l.t === 'pair') l.segs[g][0] = v.resto; else { l.v = v.resto.trim(); l.t = chordy_(l.v) ? 'ch' : 'mix'; }
   });
+  return L;
+}
+// ---- Equivalencias de títulos (v330; v365: también en lo que viene de los Word). Las mismas que equivalente y queChocan de js/pegar.js ----
+const ORDINAL_ = 'primera|primeira|primer|primero|segunda|segundo|tercera|terceira|tercer|tercero|cuarta|cuarto|quinta|quinto|sexta|sexto';
+const PARTES_EQ_ = '(?:' + ORDINAL_ + ')\\s+(?:parte|estrofa|verso)|pre[- ]?estribillo|pre[- ]?coro|precoro|post[- ]?coro|interludio|instrumental|estrofa|verso|estribillo|coro|' +
+  'pr[eé][- ]?refr[aã]o|interlude|solo|riff|refr[aã]o|refrain|puente|ponte|introducci[oó]n|introdu[cç][aã]o|intro|inter|final|parte|tag|chorus|verse|bridge|outro';
+const EQUIV_ = [['pr[eé][- ]?(?:coro|estribillo|chorus|refr[aã]o)', 'PreCoro'], ['coro|estribillo|chorus|refr[aã]o|refrain', 'Coro'],
+  ['estrofa|verso|verse|parte', 'Estrofa'], ['puente|ponte|bridge', 'Puente'], ['inter|interludio|interlude', 'Inter'],
+  ['intro|introducci[oó]n|introdu[cç][aã]o', 'Intro'], ['final|outro', 'Final']].map(([p, n]) => [new RegExp('^(?:' + p + ')(?=\\s*(?:$|\\d|\\())', 'i'), n]);
+const ORD_RE_ = new RegExp('^(' + ORDINAL_ + ')\\s+(?:parte|estrofa|verso)(?=\\s*(?:$|\\())', 'i'), ORDEN_ = ['prim', 'segu', 'terc', 'cuar', 'quin', 'sext'];
+const ROMANO_RE_ = new RegExp('^((?:' + PARTES_EQ_ + ')\\s+)([ivx]+)(?=\\s*(?:$|\\())', 'i');
+/** "Verso I" → "Estrofa 1"; "Interludio" → "Inter"; "Segunda Parte" → "Estrofa 2"; "Parte Final", igual. Sin las veces. */
+function equivalente_(t) {
+  const k = t.indexOf('('), fin = k < 0 ? t.length : k, num = r => ROMANOS_[r.toUpperCase()] || r;
+  let v = t.slice(0, fin).replace(/([\s-])([IVX]+)(?=[\s-]|$)/g, (m, a, r) => a + num(r)) + t.slice(fin);
+  v = v.replace(ROMANO_RE_, (m, a, r) => a + num(r)).replace(ORD_RE_, (m, o) => 'Estrofa ' + (ORDEN_.indexOf(o.slice(0, 4).toLowerCase()) + 1));
+  const e = EQUIV_.find(([re]) => re.test(v));
+  return e ? v.replace(e[0], e[1]) : v;
+}
+/** Un título escrito como se ve: con su equivalencia, salvo que la canción lo tenga tal cual (chocaba con otra parte). hay: Set de sus títulos, sin veces. */
+function tituloVisto_(label, hay) {
+  const m = /^([\s\S]*?)(\s*[xX×]\s*\d+\s*)?$/.exec(String(label || '')), n = m[1].trim();
+  return !n || hay && hay.has(n) ? label : equivalente_(n) + (m[2] || '');
+}
+const titulosDe_ = L => new Set((L || []).filter(l => l.t === 'sec').map(l => String(l.v).replace(/\s*[xX×]\s*\d+\s*$/, '').trim()));
+/** Los títulos de las líneas, con su equivalencia. Si dos partes distintas quedarían con el mismo, las dos conservan lo escrito (v331). */
+function titulosEquiv_(L) {
+  const sin = v => String(v).replace(/\s*[xX×]\s*\d+\s*$/, '').trim(), G = {}, P = []; let p = null;
+  L.forEach(l => { if (l.t === 'sec') P.push(p = { n: sin(l.v), L: [] }); else if (p) p.L.push(l); });
+  const ac = t => String(t).trim().split(/\s+/).join(' ') + '|', le = t => String(t).toLowerCase().normalize('NFD').replace(/[^\p{L}\p{N}]+/gu, '') + '/';
+  const firma = L => L.filter(l => l.t !== 'blank').map(l => l.t === 'pair' ? ac(l.segs.map(x => x[0]).filter(Boolean).join(' ')) + le(l.segs.map(x => x[1]).join('')) : chordy_(l.v) ? ac(l.v) : le(l.v)).join('');
+  P.forEach(x => { const e = equivalente_(x.n).toLowerCase(), g = G[e] || (G[e] = {}), k = x.n.toLowerCase(), f = firma(x.L); g[k] = g[k] || {}; if (f) g[k][f] = 1; });
+  const choca = new Set();
+  Object.keys(G).forEach(e => { const g = G[e], K = Object.keys(g), F = K.map(k => Object.keys(g[k]).sort().join('\n')); if (K.length > 1 && F.some(f => !f || f !== F[0])) K.forEach(k => choca.add(k)); });
+  L.forEach(l => { if (l.t !== 'sec') return; const n = sin(l.v), e = equivalente_(n); if (!(choca.has(n.toLowerCase()) && n.toLowerCase() !== e.toLowerCase())) l.v = e + String(l.v).trim().slice(n.length).replace(/[X×]/, 'x'); });
   return L;
 }
 const ultima_ = L => { for (let k = L.length - 1; k >= 0; k--) if (L[k].t !== 'blank') return L[k]; return null; };
@@ -335,7 +370,7 @@ function convertirParrafos_(ps) {
         // no cuentan: el lugar se mide con ellos y la sílaba se busca en la letra sin ellos (02-12-2026, editar canción).
         const conG = Array.from(lyr), limpioDe = j => conG.slice(0, j).filter(ch => ch !== '_').length;
         if (conG.includes('_')) lyr = lyr.replace(/_+/g, '');
-        const lyrC = Array.from(lyr), pos = [], tc = Array.from(t), labLen = Array.from(t.slice(0, m ? m[0].length : 0)).length;
+        const lyrC = Array.from(lyr), ntC = Array.from(nt), pos = [], tc = Array.from(t), labLen = Array.from(t.slice(0, m ? m[0].length : 0)).length;
         // tokens \S+ con su índice de carácter; cada nota entre paréntesis es un solo token
         const notas = [];
         if (!chordy_(rest)) for (const mn of t.matchAll(NOTA_RE)) if (esNota_(mn[0])) { const a = Array.from(t.slice(0, mn.index)).length; notas.push([a, a + Array.from(mn[0]).length]); }
@@ -352,6 +387,8 @@ function convertirParrafos_(ps) {
           if (st < labLen) continue;
           const tok = tc.slice(st, k).join(''), x = cx[st];
           let j = 0; for (let q = 1; q < lx.length; q++) if (Math.abs(lx[q] - x) < Math.abs(lx[j] - x)) j = q;
+          // v365 (el Dueño): casi en el medio entre la primera consonante de una palabra y la letra que sigue, va al comienzo de la palabra.
+          if (j > 0 && /\p{L}/u.test(ntC[j] || '') && /[b-df-hj-np-tv-zñ]/i.test(ntC[j - 1]) && !/\p{L}/u.test(ntC[j - 2] || ' ') && Math.abs(lx[j - 1] - x) - Math.abs(lx[j] - x) < 20) j--;
           j = limpioDe(Math.max(0, Math.min(conG.length, j - off)));
           // Los acordes unidos con guion ("{F#-G}", "D#m-B") quedan como están en el Word, con su guion (v356).
           pos.push([j, nn || gr ? tok : despegar_(tok), !nn && !gr]);
@@ -391,7 +428,7 @@ function convertirParrafos_(ps) {
     i++;
   }
   while (L.length && L[L.length - 1].t === 'blank') L.pop();
-  vecesTitulo_(L);
+  titulosEquiv_(vecesTitulo_(L));
   L.forEach(l => { if (l.t === 'ch') l.v = parentesis_(l.v); });
   // lado (v356): los acordes van al lado del título en el Word. Solo se guarda si la parte sigue con otro renglón de acordes debajo.
   const esAc = l => !!l && (l.t === 'ch' || (l.t === 'mix' && l.at == null));

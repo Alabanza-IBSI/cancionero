@@ -17,7 +17,7 @@ const genDe_ = (c, key) => c.get(key + ':gen') || '0';
 let MEM_ = {};
 function cacheGet_(key) {
   if (key in MEM_ && !FRESCO_) return JSON.parse(MEM_[key]);
-  if (TODO_ && TODO_.cache[key]) return null;   // v335: se olvida recién al guardar; mientras tanto, lo de la caché es lo viejo
+  if ((TODO_ ? TODO_.cache : CACHE_JUNTA_ || {})[key]) return null;   // v335: se olvida recién al guardar; mientras tanto, lo de la caché es lo viejo
   return medir_('cache', () => cacheLeer_(key));
 }
 function cacheLeer_(key) {
@@ -48,8 +48,8 @@ const ARRASTRA_ = { cancionero: ['planilla-filas', 'word-ids'], reuniones: ['not
 function cacheDel_(claves, sola) {
   const K = {}, sumar = k => { K[k] = 1; if (sola) return; const q = k.lastIndexOf(':') + 1; (ARRASTRA_[k.slice(q)] || []).forEach(x => sumar(k.slice(0, q) + x)); };
   [].concat(claves).forEach(sumar);
-  const L = Object.keys(K); L.forEach(k => { delete MEM_[k]; if (TODO_) TODO_.cache[k] = 1; });
-  if (TODO_ || !L.length) return;
+  const J = TODO_ ? TODO_.cache : CACHE_JUNTA_, L = Object.keys(K); L.forEach(k => { delete MEM_[k]; if (J) J[k] = 1; });
+  if (J || !L.length) return;
   const G = {}; L.forEach(k => { G[k + ':gen'] = String(Date.now()) + Math.random().toString(36).slice(2, 6); });
   medir_('cache', () => { const c = CacheService.getScriptCache(); c.putAll(G, CACHE_TTL); c.removeAll(L); });
 }
@@ -119,6 +119,7 @@ const PRECARGA_ = {
   cuenta: ['sesiones.json', 'perfiles.json', 'push.json', 'cargas.json', 'pedidos.json', 'sugerencias.json', 'avisos.json', 'tonos.json'],
   misTonos: ['sesiones.json', 'perfiles.json', 'tonos.json'],
   cuentas: ['sesiones.json', 'perfiles.json', 'cargas.json', 'invitaciones.json', 'cancionero.json'],
+  aprobarCarga: ['sesiones.json', 'perfiles.json'], borrarCancion: ['sesiones.json', 'perfiles.json'],   // v365: solo lo que no escriben (se lee antes del candado)
   editarReunion: ['sesiones.json', 'perfiles.json', 'cancionero.json', 'cargas.json', 'pushcola.json'],
   crearInvitacion: ['sesiones.json', 'perfiles.json', 'invitaciones.json'],
   misInvitaciones: ['sesiones.json', 'perfiles.json', 'invitaciones.json'],
@@ -170,21 +171,23 @@ function escribirJuntos_(folder, D) {
 // escribe queda en memoria (leerJson_ ya lo ve) y sale junto al final; si fn falla no se escribió nada. Si falla el envío de un archivo
 // (dos veces), todos vuelven a como estaban y se deshace lo de afuera (alDeshacer: el Word). Siempre con el candado tomado.
 // shortcut: si Google mata el motor justo durante el envío (~2 s) no hay quién vuelva atrás; pasar a un diario en el Drive si alguna vez se ve.
-let TODO_ = null;
+let TODO_ = null, CACHE_JUNTA_ = null;   // CACHE_JUNTA_ (v365): lo que se olvida mientras corre lo de después, para vaciarlo en un solo viaje
 const GUARDAR_CANCION_ = ['import-estado.json', 'cancionero.json', 'datos-canciones.json', 'cargas.json', 'novedades.json', 'avisos.json', 'ediciones.json'];
 const PUEDE_FALTAR_ = ['novedades.json', 'avisos.json', 'ediciones.json'];   // si uno de estos no se pudo escribir, el guardado sigue (v248)
-function todoONada_(ig, fn) {
+function todoONada_(ig, fn, mas) {   // mas: otros archivos que fn lee o escribe (v365)
   if (TODO_) return fn();
-  const d = datos_(ig), T = { L: {}, cache: {}, leido: {}, deshacer: [], despues: [] }; let x;   // leido: clave → texto; con el candado tomado nadie más lo cambia
+  const d = datos_(ig), F = GUARDAR_CANCION_.concat(mas || []), T = { L: {}, cache: {}, leido: {}, deshacer: [], despues: [] }; let x;   // leido: clave → texto; con el candado tomado nadie más lo cambia
   try {
-    TODO_ = T; try { precargarJson_(d, GUARDAR_CANCION_, !idsJson_(GUARDAR_CANCION_.map(f => jsonK_(d, f)))); x = fn(); } finally { TODO_ = null; }
+    TODO_ = T; try { precargarJson_(d, F, !idsJson_(F.map(f => jsonK_(d, f)))); x = fn(); } finally { TODO_ = null; }
     cacheDel_(Object.keys(T.cache), true);
     guardarTodo_(Object.keys(T.L).map(k => T.L[k]), T.leido);
   } catch (e) {
     T.deshacer.forEach(f => { try { f(); } catch (y) { console.error('no se pudo deshacer: ' + (y && y.message)); } });
-    throw e;
-  } finally { cacheDel_(Object.keys(T.cache), true); }   // otra vez: alguien pudo releer lo viejo antes de que se escribiera
-  T.despues.forEach(f => f());
+    cacheDel_(Object.keys(T.cache), true); throw e;
+  }
+  // Otra vez, con lo que olvide lo de después: alguien pudo releer lo viejo antes de que se escribiera.
+  CACHE_JUNTA_ = T.cache;
+  try { T.despues.forEach(f => f()); } finally { CACHE_JUNTA_ = null; cacheDel_(Object.keys(T.cache), true); }
   return x;
 }
 /** Cómo deshacer algo que no es un JSON (el Word), si el guardado falla. */
@@ -406,9 +409,10 @@ function reuniones_(ig) {
 }
 
 /** v359: con la canción que cambió van las reuniones que la usan, con sus partes al día: la app las muestra en el momento, sin esperar otra lectura. */
+const reunionesCon_ = (ig, id) => reuniones_(ig).filter(x => (x.canciones || []).some(c => c.id === id || (c.canciones || []).some(k => k.id === id)));
 function conReuniones_(ig, r) {
-  const id = r && r.cancion && r.cancion.id; if (!id) return r;
-  try { return Object.assign({}, r, { reuniones: reuniones_(ig).filter(x => (x.canciones || []).some(c => c.id === id || (c.canciones || []).some(k => k.id === id))) }); }
+  const id = r && r.cancion && r.cancion.id; if (!id || r.reuniones) return r;
+  try { return Object.assign({}, r, { reuniones: reunionesCon_(ig, id) }); }
   catch (e) { console.error('conReuniones_: ' + (e && e.message)); return r; }   // ya está guardada: la app las recibe en la lectura siguiente
 }
 
@@ -672,7 +676,7 @@ function elegirVariante_(ig, r, itemPid, partePid, src, label, base) {
   return p;
 }
 
-/** Filas para Registro y Personas: { id, quien, tono: 'G→Ab→A', ref } (cada canción de un medley por separado). */
+/** Filas para Registro y Personas: { id, quien, tono: 'G - Ab - A' (tonoRegistro_), ref } (cada canción de un medley por separado). */
 function itemsPlanos_(ig, r) {
   const songs = {}; try { cancionero_(ig).forEach(s => { songs[s.id] = s; }); } catch (e) {}
   const out = [];
@@ -681,7 +685,7 @@ function itemsPlanos_(ig, r) {
     let tt;
     try { tt = tonosTocados_(itemAlDia_(x, songs), songs); }
     catch (e) { tt = (x.tipo === 'medley' ? x.canciones : [x]).map(c => ({ id: c.id, quien: c.quien || x.quien, tonos: [x.tono] })); }
-    tt.forEach(t => out.push({ id: t.id, quien: t.quien, tono: t.tonos.filter(Boolean).join('→'), ref: 'reunión ' + r.id + '#' + (x.pid || '') + '#' + t.id, extra: x.extra }));
+    tt.forEach(t => out.push({ id: t.id, quien: t.quien, tono: tonoRegistro_(x, t, songs), ref: 'reunión ' + r.id + '#' + (x.pid || '') + '#' + t.id, extra: x.extra }));
   });
   return out;
 }

@@ -1,6 +1,6 @@
 # Pendientes
 
-Al 01-01-2027: alpha v354, se ve "v1.0.0" (rama `main`, ESTABLE @5, planilla real) y beta v364 (repo `alabanza-ibsi-beta/cancionero-beta`, PRUEBA @221).
+Al 01-01-2027: alpha v354, se ve "v1.0.0" (rama `main`, ESTABLE @5, planilla real) y beta v365 (repo `alabanza-ibsi-beta/cancionero-beta`, PRUEBA @222).
 
 Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.md` §0; el detalle largo que tenía este archivo, en el historial de git (commit `8297e8c`).
 
@@ -11,6 +11,7 @@ Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.
 Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales. En cada punto, entre paréntesis, la versión en que se hizo.
 
 **Primero, lo de la beta v353**
+- [ ] Beta v365: títulos con su equivalencia (Estrofa, Coro, Inter…) en las canciones y en un PDF; aprobar y borrar una canción inventada; al día siguiente de una reunión con una canción que modula, el tono en el Registro ("F# - A").
 - [ ] Beta v364: Quiero llenar en Músico, transpuesta y en el PDF: "Subida a …" como indicación, en azul, y nada en Cantante. Cerrar sesión y volver a entrar con Google. Guardar una reunión y mirar la pestaña "Reuniones (vista)".
 - [ ] Dos editando la misma reunión: con dos cuentas, abrir Editar en los dos celulares y cambiar la lista de canciones en ambos. El segundo tiene que ver "Cambió mientras editabas". Si uno cambia el director y el otro las canciones, sin aviso y quedan los dos cambios.
 - [ ] Sugerir un BPM, un link y una letra con una cuenta de Usuario, rechazarlos con otra, y que llegue el aviso.
@@ -103,14 +104,10 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 
 ## 6. Código
 
-- **Velocidad al aprobar y al borrar (medido el 01-01-2027 en PRUEBA, solo el motor; esperando al Dueño):** aprobar, 7 a 8,6 s (guardar los archivos 2,1, subir el Word 1,5, planilla 1,4, preparar las reuniones 1,2, cachés 0,7, leer 0,6 a 1,6); borrar, 8,3 s (tres guardados uno detrás de otro 4,6, planilla 1,3, leer avisos 0,8, cachés 0,65). El resto hasta 12 y 11 s es arranque del motor, red y avisos. Propuesta: borrar guardando todo junto (−3 s); aprobar sin releer lo que ya tiene y vaciando las cachés juntas (−1 a −1,5 s); en la app, no volver a pedir Revisiones después de aprobar.
-- **Indicación "Subida a …" (v364, esperando al Dueño):** los acordes se nombran según el tono de la parte donde está el renglón, como todos, y no según el tono que nombra: en Quiero llenar desde Ab dice "Subida a B: (E/Gb Gb)" en vez de "(E/F# F#)". Suenan igual.
-- **Tonos en el Registro (esperando al Dueño):** hoy anota todos los cambios (v358). Con el tono del título cambiarían, de acá en más, Al estar aqui (F#→A) y Te alabaré (C→D→Eb); ninguna fila ya escrita.
 - **Pruebas que fallaban de a ratos (v364):** con causa y arregladas. Las colgadas (`posicion-412-claro`, `preguntar-avisos`, `fechas`): el lanzador miraba la memoria antes de que las recién lanzadas la ocuparan (0,7 GB cada una) y largaba seis juntas con 1,2 GB libres; ahora reserva lo de cada una y deja 0,6 GB libres. `posicion` avisa si Chrome se cae. `ensayo`: leía la rueda antes de que Chrome dibujara el cuadro. `usuarios-app`: una sola medición de procesador, con el ruido de otros programas; ahora vale la menor de tres. `autoplay`: cortaba la medida justo al segundo, con la hoja todavía recuperando un atraso. `libre-tamano`: inercia del gesto simulado (arreglada en la v358). Si alguna vuelve a fallar, anotar acá el mensaje.
 - **Manual (`docs/manual/`):** sigue escrito sobre la v210, con partes al día (pase a estable, v312). Falta ponerlo al día antes de pasar a estable.
 - **Borrador de Corregir:** probado solo con el guardado simulado. No se prueba con guardado real mientras PRUEBA use la carpeta "Letra y Acordes" de IBSI (el Dueño, 26-12); haría falta una carpeta de Word solo de PRUEBA.
 - **Errores conocidos (del diagnóstico del 28-12; el Dueño: después del pase):**
-  - "Pegar todo" contra el conversor (01-01-2027, 296 Word): las 16 de antes ya dan igual. Quedan 6 con diferencias ya decididas ("(x2)" al lado del título en Desde mi interior [C] v2 y El nombre de Jesús [C#]; Inter por Interludio en las 3 Solo Cristo) o de una sílaba por la tipografía (Digno de gloria [G]).
   - Al volver a escribir el Word, 1 canción cambia un detalle (28-12): Al que está sentado en el trono [B]; un renglón de acordes entre paréntesis pasa de letra a acordes. Las 3 de antes ya no.
   - PDF: si la conversión falla, el documento temporal se borra igual (comprobado en PRUEBA el 01-01-2027, v364). Si Google corta la ejecución entera, lo borra el próximo PDF o `calentarCache` a los 15 min (v320); eso no se puede provocar a propósito.
 - **Renombradas (v278):** las filas del Registro con un nombre intermedio quedan como texto y no abren la canción.

@@ -60,6 +60,15 @@ limpio(); FALLA['cancionero.json'] = 1; eq('falla una vez el viaje junto: va de 
   eq('sin la fila de la planilla: aprobada igual y avisa (como siempre)', [D('cargas.json')[0].estado, D('avisos.json')[0].que], ['aprobada', 'planilla']); }
 { const c = cargar('Prueba Cuatro'); limpio(); FALLA['novedades.json'] = 2; eq('una novedad que no se anota no frena', [post(DUE, 'aprobarCarga', { id: c }).id, D('cancionero.json').some(s => s.id === c)], [c, true]); }
 
+// 2b. Borrar (v365): un solo viaje, todo o nada; si falla, el Word sale de la papelera. Y aprobar no relee las reuniones si ninguna usa la canción.
+{ run('filasAlBorrar_ = () => ({ filas: [9], hereda: "" }); var BORRADAS = []; aplicarFilasAlBorrar_ = (ig, x) => BORRADAS.push(x.filas[0]);');
+  const c = cargar('Prueba Borrar'); let n = 0; const f0 = ctx.reuniones_; ctx.reuniones_ = ig => { n++; return f0(ig); }; eq('aprobar: reuniones, una sola vez y ninguna la usa', [post(DUE, 'aprobarCarga', { id: c }).reuniones, n], [[], 1]); ctx.reuniones_ = f0;
+  const w = vivos('Prueba Borrar [G].docx')[0]; ARCH[vivos('pedidos.json')[0] || crear('pedidos.json', '[]')].s = J([{ id: 'p1', cancion: c, quien: EVA, titulo: 'x' }]); ctx.CacheService.getScriptCache().removeAll(['json:Datos:pedidos.json']);
+  for (const f of ['import-estado.json', 'cancionero.json', 'cargas.json']) { limpio(); const antes = foto(), v = J(canciones()); FALLA[f] = 2; const r = post(ADM, 'borrarCancion', { id: c });
+    eq('borrar, falla ' + f, [r.code, foto() === antes, J(canciones()) === v, ARCH[w].papelera, run('BORRADAS').length, V.push.length], ['drive', true, true, false, 0, 0]); }
+  limpio(); eq('borrar', [post(ADM, 'borrarCancion', { id: c }).id, D('cargas.json').find(x => x.id === c).estado, D('cancionero.json').some(s => s.id === c), ARCH[w].papelera, J(run('BORRADAS')), D('avisos.json')[0].que, canciones().some(s => s.id === c)], [c, 'borrada', false, true, '[9]', 'borro', false]);
+  eq('borrar: los archivos de la canción en un viaje', escrituras()[0].filter(x => /cargas|estado|cancionero|avisos/.test(x)).length, 4); }
+
 // 3. Renombrar y corregir (un Administrador: además avisa y queda en Avisos).
 limpio(); const rn = post(ADM, 'renombrarCancion', { cancion: a, nombre: 'Prueba Otra' });
 eq('renombrar', [rn.cancion.titulo, vivos('Prueba Otra [G].docx').length, D('cancionero.json').find(s => s.id === a).titulo, D('avisos.json')[0].que], ['Prueba Otra', 1, 'Prueba Otra', 'nombre']);

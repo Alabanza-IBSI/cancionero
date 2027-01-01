@@ -23,7 +23,9 @@ function datosPend_(ig) {
 }
 
 /** Borra la canción id. email: quien borra (ya verificado como Dueño o Administrador). */
-function borrarCancion_(ig, id, email) {
+// v365: todo se guarda junto (todoONada_): si algo falla, la canción, el Word y los pedidos quedan como estaban.
+const borrarCancion_ = (ig, id, email) => todoONada_(ig, () => borrarYa_(ig, id, email), ['pedidos.json']);
+function borrarYa_(ig, id, email) {
   id = String(id || '');
   const s = cancionero_(ig).find(x => x.id === id);
   if (!s) throw apiError_('No existe esa canción (quizás ya se borró).', 'no-existe');
@@ -43,7 +45,7 @@ function borrarCancion_(ig, id, email) {
       const conFila = fn => { try { return medir_('planilla', fn); } catch (e) { sinFila = String(e && e.message || e).slice(0, 200); return null; } };
       const nombre = estado.archivos[fid].nombre, x = conFila(() => filasAlBorrar_(ig, s, fid));
       if (x && x.filas.length) fila = () => conFila(() => { aplicarFilasAlBorrar_(ig, x, fid, email, nombre); SpreadsheetApp.flush(); });
-      try { DriveApp.getFileById(fid).setTrashed(true); }
+      try { const f = DriveApp.getFileById(fid); f.setTrashed(true); alDeshacer_(() => f.setTrashed(false)); }
       catch (e) { throw apiError_('No se pudo mandar el Word a la papelera del Drive: ' + (e && e.message || e), 'drive'); }
       delete estado.archivos[fid];
     }
@@ -52,8 +54,10 @@ function borrarCancion_(ig, id, email) {
     escribirJson_(datos, 'cancionero.json', leerJson_(datos, 'cancionero.json', []).filter(x => x.id !== id));
     cacheDel_(ck_(ig, 'cancionero')); cacheDel_(ck_(ig, 'reuniones'));   // v216: las reuniones llevan las partes al día con la canción
   }
-  if (fila) fila();
-  if (sinFila) agregarAviso_(ig, { que: 'planilla', quien: email, cancion: id, titulo: s.titulo, borrada: true, error: sinFila });
+  trasGuardar_(() => {
+    if (fila) fila();
+    if (sinFila) agregarAviso_(ig, { que: 'planilla', quien: email, cancion: id, titulo: s.titulo, borrada: true, error: sinFila });
+  });
   // Los pedidos de borrar esa canción quedan resueltos.
   const P = pedidos_(ig); let cambia = false;
   P.forEach(p => { if (p.cancion === id && !p.resuelto) { p.resuelto = 'borrada'; p.por = email; cambia = true; } });

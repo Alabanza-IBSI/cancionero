@@ -43,10 +43,12 @@ function lineasApp_(L) {
 function copiarDeTexto_(dest, src, pegado) {
   ['lineas', 'tono', 'tonos', 'modulante', 'modulanteManual'].forEach(k => { if (src[k] !== undefined) dest[k] = JSON.parse(JSON.stringify(src[k])); else delete dest[k]; });
   dest.deTexto = true;
+  // v365: con los títulos equivalentes; si el texto pegado valía para estas líneas, sigue valiendo.
+  const vale = src.pegadoDe && src.pegadoDe === firmaLineas_(dest.lineas); titulosEquiv_(dest.lineas || []);
   const p = pegado === undefined ? src.pegado : pegado;
   if (typeof p === 'string' && p) dest.pegado = p; else delete dest.pegado;
   // v249: el texto que llega con sus líneas queda firmado con ellas; el que se arrastra de antes conserva su firma (o ninguna).
-  const f = typeof pegado === 'string' ? firmaLineas_(dest.lineas) : src.pegadoDe;
+  const f = typeof pegado === 'string' ? firmaLineas_(dest.lineas) : vale ? firmaLineas_(dest.lineas) : src.pegadoDe;
   if (dest.pegado && f) dest.pegadoDe = f; else delete dest.pegadoDe;
   return dest;
 }
@@ -162,12 +164,14 @@ function aprobarCarga_(ig, id, email, b) {
     if (!r.song) throw apiError_(r.motivo || 'No se reconoció la letra.', 'formato');
     c.datos = datos; c.texto = texto; c.original = original; c.song = r.song; c.motivo = r.motivo || '';
   }
+  // v365: si ninguna reunión usa la canción (lo normal), no hace falta volver a leerlas al final (conReuniones_, Store.js).
+  let sola = false; try { sola = !reunionesCon_(ig, id).length; } catch (e) {}
   const cancion = aprobarYa_(ig, c, email);
   escribirJson_(datos_(ig), 'cargas.json', L);
   cacheDel_(ck_(ig, 'cargas'));
   const nov = anotarNovedad_(ig, cancion && cancion.id || id, 'nueva');
   avisarAprobada_(ig, c, cancion, email);
-  return { id, cancion: conNov_(cancion, nov), word: c.word.nombre };
+  return Object.assign({ id, cancion: conNov_(cancion, nov), word: c.word.nombre }, sola ? { reuniones: [] } : {});
 }
 const conNov_ = (s, nov) => s && nov ? Object.assign({}, s, { nov }) : s;   // v336: la app la reemplaza con esta; sin nov perdía el cartel "Nueva"
 /** v336: a quien la cargó, y solo a esa persona; si la aprueba ella misma, nada. Nunca hace fallar la aprobación. */
