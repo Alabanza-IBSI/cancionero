@@ -1,6 +1,6 @@
 # Pendientes
 
-Al 01-01-2027: alpha v353, se ve "v1.0.0" (rama `main`, ESTABLE @4, planilla real) y beta v363 (repo `alabanza-ibsi-beta/cancionero-beta`, PRUEBA @220).
+Al 01-01-2027: alpha v354, se ve "v1.0.0" (rama `main`, ESTABLE @5, planilla real) y beta v363 (repo `alabanza-ibsi-beta/cancionero-beta`, PRUEBA @220).
 
 Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.md` §0; el detalle largo que tenía este archivo, en el historial de git (commit `8297e8c`).
 
@@ -16,7 +16,7 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 - [ ] Ver en el celular los renglones de solo acordes (beta v354 y v355): Cara a cara [Eb-E] baja en el "|"; Al que es digno [D], sin "|", queda entero y se desliza.
 - [ ] Actualización sola al abrir (v359: hasta 20 s, aunque se toque): la v360 (01-01-2027) no cambia nada de la app, es solo para probar esto. En un celular que ya diga v359 en Ajustes, con la app cerrada del todo: abrir la beta y usarla normal; tiene que recargarse sola en la misma pantalla y decir v360 en Ajustes. Android e iPhone, sin probar.
 - [ ] Beta v361: Mi vida eres Tú [E] en Músico: "[Melodía]" como una parte más en las tres Intro que la llevan, cada acorde sobre su nota, también transpuesta. En el Word, la última [Intro] tiene B2, A2 y B2 corridos una nota respecto de la primera: lo revisa el Dueño.
-- [ ] Llevar a la alpha las beta v361 a v363, cuando el Dueño lo diga (sigue "v1.0.0"; ESTABLE necesita el conversor 24 y reimportar para alinear los acordes con la melodía).
+- [ ] Alpha v354 (beta v361 a v363), publicada el 01-01-2027 con ESTABLE @5. Falta reimportar en la alpha: espera el OK del Dueño. En la simulación cambia solo Mi vida eres Tú y no hay Novedades nuevas.
 - [ ] Beta v362: imprimir Mi vida eres Tú [E] en Músico, sola y dentro de una reunión: "[Melodía]" en las cuatro Intro.
 - [ ] Beta v363: el PDF de una reunión con una canción transportada (la letra entera, los acordes sobre su sílaba) y con una Intro vacía, por ejemplo Digno de adorar [D].
 - [ ] Beta v359: pegar "Intro C Am F G x2" (queda "[Intro] x2  C Am F G"); Digno de gloria con el x2 junto a su acorde; aprobar una canción corregida que esté en una reunión y abrirla desde ahí, y en otro celular con Actualizar.
@@ -25,7 +25,7 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 - [x] ESTABLE, `avisosEnsayo` corre en la versión publicada y no en Encabezado: hecho el 01-01-2027 con la @4 (Google no deja cambiar la implementación de un activador: se crea uno igual en la versión y se borra el viejo).
 - [ ] El Dueño agrega el "|" en el Word: Con mis manos levantadas (Simple) [E] y [G], [Intro].
 - [x] Llevar a la alpha las beta v353 a v360: hecho en la alpha v353, chica, con ESTABLE @4 y los Word reimportados (01-01-2027).
-- [ ] Alpha v353, en el celular: que entre la versión nueva (Ajustes: motor @4), y una canción y la reunión del domingo con los acordes como en el Word.
+- [ ] Alpha v354, en el celular: que entre la versión nueva (Ajustes: motor @5), y una canción y la reunión del domingo con los acordes como en el Word.
 
 **Lo de v313 a v339**
 - [ ] Pantalla libre (v337) en un Android y en un iPhone: entrar, tocar, deslizar entre canciones, el desplazamiento, y salir con el atrás o el gesto. En iPhone la barra de la hora queda.
