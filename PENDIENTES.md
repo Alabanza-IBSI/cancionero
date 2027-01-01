@@ -1,6 +1,6 @@
 # Pendientes
 
-Al 31-12-2026: alpha v352, se ve "v1.0.0" (rama `main`, ESTABLE @3, planilla real) y beta v359 (repo `alabanza-ibsi-beta/cancionero-beta`, PRUEBA @217).
+Al 01-01-2027: alpha v352, se ve "v1.0.0" (rama `main`, ESTABLE @3, planilla real) y beta v360 (repo `alabanza-ibsi-beta/cancionero-beta`, PRUEBA @217).
 
 Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.md` §0; el detalle largo que tenía este archivo, en el historial de git (commit `8297e8c`).
 
@@ -14,7 +14,7 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 - [ ] Dos editando la misma reunión: con dos cuentas, abrir Editar en los dos celulares y cambiar la lista de canciones en ambos. El segundo tiene que ver "Cambió mientras editabas". Si uno cambia el director y el otro las canciones, sin aviso y quedan los dos cambios.
 - [ ] Sugerir un BPM, un link y una letra con una cuenta de Usuario, rechazarlos con otra, y que llegue el aviso.
 - [ ] Ver en el celular los renglones de solo acordes (beta v354 y v355): Cara a cara [Eb-E] baja en el "|"; Al que es digno [D], sin "|", queda entero y se desliza.
-- [ ] Actualización sola al abrir (v359: hasta 20 s, aunque se toque): la v359 todavía entra con la regla de antes (10 s sin tocar, o cerrar y volver a abrir). Con la chica que siga (v360): abrir la beta y usarla normal; tiene que recargarse sola en la misma pantalla y decir v360 en Ajustes. Android e iPhone, sin probar.
+- [ ] Actualización sola al abrir (v359: hasta 20 s, aunque se toque): la v360 (01-01-2027) no cambia nada de la app, es solo para probar esto. En un celular que ya diga v359 en Ajustes, con la app cerrada del todo: abrir la beta y usarla normal; tiene que recargarse sola en la misma pantalla y decir v360 en Ajustes. Android e iPhone, sin probar.
 - [ ] Beta v359: pegar "Intro C Am F G x2" (queda "[Intro] x2  C Am F G"); Digno de gloria con el x2 junto a su acorde; aprobar una canción corregida que esté en una reunión y abrirla desde ahí, y en otro celular con Actualizar.
 - [ ] Beta v358: en Buscar, "digno de g"; Este es mi deseo en C#; la Intro de Mi vida eres Tú [E] con su melodía, transpuesta y en Cantante; el PDF de una reunión con una canción anotada en C#.
 - [ ] Beta v356: comparar con su Word Digno de gloria [G], Mi vida eres Tú [E], las Con mis manos levantadas y Alabaré al Señor (Anástasis) [A].
