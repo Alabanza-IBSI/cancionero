@@ -1,6 +1,6 @@
 # Pendientes
 
-Al 01-01-2027: alpha v352, se ve "v1.0.0" (rama `main`, ESTABLE @3, planilla real) y beta v360 (repo `alabanza-ibsi-beta/cancionero-beta`, PRUEBA @217).
+Al 01-01-2027: alpha v353, se ve "v1.0.0" (rama `main`, ESTABLE @4, planilla real) y beta v360 (repo `alabanza-ibsi-beta/cancionero-beta`, PRUEBA @217).
 
 Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.md` §0; el detalle largo que tenía este archivo, en el historial de git (commit `8297e8c`).
 
@@ -18,9 +18,10 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 - [ ] Beta v359: pegar "Intro C Am F G x2" (queda "[Intro] x2  C Am F G"); Digno de gloria con el x2 junto a su acorde; aprobar una canción corregida que esté en una reunión y abrirla desde ahí, y en otro celular con Actualizar.
 - [ ] Beta v358: en Buscar, "digno de g"; Este es mi deseo en C#; la Intro de Mi vida eres Tú [E] con su melodía, transpuesta y en Cantante; el PDF de una reunión con una canción anotada en C#.
 - [ ] Beta v356: comparar con su Word Digno de gloria [G], Mi vida eres Tú [E], las Con mis manos levantadas y Alabaré al Señor (Anástasis) [A].
-- [ ] ESTABLE, `avisosEnsayo` corre en Encabezado y no en la versión 3 (visto el 31-12; el único error, un corte de Google de 6 min el 30-12 a las 13:37). Anda bien mientras el HEAD de ESTABLE sea igual a la 3. Pasarlo a la versión en la próxima publicación de ESTABLE, con OK del Dueño.
+- [x] ESTABLE, `avisosEnsayo` corre en la versión publicada y no en Encabezado: hecho el 01-01-2027 con la @4 (Google no deja cambiar la implementación de un activador: se crea uno igual en la versión y se borra el viejo).
 - [ ] El Dueño agrega el "|" en el Word: Con mis manos levantadas (Simple) [E] y [G], [Intro].
-- [ ] Llevar a la alpha las beta v353 a v359: cuando el Dueño lo diga, con el número visible y si es chica o grande. **La v356, la v358 y la v359 necesitan desplegar el motor ESTABLE y reimportar. La v353 necesita desplegar también el motor ESTABLE**; sin eso, la app anda igual que ahora (sin avisos de choque ni de rechazo).
+- [x] Llevar a la alpha las beta v353 a v360: hecho en la alpha v353, chica, con ESTABLE @4 y los Word reimportados (01-01-2027).
+- [ ] Alpha v353, en el celular: que entre la versión nueva (Ajustes: motor @4), y una canción y la reunión del domingo con los acordes como en el Word.
 
 **Lo de v313 a v339**
 - [ ] Pantalla libre (v337) en un Android y en un iPhone: entrar, tocar, deslizar entre canciones, el desplazamiento, y salir con el atrás o el gesto. En iPhone la barra de la hora queda.

@@ -6,6 +6,8 @@ Todo lo definido con el Dueño durante el prototipo. La referencia visual y func
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2027-01-01 · **La alpha recibe la beta v353 a la v360, como chica (alpha v353, motor ESTABLE @4; el Dueño):** se sigue viendo "v1.0.0", sin cartel ni nota y con la misma bienvenida. ESTABLE queda con el mismo motor que PRUEBA @217 (conversor 23, lector 2), y `avisosEnsayo` corre en la versión publicada. Antes, respaldo de la planilla en `Datos/Respaldos`.
+  - **Novedades al reimportar:** solo las de un Word que cambió de verdad. "Mi vida eres Tú" sale de nuevo; "Al estar aquí" conserva la que tenía: en su Word solo se acomodaron renglones y ya se había anunciado.
 - 2026-12-31 · **Repeticiones, melodía, reuniones al aprobar y actualización al abrir (beta v359, chica, motor @217, conversor 23; el Dueño):**
   - **Repeticiones** ("x2", "(x2)", "2x", "(2x)", "(x 2)"; 2, 3, 4…; al pegar y en los Word): al final o al principio de un renglón de acordes, se repite todo ese renglón. Si la parte tiene un solo renglón, van al título ("Intro C Am F G x2" → "[Intro] x2  C Am F G"); con varios, quedan en su renglón. Un renglón de melodía es una indicación: no cuenta como otro. "// … //" es distinto: se repite solo lo de adentro y queda tal cual. Las veces nunca se enganchan a la letra como acorde. De los 296 Word cambia uno (Digno de gloria).
   - **Melodía:** también "Melodía - …" y sin signo ("Melodía E, Eb"); sin dos puntos, solo si el resto del renglón son notas.
