@@ -411,7 +411,9 @@ const nombreSes = r => !r.nombre || /GMT|\d{1,2}:\d{2}:\d{2}|^(Sun|Mon|Tue|Wed|T
 
 // Alto real visible: en Android (app instalada, pantalla completa) 100dvh incluye la barra de navegación
 // del sistema y el pie quedaba debajo, obligando a hacer scroll.
-const fijarAlto = () => document.documentElement.style.setProperty('--alto', innerHeight + 'px');
+// v367: escribiendo en un celular y con la pantalla mucho más baja que el teléfono, el teclado está abierto: lo de abajo no sube con él (css .tecla).
+const fijarAlto = () => { const R = document.documentElement, e = document.activeElement; R.style.setProperty('--alto', innerHeight + 'px');
+  R.classList.toggle('tecla', innerHeight < screen.height * .75 && matchMedia('(pointer: coarse)').matches && !!e && e.matches('textarea, input:not([type=checkbox], [type=radio], [type=range])')); };
 fijarAlto(); addEventListener('resize', fijarAlto);
 
 // ---------- Navegación ----------

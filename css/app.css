@@ -973,6 +973,8 @@ body:is([data-screen="inicio"], [data-screen="c"], [data-screen="r"], [data-scre
 .tabbar a:focus-visible { outline: 3px solid var(--acc); outline-offset: -3px; }
 body[data-screen="inicio"] [data-tab="inicio"], body[data-screen="c"] [data-tab="c"], body[data-screen="r"] [data-tab="r"], body[data-screen="ajustes"] [data-tab="ajustes"] { color: var(--tab-on); }
 @media print { .tabbar { display: none !important; } }
+/* v367: con el teclado abierto la pantalla se achica (v165) y lo de abajo subía con él: queda como tapado por el teclado. */
+.tecla :is(.tabbar, .status, .snav, .fab:not(.arriba)) { visibility: hidden; }
 
 /* Inicio: novedades abajo de la próxima reunión (v157). */
 .novh { font: var(--w-seccion) var(--t-seccion)/1.25 var(--f-ui); margin: var(--s-6) 0 var(--s-1); }

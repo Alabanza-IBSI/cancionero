@@ -1,6 +1,6 @@
 # Pendientes
 
-Al 01-01-2027: alpha v355, se ve "v1.0.0" (rama `main`, ESTABLE @6, planilla real) y beta v366 (repo `alabanza-ibsi-beta/cancionero-beta`, PRUEBA @223).
+Al 01-01-2027: alpha v355, se ve "v1.0.0" (rama `main`, ESTABLE @6, planilla real) y beta v367 (repo `alabanza-ibsi-beta/cancionero-beta`, PRUEBA @223).
 
 Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.md` §0; el detalle largo que tenía este archivo, en el historial de git (commit `8297e8c`).
 
@@ -11,6 +11,7 @@ Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.
 Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales. En cada punto, entre paréntesis, la versión en que se hizo.
 
 **Primero, lo de la beta v353**
+- [ ] Beta v367, en un Android: buscar en Canciones y en Reuniones con el teclado abierto. La barra de abajo no se ve ni tapa resultados, y vuelve al cerrarlo.
 - [ ] Beta v366: con una cuenta de Usuario, un link propio dice "Cambiar" y uno ajeno "Pedir cambio"; los tonos personales y la banda de una reunión siguen igual; el historial de una canción no dice nombres.
 - [x] Alpha v355 (beta v364 a v366), publicada el 01-01-2027 con ESTABLE @6 y reimportada: 296 de 296, sin Novedades nuevas; la lectura sin cuenta, comprobada.
 - [ ] Beta v365: títulos con su equivalencia (Estrofa, Coro, Inter…) en las canciones y en un PDF; aprobar y borrar una canción inventada; al día siguiente de una reunión con una canción que modula, el tono en el Registro ("F# - A").
@@ -112,7 +113,7 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 - **Errores conocidos (del diagnóstico del 28-12; el Dueño: después del pase):**
   - Al volver a escribir el Word, 1 canción cambia un detalle (28-12): Al que está sentado en el trono [B]; un renglón de acordes entre paréntesis pasa de letra a acordes. Las 3 de antes ya no.
   - PDF: si la conversión falla, el documento temporal se borra igual (comprobado en PRUEBA el 01-01-2027, v364). Si Google corta la ejecución entera, lo borra el próximo PDF o `calentarCache` a los 15 min (v320); eso no se puede provocar a propósito.
-- **Renombradas (v278):** las filas del Registro con un nombre intermedio quedan como texto y no abren la canción.
+- **Renombradas (v278):** las filas del Registro con un nombre intermedio quedan como texto y no abren la canción. Hoy no hay ninguna (01-01-2027): las 75 que no abren son de canciones sin Word (`referencia/listas-2027-01-01.md` §3).
 
 ## 7. Canciones, Word y Drive (el Dueño)
 
@@ -124,9 +125,9 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
   - acordes no válidos de `referencia/revision-canciones-2026-11-28.md` §3;
   - Agnus Dei [G], igualarlo a [A] llevado a G;
   - Cara a cara, reemplazar el formato viejo ("[Eb]") por el nuevo, editando el mismo archivo;
-  - carpeta Revisar: 7 Word sin subir (Al que está sentado en el trono [B] y [C], Solo hay uno [C], No me soltarás [B], Ven ante Su trono [Eb], Roca firme [Bb], Tal como soy [D]).
-- **Planilla:** 8 Word sin fila (28-12); "Lo unico que quiero [G]" sin tilde y duplicado en "Planilla para revisar"; intérpretes de `referencia/planilla-pendientes.md` §B.
-- **Drive:** lo de `referencia/tareas-drive.md` (§2a repetidos y §6), las reuniones duplicadas de PRUEBA, 2 PDF de prueba en Reuniones/Sábados y `Datos/tmp-lectura.json`.
+  - de los 7 de Revisar faltan subir 3: Ven ante Su trono [Eb], Roca firme [Bb] y Tal como soy [D] (`referencia/listas-2027-01-01.md` §5).
+- **Planilla, espera al Dueño:** 9 Word sin fila, "Lo unico que quiero [G]" con la letra de otra canción y 2 sin intérprete (`referencia/listas-2027-01-01.md` §1, §2 y §4; reemplaza `planilla-pendientes.md` §B).
+- **Drive, espera al Dueño:** 46 Word repetidos (`referencia/listas-2027-01-01.md` §6; reemplaza `tareas-drive.md` §2a) y lo de `tareas-drive.md` §6. Las reuniones duplicadas, los PDF de prueba y `tmp-lectura.json` ya no están.
 
 ### Reglas de los Word
 - Un Word aprobado se corrige **editando el mismo archivo** y reimportando. Subir otro en su lugar, aunque se llame igual, es otra canción, y la vieja desaparece de las reuniones.
@@ -206,9 +207,8 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 
 ## 10. Ramas y copias que no se borran
 
-- `tiempos-v334` (solo local): ya está entera en `desarrollo` (v335).
-- `tono-cuenta` (también en GitHub): ya está entera en `desarrollo` (v326).
+- Las que estaban enteras en `main` se borraron el 01-01-2027 (SPEC §0).
+- `v343-aprobar-directo` (solo local): su cambio ya está en `main` desde la v343; espera el OK del Dueño para borrarla.
 - `D:\Proyectos\cancionero-rescate`: copia de una edición de Autoridad (26-12). Fuera del repo; no se sube.
 - `prototipos-diseno` (también en GitHub): Atril, Vitral, Cuaderno y otros; el Dueño los quiere retomar.
-- Repo `Alabanza-IBSI/cancionero-prueba` (rama local `prueba-guia`): copia siempre en demo, para probar ideas; tiene los prototipos publicados.
-- `prueba-cargar`: ya está entera en `desarrollo`.
+- Repo `Alabanza-IBSI/cancionero-prueba`: copia siempre en demo, para probar ideas; tiene los prototipos publicados.

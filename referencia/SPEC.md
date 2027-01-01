@@ -6,6 +6,11 @@ Todo lo definido con el Dueño durante el prototipo. La referencia visual y func
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2027-01-01 · **Con el teclado abierto, lo fijo de abajo queda tapado (beta v367, chica, solo app; el Dueño):**
+  - La barra de pestañas, el botón Historial de Reuniones, el estado de Ajustes y Anterior/Siguiente de una canción de reunión no suben con el teclado. Vuelven al cerrarlo.
+  - Pasaba en Android desde la v165: ahí la pantalla pasó a achicarse con el teclado (`interactive-widget=resizes-content`) para que las hojas de escribir queden arriba. Eso sigue igual.
+  - Cómo: `fijarAlto` pone la clase `tecla` con un campo de texto enfocado, pantalla táctil y el alto a menos de 3/4 de la pantalla; `css/app.css` los esconde. Prueba: `barra-teclado`.
+- 2027-01-01 · **Ramas (el Dueño):** borradas las que estaban enteras en `main`: `pase-estable` (4d2b175), `prueba-cargar` (82e2775), `prueba-guia` (b2df552), `tiempos-v334` (9c4ae16) y `tono-cuenta` (2951e83). `prototipos-diseno` se queda.
 - 2027-01-01 · **La alpha recibe la beta v364 a la v366, como chica (alpha v355, motor ESTABLE @6; el Dueño):** se sigue viendo "v1.0.0", sin cartel ni nota y con la misma bienvenida. ESTABLE queda con el mismo motor que PRUEBA @223 (conversor 26) y los tres activadores corren en la versión publicada. La pestaña "Reuniones (vista)" sigue solo en PRUEBA.
   - **Lectura sin cuenta, comprobada en ESTABLE:** sin datos personales de cuentas: ni emails, ni quién cargó un dato, ni los códigos anteriores.
   - **Reimportación** (respaldo antes, en `Datos/Respaldos`): 296 de 296; cambian 179 por los títulos y las sílabas, con los mismos acordes y la misma letra; en dos, "(x2)" o "(x4)" pasa de renglón suelto al título. La planilla, igual celda por celda. Sin Novedades nuevas: un conversor nuevo no las genera, solo un Word que cambió. En las reuniones, las partes armadas toman el título nuevo.
