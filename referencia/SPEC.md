@@ -6,6 +6,13 @@ Todo lo definido con el Dueño durante el prototipo. La referencia visual y func
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2027-01-01 · **Limpieza de lo real (Drive, planilla y `Datos` de IBSI; autorizada por el Dueño, sin tocar `main`, el motor ESTABLE ni la app de la alpha):** respaldo antes, en `Datos/Respaldos` ("Antes del 01-01-2027 noche - …"): planilla, los 3 Word viejos y los archivos de `Datos` de la importación.
+  - **"Lo unico que quiero [G]":** su Word, a la papelera del Drive. No tenía fila ni datos propios.
+  - **Planilla, link "Abrir" a su Word:** filas 58, 87, 101, 266 y 274. La 101 (Este es mi deseo, Andrea Francisco) abría el Word de Claudio Freidzon; el Dueño eligió pasarla al de Andrea [E].
+  - **Filas nuevas:** 283 Cara a cara, 284 Digno de Adorar + Hermoso Nombre y 285 Oh tu fidelidad (Majo Solis) (Con subida), con los datos que tenía la app.
+  - **Word corregidos, en el mismo archivo:** Ven ante Su trono [Eb], Roca firme [Bb] y Tal como soy [D]. Alpha reimportada: 295 canciones, cambiaron esas 3 (3 Novedades, de Word que cambiaron de verdad).
+  - **Repetidos:** los que están en otro tono se quedan. Las dos "Hermoso - No volveré atrás [A]" difieren (Intro: `A/F#` en la que se usa, `A/C#` en la otra): se dejan las dos.
+- 2027-01-01 · **`pase/` fuera del repo (beta v368, chica, sin cambios a la vista; el Dueño):** queda en git, commit 2642f20. `pase.test` conserva el freno de versiones y el candado de cada motor. Rama `v343-aprobar-directo` (4256492) borrada: su cambio está en `main`.
 - 2027-01-01 · **Con el teclado abierto, lo fijo de abajo queda tapado (beta v367, chica, solo app; el Dueño):**
   - La barra de pestañas, el botón Historial de Reuniones, el estado de Ajustes y Anterior/Siguiente de una canción de reunión no suben con el teclado. Vuelven al cerrarlo.
   - Pasaba en Android desde la v165: ahí la pantalla pasó a achicarse con el teclado (`interactive-widget=resizes-content`) para que las hojas de escribir queden arriba. Eso sigue igual.

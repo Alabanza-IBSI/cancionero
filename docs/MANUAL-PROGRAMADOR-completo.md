@@ -1641,7 +1641,7 @@ Al 25-12-2026 (v312) son 84. Cada archivo de `pruebas/` dice en su comentario de
 | `planilla.test.cjs` | `motor/Planilla.js` con una planilla falsa: escribir en la fila, agregar fila con fórmulas, datos a revisión | 34 ok |
 | `push.test.cjs` | `motor/Push.js`: a quién, texto, agrupado de 3 min, tokens | 18 ok |
 | `sesiones.test.cjs` | `motor/Sesiones.js` y `tokenInfo_`: crear, usar, renovar, vencer (60 días y tope de 1 año), cerrar, el Dueño cerrando otra, transición del token de Google | 61 ok |
-| `pase.test.cjs` | `pase/*.js` y el freno: ensayo, migración, verificación, copia de los Word y apertura de la beta, con los dos motores sobre un Drive falso (pase a estable) | 74 bien |
+| `pase.test.cjs` | El freno de versiones (`PASE_MIN_V_`, `revisarPase_`, `pase_`) y el candado de cada motor, con los dos motores sobre un Drive falso. La migración del pase se sacó con `pase/` (01-01-2027; en git hasta la v367) | 14 bien |
 | `freno-app.test.mjs` | Durante el freno, lo escrito vuelve al cerrar y abrir la app en cada editor que lo promete (pase a estable) | 10 bien |
 | `alpha-beta.test.mjs` | Alpha y beta en el mismo dominio: iglesia, versión visible, nombre, ícono y lo guardado, sin mezclarse (pase a estable) | 25 bien |
 | `tonos.test.mjs` | `tonosDelItem` (`js/music.js`): casos de SPEC §7 y `sugerirTono`. Con un `cancionero.json` como argumento (`node pruebas/tonos.test.mjs cancionero.json`) compara además con `tonosTocados_` del motor en todas las modulantes | 99 ok |
@@ -1667,7 +1667,7 @@ Desde la v210 se sumaron pruebas de la interfaz con Chrome sin ventana (a 375 y 
 
 [← Índice](#índice) · [Siguiente: Problemas conocidos →](#13-problemas-conocidos-y-diagnóstico)
 
-Decidido por el Dueño el 28-12-2026 (SPEC §0). Todo lo que toca estable, la planilla real, `main` o Pages va con su OK en cada paso. La mecánica está probada con datos inventados (`pase.test.cjs`); el ensayo con datos reales es el paso 8.
+Decidido por el Dueño el 28-12-2026 (SPEC §0). Todo lo que toca estable, la planilla real, `main` o Pages va con su OK en cada paso. La mecánica se probó con datos inventados; el ensayo con datos reales es el paso 8.
 
 ## Cómo queda
 
@@ -1682,7 +1682,7 @@ Decidido por el Dueño el 28-12-2026 (SPEC §0). Todo lo que toca estable, la pl
 - **Lo guardado en el celular:** las dos comparten dominio. La beta usa el prefijo `beta:` en localStorage y `beta-` en sus cachés.
 - **Notificaciones:** la beta necesita su propia app web de Firebase; con la misma, cada una anula las de la otra.
 - **Versión visible:** `CONFIG.visibles`. Un arreglo de la alpha sube `VERSION` como siempre y agrega su línea (`vNNN: 'v1.0.1'`, con el número de esa publicación).
-- **Número de la versión del pase:** no se reserva. `pase/numero.mjs` toma el siguiente al último publicado y lo pone en `sw.js`, `js/config.js` y `motor/Config.js`; después hay que desplegar el motor de PRUEBA.
+- **Número de la versión del pase:** no se reserva. Un script (`pase/numero.mjs`) tomó el siguiente al último publicado y lo puso en `sw.js`, `js/config.js` y `motor/Config.js`; después hubo que desplegar el motor de PRUEBA.
 - **Freno:** propiedad `pase` del proyecto. `freno`: nadie guarda. `beta`: no guardan las apps de antes de la versión del pase (`PASE_MIN_V_`).
 
 ## Pasos
@@ -1702,7 +1702,7 @@ Decidido por el Dueño el 28-12-2026 (SPEC §0). Todo lo que toca estable, la pl
 - [ ] 14. PRUEBA a la copia de los Word, limpieza y beta abierta.
 - [ ] 15. Mirar Activadores y Ejecuciones de los dos proyectos por 48 h.
 
-Funciones, orden exacto y vuelta atrás: [pase/README.md](../pase/README.md).
+Las herramientas del pase (`pase/`) se sacaron del repo el 01-01-2027: funciones, orden exacto y vuelta atrás están en git, commit 2642f20 (`git show 2642f20:pase/README.md`).
 
 ## Activadores
 
@@ -1729,7 +1729,7 @@ Los activadores y las propiedades son del proyecto: con dos proyectos no se pisa
 - [ ] Reemplazar el Word de "Cara a cara" (formato viejo) editando el archivo en el lugar (PENDIENTES.md §7).
 - [ ] Arreglos chicos de los Word (`referencia/correcciones-word.md`) y reimportar.
 - [ ] Probar en el celular con cuentas reales: entrar, cerrar la app, reiniciar y seguir adentro; notificaciones en Android e iPhone.
-- [ ] Sacar `pase/` del repo cuando ya no haga falta.
+- [x] Sacar `pase/` del repo (01-01-2027).
 - [ ] Anotar todo en SPEC §0 con fecha y actualizar PENDIENTES.md y este manual.
 
 ## Cosas que no hay que olvidar

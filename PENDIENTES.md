@@ -205,10 +205,17 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 - Ajustes: ~100 ms en la primera visita de cada sesión. Descartado por ahora: precalentarlo.
 - Lo que está sin definir (licencias, APK, duplicados del Registro): SPEC §12.
 
+### De la limpieza del 01-01-2027 (SPEC §0)
+
+- La beta tiene su propia copia: sigue con "Lo unico que quiero [G]", los 3 Word viejos y las filas de antes. Ver si el Dueño quiere igualarla.
+- "Hermoso - No volveré atrás [A]": dos Word, con `A/F#` o `A/C#` en la Intro. El Dueño dice cuál vale.
+- La reunión del 13-12-2026 (alpha) tiene una canción que no abre: `alabare-al-senor-anastasis-2`, de un Word que ya no está. Ya era así antes.
+- En Administración, mientras importa, "Trae los Word nuevos o modificados" y "Importando canciones…" se pisan.
+- El comentario de `PASE_MIN_V_` (`motor/Config.js`) nombra `pase/numero.mjs`, que ya no está: sacarlo la próxima vez que se toque el motor.
+
 ## 10. Ramas y copias que no se borran
 
 - Las que estaban enteras en `main` se borraron el 01-01-2027 (SPEC §0).
-- `v343-aprobar-directo` (solo local): su cambio ya está en `main` desde la v343; espera el OK del Dueño para borrarla.
 - `D:\Proyectos\cancionero-rescate`: copia de una edición de Autoridad (26-12). Fuera del repo; no se sube.
 - `prototipos-diseno` (también en GitHub): Atril, Vitral, Cuaderno y otros; el Dueño los quiere retomar.
 - Repo `Alabanza-IBSI/cancionero-prueba`: copia siempre en demo, para probar ideas; tiene los prototipos publicados.

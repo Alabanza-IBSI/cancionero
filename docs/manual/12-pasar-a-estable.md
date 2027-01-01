@@ -2,7 +2,7 @@
 
 [← Índice](README.md) · [Siguiente: Problemas conocidos →](13-problemas-y-diagnostico.md)
 
-Decidido por el Dueño el 28-12-2026 (SPEC §0). Todo lo que toca estable, la planilla real, `main` o Pages va con su OK en cada paso. La mecánica está probada con datos inventados (`pase.test.cjs`); el ensayo con datos reales es el paso 8.
+Decidido por el Dueño el 28-12-2026 (SPEC §0). Todo lo que toca estable, la planilla real, `main` o Pages va con su OK en cada paso. La mecánica se probó con datos inventados; el ensayo con datos reales es el paso 8.
 
 ## Cómo queda
 
@@ -17,7 +17,7 @@ Decidido por el Dueño el 28-12-2026 (SPEC §0). Todo lo que toca estable, la pl
 - **Lo guardado en el celular:** las dos comparten dominio. La beta usa el prefijo `beta:` en localStorage y `beta-` en sus cachés.
 - **Notificaciones:** la beta necesita su propia app web de Firebase; con la misma, cada una anula las de la otra.
 - **Versión visible:** `CONFIG.visibles`. Lo que se sube a la alpha sube solo su `VERSION` (la segunda de `sw.js`; la beta lleva su propio contador) y agrega su línea (`vNNN: '…'`, con el número interno de la alpha y el número visible que diga el Dueño). Si es grande, además `GRANDES.alpha` (`sw.js`) y la nota en `CONFIG.notas`.
-- **Número de la versión del pase:** no se reserva. `pase/numero.mjs` toma el siguiente al último publicado y lo pone en `sw.js`, `js/config.js` y `motor/Config.js`; después hay que desplegar el motor de PRUEBA.
+- **Número de la versión del pase:** no se reserva. Un script (`pase/numero.mjs`) tomó el siguiente al último publicado y lo puso en `sw.js`, `js/config.js` y `motor/Config.js`; después hubo que desplegar el motor de PRUEBA.
 - **Freno:** propiedad `pase` del proyecto. `freno`: nadie guarda. `beta`: no guardan las apps de antes de la versión del pase (`PASE_MIN_V_`; no sube sin el OK del Dueño, lo cuida `pruebas/version-anterior.test.mjs`).
 
 ## Pasos
@@ -37,7 +37,7 @@ Decidido por el Dueño el 28-12-2026 (SPEC §0). Todo lo que toca estable, la pl
 - [x] 14. PRUEBA a la copia de los Word, limpieza y beta abierta.
 - [ ] 15. Mirar Activadores y Ejecuciones de los dos proyectos por 48 h.
 
-Funciones, orden exacto y vuelta atrás: [pase/README.md](../../pase/README.md).
+Las herramientas del pase (`pase/`) se sacaron del repo el 01-01-2027: funciones, orden exacto y vuelta atrás están en git, commit 2642f20 (`git show 2642f20:pase/README.md`).
 
 ## Activadores
 
@@ -64,7 +64,7 @@ Los activadores y las propiedades son del proyecto: con dos proyectos no se pisa
 - [ ] Reemplazar el Word de "Cara a cara" (formato viejo) editando el archivo en el lugar (PENDIENTES.md §7).
 - [ ] Arreglos chicos de los Word (`referencia/correcciones-word.md`) y reimportar.
 - [ ] Probar en el celular con cuentas reales: entrar, cerrar la app, reiniciar y seguir adentro; notificaciones en Android e iPhone.
-- [ ] Sacar `pase/` del repo cuando ya no haga falta.
+- [x] Sacar `pase/` del repo (01-01-2027).
 - [ ] Anotar todo en SPEC §0 con fecha y actualizar PENDIENTES.md y este manual.
 
 ## Cosas que no hay que olvidar

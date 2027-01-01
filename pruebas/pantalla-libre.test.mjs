@@ -16,6 +16,8 @@ const dedo = (type, x, y) => cdp('Input.dispatchTouchEvent', { type, touchPoints
 const toque = async (x, y) => { await dedo('touchStart', x, y); await pausa(40); await dedo('touchEnd'); await pausa(120); };
 const centro = sel => ev(`(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
 const tocar = async sel => { await hasta(`!!document.querySelector(${JSON.stringify(sel)})`); return toque(...await centro(sel)); };   // v356: con la máquina cargada podía no estar dibujado todavía
+// v368: los controles duran 3 s. Con la máquina cargada se iban antes de tocarlos: si ya no están, otro toque los muestra.
+const tocarControl = async (x, sel) => { for (let k = 0; k < 5; k++) { await toque(x, 300); if (await hasta(`!!document.querySelector(${JSON.stringify(sel)})`, 1000).then(() => 1, () => 0)) return toque(...await centro(sel)); } throw new Error('los controles no aparecen: ' + sel); };
 const mover = async (x0, y0, x1, y1) => { await dedo('touchStart', x0, y0); for (let k = 1; k <= 6; k++) { await dedo('touchMove', x0 + (x1 - x0) * k / 6, y0 + (y1 - y0) * k / 6); await pausa(16); } await dedo('touchEnd'); };
 const libre = () => ev(`document.body.classList.contains('libre')`), y = () => ev('scrollY');
 const seVe = sel => ev(`!!document.querySelector(${JSON.stringify(sel)})?.checkVisibility({ visibilityProperty: true })`);
@@ -56,14 +58,14 @@ try {
     const fs = () => ev(`parseFloat(getComputedStyle(document.querySelector('.lines')).fontSize)`), f0 = await fs(); await tocar('#librec [data-l="bg"]'); ok(await fs() > f0, `${n}: A+`); await tocar('#librec [data-l="sm"]'); ok(await fs() === f0, `${n}: A−`);
     const t0 = Date.now(); await hasta(`!document.querySelector('#librec')`, 6000); const dt = Date.now() - t0; ok(dt > 2300 && dt < 3600, `${n}: controles ${dt} ms`);
     // Desplazamiento: ▶, un toque no lo pausa, moverla con el dedo tampoco, ❚❚ sí.
-    await toque(w / 2, 300); await tocar('#librec [data-lp]'); await hasta('scrollY > 3'); await toque(w / 2, 300); const y1 = await y(); await hasta(`scrollY > ${y1} + 3`).catch(() => fallas.push(`${n}: el toque pausó`));
+    await tocarControl(w / 2, '#librec [data-lp]'); await hasta('scrollY > 3'); await toque(w / 2, 300); const y1 = await y(); await hasta(`scrollY > ${y1} + 3`).catch(() => fallas.push(`${n}: el toque pausó`));
     ok(await ev(`document.querySelector('#librec [data-lp]')?.textContent`) === '❚❚', `${n}: botón de pausa`); ok(!await seVe('#autop'), `${n}: se ve la pastilla`);
     await mover(w / 2, 600, w / 2, 350); const y2 = await y(); ok(y2 > y1 + 120, `${n}: el dedo no la mueve ${y1} ${y2}`); await pausa(900); const y3 = await y(); await hasta(`scrollY > ${y3} + 3`).catch(() => fallas.push(`${n}: moverla con el dedo la pausó`)); ok(await y() >= y2, `${n}: no sigue desde ahí`);
     // Deslizar de costado: siguiente, sin salir; el desplazamiento sigue desde arriba. En el borde, no.
     await mover(10, 400, 200, 400); await pausa(300); ok(await libre() && await ev('location.hash') === '#/reunion/r1/0', `${n}: el borde cambió de canción o salió`);
     await mover(w - 60, 400, 60, 400); await hasta(`location.hash === '#/reunion/r1/1' && document.querySelector('.title').textContent.includes('Canto inventado')`); await pausa(500);
     ok(await libre() && await y() < 60 && await ev(`document.querySelector('.lines .sg b').textContent`) === 'A', `${n}: siguiente canción`); const y4 = await y(); await hasta(`scrollY > ${y4} + 3`).catch(() => fallas.push(`${n}: el desplazamiento no siguió en la canción nueva`));
-    await toque(w / 2, 300); await tocar('#librec [data-lp]'); const y5 = await y(); await pausa(400); ok(await y() === y5, `${n}: ❚❚ no pausa`);
+    await tocarControl(w / 2, '#librec [data-lp]'); const y5 = await y(); await pausa(400); ok(await y() === y5, `${n}: ❚❚ no pausa`);
     // Ir y volver deslizando: siempre dentro del modo (Chrome no suma su propio atrás/adelante).
     for (const [x0, x1, k] of [[60, w - 60, 0], [w - 60, 60, 1], [60, w - 60, 0], [w - 60, 60, 1]]) { await mover(x0, 400, x1, 400); await hasta(`location.hash === '#/reunion/r1/${k}' && document.querySelector('.snav .pos').textContent === '${k + 1} de 3'`); await pausa(450); ok(await libre(), `${n}: deslizar a la ${k + 1} salió del modo`); }
     if (!ios) ok(await ev('!!document.fullscreenElement'), `${n}: cambiar de canción salió de la pantalla completa`);
