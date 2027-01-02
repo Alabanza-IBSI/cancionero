@@ -6,12 +6,14 @@ Todo lo definido con el Dueño durante el prototipo. La referencia visual y func
 
 Una línea por decisión. Lo que está acá ya se decidió: no volver a preguntarlo. Detalle en la sección indicada.
 
+- 2027-01-02 · **La alpha recibe la canción borrada en una reunión (beta v369) y la barra de abajo con el teclado (beta v367), como chica (alpha v356, motor ESTABLE @7; el Dueño, que las probó en la beta):** se sigue viendo "v1.0.0", sin cartel ni nota. Nada más cambia en la app ni en el motor. Respaldo antes, en `Datos/Respaldos` ("Antes del 02-01-2027 (motor estable 7) - …"). No se reimportó: no hacía falta.
+  - **Comprobado en ESTABLE, antes y después:** canciones, Registro y personas, iguales. De las reuniones cambió solo lo que se lee de la del 13-12-2026: su primera canción pasa a la "Alabaré al Señor" (Anástasis) que quedó, en B y con las mismas partes. La reunión guardada no se tocó.
 - 2027-01-01 · **Canción borrada en una reunión (beta v369, chica, motor @224; el Dueño). Cambia lo de la v123 (se quitaba y avisaba un cartel arriba):**
   - **Si queda la misma canción en otra versión, la reunión usa esa:** el mismo título (con su variante); si no hay, el título sin la variante. Primero la del mismo intérprete, después la del mismo tono. Conserva el tono de la reunión, quién la lleva y las partes elegidas; una parte que la otra versión no tiene, no va. También en el PDF, el Registro y los medleys.
   - **Si no queda ninguna:** en su lugar de la lista va un renglón gris con su número, "Esta canción fue borrada" y el nombre, si el teléfono lo conoce. No se abre. En Editar se puede mover o quitar. Un medley que todavía se abre con sus otras canciones sigue con el aviso de arriba.
   - **Causa:** la reunión guarda el id del Word exacto; al borrarlo, nada la actualizaba (así quedó "Alabaré al Señor" (Anástasis) en la del 13-12-2026).
   - **Cómo:** `reemplazoDe_` (motor/Store.js), solo al leer: la reunión guardada no cambia. `Datos/borradas.json` anota título, intérprete y tono de cada canción que se borra (`anotarBorradas_`); para las de antes, el título sale del id. Pruebas: `cancion-borrada` y `cancion-borrada-app`.
-  - En la alpha todavía no está: espera al Dueño.
+  - En la alpha, desde la v356.
 - 2027-01-01 · **"Hermoso - No volveré atrás [A]" (el Dueño):** vale la Intro `A/C#`. El Word de `A/F#` ("Hermoso - No volveré atrás [A].docx") va a la papelera del Drive, en las dos apps, con respaldo antes. La reunión del 05-12-2026 de la alpha lo usaba: con su OK, pasó a la de `A/C#`, sin otro cambio.
 - 2027-01-01 · **La beta, igualada a la alpha (el Dueño):** sus Word y su pestaña Canciones quedan como los reales: 3 Word corregidos, "Tu lo llenas todo [C]" sumado, "Lo unico que quiero [G]" a la papelera, 5 celdas y las filas 262 a 285. Cada planilla abre su propia carpeta. Reuniones, cuentas y Registro de la beta no se tocaron. Respaldos en `Datos/Respaldos` ("Antes del 01-01-2027 23h - …").
 - 2027-01-01 · **El manual queda para después (el Dueño).**
