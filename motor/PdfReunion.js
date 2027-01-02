@@ -182,8 +182,8 @@ function pdfDocxs_(ig, r, cantante) {
   const interp = id => I[id];
   // v358: los tonos del título, como en el nombre del Word ("[F# - A]"), no la secuencia de todas las partes ("F#-A-F#-A-F#").
   const titulo = s => { const w = W.find(x => x.id === s.id), t = w ? ((/\[([^\]]+)\]\s*(?:\([^()]*\)\s*)?(?:\.docx)?$/i.exec(w.nombre) || [])[1] || '').trim() : ''; return secuenciaTitulo_(t).length ? t : (s.tonos && s.tonos.length ? s.tonos : [s.tono]).join('-'); };
-  const out = [];
-  (r.canciones || []).forEach(x => {
+  const out = [], vigente = reemplazoDe_(ig, songs);
+  (r.canciones || []).map(vigente).forEach(x => {
     if (!x || x.nota != null) return;                          // nota de la reunión: no se imprime (v190)
     const medley = x.tipo === 'medley', ids = (medley ? x.canciones || [] : [x]).map(c => c.id).filter(id => songs[id]); if (!ids.length) return;
     const it = itemAlDia_(x, songs), s = songs[ids[0]];

@@ -26,7 +26,7 @@ function armar({ prueba = true, falla = '' } = {}) {
     // v365: borrar va por todoONada_ (el de verdad se prueba en todo-o-nada): si falla, los archivos vuelven y se deshace lo del Word; la fila, después.
     var DESH = [], DESP = []; function alDeshacer_(f) { DESH.push(f); } function trasGuardar_(f) { DESP.push(f); }
     function todoONada_(ig, fn) { const antes = JSON.stringify(F); DESH = []; DESP = []; let x; try { x = fn(); } catch (e) { Object.assign(F, JSON.parse(antes)); DESH.forEach(f => f()); throw e; } DESP.forEach(f => f()); return x; }
-    function cancionero_() { return leerJson_('D', 'cancionero.json', []); } function cargasTodas_() { return leerJson_('D', 'cargas.json', []); }`, ctx);
+    function cancionero_() { return leerJson_('D', 'cancionero.json', []); } function cancioneroConDatos_() { return cancionero_(); } function cargasTodas_() { return leerJson_('D', 'cargas.json', []); }`, ctx);
   const filas = () => V.slice(2).map(r => [r[0], r[1], (/d\/(word\d+)/.exec(r[4]) || ['', ''])[1]].join('|'));
   return { ctx, F, papelera, filas, borrar: (id, q = 'due@x') => { try { return vm.runInContext(`borrarCancion_(ig, ${JSON.stringify(id)}, ${JSON.stringify(q)})`, ctx).id; } catch (e) { return e.code || String(e); } }, av: () => vm.runInContext('AV', ctx) };
 }

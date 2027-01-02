@@ -54,7 +54,7 @@ function cacheDel_(claves, sola) {
   medir_('cache', () => { const c = CacheService.getScriptCache(); c.putAll(G, CACHE_TTL); c.removeAll(L); });
 }
 // Subirla si cambia la forma de lo que se guarda: descarta lo viejo y reinstala el activador de calentarCache.
-const CACHE_V_ = 'v8';   // v8 (v366): reuniones con el id nuevo de cada cuenta · v6 (v216): reuniones con partes viejas · v7 (v302): planilla-filas con la fecha de la planilla
+const CACHE_V_ = 'v9';   // v9 (v369): reuniones con la versión que quedó de una canción borrada · v8 (v366): reuniones con el id nuevo de cada cuenta · v6 (v216): reuniones con partes viejas · v7 (v302): planilla-filas con la fecha de la planilla
 const ck_ = (ig, what) => CACHE_V_ + ':' + ig.rootId + ':' + what;
 
 // ---------- Datos/ ----------
@@ -400,12 +400,48 @@ const publica_ = (r, email) => Object.assign({ id: r.id, nombre: r.nombre, fecha
  *  devuelve al guardar y así se sabe si alguien lo cambió mientras tanto (choqueReunion_, Banda.js). */
 function versiones_(r) { const V = {}; (r.historial || []).forEach(h => Object.keys(h.c || {}).forEach(k => { if (!V[k] || h.c[k] > V[k]) V[k] = h.c[k]; })); return V; }
 
+/** v369 (el Dueño, 01-01-2027): una reunión guarda el id del Word; si ese Word se borró, va la misma canción en otra versión: el mismo título (con su
+ *  variante) y, si no hay, el título sin la variante; primero la del mismo intérprete y después la del mismo tono. Sin ninguna, el id queda y la app dice
+ *  "Esta canción fue borrada". Solo en lo que se lee: la reunión guardada no cambia. songs: id → canción. → item con las canciones que existen. */
+function reemplazoDe_(ig, songs) {
+  if (!Object.keys(songs).length) return x => x;   // el cancionero no se pudo leer: la reunión va como está
+  let B = null, L = null; const visto = {};
+  const sinVar = t => slug_(String(t).replace(/\s*\((new|simple|con subida|himno)\)\s*$/i, ''));
+  const buscar = id => {
+    if (!B) { B = leerJson_(datos_(ig), 'borradas.json', {}); L = cancioneroConDatos_(ig).filter(s => songs[s.id]); }
+    const c = /^n-/.test(id) ? cargasTodas_(ig).find(x => x.id === id) : null, d = c && (c.song || c.datos);
+    const b = B[id] || (d ? { t: d.titulo, i: d.interprete, k: d.tono } : null);
+    // shortcut: borrada antes de la v369, el título sale del id ("…-2" a "…-9": copias del mismo título); si le habían cambiado el nombre, no se encuentra.
+    const base = id.replace(/-[2-9]$/, ''), T = b ? [slug_(b.t)] : [id, base], v = b ? sinVar(b.t) : base.replace(/-(new|simple|con-subida|himno)$/, '');
+    let C = L.filter(s => T.indexOf(slug_(s.titulo)) >= 0); if (!C.length) C = L.filter(s => sinVar(s.titulo) === v);
+    const vale = s => b ? (norm_(s.interprete) === norm_(b.i) ? 2 : 0) + (s.tono === b.k ? 1 : 0) : 0;
+    return C.sort((x, y) => vale(y) - vale(x) || x.id.length - y.id.length || (x.id < y.id ? -1 : 1)).map(s => s.id)[0] || id;
+  };
+  const de = id => !id || songs[id] ? id : id in visto ? visto[id] : (visto[id] = buscar(id));
+  return x => {
+    const ids = !x || x.nota != null ? [] : x.tipo === 'medley' ? (x.canciones || []).map(c => c.id) : [x.id];
+    if (ids.every(id => de(id) === id)) return x;
+    const y = Object.assign({}, x), otra = {}; ids.forEach(id => { if (de(id) !== id) otra[de(id)] = 1; });
+    if (x.tipo === 'medley') y.canciones = x.canciones.map(c => Object.assign({}, c, { id: de(c.id) })); else y.id = de(x.id);
+    // Las partes de la borrada: la de ese nombre en la que va (itemAlDia_) o, si no, la del mismo tipo ("Inter 1" → "Inter"). La que no tiene ninguna, no va.
+    const tipo = l => partesNombre_(l)[0];
+    y.arr = (x.arr || []).map(p => p.cancion ? Object.assign({}, p, { cancion: de(p.cancion) }) : p).map(p => {
+      const id = x.tipo === 'medley' ? p.cancion : y.id; if (p.nueva || !otra[id]) return p;
+      const A = bloques_(songs[id].lineas), D = arrBase_(songs[id]);
+      if (D.some(d => mismoNombre_(p.label, d.label)) || (A[p.src] && tipo(A[p.src].label) === tipo(p.label))) return p;
+      const d = D.find(d => tipo(d.label) === tipo(p.label)); return d ? Object.assign({}, p, { src: d.src, label: d.label }) : null;
+    }).filter(Boolean);
+    return y;
+  };
+}
+
 function reuniones_(ig) {
   const k = ck_(ig, 'reuniones'); const c = medir_('reuniones-cache', () => cacheGet_(k)); if (c) return c;
   // Partes al día con la canción de hoy (itemAlDia_ en Tonos.js): solo en lo que se devuelve, la reunión guardada no cambia.
   const songs = {}; try { cancionero_(ig).forEach(s => { songs[s.id] = s; }); } catch (e) {}
+  const vigente = reemplazoDe_(ig, songs);
   const out = reunionesTodas_(ig).filter(r => !r.borrada).map(r => publica_(r.banda ? Object.assign({}, r, { banda: fotoBanda_(ig, r) }) : r))   // v291: con el nombre de hoy del perfil
-    .map(r => Object.assign({}, r, { canciones: (r.canciones || []).map(x => itemAlDia_(x, songs)) }));
+    .map(r => Object.assign({}, r, { canciones: (r.canciones || []).map(x => itemAlDia_(vigente(x), songs)) }));
   cachePut_(k, out); return out;
 }
 
@@ -680,8 +716,8 @@ function elegirVariante_(ig, r, itemPid, partePid, src, label, base) {
 /** Filas para Registro y Personas: { id, quien, tono: 'G - Ab - A' (tonoRegistro_), ref } (cada canción de un medley por separado). */
 function itemsPlanos_(ig, r) {
   const songs = {}; try { cancionero_(ig).forEach(s => { songs[s.id] = s; }); } catch (e) {}
-  const out = [];
-  (r.canciones || []).forEach(x => {
+  const out = [], vigente = reemplazoDe_(ig, songs);
+  (r.canciones || []).map(vigente).forEach(x => {
     if (x.nota != null) return;                          // nota de la reunión: no es canción
     let tt;
     try { tt = tonosTocados_(itemAlDia_(x, songs), songs); }

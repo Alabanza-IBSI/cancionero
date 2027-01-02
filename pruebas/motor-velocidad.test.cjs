@@ -101,7 +101,7 @@ delete ARCH[vivos('avisos.json')[0]]; eq('borrado: archivo nuevo', escribir([3])
 eq('si fn falla, lo que ya había escrito se guarda', run(`(() => { try { juntar_(datos_(IG), () => { escribirJson_(datos_(IG), 'avisos.json', [5]); throw 1; }); } catch (e) {} return leerJson_(datos_(IG), 'avisos.json', 0); })()`), [5]); eq('y está en el Drive', D('avisos.json'), [5]);
 
 // 6. Lo que otro guardó mientras se esperaba el candado no se pisa (ni lo leído antes, ni lo recordado en el pedido).
-C.clear(); AL_ESPERAR = () => { const P = D('perfiles.json'); P[EVA].nombre = 'Eva Cambió'; ARCH[vivos('perfiles.json')[0]].s = J(P); poner('json:Datos:perfiles.json', J(P), 900); C.delete('v8:A:perfiles'); poner('v8:A:perfiles:gen', 'otro', 900); };
+C.clear(); AL_ESPERAR = () => { const P = D('perfiles.json'); P[EVA].nombre = 'Eva Cambió'; ARCH[vivos('perfiles.json')[0]].s = J(P); poner('json:Datos:perfiles.json', J(P), 900); C.delete('v9:A:perfiles'); poner('v9:A:perfiles:gen', 'otro', 900); };
 post(DUE, 'guardarPerfil', { nombre: 'Dora', instrumentos: ['Piano'] }); eq('dos perfiles a la vez: quedan los dos', [D('perfiles.json')[EVA].nombre, D('perfiles.json')[DUE].instrumentos], ['Eva Cambió', ['Piano']]);
 
 // 7. calentarCache: a las 5 h renueva todo sin cambiar nada; a las 10 h abrir sigue sin leer el Drive.
@@ -124,7 +124,7 @@ C.clear(); eq('invitación: guardada aunque se borre la caché', post(DUE, 'verI
   // Justo entre que un pedido mira un lado y el otro, el activador la pasa: se ve igual.
   const I2 = post(EVA, 'crearInvitacion', {}); C.clear(); run(`var __l = leerJson_; leerJson_ = (d, n, x) => { if (n === 'invitaciones.json') { leerJson_ = __l; pasarInvitaciones_(IG); } return __l(d, n, x); };`); eq('pasando de un lado al otro: el link sirve', post(DUE, 'verInvitacion', { token: I2.token }).de, 'Eva Cambió'); }
 // La caché de un Word nuevo: al cambiar el cancionero se olvida también lo armado con él.
-run(`cacheDel_(ck_(IG, 'cancionero'))`); eq('cancionero nuevo: planilla-filas y word-ids se rearman', [viva('v8:A:planilla-filas'), viva('v8:A:word-ids')], [null, null]);
+run(`cacheDel_(ck_(IG, 'cancionero'))`); eq('cancionero nuevo: planilla-filas y word-ids se rearman', [viva('v9:A:planilla-filas'), viva('v9:A:word-ids')], [null, null]);
 // v366: lo que se lee sin cuenta no lleva emails, ni quién cargó o cambió un dato, ni códigos que salgan del email. Lo guardado antes sigue sirviendo.
 { const sha = t => crypto.createHash('sha256').update(t).digest('hex').slice(0, 12), viejo = id(EVA), a = D('datos-canciones.json'), foto = J([{ n: 'Eva', c: viejo, i: ['Voz'] }, { n: 'Se fue', c: sha('A:nadie@x.com'), i: ['Bajo'] }]);
   a.a = { ...a.a, link: 'https://youtu.be/AAAAAAAAAAA', duenos: { link: { e: EVA, n: 'Eva Secreta' } }, cambios: [{ campo: 'bpm', antes: '', despues: 72, fecha: 'f1', admin: DUE, quien: 'Eva Secreta' }, { campo: 'link', antes: '', despues: 'x', fecha: 'f0', admin: null, quien: 'Eva Secreta', cuenta: EVA }] };

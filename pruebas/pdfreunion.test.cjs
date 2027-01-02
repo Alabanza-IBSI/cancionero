@@ -2,6 +2,7 @@
 // Correr:  node pruebas/pdfreunion.test.cjs
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const ctx = {}; vm.createContext(ctx);
+vm.runInContext('reemplazoDe_ = () => x => x', ctx);   // v369: se prueba en cancion-borrada
 const m = f => fs.readFileSync(path.join(__dirname, '../motor', f), 'utf8');
 vm.runInContext("const DIAS_ = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];" + m('Tonos.js') +
   "\n" + m('Convertir.js') + "\n" + m('Editar.js') + "\n" + m('PdfReunion.js') +

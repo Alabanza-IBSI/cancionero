@@ -1,6 +1,6 @@
 # Pendientes
 
-Al 01-01-2027: alpha v355, se ve "v1.0.0" (rama `main`, ESTABLE @6, planilla real) y beta v367 (repo `alabanza-ibsi-beta/cancionero-beta`, PRUEBA @223).
+Al 01-01-2027: alpha v355, se ve "v1.0.0" (rama `main`, ESTABLE @6, planilla real) y beta v369 (repo `alabanza-ibsi-beta/cancionero-beta`, PRUEBA @224).
 
 Acá va solo lo que falta. Lo hecho y las decisiones están en `referencia/SPEC.md` §0; el detalle largo que tenía este archivo, en el historial de git (commit `8297e8c`).
 
@@ -207,9 +207,7 @@ Todo está probado con Chrome emulado; falta en teléfonos y con cuentas reales.
 
 ### De la limpieza del 01-01-2027 (SPEC §0)
 
-- La beta tiene su propia copia: sigue con "Lo unico que quiero [G]", los 3 Word viejos y las filas de antes. Ver si el Dueño quiere igualarla.
-- "Hermoso - No volveré atrás [A]": dos Word, con `A/F#` o `A/C#` en la Intro. El Dueño dice cuál vale.
-- La reunión del 13-12-2026 (alpha) tiene una canción que no abre: `alabare-al-senor-anastasis-2`, de un Word que ya no está. Ya era así antes.
+- **Pasar a la alpha el arreglo de la canción borrada (beta v369, motor @224):** espera al Dueño. Hasta entonces, en la alpha la reunión del 13-12-2026 sigue sin abrir "Alabaré al Señor" (Anástasis); con el arreglo abre sola la que quedó, sin tocar la reunión.
 - En Administración, mientras importa, "Trae los Word nuevos o modificados" y "Importando canciones…" se pisan.
 - El comentario de `PASE_MIN_V_` (`motor/Config.js`) nombra `pase/numero.mjs`, que ya no está: sacarlo la próxima vez que se toque el motor.
 

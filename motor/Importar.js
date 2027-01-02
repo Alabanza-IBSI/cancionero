@@ -191,6 +191,8 @@ function importarCanciones_(ig, desdeCero) {
 
   // Archivos que ya no están en la carpeta: se quitan del cancionero.
   const vivos = {}; lista.forEach(f => { vivos[f.getId()] = 1; });
+  const idos = Object.keys(estado.archivos).filter(k => !vivos[k] && estado.archivos[k].id).map(k => estado.archivos[k].id);
+  if (idos.length) anotarBorradas_(ig, idos);   // v369
   Object.keys(estado.archivos).forEach(k => { if (!vivos[k]) { const id = estado.archivos[k].id; if (id) delete estado.canciones[id]; delete estado.archivos[k]; borrados++; } });
   Object.keys(parrafos.archivos).forEach(k => { if (!vivos[k]) { delete parrafos.archivos[k]; parrafosCambian = true; } });
   if (pendientes === 0) estado.enCurso = false;

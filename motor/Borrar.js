@@ -24,17 +24,27 @@ function datosPend_(ig) {
 
 /** Borra la canción id. email: quien borra (ya verificado como Dueño o Administrador). */
 // v365: todo se guarda junto (todoONada_): si algo falla, la canción, el Word y los pedidos quedan como estaban.
-const borrarCancion_ = (ig, id, email) => todoONada_(ig, () => borrarYa_(ig, id, email), ['pedidos.json']);
+const borrarCancion_ = (ig, id, email) => todoONada_(ig, () => borrarYa_(ig, id, email), ['pedidos.json', 'borradas.json']);
+/** v369: qué canción era la borrada ({ id: { t: título, i: intérprete, k: tono } }, Datos/borradas.json), para que las reuniones que la usan encuentren la
+ *  misma en otra versión (reemplazoDe_, Store.js). Antes de sacarla del cancionero. Si falla, se borra igual: queda el id, que es el título. */
+function anotarBorradas_(ig, ids) {
+  try {
+    const B = leerJson_(datos_(ig), 'borradas.json', {}), L = cancioneroConDatos_(ig).filter(s => ids.indexOf(s.id) >= 0);
+    L.forEach(s => { B[s.id] = { t: s.titulo, i: s.interprete || '', k: s.tono || '' }; });
+    if (L.length) escribirJson_(datos_(ig), 'borradas.json', B);
+  } catch (e) { console.error('anotarBorradas_: ' + (e && e.message)); }
+}
 function borrarYa_(ig, id, email) {
   id = String(id || '');
   const s = cancionero_(ig).find(x => x.id === id);
   if (!s) throw apiError_('No existe esa canción (quizás ya se borró).', 'no-existe');
+  anotarBorradas_(ig, [id]);
   const datos = datos_(ig); let fila = null, sinFila = '';
   const L = /^n-/.test(id) ? cargasTodas_(ig).slice() : [], c = L.find(x => x.id === id);
   if (c) {   // cargada desde la app: queda como borrada (si ya tenía Word por haberse aprobado, sigue abajo)
     c.estado = 'borrada'; c.borrada = { quien: email, fecha: new Date().toISOString() };
     escribirJson_(datos, 'cargas.json', L);
-    cacheDel_(ck_(ig, 'cargas'));
+    cacheDel_(ck_(ig, 'cargas')); cacheDel_(ck_(ig, 'reuniones'));
   }
   if (/^n-/.test(id) && !c) throw apiError_('No existe esa canción.', 'no-existe');
   if (!c || c.word) {

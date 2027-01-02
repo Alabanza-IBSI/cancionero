@@ -95,14 +95,14 @@ eq('corregir con falla: queda en el registro de ediciones', D('ediciones.json')[
 
 // 3b. La caché, en pocos viajes y sin copias viejas (v335).
 { const c = ctx.CacheService.getScriptCache(), viajes = f => { let n = 0; const O = {}; Object.keys(c).forEach(k => { O[k] = c[k]; c[k] = (...x) => { n++; return O[k](...x); }; }); try { f(); } finally { Object.assign(c, O); } return n; };
-  const vista = i => canciones().find(s => s.id === i), corr = (i, v) => post(DUE, 'editarCancion', { cancion: i, lineas: [{ t: 'ly', v }] }), PF = 'v8:A:planilla-filas', pone = () => c.put(PF, J({ m: '', d: { t: {}, f: [], marca: 1 } }), 900), marca = () => /marca/.test(c.get(PF) || '');
+  const vista = i => canciones().find(s => s.id === i), corr = (i, v) => post(DUE, 'editarCancion', { cancion: i, lineas: [{ t: 'ly', v }] }), PF = 'v9:A:planilla-filas', pone = () => c.put(PF, J({ m: '', d: { t: {}, f: [], marca: 1 } }), 900), marca = () => /marca/.test(c.get(PF) || '');
   const x = cargar('Prueba Viajes'); pone(); const N = [viajes(() => run(`IG.zz = 1; guardarCancion_(IG, () => aprobarCarga_(IG, '${x}', '${DUE}', {}))`))]; eq('aprobar: la planilla se vuelve a leer (hay Word nuevo)', marca(), false);
   pone(); N.push(viajes(() => run(`guardarCancion_(IG, () => renombrarCancion_(IG, '${DUE}', 'duenio', '${x}', 'Prueba Viajes B'))`))); eq('renombrar: no se vuelve a leer', marca(), true);
   N.push(viajes(() => run(`editarCancion_(IG, { email: '${DUE}' }, 'duenio', '${x}', [{ t: 'ly', v: 'viajes inventados' }], '', null)`))); eq('corregir: no se vuelve a leer', marca(), true); c.remove(PF);
   console.log('viajes a la caché: aprobar, renombrar, corregir = ' + N); eq('pocos viajes a la caché', N.every(n => n <= 45), true);
   eq('y la app ve lo nuevo', [vista(x).titulo, J(vista(x).lineas).includes('viajes inventados')], ['Prueba Viajes B', true]);
   // Otro pedido lee lo viejo y lo pone en la caché justo mientras se escribe: después se ve lo nuevo.
-  const f0 = ctx.UrlFetchApp.fetchAll, viejo = D('cancionero.json'); ctx.UrlFetchApp.fetchAll = L => { if (L.some(q => q.method === 'patch')) c.put('v8:A:cancionero', J(viejo), 900); return f0(L); };
+  const f0 = ctx.UrlFetchApp.fetchAll, viejo = D('cancionero.json'); ctx.UrlFetchApp.fetchAll = L => { if (L.some(q => q.method === 'patch')) c.put('v9:A:cancionero', J(viejo), 900); return f0(L); };
   corr(x, 'mientras otro leía'); ctx.UrlFetchApp.fetchAll = f0; eq('una lectura en el medio no deja la copia vieja', J(vista(x).lineas).includes('mientras otro leía'), true);
   // La caché no acepta todo junto: va de a uno y nunca queda el texto viejo.
   const p0 = c.putAll, g0 = c.put; c.putAll = (m, t) => { if (Object.keys(m).some(k => /^json:/.test(k))) throw new Error('muy grande'); return p0(m, t); };

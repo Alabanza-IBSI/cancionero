@@ -363,11 +363,13 @@ const rid = s => s.verDe || s.id;   // id del Word (una versión de la planilla 
 // Canciones que ya no están en el cancionero (borradas o rechazadas, fase 9; pedido por el Dueño, 01-12-2026): se
 // quitan de la reunión y arriba aparece un aviso que se cierra con ✕ ("La canción X ya no se encuentra…").
 // El nombre sale de los que este teléfono ya vio (NOMBRES_VISTOS); cerrado, no vuelve a aparecer para esa reunión.
+// v369 (el Dueño, 01-01-2027): si queda otra versión, el motor la pone en su lugar (reemplazoDe_, Store.js); si no, va un renglón "Esta canción
+// fue borrada" donde estaba (BORRADA). El aviso de arriba queda solo para un medley que todavía se abre con sus otras canciones.
 let NOMBRES_VISTOS = (() => { try { return JSON.parse(localStorage.getItem('cancionero.vistos')) || {}; } catch (e) { return {}; } })();
 let AVISOS_X = (() => { try { return JSON.parse(localStorage.getItem('cancionero.faltanX')) || []; } catch (e) { return []; } })();
 function avisoFaltan(r) {
   if (!SONGS.length) return '';
-  const ids = [].concat(...(r.canciones || []).map(c => c.tipo === 'medley' ? (c.canciones || []).map(x => x.id) : [c.id]));
+  const ids = [].concat(...(r.canciones || []).map(c => c.tipo === 'medley' && itemOk(c) ? (c.canciones || []).map(x => x.id) : []));
   const faltan = [...new Set(ids)].filter(id => id && !songBy(id) && !AVISOS_X.includes(r.id + ':' + id));
   return faltan.map(id => `<div class="faltan" role="status"><p data-1r="P">${NOMBRES_VISTOS[id] ? `“${esc(NOMBRES_VISTOS[id])}”` : 'Una canción'} ya no está: se quitó</p><button type="button" class="faltanx" data-fx="${esc(r.id + ':' + id)}" aria-label="Cerrar aviso">✕</button></div>`).join('');
 }
@@ -387,6 +389,7 @@ const sinNotas = L => (L || []).filter(c => !esNota(c));
 // Canción anterior o siguiente de la reunión (d = -1 | 1), salteando notas y canciones que ya no están.
 const vecino = (r, i, d) => { for (let k = i + d; k >= 0 && k < r.canciones.length; k += d) if (itemOk(r.canciones[k])) return k; return -1; };
 const itemOk = c => esNota(c) ? false : c.tipo === 'medley' ? (c.canciones || []).some(x => songBy(x.id)) : !!songBy(c.id);
+const BORRADA = 'Esta canción fue borrada', nombreBorrada = c => c.nombre || [c].concat(c.canciones || []).map(x => NOMBRES_VISTOS[x.id]).filter(Boolean).join(' + ');
 const tituloItem = c => c.tipo === 'medley' ? (c.nombre || (c.canciones || []).map(x => (songBy(x.id) || {}).titulo).filter(Boolean).join(' + '))
   : ((songBy(c.id) || {}).titulo || '');
 /** Ítem con el transporte personal del músico (d semitonos): tono de inicio y tonos por parte. */
@@ -1170,7 +1173,7 @@ function inicio() {
       <span class="next-top"><span class="next-when">${esc(when)}</span><span class="next-date">${esc(fmt(next.fecha))}</span></span>
       <span class="next-name">${esc(nombreSes(next))}</span>
       <span class="next-who">Dirige ${esc(next.director)}</span>${next.ensayo ? `<span class="next-who next-ens"><span>${ensayoTxt(next.ensayo)}</span></span>` : ''}
-      <span class="next-songs">${sinNotas(next.canciones).slice(0, 5).map(c => `<span><i>${esc(nomTono(c))}</i>${esc(tituloItem(c))}</span>`).join('')}
+      <span class="next-songs">${sinNotas(next.canciones).slice(0, 5).map(c => `<span><i>${esc(nomTono(c))}</i>${esc(tituloItem(c) || (SONGS.length ? BORRADA : ''))}</span>`).join('')}
         ${sinNotas(next.canciones).length > 5 ? `<span class="more">y ${sinNotas(next.canciones).length - 5} más</span>` : ''}${sinNotas(next.canciones).length ? '' : '<span class="more">Todavía sin canciones</span>'}</span>
       <span class="next-go">Abrir la reunión ${ICON.chev}</span></button>` : '';
   // v157: sin los accesos (están en la barra de abajo). Abajo de la reunión, lo nuevo o actualizado (ver novedades).
@@ -1684,7 +1687,7 @@ function hojaHTML(v, atras = back()) {
   if (r && i != null) {
     const Pv = r.canciones[vecino(r, i, -1)], Nx = r.canciones[vecino(r, i, 1)], t = c => esc(tituloItem(c));
     // Pie (v169, prototipo "App actual v2"): "2 de 3", anterior y siguiente con su tono en la reunión.
-    const ok = r.canciones.map((x, k) => itemOk(x) ? k : -1).filter(k => k >= 0), pos = ok.indexOf(i) + 1;
+    const ok = r.canciones.map((x, k) => esNota(x) ? -1 : k).filter(k => k >= 0), pos = ok.indexOf(i) + 1;
     const tonoIt = c => { const k = c.tono || ((c.canciones || [])[0] || {}).tono; return k ? `<span class="snk">${esc(showKey(nomTono(c, k), P.not))}</span>` : ''; };
     const fl = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
     nav = `<nav class="snav" aria-label="Canciones de la reunión">${Pv ? `<button type="button" id="pv" class="pv" aria-label="Anterior: ${t(Pv)}">${fl('M15 5l-7 7 7 7')}</button>` : '<button type="button" class="pv" disabled aria-label="No hay anterior">' + fl('M15 5l-7 7 7 7') + '</button>'}
@@ -2356,7 +2359,8 @@ const pop = (btn, cls, html, wire) => {
 /** HTML de la pantalla de una reunión ya con modo elegido (modo: 'm' | 'c'); atras: la flecha de arriba. */
 function sesHTML(r, modo, atras = back()) {
   let nv = 0; const rows = r.canciones.map((c, i) => { if (esNota(c)) return P.verNotas === false ? '' : notaPlegada(c.nota, c.priv);
-    if (!itemOk(c)) return ''; nv++;
+    if (!SONGS.length) return ''; nv++;
+    if (!itemOk(c)) { const n = nombreBorrada(c); return `<li><div class="row borrada"><span class="num">${nv}</span><span class="row-main"><b>${BORRADA}</b>${n ? `<small>${esc(n)}</small>` : ''}</span></div></li>`; }
     const sc = songBy(c.id), arr = c.arr || [];
     // v202: solo el orden o la estructura (partes repetidas, quitadas o agregadas); ni letra/acordes corregidos ni tonos.
     const extra = c.tipo === 'medley' ? ' · medley' : ordenCambiado(sc, c) ? ' · orden modificado' : '';
@@ -2824,7 +2828,7 @@ function activarPieEd(r, revisar) {
 function resumenEd(r, k) {
   const cant = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
   if (k === 'datos') return `${r.fecha ? fmt(r.fecha).slice(0, 5) + ' · ' : ''}Dirige ${r.director}`;
-  if (k === 'canciones') { const N = r.canciones.filter(esNota).length, C = r.canciones.filter(c => !esNota(c) && itemOk(c)).length;
+  if (k === 'canciones') { const N = r.canciones.filter(esNota).length, C = sinNotas(r.canciones).length;
     return (C ? cant(C, 'canción', 'canciones') : 'Sin canciones') + (N ? ' · ' + cant(N, 'nota', 'notas') : ''); }
   if (k === 'banda') { const n = (r.banda || []).length; return n ? cant(n, 'integrante', 'integrantes') : 'Sin integrantes'; }
   const l = r.playlist || {}; return [l.yt && 'YouTube', l.sp && 'Spotify'].filter(Boolean).join(' y ') || 'Sin playlist';
@@ -2981,7 +2985,8 @@ function edCanciones(r) {
   const herr = i => `<span class="tools"><button type="button" data-up="${i}" aria-label="Subir"${i ? '' : ' disabled'}>▲</button><button type="button" data-dn="${i}" aria-label="Bajar"${i < r.canciones.length - 1 ? '' : ' disabled'}>▼</button><button type="button" data-rm="${i}" aria-label="Quitar">✕</button></span>`;
   let nv = 0; const rows = r.canciones.map((c, i) => {
     if (esNota(c)) return `<li class="ed ednota"><div class="edh"><button type="button" class="edn" data-ni="${i}" aria-label="Editar nota: ${esc(tituloNota(c.nota))}"><span class="num">📝</span><span class="edt">${esc(tituloNota(c.nota))}${c.priv ? ' ' + CANDADO : ''}</span></button>${herr(i)}</div></li>`;
-    if (!itemOk(c)) return ''; nv++;
+    if (!SONGS.length) return ''; nv++;
+    if (!itemOk(c)) { const n = nombreBorrada(c); return `<li class="ed"><div class="edh borrada"><span class="edn"><span class="num">${nv}</span><span class="edt">${BORRADA}${n ? `<small>${esc(n)}</small>` : ''}</span></span>${herr(i)}</div></li>`; }
     // Tocar el nombre abre el editor de partes (el renglón de tono y Dirige no abre nada).
     return `<li class="ed"><div class="edh"><button type="button" class="edn" data-pa="${i}" aria-label="${esc(tituloItem(c))}: ordenar partes"><span class="num">${nv}</span>${nombreFila(c)}${ICON.chev}</button><span class="tools">
       <button type="button" data-up="${i}" aria-label="Subir"${i ? '' : ' disabled'}>▲</button><button type="button" data-dn="${i}" aria-label="Bajar"${i < r.canciones.length - 1 ? '' : ' disabled'}>▼</button><button type="button" data-rm="${i}" aria-label="Quitar">✕</button></span></div>
@@ -3002,7 +3007,7 @@ function edCanciones(r) {
     </div></div>${pieEd()}`;
   activarPieEd(r);
   // Al redibujar, cada fila se desliza desde donde estaba (ver moverFilas). filas = las canciones tal como se dibujaron.
-  const filas = r.canciones.slice(), idx = li => { const b = li.querySelector('[data-pa],[data-ni]'); return b ? +(b.dataset.pa ?? b.dataset.ni) : -1; };
+  const filas = r.canciones.slice(), idx = li => { const b = li.querySelector('[data-rm]'); return b ? +b.dataset.rm : -1; };
   const re = () => {
     const A = medirFilas($('ol.list'), li => filas[idx(li)]), fr = $('.form')?.getBoundingClientRect();
     const y = scrollY; edCanciones(r); scrollTo(0, y);
@@ -4304,7 +4309,7 @@ function zonaBorrar(s) {
 }
 function quitarCancion(id) {
   SONGS = SONGS.filter(x => x.id !== id); armarGrupos();
-  ds.refresh().catch(() => {});                      // la lista guardada se actualiza por detrás
+  porDetras(true).catch(() => {});                   // por detrás; v369: también a la pantalla, así las reuniones pasan a la versión que queda
 }
 function activarBorrar(s) {
   const a = $('#bza'); if (!a) return;

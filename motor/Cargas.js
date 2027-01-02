@@ -200,7 +200,7 @@ function rechazarCarga_(ig, id, email, motivo) {
   if (!c || !SIN_REVISAR_.includes(c.estado)) throw apiError_('Esa carga ya no está pendiente.', 'no-existe');
   c.estado = 'rechazada'; c.revision = { quien: email, fecha: new Date().toISOString(), motivo: String(motivo || '').trim().slice(0, 300) };
   escribirJson_(datos_(ig), 'cargas.json', L);
-  cacheDel_(ck_(ig, 'cargas'));
+  cacheDel_(ck_(ig, 'cargas')); cacheDel_(ck_(ig, 'reuniones'));   // v369
   return { id };
 }
 

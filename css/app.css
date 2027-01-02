@@ -403,6 +403,12 @@ button.stamp.volver .stamp-l { opacity: 1; white-space: nowrap; }
 .edn svg { flex: none; width: 18px; height: 18px; margin-left: var(--s-1); fill: none; stroke: var(--mute); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .edn:hover .edt { text-decoration: underline; text-underline-offset: 3px; }
 .edh .medtag { flex: none; }
+/* v369: una canción de la reunión que se borró y no quedó en otra versión. No se toca. */
+.row.borrada, .borrada .edn { cursor: default; color: var(--mute); }
+.borrada .num { background: var(--line); color: var(--mute); }
+.row.borrada:hover { background: none; }
+.borrada .edn:hover .edt { text-decoration: none; }
+.borrada .edt small { display: block; font-weight: 400; font-size: var(--fs-sm); }
 .tools { flex: none; display: flex; align-items: center; gap: var(--s-05); }
 .tools button { font-weight: 600; font-size: 13px; height: 36px; min-width: 36px; padding: 0 var(--s-2); border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--card); }
 .repc { display: inline-flex; align-items: center; margin-right: var(--s-1); }
